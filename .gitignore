@@ -1,0 +1,16 @@
+# Dependencias
+node_modules/
+
+# Secretos y configuración local: nunca se suben al repositorio
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Datos reales de egresados: nunca se suben al repositorio
+datos-privados/
+
+# Registros y temporales
+*.log
+coverage/
+.DS_Store

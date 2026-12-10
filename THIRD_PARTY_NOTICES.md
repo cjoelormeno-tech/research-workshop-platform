@@ -1,0 +1,70 @@
+# Avisos de terceros
+
+Este repositorio incluye material adaptado de los siguientes proyectos, todos con licencia
+MIT. Se reproducen sus avisos de copyright y de licencia.
+
+## ECC (Everything Claude Code)
+
+- Fuente: https://github.com/affaan-m/ECC (versión 2.2.3, commit 4adeee6)
+- Material adaptado y traducido: `.claude/agents/revisor-codigo.md`,
+  `.claude/agents/revisor-seguridad.md`, `.claude/skills/verificacion-antes-de-pr/`,
+  `.claude/rules/*.md` y `harness/reglas/proteger-configuracion.ts`.
+
+```
+MIT License
+
+Copyright (c) 2026 Affaan Mustafa
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## CLAUDE.md de Kent Beck (BPlusTree3)
+
+- Fuente: https://github.com/KentBeck/BPlusTree3/blob/main/rust/docs/CLAUDE.md
+- Material adaptado y traducido: `CLAUDE.md` y `.claude/rules/*.md`.
+
+```
+MIT License
+
+Copyright (c) 2025 Kent Beck
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Probity
+
+- Fuente: https://github.com/nizos/probity (dependencia de desarrollo `@nizos/probity`,
+  versión 1.10.1, licencia MIT, Copyright (c) 2026 Nizar Selander). No se copia su código: se
+  instala desde npm y se configura en `probity.config.ts`.
