@@ -48,3 +48,18 @@ test('bloquea el documento 15 minutos después de 5 intentos fallidos seguidos',
   assert.deepEqual(alMinuto14, { reconocido: false, mensaje: MENSAJE_BLOQUEO })
   assert.equal(alMinuto15.reconocido, true)
 })
+
+test('un ingreso correcto reinicia la cuenta de intentos fallidos', () => {
+  const dependencias = {
+    egresados: EGRESADOS,
+    intentos: registroEnMemoria(),
+    ahora: new Date('2026-12-21T15:00:00Z'),
+  }
+  for (let fallo = 1; fallo <= 4; fallo++) ingresar(FECHA_EQUIVOCADA, dependencias)
+  ingresar(DATOS_CORRECTOS, dependencias)
+  for (let fallo = 1; fallo <= 4; fallo++) ingresar(FECHA_EQUIVOCADA, dependencias)
+
+  const resultado = ingresar(DATOS_CORRECTOS, dependencias)
+
+  assert.equal(resultado.reconocido, true)
+})

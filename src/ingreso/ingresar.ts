@@ -17,6 +17,7 @@ export type RegistroDeIntentos = {
   guardar(documento: string, intentos: IntentosFallidos): void
 }
 
+const SIN_INTENTOS_FALLIDOS: IntentosFallidos = { cantidad: 0, bloqueadoHasta: null }
 const MAXIMO_DE_INTENTOS_FALLIDOS = 5
 const MINUTOS_DE_BLOQUEO = 15
 const MILISEGUNDOS_POR_MINUTO = 60_000
@@ -35,19 +36,21 @@ export function ingresar(
 ): ResultadoDeIngreso {
   const { egresados, intentos, ahora } = dependencias
   const documento = normalizarDocumento(solicitud.documento)
-  const previos = intentos.leer(documento) ?? { cantidad: 0, bloqueadoHasta: null }
+  const previos = intentos.leer(documento) ?? SIN_INTENTOS_FALLIDOS
   if (previos.bloqueadoHasta !== null && ahora.getTime() < previos.bloqueadoHasta) {
     return { reconocido: false, mensaje: MENSAJE_BLOQUEO }
   }
 
   const resultado = reconocerEgresado(egresados, solicitud)
-  if (!resultado.reconocido) {
-    const cantidad = previos.cantidad + 1
-    const bloqueadoHasta =
-      cantidad >= MAXIMO_DE_INTENTOS_FALLIDOS
-        ? ahora.getTime() + MINUTOS_DE_BLOQUEO * MILISEGUNDOS_POR_MINUTO
-        : null
-    intentos.guardar(documento, { cantidad, bloqueadoHasta })
+  if (resultado.reconocido) {
+    intentos.guardar(documento, SIN_INTENTOS_FALLIDOS)
+    return resultado
   }
+  const cantidad = previos.cantidad + 1
+  const bloqueadoHasta =
+    cantidad >= MAXIMO_DE_INTENTOS_FALLIDOS
+      ? ahora.getTime() + MINUTOS_DE_BLOQUEO * MILISEGUNDOS_POR_MINUTO
+      : null
+  intentos.guardar(documento, { cantidad, bloqueadoHasta })
   return resultado
 }
