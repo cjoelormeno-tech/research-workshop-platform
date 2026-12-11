@@ -8,6 +8,49 @@ export function hojaEnMemoria(filas: unknown[][], zonaHoraria = 'America/Lima'):
   }
 }
 
+// En marzo de 1990 Lima tenía horario de verano: la medianoche era 04:00 UTC.
+const QUINCE_DE_MARZO_DE_1990_EN_LIMA = new Date('1990-03-15T04:00:00Z')
+
+export const FILAS_DE_PRUEBA_BD_EGRESADOS: unknown[][] = [
+  ['ID', 'Fecha de nacimiento', 'Nombres'],
+  ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba'],
+]
+
+export function propiedadesEnMemoria(iniciales: Record<string, string> = {}) {
+  const valores = new Map(Object.entries(iniciales))
+  const propiedades = {
+    valores,
+    getProperty: (clave: string) => valores.get(clave) ?? null,
+    setProperty(clave: string, valor: string) {
+      valores.set(clave, valor)
+      return propiedades
+    },
+  }
+  return propiedades
+}
+
+// Los servicios de Google que usa ingresarALaApp, con BD_Egresados en memoria.
+export function googleEnMemoria(filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADOS) {
+  const ID_DE_BD_EGRESADOS = 'id-de-prueba-de-bd-egresados'
+  const propiedades = propiedadesEnMemoria({ ID_BD_EGRESADOS: ID_DE_BD_EGRESADOS })
+  const hoja = hojaEnMemoria(filas)
+  const globales = {
+    PropertiesService: { getScriptProperties: () => propiedades },
+    SpreadsheetApp: {
+      openById: (id: string) => ({
+        getSheetByName: (nombre: string) =>
+          id === ID_DE_BD_EGRESADOS && nombre === 'BD_Egresados' ? hoja : null,
+      }),
+    },
+  }
+  return { propiedades, globales }
+}
+
+// google.script.run entrega al navegador una copia en JSON de lo que devuelve el servidor.
+export function comoLoRecibeElNavegador(valor: unknown): unknown {
+  return JSON.parse(JSON.stringify(valor))
+}
+
 // Anota cómo se arma la página que devuelve doGet.
 export function htmlServiceEnMemoria() {
   const pagina = { archivo: '', titulo: '', metaEtiquetas: {} as Record<string, string> }

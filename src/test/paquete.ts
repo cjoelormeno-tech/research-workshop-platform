@@ -6,7 +6,12 @@ import { empaquetar } from '../empaquetado/empaquetar.ts'
 
 export async function cargarPaquete(globales: Record<string, unknown> = {}): Promise<vm.Context> {
   const archivos = await empaquetar()
-  const contexto = vm.createContext(globales)
+  // En Apps Script, las fechas que entrega la hoja son del mismo entorno que el
+  // código. Los dobles se crean fuera del paquete, así que el paquete usa su Date
+  // (no enumerable, como en un entorno global real).
+  const contexto = vm.createContext(
+    Object.defineProperty({ ...globales }, 'Date', { value: Date, writable: true, configurable: true }),
+  )
   vm.runInContext(archivos['Codigo.js'] ?? '', contexto)
   return contexto
 }
