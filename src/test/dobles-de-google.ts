@@ -26,12 +26,15 @@ export function propiedadesEnMemoria(
   const valores = new Map(Object.entries(iniciales))
   const propiedades = {
     valores,
+    // Con el almacén lleno (500 KB en Apps Script), guardar lanza un error.
+    lleno: false,
     getProperty(clave: string) {
       alUsarlas('leer una propiedad')
       return valores.get(clave) ?? null
     },
     setProperty(clave: string, valor: string) {
       alUsarlas('guardar una propiedad')
+      if (propiedades.lleno) throw new Error('Se superó el tamaño máximo de las propiedades.')
       valores.set(clave, valor)
       return propiedades
     },

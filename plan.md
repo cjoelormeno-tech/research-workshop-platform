@@ -183,6 +183,26 @@ paquete real con dobles en memoria de los servicios de Google:
 - [x] registra cuántas filas de BD_Egresados se omitieron por no tener fecha, sin datos
       personales
 
+Salieron de la revisión de código y de seguridad de la demostración:
+- [x] si no se puede guardar el intento (por ejemplo, con las propiedades del script
+      llenas), ingresarALaApp no revela si la fecha era correcta
+- [x] ingresar cuenta el intento antes de mirar la fecha, y lo borra si la fecha es correcta
+- [ ] ingresarALaApp lee BD_Egresados antes de tomar el candado: con el candado solo se leen
+      y guardan los intentos, para no atender de a uno la parte lenta
+- [ ] mientras espera la respuesta, la página no vuelve a enviar y avisa que está revisando
+      los datos (un doble clic gastaba dos intentos)
+- [ ] el aviso de filas sin fecha dice "1 fila" en singular
+
+Antes de publicar la app con la BD_Egresados real (no entra en esta demostración):
+- Hacer que los intentos caduquen. Hoy solo se borran cuando esa persona entra bien, así que
+  el almacén (500 KB) se llena con el tiempo y entonces nadie nuevo puede entrar. Su
+  plazo es una decisión de la universidad (pregunta 12).
+- Declarar en el manifiesto los permisos exactos (oauthScopes) y publicar desde una cuenta
+  que solo vea lo necesario.
+- Registrar los bloqueos y el uso del almacén, sin datos personales, con una alerta.
+- Casos límite: un dato de exactamente 30 caracteres se acepta; una fecha de 31 se rechaza;
+  si el candado no llega, se muestra el mensaje genérico.
+
 Antes de H2: decidir cómo se identifica al egresado después de entrar. Propuesta técnica:
 un código de sesión al azar con vencimiento, guardado en el servidor. Nunca confiar en un
 documento que manda el navegador. La hoja real está en la zona horaria

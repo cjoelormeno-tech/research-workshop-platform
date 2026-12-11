@@ -40,6 +40,23 @@ function fallarConLaFecha(veces: number, dependencias: Dependencias): void {
   for (let fallo = 1; fallo <= veces; fallo++) ingresar(FECHA_EQUIVOCADA, dependencias)
 }
 
+test('cuenta el intento antes de mirar la fecha: si no puede guardarlo, no responde', () => {
+  // Como un almacén lleno: borrar funciona, pero guardar un fallo no.
+  const sinEspacioParaFallos: RegistroDeIntentos = {
+    leer: () => undefined,
+    guardar: (_documento, intentos) => {
+      if (intentos.cantidad > 0) throw new Error('almacén lleno')
+    },
+  }
+  const dependencias = {
+    egresados: EGRESADOS,
+    intentos: sinEspacioParaFallos,
+    ahora: new Date('2026-12-21T15:00:00Z'),
+  }
+
+  assert.throws(() => ingresar(DATOS_CORRECTOS, dependencias), { message: 'almacén lleno' })
+})
+
 test('bloquea el documento 15 minutos después de 5 intentos fallidos seguidos', () => {
   const alFallar = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
   fallarConLaFecha(5, alFallar)

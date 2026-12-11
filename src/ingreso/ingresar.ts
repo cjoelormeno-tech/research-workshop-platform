@@ -56,11 +56,11 @@ export function ingresar(
     return { reconocido: false, mensaje }
   }
 
+  // El intento se cuenta antes de mirar la fecha: si no se puede guardar (por
+  // ejemplo, con el almacén lleno), nadie sabe si la fecha era correcta.
+  intentos.guardar(documento, sumarFallo(guardados, ahora))
   const resultado = reconocerEgresado(egresados, solicitud)
-  intentos.guardar(
-    documento,
-    resultado.reconocido ? SIN_INTENTOS_FALLIDOS : sumarFallo(guardados, ahora),
-  )
+  if (resultado.reconocido) intentos.guardar(documento, SIN_INTENTOS_FALLIDOS)
   return resultado
 }
 

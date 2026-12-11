@@ -60,6 +60,16 @@ test('ingresarALaApp cuenta los intentos fallidos en las propiedades del script 
   assert.equal(loGuardado.includes('00000000'), false)
 })
 
+test('si no se puede guardar el intento, ingresarALaApp no revela si la fecha era correcta', async () => {
+  const google = googleEnMemoria()
+  google.propiedades.lleno = true
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), ERROR_INESPERADO)
+})
+
 test('un ingreso correcto borra los intentos guardados en lugar de guardar una cuenta en cero', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
