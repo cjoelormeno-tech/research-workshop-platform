@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { leerEgresados } from './bd-egresados.ts'
+import type { Hoja } from './bd-egresados.ts'
+import { reconocerEgresado } from './reconocer-egresado.ts'
+
+// Doble en memoria de una hoja de Google Sheets: solo lo que el sistema usa.
+function hojaEnMemoria(filas: unknown[][], zonaHoraria = 'America/Lima'): Hoja {
+  return {
+    getDataRange: () => ({ getValues: () => filas }),
+    getParent: () => ({ getSpreadsheetTimeZone: () => zonaHoraria }),
+  }
+}
+
+// Google Sheets entrega las celdas de fecha como Date, a la medianoche de la
+// zona horaria de la hoja. En marzo de 1990 Lima tenía horario de verano (UTC-4).
+const QUINCE_DE_MARZO_DE_1990_EN_LIMA = new Date('1990-03-15T04:00:00Z')
+
+// Títulos reales de BD_Egresados (11/12/2026): el número de documento está en "ID".
+const TITULOS = ['ID', 'Fecha de nacimiento', 'Nombres']
+const EGRESADA_LEIDA = {
+  documento: '00000000',
+  fechaNacimiento: '15/03/1990',
+  nombres: 'Egresada de Prueba',
+}
+
+test('lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en memoria)', () => {
+  const hoja = hojaEnMemoria([
+    TITULOS,
+    ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba'],
+  ])
+
+  assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
+})
+
+test('encuentra las columnas de BD_Egresados por su título aunque cambien de lugar', () => {
+  const hoja = hojaEnMemoria([
+    ['Nombres', 'Apellido Paterno', 'Fecha de nacimiento', 'ID'],
+    ['Egresada de Prueba', 'Apellido Ficticio', QUINCE_DE_MARZO_DE_1990_EN_LIMA, '00000000'],
+  ])
+
+  assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
+})
+
+test('reconoce un DNI que empieza con cero aunque BD_Egresados lo guarde como número', () => {
+  // Si la columna tiene formato de número, Google Sheets guarda 00000007 como 7.
+  const hoja = hojaEnMemoria([TITULOS, [7, QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba']])
+
+  const resultado = reconocerEgresado(leerEgresados(hoja), {
+    documento: '00000007',
+    fechaNacimiento: '15/03/1990',
+  })
+
+  assert.equal(resultado.reconocido, true)
+})
+
+test('reconoce un documento guardado en BD_Egresados con espacios o en minúsculas', () => {
+  const hoja = hojaEnMemoria([
+    TITULOS,
+    ['xx000000 ', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba'],
+  ])
+
+  const resultado = reconocerEgresado(leerEgresados(hoja), {
+    documento: 'XX000000',
+    fechaNacimiento: '15/03/1990',
+  })
+
+  assert.equal(resultado.reconocido, true)
+})
+
+test('lee la fecha de nacimiento en la zona horaria de la hoja', () => {
+  const medianocheDelQuinceDeMarzoEnUtc = new Date('1990-03-15T00:00:00Z')
+  const hoja = hojaEnMemoria(
+    [TITULOS, ['00000000', medianocheDelQuinceDeMarzoEnUtc, 'Egresada de Prueba']],
+    'Etc/UTC',
+  )
+
+  assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
+})
+
+test('no falla si una fila de BD_Egresados no tiene fecha de nacimiento', () => {
+  const hoja = hojaEnMemoria([
+    TITULOS,
+    ['00000001', '', 'Egresado Sin Fecha'],
+    ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba'],
+  ])
+
+  assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
+})
+
+test('avisa con un error claro si a BD_Egresados le falta una columna', () => {
+  const hoja = hojaEnMemoria([
+    ['ID', 'Nombres'],
+    ['00000000', 'Egresada de Prueba'],
+  ])
+
+  assert.throws(() => leerEgresados(hoja), {
+    message: 'A BD_Egresados le falta la columna "Fecha de nacimiento". Revisa la fila de títulos.',
+  })
+})

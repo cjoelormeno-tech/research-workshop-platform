@@ -110,23 +110,65 @@ Criterios de aceptación:
   corregir.
 - Dado que alguien falla 5 veces seguidas con el mismo documento, entonces ese documento
   queda bloqueado 15 minutos, para que nadie pruebe fechas hasta acertar (decisión técnica).
+  Si sigue fallando sin un ingreso correcto, desde el décimo fallo el bloqueo es de 6 horas
+  (decisión técnica tras la revisión de seguridad: con solo 15 minutos se podían probar
+  unas 480 fechas al día por documento).
 
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
-- [ ] no reconoce a nadie cuando la lista de egresados está vacía
-- [ ] reconoce a un egresado de la MSC por su documento y su fecha de nacimiento
-- [ ] no reconoce al egresado si la fecha de nacimiento no coincide
-- [ ] muestra el mismo mensaje cuando el documento no existe y cuando la fecha no coincide
-- [ ] reconoce el documento aunque se escriba con espacios, puntos o guiones
-- [ ] reconoce carnés de extranjería y pasaportes sin importar mayúsculas o minúsculas
-- [ ] pide escribir el documento cuando llega vacío
-- [ ] pide la fecha en formato dd/mm/aaaa cuando llega con otro formato
-- [ ] rechaza fechas que no existen, como 31/02/1990
-- [ ] el saludo muestra el nombre con tildes, ñ y apóstrofos intactos
-- [ ] bloquea el documento 15 minutos después de 5 intentos fallidos seguidos
-- [ ] lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en memoria)
+- [x] no reconoce a nadie cuando la lista de egresados está vacía
+- [x] reconoce a un egresado de la MSC por su documento y su fecha de nacimiento
+- [x] no reconoce al egresado si la fecha de nacimiento no coincide
+- [x] muestra el mismo mensaje cuando el documento no existe y cuando la fecha no coincide
+- [x] reconoce el documento aunque se escriba con espacios, puntos o guiones
+- [x] reconoce carnés de extranjería y pasaportes sin importar mayúsculas o minúsculas
+- [x] pide escribir el documento cuando llega vacío
+- [x] pide la fecha en formato dd/mm/aaaa cuando llega con otro formato
+- [x] rechaza fechas que no existen, como 31/02/1990
+- [x] el saludo muestra el nombre con tildes, ñ y apóstrofos intactos
+- [x] bloquea el documento 15 minutos después de 5 intentos fallidos seguidos
+- [x] un ingreso correcto reinicia la cuenta de intentos fallidos
+- [x] pasado el bloqueo, el documento vuelve a tener 5 intentos
+- [x] lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en memoria)
+- [x] encuentra las columnas de BD_Egresados por su título aunque cambien de lugar
+- [x] reconoce un DNI que empieza con cero aunque BD_Egresados lo guarde como número
+- [x] no falla si una fila de BD_Egresados no tiene fecha de nacimiento
+- [x] avisa con un error claro si a BD_Egresados le falta una columna
+
+Pruebas que salieron de la revisión de código y de seguridad:
+- [x] cuenta como un solo documento los intentos escritos con espacios, puntos, guiones o minúsculas
+- [x] los errores de formato no cuentan como intentos fallidos
+- [x] reconoce un documento guardado en BD_Egresados con espacios o en minúsculas
+- [x] lee la fecha de nacimiento en la zona horaria de la hoja
+- [x] tras 10 fallos seguidos sin un ingreso correcto, bloquea el documento 6 horas
 
 Demostración: en la copia de prueba, entrar con un documento y una fecha ficticios y ver el
 saludo.
+
+### Pendiente para la demostración de H1: la página y los adaptadores de Apps Script
+
+Las reglas de H1 están listas y probadas en `src/ingreso/`. Para verlas funcionando falta la
+página de ingreso y las piezas que tocan Google, más el empaquetado con Rollup y clasp.
+La cuenta dueña de la app ya está definida (pregunta 1, respondida).
+Pruebas, en orden (salieron de la revisión de seguridad):
+- [ ] el navegador solo puede llamar a un punto de entrada que usa `ingresar`; nunca a
+      `reconocerEgresado` (se salta el bloqueo) ni a `leerEgresados` (entregaría la hoja)
+- [ ] guarda los intentos en las propiedades del script y no en la caché (la caché borra
+      a las 6 horas o antes), dentro de un `LockService` para que las solicitudes
+      simultáneas no se salten la cuenta
+- [ ] usa como clave de los intentos un HMAC del documento con un secreto guardado en las
+      propiedades del script, nunca el documento
+- [ ] rechaza entradas que no son texto o son demasiado largas; ante cualquier error
+      registra el contexto sin documento ni fecha y muestra un mensaje amable genérico
+- [ ] muestra el saludo escapado (`textContent` o `<?= ?>`), nunca con `innerHTML`
+- [ ] registra cuántas filas de BD_Egresados se omitieron por no tener fecha, sin datos
+      personales
+
+Antes de H2: decidir cómo se identifica al egresado después de entrar. Propuesta técnica:
+un código de sesión al azar con vencimiento, guardado en el servidor. Nunca confiar en un
+documento que manda el navegador. La hoja real está en la zona horaria
+America/Indianapolis, no en la de Lima, y el código ya lee las fechas en la zona de la
+hoja. En la copia de prueba, revisar si alguna fecha está guardada como texto y cuántos
+dígitos tienen los carnés de extranjería guardados como número.
 
 ## Próximas historias (por prioridad)
 
@@ -467,14 +509,14 @@ sistema, para usar mi firma digital. Se planifica si Joel la prioriza.
   fijas del piloto.
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")
-- (ninguno)
+- `npm run tipos` revisa solo `src/`: `harness/reglas/` tiene errores de tipos propios.
+  Corregirlos es cambiar el harness y requiere la aprobación de Joel.
 
 ## Preguntas abiertas para el cliente
 
 Se preguntan de a una o dos, en este orden, a medida que se llega a cada historia.
 
-1. (H1 a H4) La fila de títulos de BD_Egresados (solo los títulos, sin datos), para ver
-   dónde está la fecha de nacimiento, y la cuenta institucional que será dueña de la app.
+1. (Respondida el 11/12: ver abajo.)
 2. (H3) El número de WhatsApp de Ventas para la landing y los correos.
 3. (H8, H9, H13) Los correos del asistente o los asistentes de pagos y del equipo de Ventas.
 4. (H9 a H11) ¿Es un solo recibo de S/ 4,600 o dos (S/ 3,000 de inscripción y S/ 1,600 de
@@ -487,9 +529,20 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
    el mismo paso y un resumen diario a las 8 de la mañana.
 9. (H15) ¿Se respetan los comprobantes subidos hasta el 03/02 aunque se validen el 04/02?
    Propuesta: sí.
+10. (H1, antes de H4) El documento y la fecha de nacimiento los conocen familiares y
+    compañeros. Cuando la app muestre dirección, celular, firma y deuda, ¿se pide además un
+    código enviado al correo que ya figura en BD_Egresados antes de cambiar el correo o el
+    celular, o de descargar la DJ?
+11. (H1) Si alguien bloquea a propósito el documento de otro egresado (hasta 6 horas),
+    ¿qué le responde Ventas por WhatsApp? Propuesta: pedirle que espere y, si urge, que el
+    equipo técnico quite el bloqueo.
 
 ### Respondidas
 
+- (H1, 11/12) Joel confirmó la fila de títulos de BD_Egresados, que es una pestaña del
+  archivo "Egresados | USMP Virtual". El número de documento es la columna "ID". La app
+  pertenecerá a la cuenta institucional del área de investigación; su correo va en la
+  configuración del script, no en el repositorio.
 - (H1, 11/12) Además del documento, se pide la fecha de nacimiento en formato dd/mm/aaaa
   como pregunta de seguridad antes de entrar a la app.
 - (H2 y H9b, 11/12) Quien aún no tiene la deuda revisada puede avanzar y el asistente la

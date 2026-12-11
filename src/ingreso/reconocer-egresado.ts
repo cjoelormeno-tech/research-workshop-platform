@@ -1,0 +1,66 @@
+export type Egresado = {
+  readonly documento: string
+  readonly fechaNacimiento: string
+  readonly nombres: string
+}
+
+export type SolicitudDeIngreso = {
+  readonly documento: string
+  readonly fechaNacimiento: string
+}
+
+export type ResultadoDeIngreso = {
+  readonly reconocido: boolean
+  readonly mensaje: string
+}
+
+// El mismo mensaje para un documento inexistente y para una fecha equivocada:
+// así nadie puede averiguar si un documento está registrado.
+const MENSAJE_NO_ENCONTRADO =
+  'No encontramos tus datos. Revisa tu documento y tu fecha de nacimiento, o escríbenos por WhatsApp'
+const MENSAJE_DOCUMENTO_VACIO =
+  'Escribe tu número de documento (DNI, carné de extranjería o pasaporte).'
+const MENSAJE_FORMATO_DE_FECHA =
+  'Escribe tu fecha de nacimiento con el formato dd/mm/aaaa, por ejemplo 05/03/1990.'
+const MENSAJE_FECHA_INEXISTENTE =
+  'Esa fecha no existe. Revisa el día y el mes de tu fecha de nacimiento.'
+
+const FORMATO_DE_FECHA = /^\d{2}\/\d{2}\/\d{4}$/
+
+export function reconocerEgresado(
+  egresados: readonly Egresado[],
+  solicitud: SolicitudDeIngreso,
+): ResultadoDeIngreso {
+  const errorDeFormato = validarSolicitud(solicitud)
+  if (errorDeFormato !== null) return { reconocido: false, mensaje: errorDeFormato }
+
+  const documento = normalizarDocumento(solicitud.documento)
+  const egresado = egresados.find(
+    (candidato) =>
+      candidato.documento === documento && candidato.fechaNacimiento === solicitud.fechaNacimiento,
+  )
+  if (!egresado) return { reconocido: false, mensaje: MENSAJE_NO_ENCONTRADO }
+  return { reconocido: true, mensaje: `Bienvenido(a), ${egresado.nombres}` }
+}
+
+// Devuelve el mensaje que explica qué corregir, o null si el formato está bien.
+export function validarSolicitud(solicitud: SolicitudDeIngreso): string | null {
+  if (normalizarDocumento(solicitud.documento) === '') return MENSAJE_DOCUMENTO_VACIO
+  if (!FORMATO_DE_FECHA.test(solicitud.fechaNacimiento)) return MENSAJE_FORMATO_DE_FECHA
+  if (!existeLaFecha(solicitud.fechaNacimiento)) return MENSAJE_FECHA_INEXISTENTE
+  return null
+}
+
+export function normalizarDocumento(documento: string): string {
+  return documento.replace(/[\s.-]/g, '').toUpperCase()
+}
+
+// Recibe una fecha que ya cumple el formato dd/mm/aaaa. Date.UTC acomoda los
+// desbordes (31/02 pasa a 03/03), así que si el día o el mes cambian, no existe.
+function existeLaFecha(fechaDdMmAaaa: string): boolean {
+  const [dia, mes, anio] = fechaDdMmAaaa.split('/').map(Number) as [number, number, number]
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia))
+  return (
+    fecha.getUTCFullYear() === anio && fecha.getUTCMonth() === mes - 1 && fecha.getUTCDate() === dia
+  )
+}

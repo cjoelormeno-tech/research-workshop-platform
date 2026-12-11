@@ -1,0 +1,62 @@
+// Lee BD_Egresados. Recibe la hoja de Google Sheets (en las pruebas, un doble
+// en memoria) y devuelve los egresados como los usa el ingreso.
+import { normalizarDocumento } from './reconocer-egresado.ts'
+import type { Egresado } from './reconocer-egresado.ts'
+
+export type Hoja = {
+  getDataRange(): { getValues(): unknown[][] }
+  getParent(): { getSpreadsheetTimeZone(): string }
+}
+
+// Títulos reales de BD_Egresados (11/12/2026). El número de documento (DNI, carné
+// de extranjería o pasaporte) está en la columna "ID".
+const TITULOS = {
+  documento: 'ID',
+  fechaNacimiento: 'Fecha de nacimiento',
+  nombres: 'Nombres',
+} as const
+
+export function leerEgresados(hoja: Hoja): Egresado[] {
+  const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  const documento = columnaConTitulo(titulos, TITULOS.documento)
+  const fechaNacimiento = columnaConTitulo(titulos, TITULOS.fechaNacimiento)
+  const nombres = columnaConTitulo(titulos, TITULOS.nombres)
+  // Sheets entrega cada fecha a la medianoche de la zona horaria de la hoja:
+  // hay que leerla en esa misma zona para no correrla un día.
+  const fechaComoEnLaHoja = new Intl.DateTimeFormat('es-PE', {
+    timeZone: hoja.getParent().getSpreadsheetTimeZone(),
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+  return filas.flatMap((fila) => {
+    // Sin una fecha válida no se puede reconocer a nadie. Además, una celda vacía
+    // convertida a fecha daría 31/12/1969, y alguien podría entrar con esa fecha.
+    const fecha = fila[fechaNacimiento]
+    if (!(fecha instanceof Date)) return []
+    return [
+      {
+        documento: documentoDeLaCelda(fila[documento]),
+        fechaNacimiento: fechaComoEnLaHoja.format(fecha),
+        nombres: String(fila[nombres]),
+      },
+    ]
+  })
+}
+
+function columnaConTitulo(titulos: readonly unknown[], titulo: string): number {
+  const columna = titulos.indexOf(titulo)
+  if (columna === -1) {
+    throw new Error(`A BD_Egresados le falta la columna "${titulo}". Revisa la fila de títulos.`)
+  }
+  return columna
+}
+
+const DIGITOS_DEL_DNI = 8
+
+// Una columna con formato de número pierde los ceros iniciales del DNI
+// (00000007 llega como 7): se reponen hasta los 8 dígitos.
+function documentoDeLaCelda(celda: unknown): string {
+  if (typeof celda === 'number') return String(celda).padStart(DIGITOS_DEL_DNI, '0')
+  return normalizarDocumento(String(celda))
+}

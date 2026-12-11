@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { ingresar } from './ingresar.ts'
+import type { IntentosFallidos, RegistroDeIntentos } from './ingresar.ts'
+
+const EGRESADOS = [
+  { documento: '00000000', fechaNacimiento: '15/03/1990', nombres: 'Egresada de Prueba' },
+]
+const DATOS_CORRECTOS = { documento: '00000000', fechaNacimiento: '15/03/1990' }
+const FECHA_EQUIVOCADA = { documento: '00000000', fechaNacimiento: '16/03/1990' }
+const MENSAJE_BLOQUEO =
+  'Por tu seguridad, bloqueamos el ingreso con este documento durante 15 minutos. ' +
+  'Vuelve a intentarlo más tarde o escríbenos por WhatsApp.'
+const MENSAJE_BLOQUEO_LARGO =
+  'Por tu seguridad, bloqueamos el ingreso con este documento durante 6 horas. ' +
+  'Vuelve a intentarlo más tarde o escríbenos por WhatsApp.'
+
+function registroEnMemoria(): RegistroDeIntentos {
+  const porDocumento = new Map<string, IntentosFallidos>()
+  return {
+    leer: (documento) => porDocumento.get(documento),
+    guardar: (documento, intentos) => {
+      porDocumento.set(documento, intentos)
+    },
+  }
+}
+
+type Dependencias = Parameters<typeof ingresar>[1]
+
+function dependenciasALas(ahora: Date): Dependencias {
+  return { egresados: EGRESADOS, intentos: registroEnMemoria(), ahora }
+}
+
+function minutosDespues(dependencias: Dependencias, minutos: number): Dependencias {
+  return { ...dependencias, ahora: new Date(dependencias.ahora.getTime() + minutos * 60_000) }
+}
+
+function fallarConLaFecha(veces: number, dependencias: Dependencias): void {
+  for (let fallo = 1; fallo <= veces; fallo++) ingresar(FECHA_EQUIVOCADA, dependencias)
+}
+
+test('bloquea el documento 15 minutos después de 5 intentos fallidos seguidos', () => {
+  const alFallar = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
+  fallarConLaFecha(5, alFallar)
+
+  const alMinuto14 = ingresar(DATOS_CORRECTOS, minutosDespues(alFallar, 14))
+  const alMinuto15 = ingresar(DATOS_CORRECTOS, minutosDespues(alFallar, 15))
+
+  assert.deepEqual(alMinuto14, { reconocido: false, mensaje: MENSAJE_BLOQUEO })
+  assert.equal(alMinuto15.reconocido, true)
+})
+
+test('cuenta como un solo documento los intentos escritos con espacios, puntos, guiones o minúsculas', () => {
+  const dependencias = {
+    ...dependenciasALas(new Date('2026-12-21T15:00:00Z')),
+    egresados: [{ ...EGRESADOS[0]!, documento: 'XX000000' }],
+  }
+  for (const variante of ['XX000000', ' XX000000', 'XX.000.000', 'XX-000-000', 'xx000000']) {
+    ingresar({ documento: variante, fechaNacimiento: '16/03/1990' }, dependencias)
+  }
+
+  const resultado = ingresar({ documento: 'XX000000', fechaNacimiento: '15/03/1990' }, dependencias)
+
+  assert.deepEqual(resultado, { reconocido: false, mensaje: MENSAJE_BLOQUEO })
+})
+
+test('los errores de formato no cuentan como intentos fallidos', () => {
+  const dependencias = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
+  for (let error = 1; error <= 5; error++) {
+    ingresar({ documento: '00000000', fechaNacimiento: '15-03-1990' }, dependencias)
+  }
+
+  const resultado = ingresar(DATOS_CORRECTOS, dependencias)
+
+  assert.equal(resultado.reconocido, true)
+})
+
+test('un ingreso correcto reinicia la cuenta de intentos fallidos', () => {
+  const dependencias = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
+  fallarConLaFecha(4, dependencias)
+  ingresar(DATOS_CORRECTOS, dependencias)
+  fallarConLaFecha(4, dependencias)
+
+  const resultado = ingresar(DATOS_CORRECTOS, dependencias)
+
+  assert.equal(resultado.reconocido, true)
+})
+
+test('pasado el bloqueo, el documento vuelve a tener 5 intentos', () => {
+  const durante = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
+  const despues = minutosDespues(durante, 15)
+  fallarConLaFecha(5, durante)
+  fallarConLaFecha(4, despues)
+
+  const resultado = ingresar(DATOS_CORRECTOS, despues)
+
+  assert.equal(resultado.reconocido, true)
+})
+
+test('tras 10 fallos seguidos sin un ingreso correcto, bloquea el documento 6 horas', () => {
+  const primeraRonda = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
+  const segundaRonda = minutosDespues(primeraRonda, 15)
+  fallarConLaFecha(5, primeraRonda)
+  fallarConLaFecha(5, segundaRonda)
+
+  const unMinutoAntes = ingresar(DATOS_CORRECTOS, minutosDespues(segundaRonda, 6 * 60 - 1))
+  const alCumplirSeisHoras = ingresar(DATOS_CORRECTOS, minutosDespues(segundaRonda, 6 * 60))
+
+  assert.deepEqual(unMinutoAntes, { reconocido: false, mensaje: MENSAJE_BLOQUEO_LARGO })
+  assert.equal(alCumplirSeisHoras.reconocido, true)
+})

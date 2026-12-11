@@ -8,9 +8,12 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test \"harness/**/*.test.ts\""
+    "test": "node --test \"harness/**/*.test.ts\" \"src/**/*.test.ts\"",
+    "tipos": "tsc -p tsconfig.json"
   },
   "devDependencies": {
-    "@nizos/probity": "1.10.1"
+    "@nizos/probity": "1.10.1",
+    "@types/node": "22.20.8",
+    "typescript": "7.0.2"
   }
 }

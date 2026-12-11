@@ -15,8 +15,9 @@ código necesario para que pase.
 - **El recibo de pago lo emite manualmente un asistente de pagos humano.** El sistema no
   emite recibos ni valida pagos por su cuenta: registra lo que el asistente confirma.
 - Roles conocidos: egresado y asistente de pagos. Confirma con el cliente cualquier otro.
-- El stack aún no está elegido: lo define la primera historia, con la solución más simple
-  que funcione.
+- Stack: Google Apps Script con Google Sheets y Drive. Las reglas de negocio van en
+  TypeScript en `src/`, como funciones puras probadas con `node --test`; lo que toca Google
+  va en adaptadores delgados (detalle en `plan.md`, "Decisión técnica").
 
 ## El usuario es el cliente
 
