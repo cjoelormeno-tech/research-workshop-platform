@@ -27,6 +27,8 @@
     <script>
       const formulario = document.getElementById('formulario-de-ingreso')
       const mensaje = document.getElementById('mensaje')
+      const MENSAJE_SIN_CONEXION =
+        'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.'
 
       formulario.addEventListener('submit', (evento) => {
         evento.preventDefault()
@@ -34,6 +36,9 @@
           .withSuccessHandler((resultado) => {
             // textContent, nunca innerHTML: el mensaje se muestra tal cual, sin interpretar HTML.
             mensaje.textContent = resultado.mensaje
+          })
+          .withFailureHandler(() => {
+            mensaje.textContent = MENSAJE_SIN_CONEXION
           })
           .ingresarALaApp({
             documento: formulario.elements.documento.value,

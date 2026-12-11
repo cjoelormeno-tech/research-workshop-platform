@@ -9,12 +9,22 @@ const PAGINA_DE_INGRESO = readFileSync(new URL('./ingreso.html', import.meta.url
 type Responder = (datos: unknown) => unknown
 
 // Como google.script.run: se encadena con withSuccessHandler y withFailureHandler
-// y luego se llama a la función del servidor.
+// y luego se llama a la función del servidor. Si responder lanza un error, la
+// llamada falla como cuando no hay conexión.
 function servidorEnMemoria(responder: Responder) {
   const crearLlamada = (alTenerExito: (r: unknown) => void, alFallar: (e: unknown) => void) => ({
     withSuccessHandler: (manejador: (r: unknown) => void) => crearLlamada(manejador, alFallar),
     withFailureHandler: (manejador: (e: unknown) => void) => crearLlamada(alTenerExito, manejador),
-    ingresarALaApp: (datos: unknown) => alTenerExito(responder(datos)),
+    ingresarALaApp(datos: unknown) {
+      let resultado: unknown
+      try {
+        resultado = responder(datos)
+      } catch (error) {
+        alFallar(error)
+        return
+      }
+      alTenerExito(resultado)
+    },
   })
   return crearLlamada(
     () => {},
@@ -62,5 +72,19 @@ test('la página muestra el mensaje del servidor como texto, sin interpretar HTM
   const { document } = dom.window
   assert.equal(document.querySelector('#mensaje')?.textContent, mensajeConHtml)
   assert.equal(document.querySelector('img'), null)
+  dom.window.close()
+})
+
+test('si la llamada al servidor falla, la página muestra un mensaje amable', () => {
+  const dom = abrirPaginaDeIngreso(() => {
+    throw new Error('NetworkError: Connection failure due to HTTP 0')
+  })
+
+  ingresar(dom, '00000000', '15/03/1990')
+
+  assert.equal(
+    dom.window.document.querySelector('#mensaje')?.textContent,
+    'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.',
+  )
   dom.window.close()
 })

@@ -173,7 +173,7 @@ paquete real con dobles en memoria de los servicios de Google:
       mensaje genérico
 - [x] la página muestra el mensaje como texto, sin interpretar HTML
 - [x] la página envía al servidor el documento y la fecha que escribió el egresado
-- [ ] si la llamada al servidor falla (por ejemplo, sin conexión), la página muestra un
+- [x] si la llamada al servidor falla (por ejemplo, sin conexión), la página muestra un
       mensaje amable
 - [ ] el paquete incluye la página y un manifiesto en hora de Lima, publicado como app web
 - [ ] registra cuántas filas de BD_Egresados se omitieron por no tener fecha, sin datos
