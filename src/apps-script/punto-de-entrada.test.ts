@@ -54,6 +54,19 @@ test('ingresarALaApp cuenta los intentos fallidos en las propiedades del script 
   assert.equal(loGuardado.includes('00000000'), false)
 })
 
+test('un ingreso correcto borra los intentos guardados en lugar de guardar una cuenta en cero', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(FECHA_EQUIVOCADA)
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const clavesDeIntentos = [...google.propiedades.valores.keys()].filter((clave) =>
+    clave.startsWith('intentos_'),
+  )
+  assert.deepEqual(clavesDeIntentos, [])
+})
+
 test('ingresarALaApp no atiende el ingreso si falta una propiedad del script obligatoria', async () => {
   for (const propiedad of ['SECRETO_INTENTOS', 'ID_BD_EGRESADOS']) {
     const google = googleEnMemoria()

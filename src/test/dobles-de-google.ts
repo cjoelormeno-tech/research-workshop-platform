@@ -27,6 +27,10 @@ export function propiedadesEnMemoria(iniciales: Record<string, string> = {}) {
       valores.set(clave, valor)
       return propiedades
     },
+    deleteProperty(clave: string) {
+      valores.delete(clave)
+      return propiedades
+    },
   }
   return propiedades
 }

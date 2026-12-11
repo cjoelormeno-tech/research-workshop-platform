@@ -56,7 +56,13 @@ function registroEnPropiedades(propiedades: Propiedades): RegistroDeIntentos {
       const guardado = propiedades.getProperty(claveDe(documento))
       return guardado === null ? undefined : JSON.parse(guardado)
     },
+    // Una cuenta en cero no se guarda: así las propiedades solo crecen con
+    // documentos que fallaron, y no con cada egresado que entró bien.
     guardar(documento, intentos) {
+      if (intentos.cantidad === 0) {
+        propiedades.deleteProperty(claveDe(documento))
+        return
+      }
       propiedades.setProperty(claveDe(documento), JSON.stringify(intentos))
     },
   }
