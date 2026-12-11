@@ -47,7 +47,7 @@ export function reconocerEgresado(
   return { reconocido: true, mensaje: `Bienvenido(a), ${egresado.nombres}` }
 }
 
-function normalizarDocumento(documento: string): string {
+export function normalizarDocumento(documento: string): string {
   return documento.replace(/[\s.-]/g, '').toUpperCase()
 }
 
