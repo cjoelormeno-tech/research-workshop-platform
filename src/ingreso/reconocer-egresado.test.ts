@@ -32,3 +32,20 @@ test('no reconoce al egresado si la fecha de nacimiento no coincide', () => {
 
   assert.equal(resultado.reconocido, false)
 })
+
+test('muestra el mismo mensaje cuando el documento no existe y cuando la fecha no coincide', () => {
+  const mensajeEsperado =
+    'No encontramos tus datos. Revisa tu documento y tu fecha de nacimiento, o escríbenos por WhatsApp'
+
+  const documentoInexistente = reconocerEgresado([EGRESADA_DE_PRUEBA], {
+    documento: '99999999',
+    fechaNacimiento: '15/03/1990',
+  })
+  const fechaQueNoCoincide = reconocerEgresado([EGRESADA_DE_PRUEBA], {
+    documento: '00000000',
+    fechaNacimiento: '16/03/1990',
+  })
+
+  assert.deepEqual(documentoInexistente, { reconocido: false, mensaje: mensajeEsperado })
+  assert.deepEqual(fechaQueNoCoincide, { reconocido: false, mensaje: mensajeEsperado })
+})

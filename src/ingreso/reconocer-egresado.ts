@@ -9,9 +9,15 @@ export type SolicitudDeIngreso = {
   readonly fechaNacimiento: string
 }
 
-export type ResultadoDeIngreso =
-  | { readonly reconocido: true; readonly mensaje: string }
-  | { readonly reconocido: false }
+export type ResultadoDeIngreso = {
+  readonly reconocido: boolean
+  readonly mensaje: string
+}
+
+// El mismo mensaje para un documento inexistente y para una fecha equivocada:
+// así nadie puede averiguar si un documento está registrado.
+const MENSAJE_NO_ENCONTRADO =
+  'No encontramos tus datos. Revisa tu documento y tu fecha de nacimiento, o escríbenos por WhatsApp'
 
 export function reconocerEgresado(
   egresados: readonly Egresado[],
@@ -22,6 +28,6 @@ export function reconocerEgresado(
       candidato.documento === solicitud.documento &&
       candidato.fechaNacimiento === solicitud.fechaNacimiento,
   )
-  if (!egresado) return { reconocido: false }
+  if (!egresado) return { reconocido: false, mensaje: MENSAJE_NO_ENCONTRADO }
   return { reconocido: true, mensaje: 'Bienvenido(a), Egresada de Prueba' }
 }
