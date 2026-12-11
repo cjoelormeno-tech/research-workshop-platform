@@ -15,10 +15,15 @@ funcionando y se pasa a la siguiente.
 - Inicio del taller: lunes 08/02/2027. Precio: S/ 4,600.
 - Requisitos: ser egresado de la MSC, no tener deudas con la USMP, subir el DNI y aceptar la
   declaración jurada (DJ, Anexo 3 del documento del taller).
-- Se entra con el número de documento (DNI, carné de extranjería o pasaporte). No hay
-  formulario: la app usa los datos que la USMP ya tiene en BD_Egresados.
+- Se entra con el número de documento (DNI, carné de extranjería o pasaporte) y, como
+  pregunta de seguridad, la fecha de nacimiento en formato dd/mm/aaaa. No hay formulario:
+  la app usa los datos que la USMP ya tiene en BD_Egresados.
 - Las deudas solo se ven en SAP y solo las consulta el asistente de pagos. El sistema no se
   conecta a SAP: el asistente marca en el sistema "con deuda" o "sin deuda".
+- Quien aún no tiene la deuda revisada puede avanzar: el asistente la revisa antes de
+  emitir el recibo. Si encuentra una deuda, el egresado recibe un correo con la captura de
+  la deuda y el correo pagos@usmpvirtual.edu.pe para consultar el concepto, la mora y otros
+  detalles.
 - El recibo lo emite a mano el asistente de pagos. El sistema no emite recibos ni valida
   pagos por su cuenta: registra lo que el asistente confirma.
 - Los correos salen de no-reply@aulavirtualusmp.pe. El único canal de atención es WhatsApp.
@@ -78,38 +83,50 @@ Para el equipo técnico:
 
 ## Meta para el lunes 21/12/2026
 
-H1 a H11 terminadas y probadas de punta a punta con datos ficticios el domingo 20/12, y
+H1 a H11, con H9b, terminadas y probadas de punta a punta con datos ficticios el domingo 20/12, y
 publicadas con la aprobación de Joel. H7 es la holgura: si el tiempo no alcanza, el 21/12
 se guardan la aceptación y la firma, y el PDF de la DJ llega unos días después para todos.
 Después del 21/12 siguen H12 a H15, cada una antes de la fecha en que hace falta.
 
-## Historia actual: H1 Reconocer al egresado por su número de documento
+## Historia actual: H1 Reconocer al egresado por su documento y su fecha de nacimiento
 
-Como egresado de la MSC, quiero entrar con mi número de documento y que el sistema me
-reconozca, para no llenar un formulario con datos que la USMP ya tiene.
+Como egresado de la MSC, quiero entrar con mi número de documento y mi fecha de nacimiento
+y que el sistema me reconozca, para no llenar un formulario con datos que la USMP ya tiene
+y para que nadie más pueda entrar con mi documento.
 
 Criterios de aceptación:
-- Dado un egresado de la MSC en BD_Egresados, cuando escribe su número de documento,
-  entonces ve "Bienvenido(a), [nombre]".
+- Dado un egresado de la MSC en BD_Egresados, cuando escribe su número de documento y su
+  fecha de nacimiento (dd/mm/aaaa) y ambos coinciden, entonces ve "Bienvenido(a), [nombre]".
+- Dado un documento que no existe o una fecha de nacimiento que no coincide, cuando los
+  envía, entonces ve el mismo mensaje en los dos casos: "No encontramos tus datos. Revisa tu
+  documento y tu fecha de nacimiento, o escríbenos por WhatsApp". Así nadie puede averiguar
+  si un documento está registrado.
 - Dado un documento escrito con espacios, puntos o guiones, cuando lo envía, entonces el
   sistema lo reconoce igual.
 - Dado un carné de extranjería o un pasaporte con letras, cuando lo escribe en minúsculas,
   entonces el sistema lo reconoce igual.
-- Dado un documento vacío, cuando lo envía, entonces ve un mensaje amable que le pide
-  escribirlo.
-- Pendiente de Joel: un segundo dato que solo el egresado sepa (ver "Preguntas abiertas").
+- Dado un documento vacío, una fecha con otro formato o una fecha que no existe (por
+  ejemplo, 31/02/1990), cuando los envía, entonces ve un mensaje amable que explica qué
+  corregir.
+- Dado que alguien falla 5 veces seguidas con el mismo documento, entonces ese documento
+  queda bloqueado 15 minutos, para que nadie pruebe fechas hasta acertar (decisión técnica).
 
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
 - [ ] no reconoce a nadie cuando la lista de egresados está vacía
-- [ ] reconoce a un egresado de la MSC por su número de documento
+- [ ] reconoce a un egresado de la MSC por su documento y su fecha de nacimiento
+- [ ] no reconoce al egresado si la fecha de nacimiento no coincide
+- [ ] muestra el mismo mensaje cuando el documento no existe y cuando la fecha no coincide
 - [ ] reconoce el documento aunque se escriba con espacios, puntos o guiones
 - [ ] reconoce carnés de extranjería y pasaportes sin importar mayúsculas o minúsculas
-- [ ] el saludo muestra el nombre con tildes, ñ y apóstrofos intactos
 - [ ] pide escribir el documento cuando llega vacío
-- [ ] no reconoce al egresado si el segundo dato no coincide (si Joel lo aprueba)
-- [ ] lee los egresados desde las filas de BD_Egresados (hoja en memoria)
+- [ ] pide la fecha en formato dd/mm/aaaa cuando llega con otro formato
+- [ ] rechaza fechas que no existen, como 31/02/1990
+- [ ] el saludo muestra el nombre con tildes, ñ y apóstrofos intactos
+- [ ] bloquea el documento 15 minutos después de 5 intentos fallidos seguidos
+- [ ] lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en memoria)
 
-Demostración: en la copia de prueba, entrar con un documento ficticio y ver el saludo.
+Demostración: en la copia de prueba, entrar con un documento y una fecha ficticios y ver el
+saludo.
 
 ## Próximas historias (por prioridad)
 
@@ -117,31 +134,30 @@ Demostración: en la copia de prueba, entrar con un documento ficticio y ver el 
 
 #### H2 Avisar a quien no puede inscribirse
 
-Como egresado que no cumple los requisitos, quiero saberlo al entrar, con un botón de
-WhatsApp, para no perder tiempo y poder consultar.
+Como egresado que no cumple los requisitos, quiero saberlo al entrar y saber a quién
+consultar, para no perder tiempo.
 
-Criterios de aceptación:
-- Dado un documento que no está en BD_Egresados, de otra maestría o marcado "con deuda",
-  cuando entra, entonces ve el mismo mensaje: "No podemos continuar tu inscripción en
-  línea. Escríbenos por WhatsApp". Es el mismo mensaje para no revelar a un tercero si
-  alguien tiene deuda.
+Criterios de aceptación (el egresado ya se identificó con su documento y su fecha de
+nacimiento en H1, así que el mensaje puede decir el motivo):
+- Dado un egresado de otra maestría, cuando entra, entonces ve que el piloto es solo para
+  egresados de la Maestría en Solución de Conflictos, con el botón de WhatsApp.
+- Dado un egresado que el asistente ya marcó "con deuda", cuando entra, entonces ve que
+  tiene una deuda pendiente con la USMP y que puede escribir a pagos@usmpvirtual.edu.pe para
+  conocer el concepto, la mora y otros detalles.
 - Dado un egresado de la MSC marcado "sin deuda", cuando entra, entonces sigue al paso
   siguiente.
-- Dado un egresado de la MSC que el asistente aún no revisó, cuando entra, entonces sigue
-  y el asistente revisa la deuda antes de emitir el recibo (propuesta, falta que Joel la
-  confirme).
+- Dado un egresado de la MSC que el asistente aún no revisó, cuando entra, entonces sigue,
+  y el asistente revisa la deuda antes de emitir el recibo (H9). Joel lo confirmó el 11/12.
 - Dado que hoy es antes del 21/12/2026 o después del 03/02/2027, cuando alguien entra,
   entonces ve "Las inscripciones están cerradas" con las fechas.
-- El asistente marca la deuda en una pestaña "Deudas" que solo Pagos puede editar. Google
-  Sheets guarda quién cambió cada celda y cuándo.
+- El asistente marca la deuda por adelantado en una pestaña "Deudas" que solo Pagos puede
+  editar. Google Sheets guarda quién cambió cada celda y cuándo.
 
 Pruebas:
-- [ ] no deja continuar con un documento que no está en BD_Egresados
-- [ ] no deja continuar a un egresado de otra maestría
-- [ ] no deja continuar a un egresado marcado con deuda
-- [ ] los tres casos muestran el mismo mensaje, sin datos personales ni el motivo
+- [ ] no deja continuar a un egresado de otra maestría y le explica que el piloto es solo para la MSC
+- [ ] no deja continuar a un egresado marcado con deuda y le muestra el correo pagos@usmpvirtual.edu.pe
 - [ ] deja continuar a un egresado de la MSC marcado sin deuda
-- [ ] deja continuar a un egresado de la MSC sin marca de deuda (según la respuesta de Joel)
+- [ ] deja continuar a un egresado de la MSC sin marca de deuda
 - [ ] muestra "inscripciones cerradas" antes del 21/12/2026 a las 00:00 de Lima
 - [ ] acepta el 03/02/2027 a las 23:59 y cierra el 04/02/2027 a las 00:00, hora de Lima
 - [ ] lee la marca de deuda desde la pestaña Deudas (hoja en memoria)
@@ -283,8 +299,6 @@ Criterios de aceptación:
 - Ve a los preinscritos que esperan recibo, del más antiguo al más reciente.
 - Sube el recibo (PNG, JPG o PDF) y el egresado recibe un correo con el recibo, el monto
   (S/ 4,600), la fecha límite (03/02/2027) y un botón a la app para subir su comprobante.
-- Si al revisar SAP encuentra una deuda, marca "con deuda": la preinscripción se cierra y
-  el egresado recibe el mensaje general de H2 (según la respuesta de Joel).
 - Cada acción queda registrada: quién, cuándo y qué cambió.
 
 Pruebas:
@@ -294,7 +308,30 @@ Pruebas:
 - [ ] envía el recibo al egresado con el monto, la fecha límite y el botón para subir el comprobante
 - [ ] rechaza un recibo en un formato no permitido
 - [ ] registra quién subió el recibo y cuándo
-- [ ] marcar "con deuda" cierra la preinscripción y avisa al egresado con el mensaje general
+
+#### H9b Avisar al egresado de una deuda encontrada al revisar SAP
+
+Como asistente de pagos, quiero marcar que un preinscrito tiene deuda y subir la captura de
+SAP, para que el egresado sepa qué debe y a quién consultar, sin escribir el correo a mano.
+
+Criterios de aceptación (Joel, 11/12):
+- Antes de emitir el recibo, el asistente revisa la deuda en SAP. Si la encuentra, marca
+  "con deuda" desde la lista de preinscritos y sube la captura de la deuda (PNG, JPG o
+  PDF). Sin captura no se puede marcar.
+- El egresado recibe un correo desde no-reply con la captura y el correo
+  pagos@usmpvirtual.edu.pe para consultar el concepto, la mora y otros detalles.
+- La preinscripción queda detenida "con deuda" y sale de la lista de pendientes de recibo.
+  Si el egresado vuelve a entrar, ve el mismo aviso de deuda de H2.
+- La captura se guarda en la carpeta privada, como los demás archivos.
+- Queda registrado quién marcó la deuda y cuándo.
+
+Pruebas:
+- [ ] no deja marcar "con deuda" sin subir la captura
+- [ ] rechaza una captura en un formato no permitido
+- [ ] envía al egresado un correo con la captura y el correo pagos@usmpvirtual.edu.pe
+- [ ] el egresado con deuda sale de la lista de pendientes de recibo
+- [ ] al volver a entrar, el egresado ve el aviso de deuda
+- [ ] registra quién marcó la deuda y cuándo
 
 #### H10 Subir mi comprobante de pago
 
@@ -436,21 +473,25 @@ sistema, para usar mi firma digital. Se planifica si Joel la prioriza.
 
 Se preguntan de a una o dos, en este orden, a medida que se llega a cada historia.
 
-1. (H1, preguntada el 11/12) Cualquiera puede conocer el DNI de otra persona. ¿Pedimos
-   también un dato que solo el egresado sepa y que la USMP ya tenga, como la fecha de
-   nacimiento?
-2. (H2, preguntada el 11/12) Si un egresado entra antes de que el asistente revise su deuda
-   en SAP, ¿lo dejamos avanzar y el asistente la revisa antes de emitir el recibo?
-3. (H1 a H4) La fila de títulos de BD_Egresados (solo los títulos, sin datos) y la cuenta
-   institucional que será dueña de la app.
-4. (H3) El número de WhatsApp de Ventas para la landing y los correos.
-5. (H8, H9, H13) Los correos del asistente o los asistentes de pagos y del equipo de Ventas.
-6. (H9 a H11) ¿Es un solo recibo de S/ 4,600 o dos (S/ 3,000 de inscripción y S/ 1,600 de
+1. (H1 a H4) La fila de títulos de BD_Egresados (solo los títulos, sin datos), para ver
+   dónde está la fecha de nacimiento, y la cuenta institucional que será dueña de la app.
+2. (H3) El número de WhatsApp de Ventas para la landing y los correos.
+3. (H8, H9, H13) Los correos del asistente o los asistentes de pagos y del equipo de Ventas.
+4. (H9 a H11) ¿Es un solo recibo de S/ 4,600 o dos (S/ 3,000 de inscripción y S/ 1,600 de
    derecho de asesor), como separa el documento del taller?
-7. (H7) La DJ del Anexo 3 tiene un espacio para la huella: ¿se quita en la versión en línea
+5. (H9b) Si el egresado paga su deuda antes del 03/02, ¿puede seguir con su inscripción?
+6. (H7) La DJ del Anexo 3 tiene un espacio para la huella: ¿se quita en la versión en línea
    o se pide una foto de la huella?
-8. (H11) El texto de "próximos pasos" del correo T3 para el egresado ya inscrito.
-9. (H13) ¿Qué cuenta como abandono y cada cuánto avisar a Ventas? Propuesta: 48 horas en
+7. (H11) El texto de "próximos pasos" del correo T3 para el egresado ya inscrito.
+8. (H13) ¿Qué cuenta como abandono y cada cuánto avisar a Ventas? Propuesta: 48 horas en
    el mismo paso y un resumen diario a las 8 de la mañana.
-10. (H15) ¿Se respetan los comprobantes subidos hasta el 03/02 aunque se validen el 04/02?
-    Propuesta: sí.
+9. (H15) ¿Se respetan los comprobantes subidos hasta el 03/02 aunque se validen el 04/02?
+   Propuesta: sí.
+
+### Respondidas
+
+- (H1, 11/12) Además del documento, se pide la fecha de nacimiento en formato dd/mm/aaaa
+  como pregunta de seguridad antes de entrar a la app.
+- (H2 y H9b, 11/12) Quien aún no tiene la deuda revisada puede avanzar y el asistente la
+  revisa antes de emitir el recibo. Si encuentra una deuda, el egresado recibe un correo con
+  la captura de la deuda y el correo pagos@usmpvirtual.edu.pe.
