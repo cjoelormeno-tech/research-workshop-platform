@@ -33,5 +33,5 @@ export function reconocerEgresado(
 }
 
 function normalizarDocumento(documento: string): string {
-  return documento.replace(/[\s.-]/g, '')
+  return documento.replace(/[\s.-]/g, '').toUpperCase()
 }

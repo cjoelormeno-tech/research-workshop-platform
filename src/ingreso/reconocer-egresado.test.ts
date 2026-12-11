@@ -58,3 +58,14 @@ test('reconoce el documento aunque se escriba con espacios, puntos o guiones', (
 
   assert.equal(resultado.reconocido, true)
 })
+
+test('reconoce carnés de extranjería y pasaportes sin importar mayúsculas o minúsculas', () => {
+  const egresadoConPasaporte = { ...EGRESADA_DE_PRUEBA, documento: 'XX000000' }
+
+  const resultado = reconocerEgresado([egresadoConPasaporte], {
+    documento: 'xx000000',
+    fechaNacimiento: '15/03/1990',
+  })
+
+  assert.equal(resultado.reconocido, true)
+})
