@@ -63,3 +63,15 @@ test('un ingreso correcto reinicia la cuenta de intentos fallidos', () => {
 
   assert.equal(resultado.reconocido, true)
 })
+
+test('pasado el bloqueo, el documento vuelve a tener 5 intentos', () => {
+  const intentos = registroEnMemoria()
+  const durante = { egresados: EGRESADOS, intentos, ahora: new Date('2026-12-21T15:00:00Z') }
+  const despues = { ...durante, ahora: minutosDespues(durante.ahora, 15) }
+  for (let fallo = 1; fallo <= 5; fallo++) ingresar(FECHA_EQUIVOCADA, durante)
+  for (let fallo = 1; fallo <= 4; fallo++) ingresar(FECHA_EQUIVOCADA, despues)
+
+  const resultado = ingresar(DATOS_CORRECTOS, despues)
+
+  assert.equal(resultado.reconocido, true)
+})

@@ -124,7 +124,7 @@ Criterios de aceptación:
 - [x] el saludo muestra el nombre con tildes, ñ y apóstrofos intactos
 - [x] bloquea el documento 15 minutos después de 5 intentos fallidos seguidos
 - [x] un ingreso correcto reinicia la cuenta de intentos fallidos
-- [ ] pasado el bloqueo, el documento vuelve a tener 5 intentos
+- [x] pasado el bloqueo, el documento vuelve a tener 5 intentos
 - [ ] lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en memoria)
 - [ ] reconoce un DNI que empieza con cero aunque BD_Egresados lo guarde como número
 

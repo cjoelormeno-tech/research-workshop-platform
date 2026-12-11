@@ -36,10 +36,12 @@ export function ingresar(
 ): ResultadoDeIngreso {
   const { egresados, intentos, ahora } = dependencias
   const documento = normalizarDocumento(solicitud.documento)
-  const previos = intentos.leer(documento) ?? SIN_INTENTOS_FALLIDOS
-  if (previos.bloqueadoHasta !== null && ahora.getTime() < previos.bloqueadoHasta) {
+  const guardados = intentos.leer(documento) ?? SIN_INTENTOS_FALLIDOS
+  if (guardados.bloqueadoHasta !== null && ahora.getTime() < guardados.bloqueadoHasta) {
     return { reconocido: false, mensaje: MENSAJE_BLOQUEO }
   }
+  // Si hubo un bloqueo y ya terminó, la cuenta vuelve a empezar.
+  const previos = guardados.bloqueadoHasta === null ? guardados : SIN_INTENTOS_FALLIDOS
 
   const resultado = reconocerEgresado(egresados, solicitud)
   if (resultado.reconocido) {
