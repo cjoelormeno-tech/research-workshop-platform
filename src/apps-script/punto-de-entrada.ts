@@ -18,6 +18,8 @@ const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
 const LONGITUD_MAXIMA_DE_UN_DATO = 30
 const MENSAJE_DATOS_ILEGIBLES =
   'Revisa tus datos: escribe solo tu número de documento y tu fecha de nacimiento.'
+const MENSAJE_ERROR_INESPERADO =
+  'Tuvimos un problema al revisar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 
 export function doGet(): GoogleAppsScript.HTML.HtmlOutput {
   return HtmlService.createHtmlOutputFromFile(PAGINA_DE_INGRESO)
@@ -25,11 +27,21 @@ export function doGet(): GoogleAppsScript.HTML.HtmlOutput {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
 }
 
-// Un ingreso a la vez: si dos llegan juntos con el mismo documento, el segundo
-// debe ver el intento fallido que guardó el primero.
 export function ingresarALaApp(datos: unknown): ResultadoDeIngreso {
   const solicitud = leerSolicitud(datos)
   if (!solicitud) return { reconocido: false, mensaje: MENSAJE_DATOS_ILEGIBLES }
+  try {
+    return ingresarConElCandado(solicitud)
+  } catch (error) {
+    // Al registro va solo el error técnico, nunca el documento ni la fecha.
+    console.error('No se pudo atender un ingreso.', String(error))
+    return { reconocido: false, mensaje: MENSAJE_ERROR_INESPERADO }
+  }
+}
+
+// Un ingreso a la vez: si dos llegan juntos con el mismo documento, el segundo
+// debe ver el intento fallido que guardó el primero.
+function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso {
   const candado = LockService.getScriptLock()
   candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
   try {

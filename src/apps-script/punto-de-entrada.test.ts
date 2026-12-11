@@ -12,6 +12,11 @@ import { cargarPaquete } from '../test/paquete.ts'
 
 const DATOS_CORRECTOS = { documento: '00000000', fechaNacimiento: '15/03/1990' }
 const FECHA_EQUIVOCADA = { documento: '00000000', fechaNacimiento: '16/03/1990' }
+const ERROR_INESPERADO = {
+  reconocido: false,
+  mensaje:
+    'Tuvimos un problema al revisar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.',
+}
 
 test('doGet muestra la página de ingreso', async () => {
   const { pagina, HtmlService } = htmlServiceEnMemoria()
@@ -94,6 +99,22 @@ test('ingresarALaApp rechaza datos que no son texto o son demasiado largos, sin 
   }
 })
 
+test('ante un error inesperado, ingresarALaApp registra el contexto sin documento ni fecha y muestra un mensaje genérico', async () => {
+  const sinLaColumnaNombres = [
+    ['ID', 'Fecha de nacimiento'],
+    ['00000000', new Date('1990-03-15T05:00:00Z')],
+  ]
+  const google = googleEnMemoria(sinLaColumnaNombres)
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), ERROR_INESPERADO)
+  assert.deepEqual(google.errores, [
+    'No se pudo atender un ingreso. Error: A BD_Egresados le falta la columna "Nombres". Revisa la fila de títulos.',
+  ])
+})
+
 test('ingresarALaApp lee y guarda los intentos con el candado del script tomado', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
@@ -109,8 +130,9 @@ test('ingresarALaApp suelta el candado del script aunque el ingreso falle', asyn
   google.propiedades.valores.delete('ID_BD_EGRESADOS')
   const contexto = await cargarPaquete(google.globales)
 
-  assert.throws(() => contexto.ingresarALaApp(FECHA_EQUIVOCADA))
+  const resultado = contexto.ingresarALaApp(FECHA_EQUIVOCADA)
 
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), ERROR_INESPERADO)
   assert.equal(google.candado.tomado, false)
 })
 
@@ -120,9 +142,12 @@ test('ingresarALaApp no atiende el ingreso si falta una propiedad del script obl
     google.propiedades.valores.delete(propiedad)
     const contexto = await cargarPaquete(google.globales)
 
-    assert.throws(
-      () => contexto.ingresarALaApp(FECHA_EQUIVOCADA),
-      { message: `Falta la propiedad del script ${propiedad}.` },
+    const resultado = contexto.ingresarALaApp(FECHA_EQUIVOCADA)
+
+    assert.deepEqual(comoLoRecibeElNavegador(resultado), ERROR_INESPERADO)
+    assert.deepEqual(
+      google.errores,
+      [`No se pudo atender un ingreso. Error: Falta la propiedad del script ${propiedad}.`],
       `sin ${propiedad}`,
     )
   }

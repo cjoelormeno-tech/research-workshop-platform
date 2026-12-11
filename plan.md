@@ -169,7 +169,7 @@ paquete real con dobles en memoria de los servicios de Google:
       no se salten la cuenta
 - [x] suelta el candado aunque el ingreso falle
 - [x] rechaza datos que no son texto o son demasiado largos con un mensaje amable
-- [ ] ante un error inesperado registra el contexto sin documento ni fecha y muestra un
+- [x] ante un error inesperado registra el contexto sin documento ni fecha y muestra un
       mensaje genérico
 - [ ] la página muestra el mensaje como texto, sin interpretar HTML
 - [ ] el paquete incluye la página y un manifiesto en hora de Lima, publicado como app web

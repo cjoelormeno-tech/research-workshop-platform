@@ -68,10 +68,13 @@ function firmaHmacSha256(valor: string, clave: string): number[] {
 
 // Los servicios de Google que usa ingresarALaApp, con BD_Egresados en memoria.
 // usosSinCandado anota cada uso de las propiedades sin el candado del script tomado.
+// errores anota lo que el código registra con console.error (en Apps Script va
+// al registro de ejecuciones).
 export function googleEnMemoria(filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADOS) {
   const ID_DE_BD_EGRESADOS = 'id-de-prueba-de-bd-egresados'
   const candado = candadoEnMemoria()
   const usosSinCandado: string[] = []
+  const errores: string[] = []
   const propiedades = propiedadesEnMemoria(
     { ID_BD_EGRESADOS: ID_DE_BD_EGRESADOS, SECRETO_INTENTOS: SECRETO_DE_PRUEBA },
     (uso) => {
@@ -80,6 +83,7 @@ export function googleEnMemoria(filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADO
   )
   const hoja = hojaEnMemoria(filas)
   const globales = {
+    console: { error: (...partes: unknown[]) => errores.push(partes.map(String).join(' ')) },
     LockService: { getScriptLock: () => candado },
     PropertiesService: { getScriptProperties: () => propiedades },
     SpreadsheetApp: {
@@ -90,7 +94,7 @@ export function googleEnMemoria(filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADO
     },
     Utilities: { computeHmacSha256Signature: firmaHmacSha256 },
   }
-  return { propiedades, candado, usosSinCandado, globales }
+  return { propiedades, candado, usosSinCandado, errores, globales }
 }
 
 // google.script.run entrega al navegador una copia en JSON de lo que devuelve el servidor.
