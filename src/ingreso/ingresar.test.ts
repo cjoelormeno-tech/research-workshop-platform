@@ -23,41 +23,36 @@ function registroEnMemoria(): RegistroDeIntentos {
   }
 }
 
-function minutosDespues(fecha: Date, minutos: number): Date {
-  return new Date(fecha.getTime() + minutos * 60_000)
+type Dependencias = Parameters<typeof ingresar>[1]
+
+function dependenciasALas(ahora: Date): Dependencias {
+  return { egresados: EGRESADOS, intentos: registroEnMemoria(), ahora }
+}
+
+function minutosDespues(dependencias: Dependencias, minutos: number): Dependencias {
+  return { ...dependencias, ahora: new Date(dependencias.ahora.getTime() + minutos * 60_000) }
+}
+
+function fallarConLaFecha(veces: number, dependencias: Dependencias): void {
+  for (let fallo = 1; fallo <= veces; fallo++) ingresar(FECHA_EQUIVOCADA, dependencias)
 }
 
 test('bloquea el documento 15 minutos después de 5 intentos fallidos seguidos', () => {
-  const intentos = registroEnMemoria()
-  const momentoDeLosFallos = new Date('2026-12-21T15:00:00Z')
-  for (let fallo = 1; fallo <= 5; fallo++) {
-    ingresar(FECHA_EQUIVOCADA, { egresados: EGRESADOS, intentos, ahora: momentoDeLosFallos })
-  }
+  const alFallar = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
+  fallarConLaFecha(5, alFallar)
 
-  const alMinuto14 = ingresar(DATOS_CORRECTOS, {
-    egresados: EGRESADOS,
-    intentos,
-    ahora: minutosDespues(momentoDeLosFallos, 14),
-  })
-  const alMinuto15 = ingresar(DATOS_CORRECTOS, {
-    egresados: EGRESADOS,
-    intentos,
-    ahora: minutosDespues(momentoDeLosFallos, 15),
-  })
+  const alMinuto14 = ingresar(DATOS_CORRECTOS, minutosDespues(alFallar, 14))
+  const alMinuto15 = ingresar(DATOS_CORRECTOS, minutosDespues(alFallar, 15))
 
   assert.deepEqual(alMinuto14, { reconocido: false, mensaje: MENSAJE_BLOQUEO })
   assert.equal(alMinuto15.reconocido, true)
 })
 
 test('un ingreso correcto reinicia la cuenta de intentos fallidos', () => {
-  const dependencias = {
-    egresados: EGRESADOS,
-    intentos: registroEnMemoria(),
-    ahora: new Date('2026-12-21T15:00:00Z'),
-  }
-  for (let fallo = 1; fallo <= 4; fallo++) ingresar(FECHA_EQUIVOCADA, dependencias)
+  const dependencias = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
+  fallarConLaFecha(4, dependencias)
   ingresar(DATOS_CORRECTOS, dependencias)
-  for (let fallo = 1; fallo <= 4; fallo++) ingresar(FECHA_EQUIVOCADA, dependencias)
+  fallarConLaFecha(4, dependencias)
 
   const resultado = ingresar(DATOS_CORRECTOS, dependencias)
 
@@ -65,11 +60,10 @@ test('un ingreso correcto reinicia la cuenta de intentos fallidos', () => {
 })
 
 test('pasado el bloqueo, el documento vuelve a tener 5 intentos', () => {
-  const intentos = registroEnMemoria()
-  const durante = { egresados: EGRESADOS, intentos, ahora: new Date('2026-12-21T15:00:00Z') }
-  const despues = { ...durante, ahora: minutosDespues(durante.ahora, 15) }
-  for (let fallo = 1; fallo <= 5; fallo++) ingresar(FECHA_EQUIVOCADA, durante)
-  for (let fallo = 1; fallo <= 4; fallo++) ingresar(FECHA_EQUIVOCADA, despues)
+  const durante = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
+  const despues = minutosDespues(durante, 15)
+  fallarConLaFecha(5, durante)
+  fallarConLaFecha(4, despues)
 
   const resultado = ingresar(DATOS_CORRECTOS, despues)
 
