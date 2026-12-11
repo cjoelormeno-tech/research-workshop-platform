@@ -48,6 +48,20 @@ test('bloquea el documento 15 minutos después de 5 intentos fallidos seguidos',
   assert.equal(alMinuto15.reconocido, true)
 })
 
+test('cuenta como un solo documento los intentos escritos con espacios, puntos, guiones o minúsculas', () => {
+  const dependencias = {
+    ...dependenciasALas(new Date('2026-12-21T15:00:00Z')),
+    egresados: [{ ...EGRESADOS[0]!, documento: 'XX000000' }],
+  }
+  for (const variante of ['XX000000', ' XX000000', 'XX.000.000', 'XX-000-000', 'xx000000']) {
+    ingresar({ documento: variante, fechaNacimiento: '16/03/1990' }, dependencias)
+  }
+
+  const resultado = ingresar({ documento: 'XX000000', fechaNacimiento: '15/03/1990' }, dependencias)
+
+  assert.deepEqual(resultado, { reconocido: false, mensaje: MENSAJE_BLOQUEO })
+})
+
 test('un ingreso correcto reinicia la cuenta de intentos fallidos', () => {
   const dependencias = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
   fallarConLaFecha(4, dependencias)

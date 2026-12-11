@@ -131,6 +131,13 @@ Criterios de aceptación:
 - [x] no falla si una fila de BD_Egresados no tiene fecha de nacimiento
 - [x] avisa con un error claro si a BD_Egresados le falta una columna
 
+Pruebas que salieron de la revisión de código y de seguridad:
+- [x] cuenta como un solo documento los intentos escritos con espacios, puntos, guiones o minúsculas
+- [ ] los errores de formato no cuentan como intentos fallidos
+- [ ] reconoce un documento guardado en BD_Egresados con espacios o en minúsculas
+- [ ] lee la fecha de nacimiento en la zona horaria de la hoja
+- [ ] tras 10 fallos seguidos sin un ingreso correcto, bloquea el documento 6 horas
+
 Demostración: en la copia de prueba, entrar con un documento y una fecha ficticios y ver el
 saludo.
 
