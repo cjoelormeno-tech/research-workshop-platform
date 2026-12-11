@@ -93,3 +93,15 @@ test('pide la fecha en formato dd/mm/aaaa cuando llega con otro formato', () => 
     mensaje: 'Escribe tu fecha de nacimiento con el formato dd/mm/aaaa, por ejemplo 05/03/1990.',
   })
 })
+
+test('rechaza fechas que no existen, como 31/02/1990', () => {
+  const resultado = reconocerEgresado([EGRESADA_DE_PRUEBA], {
+    documento: '00000000',
+    fechaNacimiento: '31/02/1990',
+  })
+
+  assert.deepEqual(resultado, {
+    reconocido: false,
+    mensaje: 'Esa fecha no existe. Revisa el día y el mes de tu fecha de nacimiento.',
+  })
+})
