@@ -3,12 +3,17 @@
 
 import { leerEgresados } from '../ingreso/bd-egresados.ts'
 import { ingresar } from '../ingreso/ingresar.ts'
+import type { RegistroDeIntentos } from '../ingreso/ingresar.ts'
 import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
+
+type Propiedades = GoogleAppsScript.Properties.Properties
 
 const PAGINA_DE_INGRESO = 'ingreso'
 const TITULO_DE_LA_PAGINA = 'Inscripción | Taller Trabajo de Investigación'
 const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
+const PROPIEDAD_SECRETO_INTENTOS = 'SECRETO_INTENTOS'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
+const PREFIJO_DE_INTENTOS = 'intentos_'
 
 export function doGet(): GoogleAppsScript.HTML.HtmlOutput {
   return HtmlService.createHtmlOutputFromFile(PAGINA_DE_INGRESO)
@@ -17,16 +22,39 @@ export function doGet(): GoogleAppsScript.HTML.HtmlOutput {
 }
 
 export function ingresarALaApp(solicitud: SolicitudDeIngreso): ResultadoDeIngreso {
+  const propiedades = PropertiesService.getScriptProperties()
   return ingresar(solicitud, {
-    egresados: leerEgresados(abrirBdEgresados()),
-    intentos: { leer: () => undefined, guardar: () => {} },
+    egresados: leerEgresados(abrirBdEgresados(propiedades)),
+    intentos: registroEnPropiedades(propiedades),
     ahora: new Date(),
   })
 }
 
-function abrirBdEgresados(): GoogleAppsScript.Spreadsheet.Sheet {
-  const id = PropertiesService.getScriptProperties().getProperty(PROPIEDAD_ID_BD_EGRESADOS) ?? ''
+function abrirBdEgresados(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
+  const id = propiedades.getProperty(PROPIEDAD_ID_BD_EGRESADOS) ?? ''
   const hoja = SpreadsheetApp.openById(id).getSheetByName(PESTANA_BD_EGRESADOS)
   if (!hoja) throw new Error(`No se encontró la pestaña ${PESTANA_BD_EGRESADOS}`)
   return hoja
+}
+
+// Los intentos se guardan bajo una firma HMAC del documento: quien lea las
+// propiedades del script no ve qué documentos intentaron entrar.
+function registroEnPropiedades(propiedades: Propiedades): RegistroDeIntentos {
+  const secreto = propiedades.getProperty(PROPIEDAD_SECRETO_INTENTOS) ?? ''
+  const claveDe = (documento: string) =>
+    PREFIJO_DE_INTENTOS + enHexadecimal(Utilities.computeHmacSha256Signature(documento, secreto))
+  return {
+    leer(documento) {
+      const guardado = propiedades.getProperty(claveDe(documento))
+      return guardado === null ? undefined : JSON.parse(guardado)
+    },
+    guardar(documento, intentos) {
+      propiedades.setProperty(claveDe(documento), JSON.stringify(intentos))
+    },
+  }
+}
+
+// Utilities entrega bytes con signo (de -128 a 127).
+function enHexadecimal(bytes: readonly number[]): string {
+  return bytes.map((byte) => (byte & 0xff).toString(16).padStart(2, '0')).join('')
 }

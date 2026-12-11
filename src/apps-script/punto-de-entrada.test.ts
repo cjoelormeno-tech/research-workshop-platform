@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict'
+import { createHmac } from 'node:crypto'
 import { test } from 'node:test'
 
 import {
   comoLoRecibeElNavegador,
   googleEnMemoria,
   htmlServiceEnMemoria,
+  SECRETO_DE_PRUEBA,
 } from '../test/dobles-de-google.ts'
 import { cargarPaquete } from '../test/paquete.ts'
 
 const DATOS_CORRECTOS = { documento: '00000000', fechaNacimiento: '15/03/1990' }
+const FECHA_EQUIVOCADA = { documento: '00000000', fechaNacimiento: '16/03/1990' }
 
 test('doGet muestra la página de ingreso', async () => {
   const { pagina, HtmlService } = htmlServiceEnMemoria()
@@ -32,4 +35,21 @@ test('ingresarALaApp reconoce a un egresado de BD_Egresados', async () => {
     reconocido: true,
     mensaje: 'Bienvenido(a), Egresada de Prueba',
   })
+})
+
+test('ingresarALaApp cuenta los intentos fallidos en las propiedades del script con una clave HMAC, sin el documento', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(FECHA_EQUIVOCADA)
+  contexto.ingresarALaApp(FECHA_EQUIVOCADA)
+
+  const clave =
+    'intentos_' + createHmac('sha256', SECRETO_DE_PRUEBA).update('00000000').digest('hex')
+  assert.deepEqual(JSON.parse(google.propiedades.getProperty(clave) ?? 'null'), {
+    cantidad: 2,
+    bloqueadoHasta: null,
+  })
+  const loGuardado = JSON.stringify([...google.propiedades.valores])
+  assert.equal(loGuardado.includes('00000000'), false)
 })

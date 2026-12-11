@@ -1,4 +1,6 @@
 // Dobles en memoria de los servicios de Google: solo lo que el sistema usa.
+import { createHmac } from 'node:crypto'
+
 import type { Hoja } from '../ingreso/bd-egresados.ts'
 
 export function hojaEnMemoria(filas: unknown[][], zonaHoraria = 'America/Lima'): Hoja {
@@ -29,10 +31,22 @@ export function propiedadesEnMemoria(iniciales: Record<string, string> = {}) {
   return propiedades
 }
 
+export const SECRETO_DE_PRUEBA = 'secreto-ficticio-solo-para-pruebas'
+
+// Como Utilities.computeHmacSha256Signature: bytes con signo (de -128 a 127).
+function firmaHmacSha256(valor: string, clave: string): number[] {
+  return [...createHmac('sha256', clave).update(valor, 'utf8').digest()].map((byte) =>
+    byte > 127 ? byte - 256 : byte,
+  )
+}
+
 // Los servicios de Google que usa ingresarALaApp, con BD_Egresados en memoria.
 export function googleEnMemoria(filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADOS) {
   const ID_DE_BD_EGRESADOS = 'id-de-prueba-de-bd-egresados'
-  const propiedades = propiedadesEnMemoria({ ID_BD_EGRESADOS: ID_DE_BD_EGRESADOS })
+  const propiedades = propiedadesEnMemoria({
+    ID_BD_EGRESADOS: ID_DE_BD_EGRESADOS,
+    SECRETO_INTENTOS: SECRETO_DE_PRUEBA,
+  })
   const hoja = hojaEnMemoria(filas)
   const globales = {
     PropertiesService: { getScriptProperties: () => propiedades },
@@ -42,6 +56,7 @@ export function googleEnMemoria(filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADO
           id === ID_DE_BD_EGRESADOS && nombre === 'BD_Egresados' ? hoja : null,
       }),
     },
+    Utilities: { computeHmacSha256Signature: firmaHmacSha256 },
   }
   return { propiedades, globales }
 }

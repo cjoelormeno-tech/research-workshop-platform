@@ -159,8 +159,12 @@ paquete real con dobles en memoria de los servicios de Google:
       (nunca a `reconocerEgresado`, que se salta el bloqueo, ni a `leerEgresados`)
 - [x] doGet muestra la página de ingreso
 - [x] ingresarALaApp reconoce a un egresado de BD_Egresados
-- [ ] guarda los intentos en las propiedades del script (no en la caché, que borra a las 6
+- [x] guarda los intentos en las propiedades del script (no en la caché, que borra a las 6
       horas o antes) con una clave firmada con HMAC, nunca con el documento
+- [ ] si faltan SECRETO_INTENTOS o ID_BD_EGRESADOS en las propiedades del script, no atiende
+      el ingreso (sin el secreto, la firma HMAC no protege nada)
+- [ ] un ingreso correcto borra los intentos guardados en lugar de guardar una cuenta en
+      cero, para no llenar las propiedades del script
 - [ ] hace cada ingreso dentro del candado del script y lo suelta aunque falle, para que
       las solicitudes simultáneas no se salten la cuenta
 - [ ] rechaza datos que no son texto o son demasiado largos con un mensaje amable
