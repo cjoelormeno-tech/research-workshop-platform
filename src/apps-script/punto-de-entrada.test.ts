@@ -53,3 +53,17 @@ test('ingresarALaApp cuenta los intentos fallidos en las propiedades del script 
   const loGuardado = JSON.stringify([...google.propiedades.valores])
   assert.equal(loGuardado.includes('00000000'), false)
 })
+
+test('ingresarALaApp no atiende el ingreso si falta una propiedad del script obligatoria', async () => {
+  for (const propiedad of ['SECRETO_INTENTOS', 'ID_BD_EGRESADOS']) {
+    const google = googleEnMemoria()
+    google.propiedades.valores.delete(propiedad)
+    const contexto = await cargarPaquete(google.globales)
+
+    assert.throws(
+      () => contexto.ingresarALaApp(FECHA_EQUIVOCADA),
+      { message: `Falta la propiedad del script ${propiedad}.` },
+      `sin ${propiedad}`,
+    )
+  }
+})

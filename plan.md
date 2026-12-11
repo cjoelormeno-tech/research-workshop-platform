@@ -161,7 +161,7 @@ paquete real con dobles en memoria de los servicios de Google:
 - [x] ingresarALaApp reconoce a un egresado de BD_Egresados
 - [x] guarda los intentos en las propiedades del script (no en la caché, que borra a las 6
       horas o antes) con una clave firmada con HMAC, nunca con el documento
-- [ ] si faltan SECRETO_INTENTOS o ID_BD_EGRESADOS en las propiedades del script, no atiende
+- [x] si faltan SECRETO_INTENTOS o ID_BD_EGRESADOS en las propiedades del script, no atiende
       el ingreso (sin el secreto, la firma HMAC no protege nada)
 - [ ] un ingreso correcto borra los intentos guardados en lugar de guardar una cuenta en
       cero, para no llenar las propiedades del script

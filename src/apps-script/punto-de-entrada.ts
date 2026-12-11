@@ -30,8 +30,16 @@ export function ingresarALaApp(solicitud: SolicitudDeIngreso): ResultadoDeIngres
   })
 }
 
+// Los ID de las hojas y el secreto van en las propiedades del script, nunca en
+// el repositorio. Sin ellos la app no puede atender a nadie con seguridad.
+function propiedadObligatoria(propiedades: Propiedades, nombre: string): string {
+  const valor = propiedades.getProperty(nombre)
+  if (!valor) throw new Error(`Falta la propiedad del script ${nombre}.`)
+  return valor
+}
+
 function abrirBdEgresados(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
-  const id = propiedades.getProperty(PROPIEDAD_ID_BD_EGRESADOS) ?? ''
+  const id = propiedadObligatoria(propiedades, PROPIEDAD_ID_BD_EGRESADOS)
   const hoja = SpreadsheetApp.openById(id).getSheetByName(PESTANA_BD_EGRESADOS)
   if (!hoja) throw new Error(`No se encontró la pestaña ${PESTANA_BD_EGRESADOS}`)
   return hoja
@@ -40,7 +48,7 @@ function abrirBdEgresados(propiedades: Propiedades): GoogleAppsScript.Spreadshee
 // Los intentos se guardan bajo una firma HMAC del documento: quien lea las
 // propiedades del script no ve qué documentos intentaron entrar.
 function registroEnPropiedades(propiedades: Propiedades): RegistroDeIntentos {
-  const secreto = propiedades.getProperty(PROPIEDAD_SECRETO_INTENTOS) ?? ''
+  const secreto = propiedadObligatoria(propiedades, PROPIEDAD_SECRETO_INTENTOS)
   const claveDe = (documento: string) =>
     PREFIJO_DE_INTENTOS + enHexadecimal(Utilities.computeHmacSha256Signature(documento, secreto))
   return {
