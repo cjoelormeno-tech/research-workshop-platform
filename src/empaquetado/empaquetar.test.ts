@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { cargarPaquete } from '../test/paquete.ts'
-import { empaquetar } from './empaquetar.ts'
+import { empaquetar, escribirPaquete } from './empaquetar.ts'
 
 test('el paquete para Apps Script solo deja al navegador llamar a doGet y a ingresarALaApp', async () => {
   const contexto = await cargarPaquete()
@@ -26,4 +29,18 @@ test('el paquete incluye la página de ingreso y un manifiesto de app web en hor
     exceptionLogging: 'STACKDRIVER',
     webapp: { executeAs: 'USER_DEPLOYING', access: 'ANYONE_ANONYMOUS' },
   })
+})
+
+test('escribirPaquete deja en la carpeta exactamente los archivos del paquete', async () => {
+  const carpeta = await mkdtemp(join(tmpdir(), 'paquete-'))
+  await writeFile(join(carpeta, 'archivo-de-un-paquete-anterior.js'), '')
+
+  await escribirPaquete(carpeta)
+
+  const archivos = await empaquetar()
+  assert.deepEqual((await readdir(carpeta)).sort(), Object.keys(archivos).sort())
+  for (const [nombre, contenido] of Object.entries(archivos)) {
+    assert.equal(await readFile(join(carpeta, nombre), 'utf8'), contenido, nombre)
+  }
+  await rm(carpeta, { recursive: true })
 })

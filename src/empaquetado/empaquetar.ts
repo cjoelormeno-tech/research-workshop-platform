@@ -2,7 +2,8 @@
 // módulos: todo va en un solo archivo y cada función declarada en el nivel
 // superior se puede llamar desde el navegador. Por eso el código queda encerrado
 // en una función (formato iife) y solo los puntos de entrada quedan a la vista.
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { build } from 'esbuild'
@@ -24,6 +25,17 @@ export async function empaquetar(): Promise<Record<string, string>> {
     ]),
   )
   return { 'Codigo.js': await empaquetarElCodigo(), ...Object.fromEntries(copias) }
+}
+
+// clasp sube todo lo que hay en la carpeta: se vacía antes, para no subir restos
+// de un paquete anterior.
+export async function escribirPaquete(carpeta: string): Promise<void> {
+  const archivos = await empaquetar()
+  await rm(carpeta, { recursive: true, force: true })
+  await mkdir(carpeta, { recursive: true })
+  for (const [nombre, contenido] of Object.entries(archivos)) {
+    await writeFile(join(carpeta, nombre), contenido)
+  }
 }
 
 async function empaquetarElCodigo(): Promise<string> {
