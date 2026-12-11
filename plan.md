@@ -57,8 +57,12 @@ Para el equipo técnico:
   con `node --test` (Node 22.18 o superior ejecuta TypeScript sin compilar).
 - Lo que toca Google (SpreadsheetApp, DriveApp, correo, activadores) va en adaptadores
   delgados. En las pruebas se reemplazan por dobles en memoria.
-- Se empaqueta con Rollup y se sube con clasp 3, que ya no compila TypeScript y recomienda
-  un empaquetador.
+- Se empaqueta con esbuild y se sube con clasp 3, que ya no compila TypeScript y recomienda
+  un empaquetador. (Primero se pensó en Rollup, pero su complemento de TypeScript necesita
+  una interfaz que TypeScript 7 ya no ofrece; esbuild entiende TypeScript por sí solo.)
+- Apps Script no tiene módulos: todo el código va en un solo archivo. El paquete encierra
+  el código en una función y solo deja a la vista los puntos de entrada (`doGet` y las
+  funciones que llama la página), para que el navegador no pueda llamar a nada más.
 - `probity.config.ts` ya vigila `src/**` y reconoce `npm test`: no hace falta tocar el
   harness. Antes del primer "go", un commit `[estructural]` amplía el script `test` de
   `package.json` a `src/**/*.test.ts` y actualiza la línea del stack en `CLAUDE.md`.
@@ -147,19 +151,23 @@ saludo.
 ### Pendiente para la demostración de H1: la página y los adaptadores de Apps Script
 
 Las reglas de H1 están listas y probadas en `src/ingreso/`. Para verlas funcionando falta la
-página de ingreso y las piezas que tocan Google, más el empaquetado con Rollup y clasp.
+página de ingreso y las piezas que tocan Google, más el empaquetado con esbuild y clasp.
 La cuenta dueña de la app ya está definida (pregunta 1, respondida).
-Pruebas, en orden (salieron de la revisión de seguridad):
-- [ ] el navegador solo puede llamar a un punto de entrada que usa `ingresar`; nunca a
-      `reconocerEgresado` (se salta el bloqueo) ni a `leerEgresados` (entregaría la hoja)
-- [ ] guarda los intentos en las propiedades del script y no en la caché (la caché borra
-      a las 6 horas o antes), dentro de un `LockService` para que las solicitudes
-      simultáneas no se salten la cuenta
-- [ ] usa como clave de los intentos un HMAC del documento con un secreto guardado en las
-      propiedades del script, nunca el documento
-- [ ] rechaza entradas que no son texto o son demasiado largas; ante cualquier error
-      registra el contexto sin documento ni fecha y muestra un mensaje amable genérico
-- [ ] muestra el saludo escapado (`textContent` o `<?= ?>`), nunca con `innerHTML`
+Pruebas, en orden (salieron de la revisión de seguridad). Las de Apps Script corren el
+paquete real con dobles en memoria de los servicios de Google:
+- [ ] el paquete para Apps Script solo deja al navegador llamar a doGet y a ingresarALaApp
+      (nunca a `reconocerEgresado`, que se salta el bloqueo, ni a `leerEgresados`)
+- [ ] doGet muestra la página de ingreso
+- [ ] ingresarALaApp reconoce a un egresado de BD_Egresados
+- [ ] guarda los intentos en las propiedades del script (no en la caché, que borra a las 6
+      horas o antes) con una clave firmada con HMAC, nunca con el documento
+- [ ] hace cada ingreso dentro del candado del script y lo suelta aunque falle, para que
+      las solicitudes simultáneas no se salten la cuenta
+- [ ] rechaza datos que no son texto o son demasiado largos con un mensaje amable
+- [ ] ante un error inesperado registra el contexto sin documento ni fecha y muestra un
+      mensaje genérico
+- [ ] la página muestra el mensaje como texto, sin interpretar HTML
+- [ ] el paquete incluye la página y un manifiesto en hora de Lima, publicado como app web
 - [ ] registra cuántas filas de BD_Egresados se omitieron por no tener fecha, sin datos
       personales
 

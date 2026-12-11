@@ -10,6 +10,10 @@ node_modules/
 # Datos reales de egresados: nunca se suben al repositorio
 datos-privados/
 
+# Paquete para Apps Script (se genera con npm run empaquetar) y enlace local de clasp
+dist/
+.clasp.json
+
 # Registros y temporales
 *.log
 coverage/
