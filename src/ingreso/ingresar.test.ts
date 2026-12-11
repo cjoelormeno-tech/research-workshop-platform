@@ -62,6 +62,17 @@ test('cuenta como un solo documento los intentos escritos con espacios, puntos, 
   assert.deepEqual(resultado, { reconocido: false, mensaje: MENSAJE_BLOQUEO })
 })
 
+test('los errores de formato no cuentan como intentos fallidos', () => {
+  const dependencias = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
+  for (let error = 1; error <= 5; error++) {
+    ingresar({ documento: '00000000', fechaNacimiento: '15-03-1990' }, dependencias)
+  }
+
+  const resultado = ingresar(DATOS_CORRECTOS, dependencias)
+
+  assert.equal(resultado.reconocido, true)
+})
+
 test('un ingreso correcto reinicia la cuenta de intentos fallidos', () => {
   const dependencias = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
   fallarConLaFecha(4, dependencias)

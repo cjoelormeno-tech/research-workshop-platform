@@ -2,7 +2,7 @@
 // el mismo documento, ese documento queda bloqueado 15 minutos, para que nadie
 // pruebe fechas de nacimiento hasta acertar. Cuenta los intentos de cualquier
 // documento, exista o no, para no revelar cuáles están registrados.
-import { normalizarDocumento, reconocerEgresado } from './reconocer-egresado.ts'
+import { normalizarDocumento, reconocerEgresado, validarSolicitud } from './reconocer-egresado.ts'
 import type { Egresado, ResultadoDeIngreso, SolicitudDeIngreso } from './reconocer-egresado.ts'
 
 export type IntentosFallidos = {
@@ -35,6 +35,10 @@ export function ingresar(
   },
 ): ResultadoDeIngreso {
   const { egresados, intentos, ahora } = dependencias
+  // Un dato mal escrito no prueba ninguna fecha: se corrige sin gastar intentos.
+  const errorDeFormato = validarSolicitud(solicitud)
+  if (errorDeFormato !== null) return { reconocido: false, mensaje: errorDeFormato }
+
   const documento = normalizarDocumento(solicitud.documento)
   const guardados = intentos.leer(documento) ?? SIN_INTENTOS_FALLIDOS
   if (sigueBloqueado(guardados, ahora)) return { reconocido: false, mensaje: MENSAJE_BLOQUEO }
