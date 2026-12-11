@@ -17,7 +17,11 @@ export function reconocerEgresado(
   egresados: readonly Egresado[],
   solicitud: SolicitudDeIngreso,
 ): ResultadoDeIngreso {
-  const egresado = egresados.find((candidato) => candidato.documento === solicitud.documento)
+  const egresado = egresados.find(
+    (candidato) =>
+      candidato.documento === solicitud.documento &&
+      candidato.fechaNacimiento === solicitud.fechaNacimiento,
+  )
   if (!egresado) return { reconocido: false }
   return { reconocido: true, mensaje: 'Bienvenido(a), Egresada de Prueba' }
 }

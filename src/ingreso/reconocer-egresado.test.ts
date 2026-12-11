@@ -23,3 +23,12 @@ test('reconoce a un egresado de la MSC por su documento y su fecha de nacimiento
 
   assert.deepEqual(resultado, { reconocido: true, mensaje: 'Bienvenido(a), Egresada de Prueba' })
 })
+
+test('no reconoce al egresado si la fecha de nacimiento no coincide', () => {
+  const resultado = reconocerEgresado([EGRESADA_DE_PRUEBA], {
+    documento: '00000000',
+    fechaNacimiento: '16/03/1990',
+  })
+
+  assert.equal(resultado.reconocido, false)
+})

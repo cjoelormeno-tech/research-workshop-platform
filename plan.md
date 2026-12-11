@@ -114,7 +114,7 @@ Criterios de aceptación:
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
 - [x] no reconoce a nadie cuando la lista de egresados está vacía
 - [x] reconoce a un egresado de la MSC por su documento y su fecha de nacimiento
-- [ ] no reconoce al egresado si la fecha de nacimiento no coincide
+- [x] no reconoce al egresado si la fecha de nacimiento no coincide
 - [ ] muestra el mismo mensaje cuando el documento no existe y cuando la fecha no coincide
 - [ ] reconoce el documento aunque se escriba con espacios, puntos o guiones
 - [ ] reconoce carnés de extranjería y pasaportes sin importar mayúsculas o minúsculas
