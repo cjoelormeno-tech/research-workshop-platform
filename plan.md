@@ -189,8 +189,9 @@ Salieron de la revisión de código y de seguridad de la demostración:
 - [x] ingresar cuenta el intento antes de mirar la fecha, y lo borra si la fecha es correcta
 - [x] ingresarALaApp lee BD_Egresados antes de tomar el candado: con el candado solo se leen
       y guardan los intentos, para no atender de a uno la parte lenta
-- [ ] mientras espera la respuesta, la página no vuelve a enviar y avisa que está revisando
+- [x] mientras espera la respuesta, la página no vuelve a enviar y avisa que está revisando
       los datos (un doble clic gastaba dos intentos)
+- [ ] cuando el servidor responde o falla, la página permite volver a intentar
 - [ ] el aviso de filas sin fecha dice "1 fila" en singular
 
 Antes de publicar la app con la BD_Egresados real (no entra en esta demostración):

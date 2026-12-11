@@ -32,11 +32,26 @@ function servidorEnMemoria(responder: Responder) {
   )
 }
 
+// Un servidor que todavía no responde: guarda cada llamada para responderla después.
+function servidorQueTarda() {
+  const llamadas: { datos: unknown; responder: (r: unknown) => void }[] = []
+  const crearLlamada = (alTenerExito: (r: unknown) => void) => ({
+    withSuccessHandler: (manejador: (r: unknown) => void) => crearLlamada(manejador),
+    withFailureHandler: () => crearLlamada(alTenerExito),
+    ingresarALaApp: (datos: unknown) => llamadas.push({ datos, responder: alTenerExito }),
+  })
+  return { run: crearLlamada(() => {}), llamadas }
+}
+
 function abrirPaginaDeIngreso(responder: Responder) {
+  return abrirPaginaConServidor(servidorEnMemoria(responder))
+}
+
+function abrirPaginaConServidor(run: unknown) {
   return new JSDOM(PAGINA_DE_INGRESO, {
     runScripts: 'dangerously',
     beforeParse(window) {
-      Object.assign(window, { google: { script: { run: servidorEnMemoria(responder) } } })
+      Object.assign(window, { google: { script: { run } } })
     },
   })
 }
@@ -72,6 +87,20 @@ test('la página muestra el mensaje del servidor como texto, sin interpretar HTM
   const { document } = dom.window
   assert.equal(document.querySelector('#mensaje')?.textContent, mensajeConHtml)
   assert.equal(document.querySelector('img'), null)
+  dom.window.close()
+})
+
+test('mientras espera la respuesta, la página no vuelve a enviar y avisa que está revisando los datos', () => {
+  const servidor = servidorQueTarda()
+  const dom = abrirPaginaConServidor(servidor.run)
+
+  ingresar(dom, '00000000', '16/03/1990')
+  ingresar(dom, '00000000', '16/03/1990')
+
+  const { document } = dom.window
+  assert.equal(servidor.llamadas.length, 1)
+  assert.equal(document.querySelector('#mensaje')?.textContent, 'Revisando tus datos…')
+  assert.equal(document.querySelector('button')?.disabled, true)
   dom.window.close()
 })
 
