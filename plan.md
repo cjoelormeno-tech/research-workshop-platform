@@ -112,7 +112,7 @@ Criterios de aceptación:
   queda bloqueado 15 minutos, para que nadie pruebe fechas hasta acertar (decisión técnica).
 
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
-- [ ] no reconoce a nadie cuando la lista de egresados está vacía
+- [x] no reconoce a nadie cuando la lista de egresados está vacía
 - [ ] reconoce a un egresado de la MSC por su documento y su fecha de nacimiento
 - [ ] no reconoce al egresado si la fecha de nacimiento no coincide
 - [ ] muestra el mismo mensaje cuando el documento no existe y cuando la fecha no coincide
