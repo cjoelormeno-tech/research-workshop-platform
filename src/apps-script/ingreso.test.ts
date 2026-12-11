@@ -38,6 +38,21 @@ function ingresar(dom: JSDOM, documento: string, fechaNacimiento: string): void 
   document.querySelector('form')!.requestSubmit()
 }
 
+test('la página envía al servidor el documento y la fecha que escribió el egresado', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPaginaDeIngreso((datos) => {
+    recibidos.push(datos)
+    return { reconocido: true, mensaje: 'Bienvenido(a), Egresada de Prueba' }
+  })
+
+  ingresar(dom, '00000000', '15/03/1990')
+
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    { documento: '00000000', fechaNacimiento: '15/03/1990' },
+  ])
+  dom.window.close()
+})
+
 test('la página muestra el mensaje del servidor como texto, sin interpretar HTML', () => {
   const mensajeConHtml = '<img src="x" onerror="window.atacado = true">Hola'
   const dom = abrirPaginaDeIngreso(() => ({ reconocido: false, mensaje: mensajeConHtml }))
