@@ -23,3 +23,14 @@ test('lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en mem
     { documento: '00000000', fechaNacimiento: '15/03/1990', nombres: 'Egresada de Prueba' },
   ])
 })
+
+test('encuentra las columnas de BD_Egresados por su título aunque cambien de lugar', () => {
+  const hoja = hojaEnMemoria([
+    ['Nombres', 'Apellidos', 'Fecha de nacimiento', 'Documento'],
+    ['Egresada de Prueba', 'Apellido Ficticio', QUINCE_DE_MARZO_DE_1990_EN_LIMA, '00000000'],
+  ])
+
+  assert.deepEqual(leerEgresados(hoja), [
+    { documento: '00000000', fechaNacimiento: '15/03/1990', nombres: 'Egresada de Prueba' },
+  ])
+})

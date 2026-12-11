@@ -126,9 +126,10 @@ Criterios de aceptación:
 - [x] un ingreso correcto reinicia la cuenta de intentos fallidos
 - [x] pasado el bloqueo, el documento vuelve a tener 5 intentos
 - [x] lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en memoria)
-- [ ] encuentra las columnas de BD_Egresados por su título aunque cambien de lugar
+- [x] encuentra las columnas de BD_Egresados por su título aunque cambien de lugar
 - [ ] reconoce un DNI que empieza con cero aunque BD_Egresados lo guarde como número
 - [ ] no falla si una fila de BD_Egresados no tiene fecha de nacimiento
+- [ ] avisa con un error claro si a BD_Egresados le falta una columna
 
 Demostración: en la copia de prueba, entrar con un documento y una fecha ficticios y ver el
 saludo.

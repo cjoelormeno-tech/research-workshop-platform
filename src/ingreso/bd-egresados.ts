@@ -13,11 +13,21 @@ const FECHA_EN_LIMA = new Intl.DateTimeFormat('es-PE', {
   year: 'numeric',
 })
 
+// Títulos provisionales: se ajustan cuando Joel comparta la fila de títulos real.
+const TITULOS = {
+  documento: 'Documento',
+  fechaNacimiento: 'Fecha de nacimiento',
+  nombres: 'Nombres',
+} as const
+
 export function leerEgresados(hoja: Hoja): Egresado[] {
-  const [, ...filas] = hoja.getDataRange().getValues()
-  return filas.map(([documento, fechaNacimiento, nombres]) => ({
-    documento: String(documento),
-    fechaNacimiento: FECHA_EN_LIMA.format(fechaNacimiento as Date),
-    nombres: String(nombres),
+  const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  const documento = titulos.indexOf(TITULOS.documento)
+  const fechaNacimiento = titulos.indexOf(TITULOS.fechaNacimiento)
+  const nombres = titulos.indexOf(TITULOS.nombres)
+  return filas.map((fila) => ({
+    documento: String(fila[documento]),
+    fechaNacimiento: FECHA_EN_LIMA.format(fila[fechaNacimiento] as Date),
+    nombres: String(fila[nombres]),
   }))
 }
