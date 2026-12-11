@@ -118,7 +118,7 @@ Criterios de aceptación:
 - [x] muestra el mismo mensaje cuando el documento no existe y cuando la fecha no coincide
 - [x] reconoce el documento aunque se escriba con espacios, puntos o guiones
 - [x] reconoce carnés de extranjería y pasaportes sin importar mayúsculas o minúsculas
-- [ ] pide escribir el documento cuando llega vacío
+- [x] pide escribir el documento cuando llega vacío
 - [ ] pide la fecha en formato dd/mm/aaaa cuando llega con otro formato
 - [ ] rechaza fechas que no existen, como 31/02/1990
 - [ ] el saludo muestra el nombre con tildes, ñ y apóstrofos intactos

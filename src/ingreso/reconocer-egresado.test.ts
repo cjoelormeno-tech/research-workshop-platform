@@ -69,3 +69,15 @@ test('reconoce carnés de extranjería y pasaportes sin importar mayúsculas o m
 
   assert.equal(resultado.reconocido, true)
 })
+
+test('pide escribir el documento cuando llega vacío', () => {
+  const resultado = reconocerEgresado([EGRESADA_DE_PRUEBA], {
+    documento: '',
+    fechaNacimiento: '15/03/1990',
+  })
+
+  assert.deepEqual(resultado, {
+    reconocido: false,
+    mensaje: 'Escribe tu número de documento (DNI, carné de extranjería o pasaporte).',
+  })
+})
