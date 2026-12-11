@@ -21,3 +21,38 @@ test('el paquete para Apps Script solo deja al navegador llamar a doGet y a ingr
 
   assert.deepEqual(funcionesVisibles.sort(), ['doGet', 'ingresarALaApp'])
 })
+
+// Doble en memoria de HtmlService: anota cómo se arma la página.
+function htmlServiceEnMemoria() {
+  const pagina = { archivo: '', titulo: '', metaEtiquetas: {} as Record<string, string> }
+  const salida = {
+    setTitle(titulo: string) {
+      pagina.titulo = titulo
+      return salida
+    },
+    addMetaTag(nombre: string, contenido: string) {
+      pagina.metaEtiquetas[nombre] = contenido
+      return salida
+    },
+  }
+  const HtmlService = {
+    createHtmlOutputFromFile(archivo: string) {
+      pagina.archivo = archivo
+      return salida
+    },
+  }
+  return { pagina, HtmlService }
+}
+
+test('doGet muestra la página de ingreso', async () => {
+  const { pagina, HtmlService } = htmlServiceEnMemoria()
+  const contexto = await cargarPaquete({ HtmlService })
+
+  contexto.doGet()
+
+  assert.deepEqual(pagina, {
+    archivo: 'ingreso',
+    titulo: 'Inscripción | Taller Trabajo de Investigación',
+    metaEtiquetas: { viewport: 'width=device-width, initial-scale=1' },
+  })
+})

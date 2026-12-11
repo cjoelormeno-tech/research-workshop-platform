@@ -157,7 +157,7 @@ Pruebas, en orden (salieron de la revisión de seguridad). Las de Apps Script co
 paquete real con dobles en memoria de los servicios de Google:
 - [x] el paquete para Apps Script solo deja al navegador llamar a doGet y a ingresarALaApp
       (nunca a `reconocerEgresado`, que se salta el bloqueo, ni a `leerEgresados`)
-- [ ] doGet muestra la página de ingreso
+- [x] doGet muestra la página de ingreso
 - [ ] ingresarALaApp reconoce a un egresado de BD_Egresados
 - [ ] guarda los intentos en las propiedades del script (no en la caché, que borra a las 6
       horas o antes) con una clave firmada con HMAC, nunca con el documento
