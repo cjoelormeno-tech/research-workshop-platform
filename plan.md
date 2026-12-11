@@ -1,24 +1,497 @@
 # plan.md: Sistema de inscripción del Taller Trabajo de Investigación
 
-<!-- Plantilla. La skill planificacion-xp la completa con el usuario antes del primer "go". -->
+Plan del lanzamiento piloto con la Maestría en Solución de Conflictos (MSC). Lo arma el
+equipo técnico (Claude) con lo que Joel, el cliente, decidió en el levantamiento. Joel puede
+cambiar el orden, las reglas o los textos: el plan es suyo.
 
-## Historia actual: H1 <título>
-Como <rol>, quiero <acción>, para <beneficio>.
+Cómo se usa: cada vez que Joel dice "go", se implementa la primera prueba sin marcar de la
+historia actual (rojo, verde, refactor, commit). Al terminar una historia se muestra
+funcionando y se pasa a la siguiente.
+
+## Fechas y reglas del piloto
+
+- Inscripciones: lunes 21/12/2026 al miércoles 03/02/2027, hora de Lima.
+- La mañana del jueves 04/02/2027 se anulan las preinscripciones sin pago.
+- Inicio del taller: lunes 08/02/2027. Precio: S/ 4,600.
+- Requisitos: ser egresado de la MSC, no tener deudas con la USMP, subir el DNI y aceptar la
+  declaración jurada (DJ, Anexo 3 del documento del taller).
+- Se entra con el número de documento (DNI, carné de extranjería o pasaporte) y, como
+  pregunta de seguridad, la fecha de nacimiento en formato dd/mm/aaaa. No hay formulario:
+  la app usa los datos que la USMP ya tiene en BD_Egresados.
+- Las deudas solo se ven en SAP y solo las consulta el asistente de pagos. El sistema no se
+  conecta a SAP: el asistente marca en el sistema "con deuda" o "sin deuda".
+- Quien aún no tiene la deuda revisada puede avanzar: el asistente la revisa antes de
+  emitir el recibo. Si encuentra una deuda, el egresado recibe un correo con la captura de
+  la deuda y el correo pagos@usmpvirtual.edu.pe para consultar el concepto, la mora y otros
+  detalles.
+- El recibo lo emite a mano el asistente de pagos. El sistema no emite recibos ni valida
+  pagos por su cuenta: registra lo que el asistente confirma.
+- Los correos salen de no-reply@aulavirtualusmp.pe. El único canal de atención es WhatsApp.
+- Recordatorios de pago aprobados: T2.1 a los 3 días de la preinscripción, T2.2 el
+  02/02/2027 y T2.3 la mañana del 03/02/2027.
+
+## Decisión técnica
+
+**Google Apps Script con Google Sheets**, porque la USMP ya trabaja en Google Workspace, los
+datos ya están en BD_Egresados y, con unos 100 egresados al año, no hace falta un servidor,
+una base de datos ni un costo extra.
+
+En lenguaje llano:
+
+- La app de inscripción y el panel de pagos son páginas web de Apps Script que leen y
+  escriben en BD_Egresados y en una hoja nueva, BD_Inscripciones.
+- Los archivos (DNI, firma, DJ, recibos y comprobantes) van a una carpeta privada de Google
+  Drive, no a la hoja.
+- Los correos salen de la cuenta no-reply (plan A). Si Sistemas no la habilita a tiempo, se
+  cambia solo la pieza que envía correos por un servicio como Brevo (plan B).
+- Los recordatorios, los avisos a Ventas y la anulación del 04/02 los ejecuta un
+  activador diario de Apps Script, sin que nadie tenga que acordarse.
+- El panel de pagos solo lo abren las cuentas institucionales autorizadas, con el inicio de
+  sesión de Google: no hay contraseñas nuevas.
+- La landing es una página estática de este repositorio, publicada gratis con GitHub Pages.
+  Publicarla requiere la aprobación de Joel. Más adelante puede usar un dominio de la USMP.
+
+Para el equipo técnico:
+
+- Las reglas de negocio se escriben en TypeScript, en `src/`, como funciones puras probadas
+  con `node --test` (Node 22.18 o superior ejecuta TypeScript sin compilar).
+- Lo que toca Google (SpreadsheetApp, DriveApp, correo, activadores) va en adaptadores
+  delgados. En las pruebas se reemplazan por dobles en memoria.
+- Se empaqueta con Rollup y se sube con clasp 3, que ya no compila TypeScript y recomienda
+  un empaquetador.
+- `probity.config.ts` ya vigila `src/**` y reconoce `npm test`: no hace falta tocar el
+  harness. Antes del primer "go", un commit `[estructural]` amplía el script `test` de
+  `package.json` a `src/**/*.test.ts` y actualiza la línea del stack en `CLAUDE.md`.
+- Todas las fechas se calculan en hora de Lima (America/Lima). Las fechas, el precio y los
+  límites son constantes con nombre.
+- Las pruebas solo usan datos ficticios (DNI `00000000`, correos `@example.com`). Los ID de
+  las hojas y los correos del equipo van en las propiedades del script, nunca en el
+  repositorio. Para desarrollar se usa una copia de BD_Egresados con datos inventados.
+- Si nombres, correo o celular de BD_Egresados llegan por IMPORTRANGE, escribir encima
+  rompe la importación. En ese caso, los datos actualizados van en columnas propias de
+  BD_Egresados. Se decide al ver la fila de títulos.
+
+## Riesgos que hay que despejar primero (con Joel o Sistemas)
+
+1. Una cuenta institucional dueña del proyecto, con acceso a BD_Egresados y, si se puede,
+   permiso para enviar como no-reply.
+2. Que Workspace permita publicar la app para personas de fuera de la USMP: los egresados
+   entran con su correo personal o sin cuenta.
+3. Una copia de prueba de BD_Egresados con datos ficticios y las mismas columnas.
+4. Subir el código a Apps Script exige iniciar sesión en Google con esa cuenta. Se hará
+   desde la computadora de Joel, con su aprobación, la primera vez que haya algo que mostrar.
+
+## Meta para el lunes 21/12/2026
+
+H1 a H11, con H9b, terminadas y probadas de punta a punta con datos ficticios el domingo 20/12, y
+publicadas con la aprobación de Joel. H7 es la holgura: si el tiempo no alcanza, el 21/12
+se guardan la aceptación y la firma, y el PDF de la DJ llega unos días después para todos.
+Después del 21/12 siguen H12 a H15, cada una antes de la fecha en que hace falta.
+
+## Historia actual: H1 Reconocer al egresado por su documento y su fecha de nacimiento
+
+Como egresado de la MSC, quiero entrar con mi número de documento y mi fecha de nacimiento
+y que el sistema me reconozca, para no llenar un formulario con datos que la USMP ya tiene
+y para que nadie más pueda entrar con mi documento.
 
 Criterios de aceptación:
-- Dado ..., cuando ..., entonces ...
+- Dado un egresado de la MSC en BD_Egresados, cuando escribe su número de documento y su
+  fecha de nacimiento (dd/mm/aaaa) y ambos coinciden, entonces ve "Bienvenido(a), [nombre]".
+- Dado un documento que no existe o una fecha de nacimiento que no coincide, cuando los
+  envía, entonces ve el mismo mensaje en los dos casos: "No encontramos tus datos. Revisa tu
+  documento y tu fecha de nacimiento, o escríbenos por WhatsApp". Así nadie puede averiguar
+  si un documento está registrado.
+- Dado un documento escrito con espacios, puntos o guiones, cuando lo envía, entonces el
+  sistema lo reconoce igual.
+- Dado un carné de extranjería o un pasaporte con letras, cuando lo escribe en minúsculas,
+  entonces el sistema lo reconoce igual.
+- Dado un documento vacío, una fecha con otro formato o una fecha que no existe (por
+  ejemplo, 31/02/1990), cuando los envía, entonces ve un mensaje amable que explica qué
+  corregir.
+- Dado que alguien falla 5 veces seguidas con el mismo documento, entonces ese documento
+  queda bloqueado 15 minutos, para que nadie pruebe fechas hasta acertar (decisión técnica).
 
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
-- [ ] <caso más simple>
-- [ ] <camino feliz>
-- [ ] <variación>
-- [ ] <error o caso límite>
+- [ ] no reconoce a nadie cuando la lista de egresados está vacía
+- [ ] reconoce a un egresado de la MSC por su documento y su fecha de nacimiento
+- [ ] no reconoce al egresado si la fecha de nacimiento no coincide
+- [ ] muestra el mismo mensaje cuando el documento no existe y cuando la fecha no coincide
+- [ ] reconoce el documento aunque se escriba con espacios, puntos o guiones
+- [ ] reconoce carnés de extranjería y pasaportes sin importar mayúsculas o minúsculas
+- [ ] pide escribir el documento cuando llega vacío
+- [ ] pide la fecha en formato dd/mm/aaaa cuando llega con otro formato
+- [ ] rechaza fechas que no existen, como 31/02/1990
+- [ ] el saludo muestra el nombre con tildes, ñ y apóstrofos intactos
+- [ ] bloquea el documento 15 minutos después de 5 intentos fallidos seguidos
+- [ ] lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en memoria)
+
+Demostración: en la copia de prueba, entrar con un documento y una fecha ficticios y ver el
+saludo.
 
 ## Próximas historias (por prioridad)
-- H2 ...
+
+### Para el lanzamiento del 21/12
+
+#### H2 Avisar a quien no puede inscribirse
+
+Como egresado que no cumple los requisitos, quiero saberlo al entrar y saber a quién
+consultar, para no perder tiempo.
+
+Criterios de aceptación (el egresado ya se identificó con su documento y su fecha de
+nacimiento en H1, así que el mensaje puede decir el motivo):
+- Dado un egresado de otra maestría, cuando entra, entonces ve que el piloto es solo para
+  egresados de la Maestría en Solución de Conflictos, con el botón de WhatsApp.
+- Dado un egresado que el asistente ya marcó "con deuda", cuando entra, entonces ve que
+  tiene una deuda pendiente con la USMP y que puede escribir a pagos@usmpvirtual.edu.pe para
+  conocer el concepto, la mora y otros detalles.
+- Dado un egresado de la MSC marcado "sin deuda", cuando entra, entonces sigue al paso
+  siguiente.
+- Dado un egresado de la MSC que el asistente aún no revisó, cuando entra, entonces sigue,
+  y el asistente revisa la deuda antes de emitir el recibo (H9). Joel lo confirmó el 11/12.
+- Dado que hoy es antes del 21/12/2026 o después del 03/02/2027, cuando alguien entra,
+  entonces ve "Las inscripciones están cerradas" con las fechas.
+- El asistente marca la deuda por adelantado en una pestaña "Deudas" que solo Pagos puede
+  editar. Google Sheets guarda quién cambió cada celda y cuándo.
+
+Pruebas:
+- [ ] no deja continuar a un egresado de otra maestría y le explica que el piloto es solo para la MSC
+- [ ] no deja continuar a un egresado marcado con deuda y le muestra el correo pagos@usmpvirtual.edu.pe
+- [ ] deja continuar a un egresado de la MSC marcado sin deuda
+- [ ] deja continuar a un egresado de la MSC sin marca de deuda
+- [ ] muestra "inscripciones cerradas" antes del 21/12/2026 a las 00:00 de Lima
+- [ ] acepta el 03/02/2027 a las 23:59 y cierra el 04/02/2027 a las 00:00, hora de Lima
+- [ ] lee la marca de deuda desde la pestaña Deudas (hoja en memoria)
+
+#### H3 Landing del taller
+
+Como egresado que recibe el enlace, quiero ver en una página qué es el taller y tener
+botones para inscribirme o escribir por WhatsApp, para decidir e inscribirme en el momento.
+
+Criterios de aceptación:
+- Muestra, a partir del documento del taller: qué es, a quién va dirigido, duración (4
+  meses en 4 etapas), modalidad virtual, trabajo en grupos de 2 a 5 integrantes, las cuatro
+  líneas de investigación de la MSC, el inicio (08/02/2027), las fechas de inscripción y
+  el precio (S/ 4,600).
+- El botón "Inscríbete" lleva a la app de inscripción.
+- Un botón flotante de WhatsApp está siempre visible.
+- Se lee bien en el celular. No pide ni muestra datos personales.
+
+Pruebas:
+- [ ] muestra el nombre del taller y el inicio el 08/02/2027
+- [ ] muestra el precio S/ 4,600 y las fechas de inscripción
+- [ ] muestra las cuatro líneas de investigación de la MSC
+- [ ] el botón "Inscríbete" apunta a la dirección de la app
+- [ ] el botón flotante de WhatsApp abre un chat con el número de Ventas
+- [ ] la página está en español y se adapta al ancho del celular
+
+#### H4 Confirmar o actualizar mis datos de contacto
+
+Como egresado reconocido, quiero confirmar o corregir mis nombres, apellidos, correo
+personal y celular, para que la USMP me escriba al lugar correcto.
+
+Criterios de aceptación:
+- Dado que entra, cuando ve sus datos, entonces el correo y el celular aparecen en parte
+  ocultos (por ejemplo, `e*****@example.com`), para que nadie más los vea completos.
+- Dado que confirma sin cambios, entonces sigue al paso siguiente y no se escribe nada.
+- Dado que cambia un dato, entonces se actualiza en BD_Egresados y BD_Inscripciones guarda
+  solo los datos que cambiaron, con la fecha.
+- Dado un correo o un celular con formato inválido, entonces ve un mensaje amable.
+  El celular acepta 9 dígitos de Perú o un número con código de país.
+
+Pruebas:
+- [ ] oculta en parte el correo y el celular al mostrarlos
+- [ ] confirmar sin cambios no escribe en las hojas
+- [ ] guarda en BD_Inscripciones solo los datos que cambiaron, con la fecha
+- [ ] actualiza el dato cambiado en la fila del egresado en BD_Egresados
+- [ ] rechaza un correo con formato inválido con un mensaje amable
+- [ ] rechaza un celular que no tiene 9 dígitos ni código de país
+- [ ] acepta nombres con tildes, ñ y apóstrofos
+- [ ] rechaza nombres o apellidos vacíos
+
+#### H5 Aceptar la declaración jurada
+
+Como egresado, quiero leer la declaración jurada y marcar "Acepto", para cumplir el
+requisito sin imprimir nada.
+
+Criterios de aceptación:
+- Muestra el texto del Anexo 3 con mi nombre, mi documento, mi maestría, mi dirección y mi
+  celular.
+- No puedo seguir sin marcar "Acepto".
+- Se guardan la fecha y la hora de la aceptación.
+
+Pruebas:
+- [ ] el texto de la DJ incluye el nombre, el documento y la maestría del egresado
+- [ ] no deja continuar sin marcar "Acepto"
+- [ ] guarda la fecha y la hora de la aceptación, en hora de Lima
+
+#### H6 Subir mi DNI y mi firma
+
+Como egresado, quiero subir mi DNI y la imagen de mi firma, para completar mis documentos
+en línea.
+
+Criterios de aceptación:
+- DNI en PDF, PNG o JPG. Firma en PNG o JPG (hecha a mano y fotografiada, o digital).
+- Cada archivo pesa como máximo 10 MB. Otros formatos o archivos vacíos se rechazan con un
+  mensaje claro.
+- Los archivos se guardan en la carpeta privada con un nombre interno, sin datos
+  personales en el nombre.
+- Puedo reemplazar un archivo mientras no confirme la preinscripción.
+
+Pruebas:
+- [ ] acepta el DNI en PDF, PNG o JPG
+- [ ] rechaza el DNI en otro formato con un mensaje amable
+- [ ] acepta la firma en PNG o JPG y la rechaza en PDF
+- [ ] rechaza archivos vacíos o de más de 10 MB
+- [ ] reconoce el tipo por el contenido del archivo y no solo por la extensión
+- [ ] guarda cada archivo en la carpeta privada con un nombre sin datos personales
+- [ ] subir un archivo de nuevo reemplaza el anterior
+- [ ] registra en BD_Inscripciones que el DNI y la firma están subidos
+
+#### H7 Descargar mi DJ en PDF con mi firma (holgura)
+
+Como egresado, quiero descargar mi declaración jurada en PDF, completa y con mi firma, para
+tener mi copia y que la USMP tenga el documento firmado.
+
+Criterios de aceptación:
+- El PDF tiene el texto del Anexo 3, mis datos, la fecha ("San Isidro, 21 de diciembre de
+  2026") y mi firma en el lugar de la firma.
+- Se guarda en la carpeta privada y queda enlazado en BD_Inscripciones.
+- Si vuelvo a entrar, puedo descargarlo otra vez.
+
+Pruebas:
+- [ ] escribe la fecha en palabras: "San Isidro, 21 de diciembre de 2026"
+- [ ] completa la plantilla de la DJ con los datos del egresado
+- [ ] coloca la firma en el lugar de la firma (documento en memoria)
+- [ ] guarda el PDF en la carpeta privada y su enlace en BD_Inscripciones
+- [ ] el egresado puede descargar su DJ al volver a entrar
+
+#### H8 Confirmar mi preinscripción
+
+Como egresado con la documentación lista, quiero pulsar "Documentación lista, emitir
+recibo" y recibir la confirmación, para saber que el siguiente paso es el pago.
+Como asistente de pagos, quiero enterarme de cada preinscripción nueva, para emitir el
+recibo a tiempo.
+
+Criterios de aceptación:
+- El botón solo funciona con los datos confirmados, la DJ aceptada y el DNI y la firma
+  subidos. Si falta algo, dice qué falta.
+- Al pulsarlo, el egresado queda "preinscrito", recibe el correo T1 "Confirmamos tu
+  pre-inscripción" en su correo actualizado y el asistente de pagos recibe un aviso.
+- Si vuelve a entrar, ve "Tu preinscripción está confirmada: pronto recibirás tu recibo".
+- Pulsar dos veces no repite los correos.
+
+Pruebas:
+- [ ] no confirma si falta un paso y dice cuál falta
+- [ ] confirma la preinscripción cuando todos los pasos están completos
+- [ ] envía el correo T1 al correo actualizado del egresado
+- [ ] el correo T1 sale de la cuenta no-reply e incluye el botón de WhatsApp (correo en memoria)
+- [ ] avisa al asistente de pagos que hay un recibo por emitir
+- [ ] confirmar dos veces no repite los correos
+- [ ] al volver a entrar, el egresado ve que su preinscripción está confirmada
+
+#### H9 Emitir el recibo desde el panel de pagos
+
+Como asistente de pagos, quiero ver a los preinscritos sin recibo y subir el recibo que
+emití en SAP, para que le llegue al egresado sin escribir correos a mano.
+
+Criterios de aceptación:
+- Solo entran las cuentas autorizadas. Cualquier otra ve "Sin acceso".
+- Ve a los preinscritos que esperan recibo, del más antiguo al más reciente.
+- Sube el recibo (PNG, JPG o PDF) y el egresado recibe un correo con el recibo, el monto
+  (S/ 4,600), la fecha límite (03/02/2027) y un botón a la app para subir su comprobante.
+- Cada acción queda registrada: quién, cuándo y qué cambió.
+
+Pruebas:
+- [ ] no deja entrar a una cuenta no autorizada
+- [ ] lista solo a los preinscritos sin recibo, del más antiguo al más reciente
+- [ ] al subir el recibo, el egresado pasa a "recibo emitido"
+- [ ] envía el recibo al egresado con el monto, la fecha límite y el botón para subir el comprobante
+- [ ] rechaza un recibo en un formato no permitido
+- [ ] registra quién subió el recibo y cuándo
+
+#### H9b Avisar al egresado de una deuda encontrada al revisar SAP
+
+Como asistente de pagos, quiero marcar que un preinscrito tiene deuda y subir la captura de
+SAP, para que el egresado sepa qué debe y a quién consultar, sin escribir el correo a mano.
+
+Criterios de aceptación (Joel, 11/12):
+- Antes de emitir el recibo, el asistente revisa la deuda en SAP. Si la encuentra, marca
+  "con deuda" desde la lista de preinscritos y sube la captura de la deuda (PNG, JPG o
+  PDF). Sin captura no se puede marcar.
+- El egresado recibe un correo desde no-reply con la captura y el correo
+  pagos@usmpvirtual.edu.pe para consultar el concepto, la mora y otros detalles.
+- La preinscripción queda detenida "con deuda" y sale de la lista de pendientes de recibo.
+  Si el egresado vuelve a entrar, ve el mismo aviso de deuda de H2.
+- La captura se guarda en la carpeta privada, como los demás archivos.
+- Queda registrado quién marcó la deuda y cuándo.
+
+Pruebas:
+- [ ] no deja marcar "con deuda" sin subir la captura
+- [ ] rechaza una captura en un formato no permitido
+- [ ] envía al egresado un correo con la captura y el correo pagos@usmpvirtual.edu.pe
+- [ ] el egresado con deuda sale de la lista de pendientes de recibo
+- [ ] al volver a entrar, el egresado ve el aviso de deuda
+- [ ] registra quién marcó la deuda y cuándo
+
+#### H10 Subir mi comprobante de pago
+
+Como egresado con recibo, quiero subir mi comprobante de pago desde la app, para que
+validen mi pago sin mandar correos.
+
+Criterios de aceptación:
+- Al entrar con mi documento, veo "Sube tu comprobante" si ya tengo recibo.
+- Acepta PDF, PNG o JPG de hasta 10 MB.
+- Mi estado pasa a "comprobante en revisión" y el asistente de pagos recibe un aviso.
+- Sin recibo no puedo subir comprobante.
+
+Pruebas:
+- [ ] ofrece subir el comprobante solo a quien ya tiene recibo
+- [ ] acepta el comprobante en PDF, PNG o JPG y rechaza otros formatos
+- [ ] guarda el comprobante en la carpeta privada y pasa el estado a "en revisión"
+- [ ] avisa al asistente de pagos que hay un comprobante por validar
+
+#### H11 Validar el comprobante
+
+Como asistente de pagos, quiero marcar un comprobante como válido o no válido, para que el
+egresado quede inscrito o sepa qué corregir.
+
+Criterios de aceptación:
+- Ve los comprobantes en revisión, del más antiguo al más reciente, con enlace al archivo.
+- Válido: el egresado queda "inscrito" en BD_Inscripciones y recibe el correo T3 con los
+  próximos pasos.
+- No válido: escribe el motivo y el egresado recibe un correo con el motivo y el botón para
+  subir otro comprobante. Puede repetirse las veces que haga falta.
+- Cada acción queda registrada: quién, cuándo y qué resultado.
+
+Pruebas:
+- [ ] lista los comprobantes en revisión, del más antiguo al más reciente
+- [ ] marcar válido deja al egresado inscrito
+- [ ] marcar válido envía el correo T3 con los próximos pasos
+- [ ] marcar no válido exige un motivo
+- [ ] marcar no válido avisa al egresado con el motivo y el botón para subir otro comprobante
+- [ ] el egresado puede subir otro comprobante después de uno no válido
+- [ ] registra quién validó, cuándo y con qué resultado
+- [ ] no deja validar a una cuenta no autorizada
+
+### Después del 21/12 (cada una antes de la fecha en que hace falta)
+
+#### H12 Recordatorio T2.1 a los 3 días (lista antes del 24/12)
+
+Como egresado preinscrito que aún no paga, quiero un recordatorio a los 3 días, para no
+olvidarme de pagar.
+
+Criterios de aceptación:
+- Cada mañana, entre las 8 y las 9 de Lima, sale T2.1 a quien cumple 3 días de preinscrito,
+  ya tiene recibo y no subió comprobante.
+- Sale una sola vez por egresado.
+- Desde el 02/02/2027 ya no sale: lo cubren T2.2 y T2.3.
+
+Pruebas:
+- [ ] no envía nada si nadie cumple 3 días
+- [ ] envía T2.1 a quien cumple 3 días de preinscrito, con recibo y sin comprobante
+- [ ] no envía a quien ya subió comprobante o ya está inscrito
+- [ ] no envía dos veces al mismo egresado
+- [ ] no envía T2.1 desde el 02/02/2027
+- [ ] el activador diario llama al envío de recordatorios
+
+#### H13 Avisar a Ventas cuando alguien abandona (lista antes de fin de diciembre)
+
+Como asesor de Ventas, quiero saber quién dejó su inscripción a medias, para escribirle por
+WhatsApp y ayudarlo.
+
+Criterios de aceptación (propuestos, falta que Joel los confirme):
+- Abandonó quien lleva más de 48 horas en el mismo paso, en cualquier paso. No cuenta
+  quien espera una acción del asistente de pagos.
+- Ventas recibe un resumen diario por correo, a las 8 de la mañana, con nombre, celular,
+  paso en que se quedó y desde cuándo.
+- Cada egresado aparece una sola vez por paso.
+
+Pruebas (preliminares):
+- [ ] no envía el resumen si nadie abandonó
+- [ ] incluye a quien lleva más de 48 horas en el mismo paso
+- [ ] no incluye a quien espera una acción del asistente de pagos
+- [ ] no repite al mismo egresado por el mismo paso
+- [ ] el resumen muestra nombre, celular, paso y desde cuándo
+
+#### H14 Recordatorios T2.2 y T2.3 (listos antes del 02/02/2027)
+
+Como egresado que aún no paga, quiero recordatorios cerca del cierre, para no perder mi
+cupo.
+
+Criterios de aceptación:
+- T2.2 sale la mañana del martes 02/02/2027 y T2.3 la mañana del miércoles 03/02/2027.
+- Los reciben quienes tienen recibo y no tienen un comprobante válido ni en revisión.
+- Cada uno sale una sola vez por egresado.
+
+Pruebas:
+- [ ] envía T2.2 el 02/02/2027 a quien tiene recibo y no tiene comprobante válido ni en revisión
+- [ ] envía T2.3 la mañana del 03/02/2027 a las mismas personas
+- [ ] no envía T2.2 ni T2.3 otros días
+- [ ] no envía a inscritos ni a quien tiene un comprobante en revisión
+- [ ] cada recordatorio sale una sola vez por egresado
+
+#### H15 Anular las preinscripciones sin pago (lista antes del 04/02/2027)
+
+Como asistente de pagos, quiero que el sistema anule las preinscripciones sin pago la
+mañana del 04/02, para cerrar la convocatoria sin revisar caso por caso.
+
+Criterios de aceptación:
+- La mañana del 04/02/2027 se anulan las preinscripciones sin comprobante válido ni en
+  revisión, y cada anulado recibe un correo con el botón de WhatsApp.
+- Los comprobantes subidos hasta el 03/02 a las 23:59 se validan aunque sea después
+  (propuesta, falta que Joel la confirme).
+- Si un anulado vuelve a entrar, ve que su preinscripción fue anulada.
+
+Pruebas:
+- [ ] no anula nada antes del 04/02/2027
+- [ ] el 04/02/2027 anula las preinscripciones sin comprobante
+- [ ] no anula a inscritos ni a quien tiene un comprobante en revisión
+- [ ] avisa a cada anulado por correo con el botón de WhatsApp
+- [ ] un anulado que vuelve a entrar ve que su preinscripción fue anulada
+
+#### H16 Subir la DJ firmada digitalmente (opcional)
+
+Como egresado con firma digital, quiero subir mi DJ ya firmada en lugar de la que genera el
+sistema, para usar mi firma digital. Se planifica si Joel la prioriza.
+
+### Para enero (se priorizan con Joel a inicios de enero)
+
+- **E1 Email marketing:** Marketing sube una pieza PNG y se envía desde no-reply a los
+  egresados que aún no se inscriben. Sugerencia: primero de enero, para que la campaña
+  alcance a llegar antes del cierre del 03/02.
+- **E2 Reporte para Registros Académicos:** hoja con los inscritos completos (inscripción y
+  pago) para matricularlos en Canvas. Tiene que estar antes del 08/02/2027.
+- **E3 Módulo Comercial:** trazabilidad en tiempo real, abandonos y KPI para los asesores.
+- **E4 Vista del Decisor:** avance de la convocatoria e históricos para los jefes.
+- **E5 Convocatorias siguientes:** fechas tomadas de BD_Calendario en lugar de las fechas
+  fijas del piloto.
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (ninguno)
 
 ## Preguntas abiertas para el cliente
-- (ninguna)
+
+Se preguntan de a una o dos, en este orden, a medida que se llega a cada historia.
+
+1. (H1 a H4) La fila de títulos de BD_Egresados (solo los títulos, sin datos), para ver
+   dónde está la fecha de nacimiento, y la cuenta institucional que será dueña de la app.
+2. (H3) El número de WhatsApp de Ventas para la landing y los correos.
+3. (H8, H9, H13) Los correos del asistente o los asistentes de pagos y del equipo de Ventas.
+4. (H9 a H11) ¿Es un solo recibo de S/ 4,600 o dos (S/ 3,000 de inscripción y S/ 1,600 de
+   derecho de asesor), como separa el documento del taller?
+5. (H9b) Si el egresado paga su deuda antes del 03/02, ¿puede seguir con su inscripción?
+6. (H7) La DJ del Anexo 3 tiene un espacio para la huella: ¿se quita en la versión en línea
+   o se pide una foto de la huella?
+7. (H11) El texto de "próximos pasos" del correo T3 para el egresado ya inscrito.
+8. (H13) ¿Qué cuenta como abandono y cada cuánto avisar a Ventas? Propuesta: 48 horas en
+   el mismo paso y un resumen diario a las 8 de la mañana.
+9. (H15) ¿Se respetan los comprobantes subidos hasta el 03/02 aunque se validen el 04/02?
+   Propuesta: sí.
+
+### Respondidas
+
+- (H1, 11/12) Además del documento, se pide la fecha de nacimiento en formato dd/mm/aaaa
+  como pregunta de seguridad antes de entrar a la app.
+- (H2 y H9b, 11/12) Quien aún no tiene la deuda revisada puede avanzar y el asistente la
+  revisa antes de emitir el recibo. Si encuentra una deuda, el egresado recibe un correo con
+  la captura de la deuda y el correo pagos@usmpvirtual.edu.pe.
