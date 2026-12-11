@@ -12,6 +12,9 @@ const FECHA_EQUIVOCADA = { documento: '00000000', fechaNacimiento: '16/03/1990' 
 const MENSAJE_BLOQUEO =
   'Por tu seguridad, bloqueamos el ingreso con este documento durante 15 minutos. ' +
   'Vuelve a intentarlo más tarde o escríbenos por WhatsApp.'
+const MENSAJE_BLOQUEO_LARGO =
+  'Por tu seguridad, bloqueamos el ingreso con este documento durante 6 horas. ' +
+  'Vuelve a intentarlo más tarde o escríbenos por WhatsApp.'
 
 function registroEnMemoria(): RegistroDeIntentos {
   const porDocumento = new Map<string, IntentosFallidos>()
@@ -93,4 +96,17 @@ test('pasado el bloqueo, el documento vuelve a tener 5 intentos', () => {
   const resultado = ingresar(DATOS_CORRECTOS, despues)
 
   assert.equal(resultado.reconocido, true)
+})
+
+test('tras 10 fallos seguidos sin un ingreso correcto, bloquea el documento 6 horas', () => {
+  const primeraRonda = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
+  const segundaRonda = minutosDespues(primeraRonda, 15)
+  fallarConLaFecha(5, primeraRonda)
+  fallarConLaFecha(5, segundaRonda)
+
+  const unMinutoAntes = ingresar(DATOS_CORRECTOS, minutosDespues(segundaRonda, 6 * 60 - 1))
+  const alCumplirSeisHoras = ingresar(DATOS_CORRECTOS, minutosDespues(segundaRonda, 6 * 60))
+
+  assert.deepEqual(unMinutoAntes, { reconocido: false, mensaje: MENSAJE_BLOQUEO_LARGO })
+  assert.equal(alCumplirSeisHoras.reconocido, true)
 })

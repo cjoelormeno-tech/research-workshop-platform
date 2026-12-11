@@ -110,6 +110,9 @@ Criterios de aceptación:
   corregir.
 - Dado que alguien falla 5 veces seguidas con el mismo documento, entonces ese documento
   queda bloqueado 15 minutos, para que nadie pruebe fechas hasta acertar (decisión técnica).
+  Si sigue fallando sin un ingreso correcto, desde el décimo fallo el bloqueo es de 6 horas
+  (decisión técnica tras la revisión de seguridad: con solo 15 minutos se podían probar
+  unas 480 fechas al día por documento).
 
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
 - [x] no reconoce a nadie cuando la lista de egresados está vacía
@@ -136,7 +139,7 @@ Pruebas que salieron de la revisión de código y de seguridad:
 - [x] los errores de formato no cuentan como intentos fallidos
 - [x] reconoce un documento guardado en BD_Egresados con espacios o en minúsculas
 - [x] lee la fecha de nacimiento en la zona horaria de la hoja
-- [ ] tras 10 fallos seguidos sin un ingreso correcto, bloquea el documento 6 horas
+- [x] tras 10 fallos seguidos sin un ingreso correcto, bloquea el documento 6 horas
 
 Demostración: en la copia de prueba, entrar con un documento y una fecha ficticios y ver el
 saludo.
