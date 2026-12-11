@@ -77,6 +77,16 @@ test('ingresarALaApp lee y guarda los intentos con el candado del script tomado'
   assert.equal(google.candado.tomado, false, 'suelta el candado al terminar')
 })
 
+test('ingresarALaApp suelta el candado del script aunque el ingreso falle', async () => {
+  const google = googleEnMemoria()
+  google.propiedades.valores.delete('ID_BD_EGRESADOS')
+  const contexto = await cargarPaquete(google.globales)
+
+  assert.throws(() => contexto.ingresarALaApp(FECHA_EQUIVOCADA))
+
+  assert.equal(google.candado.tomado, false)
+})
+
 test('ingresarALaApp no atiende el ingreso si falta una propiedad del script obligatoria', async () => {
   for (const propiedad of ['SECRETO_INTENTOS', 'ID_BD_EGRESADOS']) {
     const google = googleEnMemoria()

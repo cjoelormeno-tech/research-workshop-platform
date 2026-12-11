@@ -167,7 +167,7 @@ paquete real con dobles en memoria de los servicios de Google:
       cero, para no llenar las propiedades del script
 - [x] hace cada ingreso dentro del candado del script, para que las solicitudes simultáneas
       no se salten la cuenta
-- [ ] suelta el candado aunque el ingreso falle
+- [x] suelta el candado aunque el ingreso falle
 - [ ] rechaza datos que no son texto o son demasiado largos con un mensaje amable
 - [ ] ante un error inesperado registra el contexto sin documento ni fecha y muestra un
       mensaje genérico

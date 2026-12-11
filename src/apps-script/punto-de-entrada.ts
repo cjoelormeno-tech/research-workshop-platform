@@ -27,14 +27,16 @@ export function doGet(): GoogleAppsScript.HTML.HtmlOutput {
 export function ingresarALaApp(solicitud: SolicitudDeIngreso): ResultadoDeIngreso {
   const candado = LockService.getScriptLock()
   candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
-  const propiedades = PropertiesService.getScriptProperties()
-  const resultado = ingresar(solicitud, {
-    egresados: leerEgresados(abrirBdEgresados(propiedades)),
-    intentos: registroEnPropiedades(propiedades),
-    ahora: new Date(),
-  })
-  candado.releaseLock()
-  return resultado
+  try {
+    const propiedades = PropertiesService.getScriptProperties()
+    return ingresar(solicitud, {
+      egresados: leerEgresados(abrirBdEgresados(propiedades)),
+      intentos: registroEnPropiedades(propiedades),
+      ahora: new Date(),
+    })
+  } finally {
+    candado.releaseLock()
+  }
 }
 
 // Los ID de las hojas y el secreto van en las propiedades del script, nunca en
