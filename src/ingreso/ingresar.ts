@@ -37,22 +37,27 @@ export function ingresar(
   const { egresados, intentos, ahora } = dependencias
   const documento = normalizarDocumento(solicitud.documento)
   const guardados = intentos.leer(documento) ?? SIN_INTENTOS_FALLIDOS
-  if (guardados.bloqueadoHasta !== null && ahora.getTime() < guardados.bloqueadoHasta) {
-    return { reconocido: false, mensaje: MENSAJE_BLOQUEO }
-  }
-  // Si hubo un bloqueo y ya terminó, la cuenta vuelve a empezar.
-  const previos = guardados.bloqueadoHasta === null ? guardados : SIN_INTENTOS_FALLIDOS
+  if (sigueBloqueado(guardados, ahora)) return { reconocido: false, mensaje: MENSAJE_BLOQUEO }
 
   const resultado = reconocerEgresado(egresados, solicitud)
-  if (resultado.reconocido) {
-    intentos.guardar(documento, SIN_INTENTOS_FALLIDOS)
-    return resultado
-  }
-  const cantidad = previos.cantidad + 1
-  const bloqueadoHasta =
-    cantidad >= MAXIMO_DE_INTENTOS_FALLIDOS
-      ? ahora.getTime() + MINUTOS_DE_BLOQUEO * MILISEGUNDOS_POR_MINUTO
-      : null
-  intentos.guardar(documento, { cantidad, bloqueadoHasta })
+  intentos.guardar(
+    documento,
+    resultado.reconocido ? SIN_INTENTOS_FALLIDOS : sumarFallo(guardados, ahora),
+  )
   return resultado
+}
+
+function sigueBloqueado(intentos: IntentosFallidos, ahora: Date): boolean {
+  return intentos.bloqueadoHasta !== null && ahora.getTime() < intentos.bloqueadoHasta
+}
+
+// Si hubo un bloqueo y ya terminó, la cuenta vuelve a empezar.
+function sumarFallo(intentos: IntentosFallidos, ahora: Date): IntentosFallidos {
+  const fallosPrevios = intentos.bloqueadoHasta === null ? intentos.cantidad : 0
+  const cantidad = fallosPrevios + 1
+  if (cantidad < MAXIMO_DE_INTENTOS_FALLIDOS) return { cantidad, bloqueadoHasta: null }
+  return {
+    cantidad,
+    bloqueadoHasta: ahora.getTime() + MINUTOS_DE_BLOQUEO * MILISEGUNDOS_POR_MINUTO,
+  }
 }
