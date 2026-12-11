@@ -44,7 +44,7 @@ export function reconocerEgresado(
       candidato.documento === documento && candidato.fechaNacimiento === solicitud.fechaNacimiento,
   )
   if (!egresado) return { reconocido: false, mensaje: MENSAJE_NO_ENCONTRADO }
-  return { reconocido: true, mensaje: 'Bienvenido(a), Egresada de Prueba' }
+  return { reconocido: true, mensaje: `Bienvenido(a), ${egresado.nombres}` }
 }
 
 function normalizarDocumento(documento: string): string {

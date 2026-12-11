@@ -121,7 +121,7 @@ Criterios de aceptación:
 - [x] pide escribir el documento cuando llega vacío
 - [x] pide la fecha en formato dd/mm/aaaa cuando llega con otro formato
 - [x] rechaza fechas que no existen, como 31/02/1990
-- [ ] el saludo muestra el nombre con tildes, ñ y apóstrofos intactos
+- [x] el saludo muestra el nombre con tildes, ñ y apóstrofos intactos
 - [ ] bloquea el documento 15 minutos después de 5 intentos fallidos seguidos
 - [ ] lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en memoria)
 

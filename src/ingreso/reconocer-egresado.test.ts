@@ -105,3 +105,14 @@ test('rechaza fechas que no existen, como 31/02/1990', () => {
     mensaje: 'Esa fecha no existe. Revisa el día y el mes de tu fecha de nacimiento.',
   })
 })
+
+test('el saludo muestra el nombre con tildes, ñ y apóstrofos intactos', () => {
+  const egresadaConTildes = { ...EGRESADA_DE_PRUEBA, nombres: "Ángela Ñusta D'Prueba" }
+
+  const resultado = reconocerEgresado([egresadaConTildes], {
+    documento: '00000000',
+    fechaNacimiento: '15/03/1990',
+  })
+
+  assert.equal(resultado.mensaje, "Bienvenido(a), Ángela Ñusta D'Prueba")
+})
