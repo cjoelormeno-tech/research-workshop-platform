@@ -23,11 +23,15 @@ export function reconocerEgresado(
   egresados: readonly Egresado[],
   solicitud: SolicitudDeIngreso,
 ): ResultadoDeIngreso {
+  const documento = normalizarDocumento(solicitud.documento)
   const egresado = egresados.find(
     (candidato) =>
-      candidato.documento === solicitud.documento.replace(/[\s.-]/g, '') &&
-      candidato.fechaNacimiento === solicitud.fechaNacimiento,
+      candidato.documento === documento && candidato.fechaNacimiento === solicitud.fechaNacimiento,
   )
   if (!egresado) return { reconocido: false, mensaje: MENSAJE_NO_ENCONTRADO }
   return { reconocido: true, mensaje: 'Bienvenido(a), Egresada de Prueba' }
+}
+
+function normalizarDocumento(documento: string): string {
+  return documento.replace(/[\s.-]/g, '')
 }
