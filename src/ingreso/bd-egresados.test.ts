@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import { leerEgresados } from './bd-egresados.ts'
 import type { Hoja } from './bd-egresados.ts'
+import { reconocerEgresado } from './reconocer-egresado.ts'
 
 // Doble en memoria de una hoja de Google Sheets: solo lo que el sistema usa.
 function hojaEnMemoria(filas: unknown[][]): Hoja {
@@ -33,4 +34,19 @@ test('encuentra las columnas de BD_Egresados por su título aunque cambien de lu
   assert.deepEqual(leerEgresados(hoja), [
     { documento: '00000000', fechaNacimiento: '15/03/1990', nombres: 'Egresada de Prueba' },
   ])
+})
+
+test('reconoce un DNI que empieza con cero aunque BD_Egresados lo guarde como número', () => {
+  // Si la columna tiene formato de número, Google Sheets guarda 00000007 como 7.
+  const hoja = hojaEnMemoria([
+    ['Documento', 'Fecha de nacimiento', 'Nombres'],
+    [7, QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba'],
+  ])
+
+  const resultado = reconocerEgresado(leerEgresados(hoja), {
+    documento: '00000007',
+    fechaNacimiento: '15/03/1990',
+  })
+
+  assert.equal(resultado.reconocido, true)
 })

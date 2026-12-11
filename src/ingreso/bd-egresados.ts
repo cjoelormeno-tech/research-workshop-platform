@@ -26,8 +26,17 @@ export function leerEgresados(hoja: Hoja): Egresado[] {
   const fechaNacimiento = titulos.indexOf(TITULOS.fechaNacimiento)
   const nombres = titulos.indexOf(TITULOS.nombres)
   return filas.map((fila) => ({
-    documento: String(fila[documento]),
+    documento: documentoDeLaCelda(fila[documento]),
     fechaNacimiento: FECHA_EN_LIMA.format(fila[fechaNacimiento] as Date),
     nombres: String(fila[nombres]),
   }))
+}
+
+const DIGITOS_DEL_DNI = 8
+
+// Una columna con formato de número pierde los ceros iniciales del DNI
+// (00000007 llega como 7): se reponen hasta los 8 dígitos.
+function documentoDeLaCelda(celda: unknown): string {
+  if (typeof celda === 'number') return String(celda).padStart(DIGITOS_DEL_DNI, '0')
+  return String(celda)
 }
