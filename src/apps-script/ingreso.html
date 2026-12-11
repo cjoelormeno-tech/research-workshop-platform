@@ -94,9 +94,11 @@
           .withSuccessHandler((resultado) => {
             // textContent, nunca innerHTML: el mensaje se muestra tal cual, sin interpretar HTML.
             mensaje.textContent = resultado.mensaje
+            boton.disabled = false
           })
           .withFailureHandler(() => {
             mensaje.textContent = MENSAJE_SIN_CONEXION
+            boton.disabled = false
           })
           .ingresarALaApp({
             documento: formulario.elements.documento.value,

@@ -34,13 +34,21 @@ function servidorEnMemoria(responder: Responder) {
 
 // Un servidor que todavía no responde: guarda cada llamada para responderla después.
 function servidorQueTarda() {
-  const llamadas: { datos: unknown; responder: (r: unknown) => void }[] = []
-  const crearLlamada = (alTenerExito: (r: unknown) => void) => ({
-    withSuccessHandler: (manejador: (r: unknown) => void) => crearLlamada(manejador),
-    withFailureHandler: () => crearLlamada(alTenerExito),
-    ingresarALaApp: (datos: unknown) => llamadas.push({ datos, responder: alTenerExito }),
+  type Manejador = (valor: unknown) => void
+  const llamadas: { datos: unknown; responder: Manejador; fallar: Manejador }[] = []
+  const crearLlamada = (alTenerExito: Manejador, alFallar: Manejador) => ({
+    withSuccessHandler: (manejador: Manejador) => crearLlamada(manejador, alFallar),
+    withFailureHandler: (manejador: Manejador) => crearLlamada(alTenerExito, manejador),
+    ingresarALaApp: (datos: unknown) =>
+      llamadas.push({ datos, responder: alTenerExito, fallar: alFallar }),
   })
-  return { run: crearLlamada(() => {}), llamadas }
+  return {
+    run: crearLlamada(
+      () => {},
+      () => {},
+    ),
+    llamadas,
+  }
 }
 
 function abrirPaginaDeIngreso(responder: Responder) {
@@ -101,6 +109,20 @@ test('mientras espera la respuesta, la página no vuelve a enviar y avisa que es
   assert.equal(servidor.llamadas.length, 1)
   assert.equal(document.querySelector('#mensaje')?.textContent, 'Revisando tus datos…')
   assert.equal(document.querySelector('button')?.disabled, true)
+  dom.window.close()
+})
+
+test('cuando el servidor responde o falla, la página permite volver a intentar', () => {
+  const servidor = servidorQueTarda()
+  const dom = abrirPaginaConServidor(servidor.run)
+
+  ingresar(dom, '00000000', '16/03/1990')
+  servidor.llamadas[0]?.responder({ reconocido: false, mensaje: 'No encontramos tus datos.' })
+  ingresar(dom, '00000000', '15/03/1990')
+  servidor.llamadas[1]?.fallar(new Error('NetworkError: Connection failure due to HTTP 0'))
+  ingresar(dom, '00000000', '15/03/1990')
+
+  assert.equal(servidor.llamadas.length, 3)
   dom.window.close()
 })
 
