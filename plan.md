@@ -148,7 +148,7 @@ saludo.
 
 Las reglas de H1 están listas y probadas en `src/ingreso/`. Para verlas funcionando falta la
 página de ingreso y las piezas que tocan Google, más el empaquetado con Rollup y clasp.
-Necesita la cuenta dueña de la app (pregunta 1).
+La cuenta dueña de la app ya está definida (pregunta 1, respondida).
 Pruebas, en orden (salieron de la revisión de seguridad):
 - [ ] el navegador solo puede llamar a un punto de entrada que usa `ingresar`; nunca a
       `reconocerEgresado` (se salta el bloqueo) ni a `leerEgresados` (entregaría la hoja)
@@ -516,9 +516,7 @@ sistema, para usar mi firma digital. Se planifica si Joel la prioriza.
 
 Se preguntan de a una o dos, en este orden, a medida que se llega a cada historia.
 
-1. (H1 a H4) La cuenta institucional que será dueña de la app, y confirmar que la columna
-   "ID" de BD_Egresados es el número de documento (DNI, carné de extranjería o
-   pasaporte). La fila de títulos se leyó el 11/12, sin datos.
+1. (Respondida el 11/12: ver abajo.)
 2. (H3) El número de WhatsApp de Ventas para la landing y los correos.
 3. (H8, H9, H13) Los correos del asistente o los asistentes de pagos y del equipo de Ventas.
 4. (H9 a H11) ¿Es un solo recibo de S/ 4,600 o dos (S/ 3,000 de inscripción y S/ 1,600 de
@@ -541,6 +539,10 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 
 ### Respondidas
 
+- (H1, 11/12) Joel confirmó la fila de títulos de BD_Egresados, que es una pestaña del
+  archivo "Egresados | USMP Virtual". El número de documento es la columna "ID". La app
+  pertenecerá a la cuenta institucional del área de investigación; su correo va en la
+  configuración del script, no en el repositorio.
 - (H1, 11/12) Además del documento, se pide la fecha de nacimiento en formato dd/mm/aaaa
   como pregunta de seguridad antes de entrar a la app.
 - (H2 y H9b, 11/12) Quien aún no tiene la deuda revisada puede avanzar y el asistente la
