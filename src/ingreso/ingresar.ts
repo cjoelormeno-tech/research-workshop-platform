@@ -22,9 +22,14 @@ const MAXIMO_DE_INTENTOS_FALLIDOS = 5
 const MINUTOS_DE_BLOQUEO = 15
 const MILISEGUNDOS_POR_MINUTO = 60_000
 
-const MENSAJE_BLOQUEO =
-  'Por tu seguridad, bloqueamos el ingreso con este documento durante 15 minutos. ' +
-  'Vuelve a intentarlo más tarde o escríbenos por WhatsApp.'
+const MENSAJE_BLOQUEO = mensajeDeBloqueo(`${MINUTOS_DE_BLOQUEO} minutos`)
+
+function mensajeDeBloqueo(duracion: string): string {
+  return (
+    `Por tu seguridad, bloqueamos el ingreso con este documento durante ${duracion}. ` +
+    'Vuelve a intentarlo más tarde o escríbenos por WhatsApp.'
+  )
+}
 
 export function ingresar(
   solicitud: SolicitudDeIngreso,
