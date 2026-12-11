@@ -6,13 +6,16 @@ import type { Hoja } from './bd-egresados.ts'
 import { reconocerEgresado } from './reconocer-egresado.ts'
 
 // Doble en memoria de una hoja de Google Sheets: solo lo que el sistema usa.
-function hojaEnMemoria(filas: unknown[][]): Hoja {
-  return { getDataRange: () => ({ getValues: () => filas }) }
+function hojaEnMemoria(filas: unknown[][], zonaHoraria = 'America/Lima'): Hoja {
+  return {
+    getDataRange: () => ({ getValues: () => filas }),
+    getParent: () => ({ getSpreadsheetTimeZone: () => zonaHoraria }),
+  }
 }
 
 // Google Sheets entrega las celdas de fecha como Date, a la medianoche de la
-// zona horaria de la hoja (Lima, UTC-5).
-const QUINCE_DE_MARZO_DE_1990_EN_LIMA = new Date('1990-03-15T05:00:00Z')
+// zona horaria de la hoja. En marzo de 1990 Lima tenía horario de verano (UTC-4).
+const QUINCE_DE_MARZO_DE_1990_EN_LIMA = new Date('1990-03-15T04:00:00Z')
 
 const TITULOS = ['Documento', 'Fecha de nacimiento', 'Nombres']
 const EGRESADA_LEIDA = {

@@ -5,6 +5,7 @@ import type { Egresado } from './reconocer-egresado.ts'
 
 export type Hoja = {
   getDataRange(): { getValues(): unknown[][] }
+  getParent(): { getSpreadsheetTimeZone(): string }
 }
 
 const FECHA_EN_LIMA = new Intl.DateTimeFormat('es-PE', {
