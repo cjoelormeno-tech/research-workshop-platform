@@ -22,6 +22,18 @@ Kent Beck: desarrollo guiado por pruebas, commits pequeños y diseño simple.
 - `npm ci` instala las herramientas; `npm test` ejecuta las pruebas.
 - `npm run empaquetar` deja en `dist/` lo que se sube a Apps Script con clasp.
 
+## Propiedades del script (Apps Script)
+
+La app lee su configuración de las propiedades del script (Configuración del proyecto en
+Apps Script). Sus valores nunca se escriben en este repositorio:
+
+- `ID_BD_EGRESADOS`: el ID del Google Sheet que tiene la pestaña BD_Egresados.
+- `SECRETO_INTENTOS`: un valor al azar de 32 bytes o más (por ejemplo, 64 caracteres
+  hexadecimales). Firma los documentos que fallan al entrar. Cambiarlo reinicia la cuenta
+  de intentos; las entradas viejas que empiezan con `intentos_` se pueden borrar.
+
+Quien edite el proyecto puede ver estas propiedades: la lista de editores debe ser mínima.
+
 ## Datos personales
 
 Este repositorio es público. Nunca se suben datos reales de egresados: las pruebas y los
