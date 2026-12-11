@@ -85,8 +85,10 @@ function abrirBdEgresados(propiedades: Propiedades): GoogleAppsScript.Spreadshee
   return hoja
 }
 
-// Los intentos se guardan bajo una firma HMAC del documento: quien lea las
-// propiedades del script no ve qué documentos intentaron entrar.
+// Los intentos se guardan bajo una firma HMAC del documento, no bajo el documento:
+// una captura o un registro de las propiedades no muestra qué documentos
+// intentaron entrar. No protege de quien edite el proyecto, porque el secreto
+// está en el mismo almacén: por eso la lista de editores debe ser mínima.
 function registroEnPropiedades(propiedades: Propiedades): RegistroDeIntentos {
   const secreto = propiedadObligatoria(propiedades, PROPIEDAD_SECRETO_INTENTOS)
   const claveDe = (documento: string) =>
