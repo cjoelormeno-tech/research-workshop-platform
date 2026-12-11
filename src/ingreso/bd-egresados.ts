@@ -22,9 +22,9 @@ const TITULOS = {
 
 export function leerEgresados(hoja: Hoja): Egresado[] {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
-  const documento = titulos.indexOf(TITULOS.documento)
-  const fechaNacimiento = titulos.indexOf(TITULOS.fechaNacimiento)
-  const nombres = titulos.indexOf(TITULOS.nombres)
+  const documento = columnaConTitulo(titulos, TITULOS.documento)
+  const fechaNacimiento = columnaConTitulo(titulos, TITULOS.fechaNacimiento)
+  const nombres = columnaConTitulo(titulos, TITULOS.nombres)
   return filas.flatMap((fila) => {
     // Sin una fecha válida no se puede reconocer a nadie. Además, una celda vacía
     // convertida a fecha daría 31/12/1969, y alguien podría entrar con esa fecha.
@@ -38,6 +38,14 @@ export function leerEgresados(hoja: Hoja): Egresado[] {
       },
     ]
   })
+}
+
+function columnaConTitulo(titulos: readonly unknown[], titulo: string): number {
+  const columna = titulos.indexOf(titulo)
+  if (columna === -1) {
+    throw new Error(`A BD_Egresados le falta la columna "${titulo}". Revisa la fila de títulos.`)
+  }
+  return columna
 }
 
 const DIGITOS_DEL_DNI = 8

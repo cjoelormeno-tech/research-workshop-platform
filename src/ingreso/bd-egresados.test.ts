@@ -62,3 +62,14 @@ test('no falla si una fila de BD_Egresados no tiene fecha de nacimiento', () => 
     { documento: '00000000', fechaNacimiento: '15/03/1990', nombres: 'Egresada de Prueba' },
   ])
 })
+
+test('avisa con un error claro si a BD_Egresados le falta una columna', () => {
+  const hoja = hojaEnMemoria([
+    ['Documento', 'Nombres'],
+    ['00000000', 'Egresada de Prueba'],
+  ])
+
+  assert.throws(() => leerEgresados(hoja), {
+    message: 'A BD_Egresados le falta la columna "Fecha de nacimiento". Revisa la fila de títulos.',
+  })
+})

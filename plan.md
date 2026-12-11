@@ -129,7 +129,7 @@ Criterios de aceptación:
 - [x] encuentra las columnas de BD_Egresados por su título aunque cambien de lugar
 - [x] reconoce un DNI que empieza con cero aunque BD_Egresados lo guarde como número
 - [x] no falla si una fila de BD_Egresados no tiene fecha de nacimiento
-- [ ] avisa con un error claro si a BD_Egresados le falta una columna
+- [x] avisa con un error claro si a BD_Egresados le falta una columna
 
 Demostración: en la copia de prueba, entrar con un documento y una fecha ficticios y ver el
 saludo.
