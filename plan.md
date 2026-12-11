@@ -54,7 +54,8 @@ En lenguaje llano:
 Para el equipo técnico:
 
 - Las reglas de negocio se escriben en TypeScript, en `src/`, como funciones puras probadas
-  con `node --test` (Node 22.18 o superior ejecuta TypeScript sin compilar).
+  con `node --test` (Node 22.18 o superior ejecuta TypeScript sin compilar; las pruebas de
+  la página usan jsdom, que pide 22.22.2 o superior).
 - Lo que toca Google (SpreadsheetApp, DriveApp, correo, activadores) va en adaptadores
   delgados. En las pruebas se reemplazan por dobles en memoria.
 - Se empaqueta con esbuild y se sube con clasp 3, que ya no compila TypeScript y recomienda

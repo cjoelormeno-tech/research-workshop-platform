@@ -5,7 +5,7 @@
   "description": "Sistema de inscripción de egresados al Taller Trabajo de Investigación de USMP Virtual",
   "type": "module",
   "engines": {
-    "node": ">=22.18"
+    "node": ">=22.22.2"
   },
   "scripts": {
     "test": "node --test \"harness/**/*.test.ts\" \"src/**/*.test.ts\"",

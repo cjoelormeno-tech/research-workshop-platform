@@ -18,8 +18,9 @@ Kent Beck: desarrollo guiado por pruebas, commits pequeños y diseño simple.
 
 ## Requisitos para desarrollar
 
-- Node.js 22.18 o superior.
+- Node.js 22.22.2 o superior (lo pide jsdom, que simula el navegador en las pruebas).
 - `npm ci` instala las herramientas; `npm test` ejecuta las pruebas.
+- `npm run empaquetar` deja en `dist/` lo que se sube a Apps Script con clasp.
 
 ## Datos personales
 
