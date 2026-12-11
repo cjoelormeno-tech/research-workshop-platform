@@ -44,13 +44,14 @@ export function leerEgresados(hoja: Hoja, avisar: (mensaje: string) => void = ()
     ]
   })
   const filasSinFecha = filas.length - egresados.length
-  if (filasSinFecha > 0) {
-    avisar(
-      `BD_Egresados tiene ${filasSinFecha} filas sin una fecha de nacimiento válida: ` +
-        'esas personas no pueden ingresar.',
-    )
-  }
+  if (filasSinFecha > 0) avisar(avisoDeFilasSinFecha(filasSinFecha))
   return egresados
+}
+
+function avisoDeFilasSinFecha(cantidad: number): string {
+  const [filas, quienes] =
+    cantidad === 1 ? ['fila', 'esa persona no puede'] : ['filas', 'esas personas no pueden']
+  return `BD_Egresados tiene ${cantidad} ${filas} sin una fecha de nacimiento válida: ${quienes} ingresar.`
 }
 
 function columnaConTitulo(titulos: readonly unknown[], titulo: string): number {
