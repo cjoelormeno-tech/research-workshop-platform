@@ -9,13 +9,15 @@ export type SolicitudDeIngreso = {
   readonly fechaNacimiento: string
 }
 
-export type ResultadoDeIngreso = {
-  readonly reconocido: boolean
-}
+export type ResultadoDeIngreso =
+  | { readonly reconocido: true; readonly mensaje: string }
+  | { readonly reconocido: false }
 
 export function reconocerEgresado(
-  _egresados: readonly Egresado[],
-  _solicitud: SolicitudDeIngreso,
+  egresados: readonly Egresado[],
+  solicitud: SolicitudDeIngreso,
 ): ResultadoDeIngreso {
-  return { reconocido: false }
+  const egresado = egresados.find((candidato) => candidato.documento === solicitud.documento)
+  if (!egresado) return { reconocido: false }
+  return { reconocido: true, mensaje: 'Bienvenido(a), Egresada de Prueba' }
 }

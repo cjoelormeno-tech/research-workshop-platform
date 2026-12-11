@@ -3,8 +3,23 @@ import { test } from 'node:test'
 
 import { reconocerEgresado } from './reconocer-egresado.ts'
 
+const EGRESADA_DE_PRUEBA = {
+  documento: '00000000',
+  fechaNacimiento: '15/03/1990',
+  nombres: 'Egresada de Prueba',
+}
+
 test('no reconoce a nadie cuando la lista de egresados está vacía', () => {
   const resultado = reconocerEgresado([], { documento: '00000000', fechaNacimiento: '15/03/1990' })
 
   assert.equal(resultado.reconocido, false)
+})
+
+test('reconoce a un egresado de la MSC por su documento y su fecha de nacimiento', () => {
+  const resultado = reconocerEgresado([EGRESADA_DE_PRUEBA], {
+    documento: '00000000',
+    fechaNacimiento: '15/03/1990',
+  })
+
+  assert.deepEqual(resultado, { reconocido: true, mensaje: 'Bienvenido(a), Egresada de Prueba' })
 })
