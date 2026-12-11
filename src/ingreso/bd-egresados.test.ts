@@ -1,17 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { hojaEnMemoria } from '../test/dobles-de-google.ts'
 import { leerEgresados } from './bd-egresados.ts'
-import type { Hoja } from './bd-egresados.ts'
 import { reconocerEgresado } from './reconocer-egresado.ts'
-
-// Doble en memoria de una hoja de Google Sheets: solo lo que el sistema usa.
-function hojaEnMemoria(filas: unknown[][], zonaHoraria = 'America/Lima'): Hoja {
-  return {
-    getDataRange: () => ({ getValues: () => filas }),
-    getParent: () => ({ getSpreadsheetTimeZone: () => zonaHoraria }),
-  }
-}
 
 // Google Sheets entrega las celdas de fecha como Date, a la medianoche de la
 // zona horaria de la hoja. En marzo de 1990 Lima tenía horario de verano (UTC-4).
