@@ -144,6 +144,31 @@ Pruebas que salieron de la revisión de código y de seguridad:
 Demostración: en la copia de prueba, entrar con un documento y una fecha ficticios y ver el
 saludo.
 
+### Pendiente para la demostración de H1: la página y los adaptadores de Apps Script
+
+Las reglas de H1 están listas y probadas en `src/ingreso/`. Para verlas funcionando falta la
+página de ingreso y las piezas que tocan Google, más el empaquetado con Rollup y clasp.
+Necesita la fila de títulos de BD_Egresados y la cuenta dueña de la app (pregunta 1).
+Pruebas, en orden (salieron de la revisión de seguridad):
+- [ ] el navegador solo puede llamar a un punto de entrada que usa `ingresar`; nunca a
+      `reconocerEgresado` (se salta el bloqueo) ni a `leerEgresados` (entregaría la hoja)
+- [ ] guarda los intentos en las propiedades del script y no en la caché (la caché borra
+      a las 6 horas o antes), dentro de un `LockService` para que las solicitudes
+      simultáneas no se salten la cuenta
+- [ ] usa como clave de los intentos un HMAC del documento con un secreto guardado en las
+      propiedades del script, nunca el documento
+- [ ] rechaza entradas que no son texto o son demasiado largas; ante cualquier error
+      registra el contexto sin documento ni fecha y muestra un mensaje amable genérico
+- [ ] muestra el saludo escapado (`textContent` o `<?= ?>`), nunca con `innerHTML`
+- [ ] registra cuántas filas de BD_Egresados se omitieron por no tener fecha, sin datos
+      personales
+
+Antes de H2: decidir cómo se identifica al egresado después de entrar. Propuesta técnica:
+un código de sesión al azar con vencimiento, guardado en el servidor. Nunca confiar en un
+documento que manda el navegador. Al ver la hoja real, revisar también la zona horaria,
+la configuración regional, si alguna fecha está guardada como texto y cuántos dígitos
+tienen los carnés de extranjería guardados como número.
+
 ## Próximas historias (por prioridad)
 
 ### Para el lanzamiento del 21/12
@@ -483,7 +508,8 @@ sistema, para usar mi firma digital. Se planifica si Joel la prioriza.
   fijas del piloto.
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")
-- (ninguno)
+- `npm run tipos` revisa solo `src/`: `harness/reglas/` tiene errores de tipos propios.
+  Corregirlos es cambiar el harness y requiere la aprobación de Joel.
 
 ## Preguntas abiertas para el cliente
 
@@ -503,6 +529,13 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
    el mismo paso y un resumen diario a las 8 de la mañana.
 9. (H15) ¿Se respetan los comprobantes subidos hasta el 03/02 aunque se validen el 04/02?
    Propuesta: sí.
+10. (H1, antes de H4) El documento y la fecha de nacimiento los conocen familiares y
+    compañeros. Cuando la app muestre dirección, celular, firma y deuda, ¿se pide además un
+    código enviado al correo que ya figura en BD_Egresados antes de cambiar el correo o el
+    celular, o de descargar la DJ?
+11. (H1) Si alguien bloquea a propósito el documento de otro egresado (hasta 6 horas),
+    ¿qué le responde Ventas por WhatsApp? Propuesta: pedirle que espere y, si urge, que el
+    equipo técnico quite el bloqueo.
 
 ### Respondidas
 
