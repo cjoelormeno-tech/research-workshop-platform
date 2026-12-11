@@ -51,6 +51,20 @@ test('reconoce un DNI que empieza con cero aunque BD_Egresados lo guarde como nÃ
   assert.equal(resultado.reconocido, true)
 })
 
+test('reconoce un documento guardado en BD_Egresados con espacios o en minÃºsculas', () => {
+  const hoja = hojaEnMemoria([
+    TITULOS,
+    ['xx000000 ', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba'],
+  ])
+
+  const resultado = reconocerEgresado(leerEgresados(hoja), {
+    documento: 'XX000000',
+    fechaNacimiento: '15/03/1990',
+  })
+
+  assert.equal(resultado.reconocido, true)
+})
+
 test('no falla si una fila de BD_Egresados no tiene fecha de nacimiento', () => {
   const hoja = hojaEnMemoria([
     TITULOS,

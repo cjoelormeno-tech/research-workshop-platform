@@ -1,5 +1,6 @@
 // Lee BD_Egresados. Recibe la hoja de Google Sheets (en las pruebas, un doble
 // en memoria) y devuelve los egresados como los usa el ingreso.
+import { normalizarDocumento } from './reconocer-egresado.ts'
 import type { Egresado } from './reconocer-egresado.ts'
 
 export type Hoja = {
@@ -54,5 +55,5 @@ const DIGITOS_DEL_DNI = 8
 // (00000007 llega como 7): se reponen hasta los 8 dígitos.
 function documentoDeLaCelda(celda: unknown): string {
   if (typeof celda === 'number') return String(celda).padStart(DIGITOS_DEL_DNI, '0')
-  return String(celda)
+  return normalizarDocumento(String(celda))
 }

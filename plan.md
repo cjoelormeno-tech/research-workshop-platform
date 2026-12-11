@@ -134,7 +134,7 @@ Criterios de aceptación:
 Pruebas que salieron de la revisión de código y de seguridad:
 - [x] cuenta como un solo documento los intentos escritos con espacios, puntos, guiones o minúsculas
 - [x] los errores de formato no cuentan como intentos fallidos
-- [ ] reconoce un documento guardado en BD_Egresados con espacios o en minúsculas
+- [x] reconoce un documento guardado en BD_Egresados con espacios o en minúsculas
 - [ ] lee la fecha de nacimiento en la zona horaria de la hoja
 - [ ] tras 10 fallos seguidos sin un ingreso correcto, bloquea el documento 6 horas
 
