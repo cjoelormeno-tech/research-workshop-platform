@@ -31,20 +31,24 @@ export function reconocerEgresado(
   egresados: readonly Egresado[],
   solicitud: SolicitudDeIngreso,
 ): ResultadoDeIngreso {
+  const errorDeFormato = validarSolicitud(solicitud)
+  if (errorDeFormato !== null) return { reconocido: false, mensaje: errorDeFormato }
+
   const documento = normalizarDocumento(solicitud.documento)
-  if (documento === '') return { reconocido: false, mensaje: MENSAJE_DOCUMENTO_VACIO }
-  if (!FORMATO_DE_FECHA.test(solicitud.fechaNacimiento)) {
-    return { reconocido: false, mensaje: MENSAJE_FORMATO_DE_FECHA }
-  }
-  if (!existeLaFecha(solicitud.fechaNacimiento)) {
-    return { reconocido: false, mensaje: MENSAJE_FECHA_INEXISTENTE }
-  }
   const egresado = egresados.find(
     (candidato) =>
       candidato.documento === documento && candidato.fechaNacimiento === solicitud.fechaNacimiento,
   )
   if (!egresado) return { reconocido: false, mensaje: MENSAJE_NO_ENCONTRADO }
   return { reconocido: true, mensaje: `Bienvenido(a), ${egresado.nombres}` }
+}
+
+// Devuelve el mensaje que explica qué corregir, o null si el formato está bien.
+export function validarSolicitud(solicitud: SolicitudDeIngreso): string | null {
+  if (normalizarDocumento(solicitud.documento) === '') return MENSAJE_DOCUMENTO_VACIO
+  if (!FORMATO_DE_FECHA.test(solicitud.fechaNacimiento)) return MENSAJE_FORMATO_DE_FECHA
+  if (!existeLaFecha(solicitud.fechaNacimiento)) return MENSAJE_FECHA_INEXISTENTE
+  return null
 }
 
 export function normalizarDocumento(documento: string): string {
