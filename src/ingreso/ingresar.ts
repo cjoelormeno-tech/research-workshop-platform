@@ -11,8 +11,8 @@ export type IntentosFallidos = {
   readonly bloqueadoHasta: number | null
 }
 
-// Dónde se guardan los intentos entre una visita y otra. En Apps Script será la
-// caché del script; en las pruebas, un registro en memoria.
+// Dónde se guardan los intentos entre una visita y otra. En Apps Script, las
+// propiedades del script (src/apps-script/); en las pruebas, un registro en memoria.
 export type RegistroDeIntentos = {
   leer(documento: string): IntentosFallidos | undefined
   guardar(documento: string, intentos: IntentosFallidos): void
