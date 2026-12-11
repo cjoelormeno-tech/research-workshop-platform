@@ -67,6 +67,16 @@ test('un ingreso correcto borra los intentos guardados en lugar de guardar una c
   assert.deepEqual(clavesDeIntentos, [])
 })
 
+test('ingresarALaApp lee y guarda los intentos con el candado del script tomado', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(FECHA_EQUIVOCADA)
+
+  assert.deepEqual(google.usosSinCandado, [])
+  assert.equal(google.candado.tomado, false, 'suelta el candado al terminar')
+})
+
 test('ingresarALaApp no atiende el ingreso si falta una propiedad del script obligatoria', async () => {
   for (const propiedad of ['SECRETO_INTENTOS', 'ID_BD_EGRESADOS']) {
     const google = googleEnMemoria()

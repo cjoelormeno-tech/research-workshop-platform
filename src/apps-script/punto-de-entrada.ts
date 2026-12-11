@@ -14,6 +14,7 @@ const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
 const PROPIEDAD_SECRETO_INTENTOS = 'SECRETO_INTENTOS'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PREFIJO_DE_INTENTOS = 'intentos_'
+const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
 
 export function doGet(): GoogleAppsScript.HTML.HtmlOutput {
   return HtmlService.createHtmlOutputFromFile(PAGINA_DE_INGRESO)
@@ -21,13 +22,19 @@ export function doGet(): GoogleAppsScript.HTML.HtmlOutput {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
 }
 
+// Un ingreso a la vez: si dos llegan juntos con el mismo documento, el segundo
+// debe ver el intento fallido que guardó el primero.
 export function ingresarALaApp(solicitud: SolicitudDeIngreso): ResultadoDeIngreso {
+  const candado = LockService.getScriptLock()
+  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
   const propiedades = PropertiesService.getScriptProperties()
-  return ingresar(solicitud, {
+  const resultado = ingresar(solicitud, {
     egresados: leerEgresados(abrirBdEgresados(propiedades)),
     intentos: registroEnPropiedades(propiedades),
     ahora: new Date(),
   })
+  candado.releaseLock()
+  return resultado
 }
 
 // Los ID de las hojas y el secreto van en las propiedades del script, nunca en

@@ -165,8 +165,9 @@ paquete real con dobles en memoria de los servicios de Google:
       el ingreso (sin el secreto, la firma HMAC no protege nada)
 - [x] un ingreso correcto borra los intentos guardados en lugar de guardar una cuenta en
       cero, para no llenar las propiedades del script
-- [ ] hace cada ingreso dentro del candado del script y lo suelta aunque falle, para que
-      las solicitudes simultáneas no se salten la cuenta
+- [x] hace cada ingreso dentro del candado del script, para que las solicitudes simultáneas
+      no se salten la cuenta
+- [ ] suelta el candado aunque el ingreso falle
 - [ ] rechaza datos que no son texto o son demasiado largos con un mensaje amable
 - [ ] ante un error inesperado registra el contexto sin documento ni fecha y muestra un
       mensaje genérico

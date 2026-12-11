@@ -18,21 +18,43 @@ export const FILAS_DE_PRUEBA_BD_EGRESADOS: unknown[][] = [
   ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba'],
 ]
 
-export function propiedadesEnMemoria(iniciales: Record<string, string> = {}) {
+// alUsarlas se llama con cada lectura, escritura o borrado, para vigilar cuándo se usan.
+export function propiedadesEnMemoria(
+  iniciales: Record<string, string> = {},
+  alUsarlas: (uso: string) => void = () => {},
+) {
   const valores = new Map(Object.entries(iniciales))
   const propiedades = {
     valores,
-    getProperty: (clave: string) => valores.get(clave) ?? null,
+    getProperty(clave: string) {
+      alUsarlas('leer una propiedad')
+      return valores.get(clave) ?? null
+    },
     setProperty(clave: string, valor: string) {
+      alUsarlas('guardar una propiedad')
       valores.set(clave, valor)
       return propiedades
     },
     deleteProperty(clave: string) {
+      alUsarlas('borrar una propiedad')
       valores.delete(clave)
       return propiedades
     },
   }
   return propiedades
+}
+
+export function candadoEnMemoria() {
+  const candado = {
+    tomado: false,
+    waitLock(_esperaMaximaEnMilisegundos: number) {
+      candado.tomado = true
+    },
+    releaseLock() {
+      candado.tomado = false
+    },
+  }
+  return candado
 }
 
 export const SECRETO_DE_PRUEBA = 'secreto-ficticio-solo-para-pruebas'
@@ -45,14 +67,20 @@ function firmaHmacSha256(valor: string, clave: string): number[] {
 }
 
 // Los servicios de Google que usa ingresarALaApp, con BD_Egresados en memoria.
+// usosSinCandado anota cada uso de las propiedades sin el candado del script tomado.
 export function googleEnMemoria(filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADOS) {
   const ID_DE_BD_EGRESADOS = 'id-de-prueba-de-bd-egresados'
-  const propiedades = propiedadesEnMemoria({
-    ID_BD_EGRESADOS: ID_DE_BD_EGRESADOS,
-    SECRETO_INTENTOS: SECRETO_DE_PRUEBA,
-  })
+  const candado = candadoEnMemoria()
+  const usosSinCandado: string[] = []
+  const propiedades = propiedadesEnMemoria(
+    { ID_BD_EGRESADOS: ID_DE_BD_EGRESADOS, SECRETO_INTENTOS: SECRETO_DE_PRUEBA },
+    (uso) => {
+      if (!candado.tomado) usosSinCandado.push(uso)
+    },
+  )
   const hoja = hojaEnMemoria(filas)
   const globales = {
+    LockService: { getScriptLock: () => candado },
     PropertiesService: { getScriptProperties: () => propiedades },
     SpreadsheetApp: {
       openById: (id: string) => ({
@@ -62,7 +90,7 @@ export function googleEnMemoria(filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADO
     },
     Utilities: { computeHmacSha256Signature: firmaHmacSha256 },
   }
-  return { propiedades, globales }
+  return { propiedades, candado, usosSinCandado, globales }
 }
 
 // google.script.run entrega al navegador una copia en JSON de lo que devuelve el servidor.
