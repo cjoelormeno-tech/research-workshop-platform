@@ -152,9 +152,22 @@ test('ingresarALaApp lee y guarda los intentos con el candado del script tomado'
   assert.equal(google.candado.tomado, false, 'suelta el candado al terminar')
 })
 
+test('ingresarALaApp lee BD_Egresados antes de tomar el candado del script', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    reconocido: true,
+    mensaje: 'Bienvenido(a), Egresada de Prueba',
+  })
+  assert.deepEqual(google.lecturasDeLaHojaConCandado, [])
+})
+
 test('ingresarALaApp suelta el candado del script aunque el ingreso falle', async () => {
   const google = googleEnMemoria()
-  google.propiedades.valores.delete('ID_BD_EGRESADOS')
+  google.propiedades.lleno = true // falla al guardar el intento, con el candado tomado
   const contexto = await cargarPaquete(google.globales)
 
   const resultado = contexto.ingresarALaApp(FECHA_EQUIVOCADA)

@@ -21,7 +21,7 @@ export const FILAS_DE_PRUEBA_BD_EGRESADOS: unknown[][] = [
 // alUsarlas se llama con cada lectura, escritura o borrado, para vigilar cuándo se usan.
 export function propiedadesEnMemoria(
   iniciales: Record<string, string> = {},
-  alUsarlas: (uso: string) => void = () => {},
+  alUsarlas: (uso: string, clave: string) => void = () => {},
 ) {
   const valores = new Map(Object.entries(iniciales))
   const propiedades = {
@@ -29,17 +29,17 @@ export function propiedadesEnMemoria(
     // Con el almacén lleno (500 KB en Apps Script), guardar lanza un error.
     lleno: false,
     getProperty(clave: string) {
-      alUsarlas('leer una propiedad')
+      alUsarlas('leer una propiedad', clave)
       return valores.get(clave) ?? null
     },
     setProperty(clave: string, valor: string) {
-      alUsarlas('guardar una propiedad')
+      alUsarlas('guardar una propiedad', clave)
       if (propiedades.lleno) throw new Error('Se superó el tamaño máximo de las propiedades.')
       valores.set(clave, valor)
       return propiedades
     },
     deleteProperty(clave: string) {
-      alUsarlas('borrar una propiedad')
+      alUsarlas('borrar una propiedad', clave)
       valores.delete(clave)
       return propiedades
     },
@@ -70,23 +70,32 @@ function firmaHmacSha256(valor: string, clave: string): number[] {
 }
 
 // Los servicios de Google que usa ingresarALaApp, con BD_Egresados en memoria.
-// usosSinCandado anota cada uso de las propiedades sin el candado del script tomado.
+// usosSinCandado anota cada uso de los intentos guardados sin el candado del script
+// tomado, y lecturasDeLaHojaConCandado, cada lectura de BD_Egresados con el candado.
 // errores y avisos anotan lo que el código registra con console.error y
 // console.warn (en Apps Script va al registro de ejecuciones).
 export function googleEnMemoria(filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADOS) {
   const ID_DE_BD_EGRESADOS = 'id-de-prueba-de-bd-egresados'
   const candado = candadoEnMemoria()
   const usosSinCandado: string[] = []
+  const lecturasDeLaHojaConCandado: string[] = []
   const errores: string[] = []
   const avisos: string[] = []
   const unirPartes = (partes: unknown[]) => partes.map(String).join(' ')
   const propiedades = propiedadesEnMemoria(
     { ID_BD_EGRESADOS: ID_DE_BD_EGRESADOS, SECRETO_INTENTOS: SECRETO_DE_PRUEBA },
-    (uso) => {
-      if (!candado.tomado) usosSinCandado.push(uso)
+    (uso, clave) => {
+      if (clave.startsWith('intentos_') && !candado.tomado) usosSinCandado.push(uso)
     },
   )
-  const hoja = hojaEnMemoria(filas)
+  const hojaSinVigilar = hojaEnMemoria(filas)
+  const hoja: Hoja = {
+    ...hojaSinVigilar,
+    getDataRange() {
+      if (candado.tomado) lecturasDeLaHojaConCandado.push('leer BD_Egresados')
+      return hojaSinVigilar.getDataRange()
+    },
+  }
   const globales = {
     console: {
       error: (...partes: unknown[]) => errores.push(unirPartes(partes)),
@@ -102,7 +111,15 @@ export function googleEnMemoria(filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADO
     },
     Utilities: { computeHmacSha256Signature: firmaHmacSha256 },
   }
-  return { propiedades, candado, usosSinCandado, errores, avisos, globales }
+  return {
+    propiedades,
+    candado,
+    usosSinCandado,
+    lecturasDeLaHojaConCandado,
+    errores,
+    avisos,
+    globales,
+  }
 }
 
 // google.script.run entrega al navegador una copia en JSON de lo que devuelve el servidor.

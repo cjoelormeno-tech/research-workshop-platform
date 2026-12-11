@@ -39,15 +39,17 @@ export function ingresarALaApp(datos: unknown): ResultadoDeIngreso {
   }
 }
 
-// Un ingreso a la vez: si dos llegan juntos con el mismo documento, el segundo
-// debe ver el intento fallido que guardó el primero.
+// Los intentos se leen y guardan de a un ingreso a la vez: si dos llegan juntos
+// con el mismo documento, el segundo debe ver el intento fallido que guardó el
+// primero. La hoja, que es lo lento, se lee antes, sin el candado.
 function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso {
+  const propiedades = PropertiesService.getScriptProperties()
+  const egresados = leerEgresados(abrirBdEgresados(propiedades), (aviso) => console.warn(aviso))
   const candado = LockService.getScriptLock()
   candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
   try {
-    const propiedades = PropertiesService.getScriptProperties()
     return ingresar(solicitud, {
-      egresados: leerEgresados(abrirBdEgresados(propiedades), (aviso) => console.warn(aviso)),
+      egresados,
       intentos: registroEnPropiedades(propiedades),
       ahora: new Date(),
     })

@@ -187,7 +187,7 @@ Salieron de la revisión de código y de seguridad de la demostración:
 - [x] si no se puede guardar el intento (por ejemplo, con las propiedades del script
       llenas), ingresarALaApp no revela si la fecha era correcta
 - [x] ingresar cuenta el intento antes de mirar la fecha, y lo borra si la fecha es correcta
-- [ ] ingresarALaApp lee BD_Egresados antes de tomar el candado: con el candado solo se leen
+- [x] ingresarALaApp lee BD_Egresados antes de tomar el candado: con el candado solo se leen
       y guardan los intentos, para no atender de a uno la parte lenta
 - [ ] mientras espera la respuesta, la página no vuelve a enviar y avisa que está revisando
       los datos (un doble clic gastaba dos intentos)
