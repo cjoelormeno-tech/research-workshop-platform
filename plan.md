@@ -175,7 +175,10 @@ paquete real con dobles en memoria de los servicios de Google:
 - [x] la página envía al servidor el documento y la fecha que escribió el egresado
 - [x] si la llamada al servidor falla (por ejemplo, sin conexión), la página muestra un
       mensaje amable
-- [ ] el paquete incluye la página y un manifiesto en hora de Lima, publicado como app web
+- [x] el paquete incluye la página y un manifiesto en hora de Lima, publicado como app web
+      (sin iniciar sesión, porque los egresados entran sin cuenta institucional; corre con
+      la cuenta que la publica, que es la que puede leer BD_Egresados)
+- [ ] `npm run empaquetar` escribe el paquete en `dist/`, la carpeta que sube clasp
 - [ ] registra cuántas filas de BD_Egresados se omitieron por no tener fecha, sin datos
       personales
 
