@@ -17,7 +17,8 @@ function hojaEnMemoria(filas: unknown[][], zonaHoraria = 'America/Lima'): Hoja {
 // zona horaria de la hoja. En marzo de 1990 Lima tenía horario de verano (UTC-4).
 const QUINCE_DE_MARZO_DE_1990_EN_LIMA = new Date('1990-03-15T04:00:00Z')
 
-const TITULOS = ['Documento', 'Fecha de nacimiento', 'Nombres']
+// Títulos reales de BD_Egresados (11/12/2026): el número de documento está en "ID".
+const TITULOS = ['ID', 'Fecha de nacimiento', 'Nombres']
 const EGRESADA_LEIDA = {
   documento: '00000000',
   fechaNacimiento: '15/03/1990',
@@ -35,7 +36,7 @@ test('lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en mem
 
 test('encuentra las columnas de BD_Egresados por su título aunque cambien de lugar', () => {
   const hoja = hojaEnMemoria([
-    ['Nombres', 'Apellidos', 'Fecha de nacimiento', 'Documento'],
+    ['Nombres', 'Apellido Paterno', 'Fecha de nacimiento', 'ID'],
     ['Egresada de Prueba', 'Apellido Ficticio', QUINCE_DE_MARZO_DE_1990_EN_LIMA, '00000000'],
   ])
 
@@ -90,7 +91,7 @@ test('no falla si una fila de BD_Egresados no tiene fecha de nacimiento', () => 
 
 test('avisa con un error claro si a BD_Egresados le falta una columna', () => {
   const hoja = hojaEnMemoria([
-    ['Documento', 'Nombres'],
+    ['ID', 'Nombres'],
     ['00000000', 'Egresada de Prueba'],
   ])
 

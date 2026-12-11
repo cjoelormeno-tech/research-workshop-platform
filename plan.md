@@ -148,7 +148,7 @@ saludo.
 
 Las reglas de H1 están listas y probadas en `src/ingreso/`. Para verlas funcionando falta la
 página de ingreso y las piezas que tocan Google, más el empaquetado con Rollup y clasp.
-Necesita la fila de títulos de BD_Egresados y la cuenta dueña de la app (pregunta 1).
+Necesita la cuenta dueña de la app (pregunta 1).
 Pruebas, en orden (salieron de la revisión de seguridad):
 - [ ] el navegador solo puede llamar a un punto de entrada que usa `ingresar`; nunca a
       `reconocerEgresado` (se salta el bloqueo) ni a `leerEgresados` (entregaría la hoja)
@@ -165,9 +165,10 @@ Pruebas, en orden (salieron de la revisión de seguridad):
 
 Antes de H2: decidir cómo se identifica al egresado después de entrar. Propuesta técnica:
 un código de sesión al azar con vencimiento, guardado en el servidor. Nunca confiar en un
-documento que manda el navegador. Al ver la hoja real, revisar también la zona horaria,
-la configuración regional, si alguna fecha está guardada como texto y cuántos dígitos
-tienen los carnés de extranjería guardados como número.
+documento que manda el navegador. La hoja real está en la zona horaria
+America/Indianapolis, no en la de Lima, y el código ya lee las fechas en la zona de la
+hoja. En la copia de prueba, revisar si alguna fecha está guardada como texto y cuántos
+dígitos tienen los carnés de extranjería guardados como número.
 
 ## Próximas historias (por prioridad)
 
@@ -515,8 +516,9 @@ sistema, para usar mi firma digital. Se planifica si Joel la prioriza.
 
 Se preguntan de a una o dos, en este orden, a medida que se llega a cada historia.
 
-1. (H1 a H4) La fila de títulos de BD_Egresados (solo los títulos, sin datos), para ver
-   dónde está la fecha de nacimiento, y la cuenta institucional que será dueña de la app.
+1. (H1 a H4) La cuenta institucional que será dueña de la app, y confirmar que la columna
+   "ID" de BD_Egresados es el número de documento (DNI, carné de extranjería o
+   pasaporte). La fila de títulos se leyó el 11/12, sin datos.
 2. (H3) El número de WhatsApp de Ventas para la landing y los correos.
 3. (H8, H9, H13) Los correos del asistente o los asistentes de pagos y del equipo de Ventas.
 4. (H9 a H11) ¿Es un solo recibo de S/ 4,600 o dos (S/ 3,000 de inscripción y S/ 1,600 de

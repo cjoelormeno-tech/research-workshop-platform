@@ -8,9 +8,10 @@ export type Hoja = {
   getParent(): { getSpreadsheetTimeZone(): string }
 }
 
-// Títulos provisionales: se ajustan cuando Joel comparta la fila de títulos real.
+// Títulos reales de BD_Egresados (11/12/2026). El número de documento (DNI, carné
+// de extranjería o pasaporte) está en la columna "ID".
 const TITULOS = {
-  documento: 'Documento',
+  documento: 'ID',
   fechaNacimiento: 'Fecha de nacimiento',
   nombres: 'Nombres',
 } as const
