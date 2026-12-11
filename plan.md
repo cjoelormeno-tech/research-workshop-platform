@@ -155,7 +155,7 @@ página de ingreso y las piezas que tocan Google, más el empaquetado con esbuil
 La cuenta dueña de la app ya está definida (pregunta 1, respondida).
 Pruebas, en orden (salieron de la revisión de seguridad). Las de Apps Script corren el
 paquete real con dobles en memoria de los servicios de Google:
-- [ ] el paquete para Apps Script solo deja al navegador llamar a doGet y a ingresarALaApp
+- [x] el paquete para Apps Script solo deja al navegador llamar a doGet y a ingresarALaApp
       (nunca a `reconocerEgresado`, que se salta el bloqueo, ni a `leerEgresados`)
 - [ ] doGet muestra la página de ingreso
 - [ ] ingresarALaApp reconoce a un egresado de BD_Egresados
