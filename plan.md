@@ -577,6 +577,10 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 11. (H1) Si alguien bloquea a propósito el documento de otro egresado (hasta 6 horas),
     ¿qué le responde Ventas por WhatsApp? Propuesta: pedirle que espere y, si urge, que el
     equipo técnico quite el bloqueo.
+12. (H1, antes de publicar) ¿Cuánto tiempo se guarda el registro de intentos fallidos de un
+    documento? Se guarda firmado, no el documento, pero sigue siendo un dato personal.
+    Propuesta técnica: borrarlo 24 horas después del último fallo si no hay un bloqueo
+    vigente.
 
 ### Respondidas
 
