@@ -81,3 +81,15 @@ test('pide escribir el documento cuando llega vacío', () => {
     mensaje: 'Escribe tu número de documento (DNI, carné de extranjería o pasaporte).',
   })
 })
+
+test('pide la fecha en formato dd/mm/aaaa cuando llega con otro formato', () => {
+  const resultado = reconocerEgresado([EGRESADA_DE_PRUEBA], {
+    documento: '00000000',
+    fechaNacimiento: '1990-03-15',
+  })
+
+  assert.deepEqual(resultado, {
+    reconocido: false,
+    mensaje: 'Escribe tu fecha de nacimiento con el formato dd/mm/aaaa, por ejemplo 05/03/1990.',
+  })
+})
