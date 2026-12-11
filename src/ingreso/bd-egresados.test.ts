@@ -50,3 +50,15 @@ test('reconoce un DNI que empieza con cero aunque BD_Egresados lo guarde como nÃ
 
   assert.equal(resultado.reconocido, true)
 })
+
+test('no falla si una fila de BD_Egresados no tiene fecha de nacimiento', () => {
+  const hoja = hojaEnMemoria([
+    ['Documento', 'Fecha de nacimiento', 'Nombres'],
+    ['00000001', '', 'Egresado Sin Fecha'],
+    ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba'],
+  ])
+
+  assert.deepEqual(leerEgresados(hoja), [
+    { documento: '00000000', fechaNacimiento: '15/03/1990', nombres: 'Egresada de Prueba' },
+  ])
+})

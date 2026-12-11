@@ -25,11 +25,19 @@ export function leerEgresados(hoja: Hoja): Egresado[] {
   const documento = titulos.indexOf(TITULOS.documento)
   const fechaNacimiento = titulos.indexOf(TITULOS.fechaNacimiento)
   const nombres = titulos.indexOf(TITULOS.nombres)
-  return filas.map((fila) => ({
-    documento: documentoDeLaCelda(fila[documento]),
-    fechaNacimiento: FECHA_EN_LIMA.format(fila[fechaNacimiento] as Date),
-    nombres: String(fila[nombres]),
-  }))
+  return filas.flatMap((fila) => {
+    // Sin una fecha válida no se puede reconocer a nadie. Además, una celda vacía
+    // convertida a fecha daría 31/12/1969, y alguien podría entrar con esa fecha.
+    const fecha = fila[fechaNacimiento]
+    if (!(fecha instanceof Date)) return []
+    return [
+      {
+        documento: documentoDeLaCelda(fila[documento]),
+        fechaNacimiento: FECHA_EN_LIMA.format(fecha),
+        nombres: String(fila[nombres]),
+      },
+    ]
+  })
 }
 
 const DIGITOS_DEL_DNI = 8
