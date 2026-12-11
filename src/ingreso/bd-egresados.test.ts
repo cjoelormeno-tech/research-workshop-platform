@@ -68,6 +68,16 @@ test('reconoce un documento guardado en BD_Egresados con espacios o en minúscul
   assert.equal(resultado.reconocido, true)
 })
 
+test('lee la fecha de nacimiento en la zona horaria de la hoja', () => {
+  const medianocheDelQuinceDeMarzoEnUtc = new Date('1990-03-15T00:00:00Z')
+  const hoja = hojaEnMemoria(
+    [TITULOS, ['00000000', medianocheDelQuinceDeMarzoEnUtc, 'Egresada de Prueba']],
+    'Etc/UTC',
+  )
+
+  assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
+})
+
 test('no falla si una fila de BD_Egresados no tiene fecha de nacimiento', () => {
   const hoja = hojaEnMemoria([
     TITULOS,

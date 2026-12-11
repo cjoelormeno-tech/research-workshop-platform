@@ -8,13 +8,6 @@ export type Hoja = {
   getParent(): { getSpreadsheetTimeZone(): string }
 }
 
-const FECHA_EN_LIMA = new Intl.DateTimeFormat('es-PE', {
-  timeZone: 'America/Lima',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-})
-
 // Títulos provisionales: se ajustan cuando Joel comparta la fila de títulos real.
 const TITULOS = {
   documento: 'Documento',
@@ -27,6 +20,14 @@ export function leerEgresados(hoja: Hoja): Egresado[] {
   const documento = columnaConTitulo(titulos, TITULOS.documento)
   const fechaNacimiento = columnaConTitulo(titulos, TITULOS.fechaNacimiento)
   const nombres = columnaConTitulo(titulos, TITULOS.nombres)
+  // Sheets entrega cada fecha a la medianoche de la zona horaria de la hoja:
+  // hay que leerla en esa misma zona para no correrla un día.
+  const fechaComoEnLaHoja = new Intl.DateTimeFormat('es-PE', {
+    timeZone: hoja.getParent().getSpreadsheetTimeZone(),
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
   return filas.flatMap((fila) => {
     // Sin una fecha válida no se puede reconocer a nadie. Además, una celda vacía
     // convertida a fecha daría 31/12/1969, y alguien podría entrar con esa fecha.
@@ -35,7 +36,7 @@ export function leerEgresados(hoja: Hoja): Egresado[] {
     return [
       {
         documento: documentoDeLaCelda(fila[documento]),
-        fechaNacimiento: FECHA_EN_LIMA.format(fecha),
+        fechaNacimiento: fechaComoEnLaHoja.format(fecha),
         nombres: String(fila[nombres]),
       },
     ]
