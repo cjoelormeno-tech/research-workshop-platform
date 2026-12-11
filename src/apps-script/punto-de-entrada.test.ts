@@ -4,6 +4,7 @@ import { test } from 'node:test'
 
 import {
   comoLoRecibeElNavegador,
+  FILAS_DE_PRUEBA_BD_EGRESADOS,
   googleEnMemoria,
   htmlServiceEnMemoria,
   SECRETO_DE_PRUEBA,
@@ -112,6 +113,22 @@ test('ante un error inesperado, ingresarALaApp registra el contexto sin document
   assert.deepEqual(comoLoRecibeElNavegador(resultado), ERROR_INESPERADO)
   assert.deepEqual(google.errores, [
     'No se pudo atender un ingreso. Error: A BD_Egresados le falta la columna "Nombres". Revisa la fila de títulos.',
+  ])
+})
+
+test('ingresarALaApp registra cuántas filas de BD_Egresados no tienen fecha, sin datos personales', async () => {
+  const conDosFilasSinFecha = [
+    ...FILAS_DE_PRUEBA_BD_EGRESADOS,
+    ['00000001', '', 'Egresado Sin Fecha'],
+    ['00000002', '15/03/1990', 'Egresada Con Fecha En Texto'],
+  ]
+  const google = googleEnMemoria(conDosFilasSinFecha)
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(google.avisos, [
+    'BD_Egresados tiene 2 filas sin una fecha de nacimiento válida: esas personas no pueden ingresar.',
   ])
 })
 

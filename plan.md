@@ -180,7 +180,7 @@ paquete real con dobles en memoria de los servicios de Google:
       (sin iniciar sesión, porque los egresados entran sin cuenta institucional; corre con
       la cuenta que la publica, que es la que puede leer BD_Egresados)
 - [x] `npm run empaquetar` escribe el paquete en `dist/`, la carpeta que sube clasp
-- [ ] registra cuántas filas de BD_Egresados se omitieron por no tener fecha, sin datos
+- [x] registra cuántas filas de BD_Egresados se omitieron por no tener fecha, sin datos
       personales
 
 Antes de H2: decidir cómo se identifica al egresado después de entrar. Propuesta técnica:

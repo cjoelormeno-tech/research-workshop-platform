@@ -47,7 +47,7 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
   try {
     const propiedades = PropertiesService.getScriptProperties()
     return ingresar(solicitud, {
-      egresados: leerEgresados(abrirBdEgresados(propiedades)),
+      egresados: leerEgresados(abrirBdEgresados(propiedades), (aviso) => console.warn(aviso)),
       intentos: registroEnPropiedades(propiedades),
       ahora: new Date(),
     })
