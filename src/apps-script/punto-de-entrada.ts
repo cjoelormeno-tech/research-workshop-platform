@@ -15,6 +15,9 @@ const PROPIEDAD_SECRETO_INTENTOS = 'SECRETO_INTENTOS'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PREFIJO_DE_INTENTOS = 'intentos_'
 const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
+const LONGITUD_MAXIMA_DE_UN_DATO = 30
+const MENSAJE_DATOS_ILEGIBLES =
+  'Revisa tus datos: escribe solo tu número de documento y tu fecha de nacimiento.'
 
 export function doGet(): GoogleAppsScript.HTML.HtmlOutput {
   return HtmlService.createHtmlOutputFromFile(PAGINA_DE_INGRESO)
@@ -24,7 +27,9 @@ export function doGet(): GoogleAppsScript.HTML.HtmlOutput {
 
 // Un ingreso a la vez: si dos llegan juntos con el mismo documento, el segundo
 // debe ver el intento fallido que guardó el primero.
-export function ingresarALaApp(solicitud: SolicitudDeIngreso): ResultadoDeIngreso {
+export function ingresarALaApp(datos: unknown): ResultadoDeIngreso {
+  const solicitud = leerSolicitud(datos)
+  if (!solicitud) return { reconocido: false, mensaje: MENSAJE_DATOS_ILEGIBLES }
   const candado = LockService.getScriptLock()
   candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
   try {
@@ -37,6 +42,18 @@ export function ingresarALaApp(solicitud: SolicitudDeIngreso): ResultadoDeIngres
   } finally {
     candado.releaseLock()
   }
+}
+
+// Lo que llega del navegador puede venir manipulado: solo se aceptan dos textos cortos.
+function leerSolicitud(datos: unknown): SolicitudDeIngreso | null {
+  if (typeof datos !== 'object' || datos === null) return null
+  const { documento, fechaNacimiento } = datos as Record<string, unknown>
+  if (!esTextoCorto(documento) || !esTextoCorto(fechaNacimiento)) return null
+  return { documento, fechaNacimiento }
+}
+
+function esTextoCorto(valor: unknown): valor is string {
+  return typeof valor === 'string' && valor.length <= LONGITUD_MAXIMA_DE_UN_DATO
 }
 
 // Los ID de las hojas y el secreto van en las propiedades del script, nunca en

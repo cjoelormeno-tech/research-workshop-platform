@@ -67,6 +67,33 @@ test('un ingreso correcto borra los intentos guardados en lugar de guardar una c
   assert.deepEqual(clavesDeIntentos, [])
 })
 
+test('ingresarALaApp rechaza datos que no son texto o son demasiado largos, sin contarlos como intento', async () => {
+  const datosIlegibles = [
+    null,
+    'texto suelto',
+    { documento: 7, fechaNacimiento: '15/03/1990' },
+    { documento: '00000000', fechaNacimiento: { dia: 15 } },
+    { documento: '0'.repeat(31), fechaNacimiento: '15/03/1990' },
+  ]
+  for (const datos of datosIlegibles) {
+    const google = googleEnMemoria()
+    const contexto = await cargarPaquete(google.globales)
+
+    const resultado = contexto.ingresarALaApp(datos)
+
+    assert.deepEqual(
+      comoLoRecibeElNavegador(resultado),
+      {
+        reconocido: false,
+        mensaje:
+          'Revisa tus datos: escribe solo tu número de documento y tu fecha de nacimiento.',
+      },
+      JSON.stringify(datos),
+    )
+    assert.equal(google.propiedades.valores.size, 2, `no cuenta ${JSON.stringify(datos)}`)
+  }
+})
+
 test('ingresarALaApp lee y guarda los intentos con el candado del script tomado', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
