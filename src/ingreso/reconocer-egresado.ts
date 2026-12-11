@@ -25,7 +25,7 @@ export function reconocerEgresado(
 ): ResultadoDeIngreso {
   const egresado = egresados.find(
     (candidato) =>
-      candidato.documento === solicitud.documento &&
+      candidato.documento === solicitud.documento.replace(/[\s.-]/g, '') &&
       candidato.fechaNacimiento === solicitud.fechaNacimiento,
   )
   if (!egresado) return { reconocido: false, mensaje: MENSAJE_NO_ENCONTRADO }

@@ -116,7 +116,7 @@ Criterios de aceptación:
 - [x] reconoce a un egresado de la MSC por su documento y su fecha de nacimiento
 - [x] no reconoce al egresado si la fecha de nacimiento no coincide
 - [x] muestra el mismo mensaje cuando el documento no existe y cuando la fecha no coincide
-- [ ] reconoce el documento aunque se escriba con espacios, puntos o guiones
+- [x] reconoce el documento aunque se escriba con espacios, puntos o guiones
 - [ ] reconoce carnés de extranjería y pasaportes sin importar mayúsculas o minúsculas
 - [ ] pide escribir el documento cuando llega vacío
 - [ ] pide la fecha en formato dd/mm/aaaa cuando llega con otro formato

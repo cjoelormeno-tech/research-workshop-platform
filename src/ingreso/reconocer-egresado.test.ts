@@ -49,3 +49,12 @@ test('muestra el mismo mensaje cuando el documento no existe y cuando la fecha n
   assert.deepEqual(documentoInexistente, { reconocido: false, mensaje: mensajeEsperado })
   assert.deepEqual(fechaQueNoCoincide, { reconocido: false, mensaje: mensajeEsperado })
 })
+
+test('reconoce el documento aunque se escriba con espacios, puntos o guiones', () => {
+  const resultado = reconocerEgresado([EGRESADA_DE_PRUEBA], {
+    documento: ' 00.000-000 ',
+    fechaNacimiento: '15/03/1990',
+  })
+
+  assert.equal(resultado.reconocido, true)
+})
