@@ -14,15 +14,20 @@ function hojaEnMemoria(filas: unknown[][]): Hoja {
 // zona horaria de la hoja (Lima, UTC-5).
 const QUINCE_DE_MARZO_DE_1990_EN_LIMA = new Date('1990-03-15T05:00:00Z')
 
+const TITULOS = ['Documento', 'Fecha de nacimiento', 'Nombres']
+const EGRESADA_LEIDA = {
+  documento: '00000000',
+  fechaNacimiento: '15/03/1990',
+  nombres: 'Egresada de Prueba',
+}
+
 test('lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en memoria)', () => {
   const hoja = hojaEnMemoria([
-    ['Documento', 'Fecha de nacimiento', 'Nombres'],
+    TITULOS,
     ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba'],
   ])
 
-  assert.deepEqual(leerEgresados(hoja), [
-    { documento: '00000000', fechaNacimiento: '15/03/1990', nombres: 'Egresada de Prueba' },
-  ])
+  assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
 })
 
 test('encuentra las columnas de BD_Egresados por su título aunque cambien de lugar', () => {
@@ -31,17 +36,12 @@ test('encuentra las columnas de BD_Egresados por su título aunque cambien de lu
     ['Egresada de Prueba', 'Apellido Ficticio', QUINCE_DE_MARZO_DE_1990_EN_LIMA, '00000000'],
   ])
 
-  assert.deepEqual(leerEgresados(hoja), [
-    { documento: '00000000', fechaNacimiento: '15/03/1990', nombres: 'Egresada de Prueba' },
-  ])
+  assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
 })
 
 test('reconoce un DNI que empieza con cero aunque BD_Egresados lo guarde como número', () => {
   // Si la columna tiene formato de número, Google Sheets guarda 00000007 como 7.
-  const hoja = hojaEnMemoria([
-    ['Documento', 'Fecha de nacimiento', 'Nombres'],
-    [7, QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba'],
-  ])
+  const hoja = hojaEnMemoria([TITULOS, [7, QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba']])
 
   const resultado = reconocerEgresado(leerEgresados(hoja), {
     documento: '00000007',
@@ -53,14 +53,12 @@ test('reconoce un DNI que empieza con cero aunque BD_Egresados lo guarde como n�
 
 test('no falla si una fila de BD_Egresados no tiene fecha de nacimiento', () => {
   const hoja = hojaEnMemoria([
-    ['Documento', 'Fecha de nacimiento', 'Nombres'],
+    TITULOS,
     ['00000001', '', 'Egresado Sin Fecha'],
     ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba'],
   ])
 
-  assert.deepEqual(leerEgresados(hoja), [
-    { documento: '00000000', fechaNacimiento: '15/03/1990', nombres: 'Egresada de Prueba' },
-  ])
+  assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
 })
 
 test('avisa con un error claro si a BD_Egresados le falta una columna', () => {
