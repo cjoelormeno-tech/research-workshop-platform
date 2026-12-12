@@ -89,16 +89,17 @@ test('explica a quién está dirigido y qué incluye el taller', () => {
   const incluye = seccion(documento, '¿Qué incluye el taller?') ?? ''
   assert.match(incluye, /acompañamiento metodológico y académico/)
   assert.match(incluye, /grado de maestro/)
+  assert.match(incluye, /Modalidad: Virtual, con actividades sincrónicas/)
   assert.match(incluye, /asesor temático/)
   assert.match(incluye, /dos sesiones semanales de asesoría y seguimiento/)
   assert.match(incluye, /Corrección de estilo y asesoría estadística/)
 })
 
-test('la franja de datos clave muestra la duración, la modalidad a distancia, los grupos, la dedicación y que no requiere sustentación', () => {
+test('la franja de datos clave muestra la duración, la modalidad virtual, los grupos, la dedicación y que no requiere sustentación', () => {
   const documento = abrirLanding()
 
   assert.equal(datoClave(documento, 'Duración'), '4 meses (16 semanas)')
-  assert.equal(datoClave(documento, 'Modalidad'), 'A distancia (virtual)')
+  assert.equal(datoClave(documento, 'Modalidad'), 'Virtual')
   assert.equal(datoClave(documento, 'Grupos'), 'De 2 a 5 integrantes')
   assert.equal(datoClave(documento, 'Dedicación'), '16 horas por semana')
   assert.equal(datoClave(documento, 'Sustentación'), 'No requiere')
