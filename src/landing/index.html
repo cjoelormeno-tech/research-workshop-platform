@@ -106,6 +106,10 @@
         font-size: 1.125rem;
         font-weight: 700;
       }
+      /* Las fechas que llegan de la app empiezan en minúscula ("miércoles 3 de..."). */
+      .fechas dd::first-letter {
+        text-transform: uppercase;
+      }
       .nota-portada {
         margin: 0.75rem 0 0;
         font-size: 0.875rem;
@@ -455,11 +459,11 @@
       <dl class="fechas">
         <div>
           <dt>Cierre de inscripciones y pagos</dt>
-          <dd>Miércoles 3 de febrero de 2027</dd>
+          <dd data-fecha="cierreDeInscripciones">Miércoles 3 de febrero de 2027</dd>
         </div>
         <div>
           <dt>Inicio de asesoría</dt>
-          <dd>Lunes 8 de febrero de 2027</dd>
+          <dd data-fecha="inicioDelTaller">Lunes 8 de febrero de 2027</dd>
         </div>
       </dl>
       <!-- La dirección se pone al preparar la página para publicarla (preparar-landing.ts). -->
@@ -661,7 +665,10 @@
         <h2>Inscríbete en línea</h2>
         <dl class="inscripciones">
           <dt>Inscripciones</dt>
-          <dd>Del lunes 21 de diciembre de 2026 al miércoles 3 de febrero de 2027</dd>
+          <dd>
+            Del <span data-fecha="inicioDeInscripciones">lunes 21 de diciembre de 2026</span> al
+            <span data-fecha="cierreDeInscripciones">miércoles 3 de febrero de 2027</span>
+          </dd>
         </dl>
         <p>
           Ten a la mano tu DNI y una imagen de tu firma (puede ser una foto de tu firma hecha a
@@ -680,8 +687,11 @@
             Paga y sube tu comprobante en la plataforma de inscripción.
           </p>
           <p>
-            <strong>El pago vence el miércoles 3 de febrero de 2027</strong>; las preinscripciones
-            sin pago se anulan el jueves 4 de febrero de 2027.
+            <strong
+              >El pago vence el
+              <span data-fecha="cierreDeInscripciones">miércoles 3 de febrero de 2027</span></strong
+            >; las preinscripciones sin pago se anulan el
+            <span data-fecha="anulacionDeRecibos">jueves 4 de febrero de 2027</span>.
           </p>
         </div>
         <a class="boton" href="{{DIRECCION_DE_LA_APP}}">Inscríbete</a>
@@ -715,8 +725,10 @@
         <details>
           <summary>¿Qué pasa si no pago a tiempo?</summary>
           <p>
-            El pago vence el miércoles 3 de febrero de 2027. Las preinscripciones sin pago se
-            anulan el jueves 4 de febrero de 2027.
+            El pago vence el
+            <span data-fecha="cierreDeInscripciones">miércoles 3 de febrero de 2027</span>. Las
+            preinscripciones sin pago se anulan el
+            <span data-fecha="anulacionDeRecibos">jueves 4 de febrero de 2027</span>.
           </p>
         </details>
       </section>
@@ -751,5 +763,18 @@
       rel="noopener noreferrer"
       ><img src="imagenes/logo-whatsapp.svg" alt="Escríbenos por WhatsApp" width="56" height="56"
     /></a>
+    <script>
+      // Fechas de la convocatoria vigente: la app las lee de BD_Calendario (Joel, 12/12) y
+      // la página las pone en cada lugar marcado con data-fecha.
+      fetch('{{DIRECCION_DE_LA_APP}}?datos=calendario')
+        .then(function (respuesta) {
+          return respuesta.json()
+        })
+        .then(function (fechas) {
+          document.querySelectorAll('[data-fecha]').forEach(function (lugar) {
+            lugar.textContent = fechas[lugar.dataset.fecha]
+          })
+        })
+    </script>
   </body>
 </html>

@@ -36,6 +36,74 @@ function elementoDeSeccion(documento: Document, titulo: string): Element | null 
   return encabezado?.parentElement
 }
 
+// Fechas ficticias de una convocatoria, como las entrega la app desde BD_Calendario.
+const FECHAS_DE_OTRA_CONVOCATORIA = {
+  inicioDeInscripciones: 'lunes 5 de abril de 2027',
+  cierreDeInscripciones: 'viernes 30 de abril de 2027',
+  anulacionDeRecibos: 'sábado 1 de mayo de 2027',
+  inicioDelTaller: 'lunes 10 de mayo de 2027',
+}
+
+type RespuestaDeLaApp = { ok: boolean; json(): Promise<unknown> }
+
+// Abre la página preparada y con su programa en marcha. La app se reemplaza por
+// responder, y pedidos anota las direcciones que la página le pidió.
+async function abrirLandingConLaApp(
+  responder: () => Promise<RespuestaDeLaApp>,
+  pedidos: string[] = [],
+): Promise<Document> {
+  const { window } = new JSDOM(prepararLanding(LANDING, DIRECCION_DE_APP_DE_PRUEBA), {
+    runScripts: 'dangerously',
+    beforeParse(ventana) {
+      Object.assign(ventana, {
+        fetch: (direccion: string) => {
+          pedidos.push(direccion)
+          return responder()
+        },
+      })
+    },
+  })
+  // Deja que la página termine de recibir la respuesta antes de mirarla.
+  await new Promise((listo) => setTimeout(listo, 0))
+  return window.document
+}
+
+test('al abrirse, la página pone en todos sus lugares las fechas que entrega la app', async () => {
+  const pedidos: string[] = []
+
+  const documento = await abrirLandingConLaApp(
+    async () => ({ ok: true, json: async () => FECHAS_DE_OTRA_CONVOCATORIA }),
+    pedidos,
+  )
+
+  assert.deepEqual(pedidos, [`${DIRECCION_DE_APP_DE_PRUEBA}?datos=calendario`])
+  assert.equal(datoClave(documento, 'Cierre de inscripciones y pagos'), 'viernes 30 de abril de 2027')
+  assert.equal(datoClave(documento, 'Inicio de asesoría'), 'lunes 10 de mayo de 2027')
+  assert.equal(
+    datoClave(documento, 'Inscripciones'),
+    'Del lunes 5 de abril de 2027 al viernes 30 de abril de 2027',
+  )
+  const plazo =
+    'El pago vence el viernes 30 de abril de 2027; las preinscripciones sin pago se anulan ' +
+    'el sábado 1 de mayo de 2027.'
+  assert.ok(seccion(documento, 'Inscríbete en línea')?.includes(plazo))
+  assert.ok(
+    seccion(documento, 'Preguntas frecuentes')?.includes(
+      'El pago vence el viernes 30 de abril de 2027. Las preinscripciones sin pago se anulan ' +
+        'el sábado 1 de mayo de 2027.',
+    ),
+  )
+  // Ninguna fecha del piloto queda en la página.
+  assert.doesNotMatch(textoVisible(documento.body) ?? '', /diciembre de 2026|febrero de 2027/)
+  // La app escribe el día en minúscula; en la portada se ve con mayúscula inicial.
+  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
+  const mayusculaInicial = reglas.find(
+    (regla): regla is CSSStyleRule =>
+      'selectorText' in regla && regla.selectorText === '.fechas dd::first-letter',
+  )
+  assert.equal(mayusculaInicial?.style.textTransform, 'uppercase')
+})
+
 test('el título y el subtítulo nuevos, con el cierre de inscripciones y pagos y el inicio de asesoría', () => {
   const documento = abrirLanding()
 
@@ -362,13 +430,19 @@ test('el foco del botón flotante de WhatsApp se ve sobre la portada roja', () =
   assert.match(foco?.style.boxShadow ?? '', /rgb\(0, 0, 0\)/)
 })
 
-test('la landing no tiene formularios, campos ni programas', () => {
+test('la landing no tiene formularios ni campos, y su único programa es el suyo, el que pide las fechas', () => {
   const documento = abrirLanding()
 
   // Así no puede pedir ni guardar datos personales: los datos se piden solo en la app.
-  const elementos = documento.querySelectorAll('form, input, textarea, select, script, iframe')
+  const elementos = documento.querySelectorAll('form, input, textarea, select, iframe')
+  // Desde el 12/12 la página pide las fechas a la app (BD_Calendario). Ese programa va
+  // escrito en la misma página: ninguno se descarga de otro sitio.
+  const programas = [...documento.querySelectorAll('script')]
 
   assert.deepEqual([...elementos].map((elemento) => elemento.tagName), [])
+  assert.equal(programas.length, 1)
+  assert.equal(programas[0]?.hasAttribute('src'), false)
+  assert.match(programas[0]?.textContent ?? '', /\?datos=calendario/)
 })
 
 test('no prepara la página para publicar sin una dirección de app de Apps Script', () => {

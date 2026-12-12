@@ -465,7 +465,9 @@ Pruebas:
       Vecteezy en la página; se usa el mismo diseño con el glifo de Simple Icons, CC0)
 - [x] los dos enlaces de WhatsApp abren el chat con "Hola, solicito más información del
       Taller de Trabajo de Investigación."
-- [ ] al abrirse, la página pone en todos sus lugares las fechas que entrega la app
+- [x] al abrirse, la página pone en todos sus lugares las fechas que entrega la app (la
+      prueba "no tiene formularios, campos ni programas" pasa a permitir solo este programa,
+      escrito en la misma página)
 - [ ] si la app no responde, o falta una fecha, la página deja todas sus fechas
 - [ ] escribe una fecha de BD_Calendario en palabras ("miércoles 3 de febrero de 2027"),
       en la zona horaria de la hoja
