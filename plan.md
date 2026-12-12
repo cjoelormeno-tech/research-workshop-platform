@@ -311,7 +311,7 @@ Salieron de la revisión de código y de seguridad de H2:
 Con las respuestas de Joel (12/12):
 - [x] reconoce la MSC como aparece en BD_Egresados: "MAESTRÍA EN SOLUCIÓN DE CONFLICTOS
       (A DISTANCIA)"
-- [ ] la página de ingreso muestra un botón de WhatsApp que abre un chat con Ventas
+- [x] la página de ingreso muestra un botón de WhatsApp que abre un chat con Ventas
 
 Demostración: en la copia de prueba, entrar con un egresado ficticio de otra maestría, con
 uno marcado "con deuda" y con uno sin deuda, y ver los tres mensajes.
