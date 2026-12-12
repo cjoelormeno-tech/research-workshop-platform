@@ -61,6 +61,14 @@ test('la nota de la portada dice "Inscripción en línea 24/7, ingresando con tu
   assert.equal(textoVisible(nota), 'Inscripción en línea 24/7, ingresando con tu número de documento.')
 })
 
+test('la página no menciona la fecha de nacimiento', () => {
+  const documento = abrirLanding()
+
+  // Decisión de Joel (12/12): el egresado la descubre al entrar a la app, como pregunta de
+  // seguridad. La página solo habla del número de documento.
+  assert.doesNotMatch(textoVisible(documento.body) ?? '', /nacimiento/i)
+})
+
 test('muestra la inversión S/ 4,600.00 y las fechas de inscripción', () => {
   const documento = abrirLanding()
 

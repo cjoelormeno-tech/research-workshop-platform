@@ -452,8 +452,8 @@ Pruebas:
 - [x] la nota de la portada dice "Inscripción en línea 24/7, ingresando con tu número de
       documento"
 - [x] los pasos y el plazo llevan a la "plataforma de inscripción"
-- [ ] la página no menciona la fecha de nacimiento (vigila una decisión: pasa desde el
-      inicio y se comprueba que falla si vuelve a aparecer)
+- [x] la página no menciona la fecha de nacimiento (vigila una decisión: pasa desde el
+      inicio y se comprobó que falla si vuelve a aparecer)
 - [ ] la modalidad es "Virtual" en la franja y en "¿Qué incluye el taller?"
 - [ ] "¿Qué incluye el taller?" lleva el texto de Joel y su lista empieza con mayúscula
 - [ ] el contacto solo da el WhatsApp de Ventas, sin correo
