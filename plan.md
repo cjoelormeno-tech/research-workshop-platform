@@ -347,7 +347,8 @@ Decisiones técnicas (en lenguaje llano):
 - El número de WhatsApp de Ventas está en dos páginas: la de ingreso y la landing. Si
   cambia, hay que cambiarlo en las dos y en sus pruebas.
 
-Pruebas:
+Pruebas (las de nombre, precio, qué es y duración se reemplazaron por las de "Con el diseño
+y los textos de Joel", más abajo):
 - [x] muestra el nombre del taller y el inicio el 08/02/2027
 - [x] muestra el precio S/ 4,600 y las fechas de inscripción
 - [x] explica qué es el taller y que el piloto es para egresados de la MSC
@@ -360,7 +361,8 @@ Pruebas:
 - [x] la página está en español y se adapta al ancho del celular
 
 Salió de ver la página en el celular (mide casi tres pantallas):
-- [x] repite el botón "Inscríbete" al final de la página, para no tener que volver arriba
+- [x] repite el botón "Inscríbete" en la sección "Inscríbete en línea", para no tener que
+      volver arriba
 
 Salieron de la revisión de código de H3:
 - [x] explica que el recibo llega por correo después de confirmar la preinscripción y que
@@ -419,12 +421,15 @@ Antes de publicar la landing (con la aprobación de Joel, junto con la app):
   y la app en esa misma dirección, terminada en /inscripcion. Los registros los configura
   Sistemas más adelante. Falta decidir cómo /inscripcion abre la app de Apps Script
   (redirección o marco); entonces los botones "Inscríbete" apuntarán a /inscripcion.
+- Joel responde las preguntas 16 a 18 (egresados sin grupo, condiciones de la declaración
+  jurada y semanas de las etapas) y se ajustan los textos de la landing.
 - [ ] deja la landing preparada en una carpeta propia (no en `dist/`, que sube clasp) con
-      la dirección de la app, y falla si la dirección falta o no es válida
+      la dirección de la app, y copia también `fuentes/` (con `OFL.txt`) e `imagenes/`;
+      falla si la dirección falta o no es válida
 - Publicar esa carpeta en GitHub Pages y comprobar en un celular que los dos botones
-  "Inscríbete" abren la app y que el de WhatsApp abre el chat de Ventas.
-- Opcional, si Joel lo pide: logo de la USMP y la vista previa que muestra WhatsApp al
-  compartir el enlace (título, descripción e imagen).
+  "Inscríbete" abren la app y que los de WhatsApp abren el chat de Ventas.
+- Opcional, si Joel lo pide: la vista previa que muestra WhatsApp al compartir el enlace
+  (título, descripción e imagen).
 
 ## Próximas historias (por prioridad)
 

@@ -171,7 +171,7 @@ test('el botón "Inscríbete" apunta a la dirección de la app', () => {
   for (const boton of botones) assert.equal(boton.href, DIRECCION_DE_APP_DE_PRUEBA)
 })
 
-test('repite el botón "Inscríbete" al final de la página, para no tener que volver arriba', () => {
+test('repite el botón "Inscríbete" en la sección "Inscríbete en línea", para no tener que volver arriba', () => {
   const documento = abrirLanding()
 
   const inscripcion = elementoDeSeccion(documento, 'Inscríbete en línea')
