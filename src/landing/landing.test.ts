@@ -135,3 +135,13 @@ test('el botón flotante de WhatsApp abre un chat con el número de Ventas', () 
   // Flotante: queda fijo en la pantalla mientras se recorre la página.
   assert.equal(documento.defaultView?.getComputedStyle(boton!).position, 'fixed')
 })
+
+test('la página está en español y se adapta al ancho del celular', () => {
+  const documento = abrirLanding()
+
+  assert.equal(documento.documentElement.lang, 'es')
+  assert.equal(
+    documento.querySelector('meta[name="viewport"]')?.getAttribute('content'),
+    'width=device-width, initial-scale=1',
+  )
+})

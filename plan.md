@@ -352,7 +352,7 @@ Pruebas:
 - [x] el botón "Inscríbete" apunta a la dirección de la app
 - [x] no prepara la página para publicar sin una dirección de app de Apps Script
 - [x] el botón flotante de WhatsApp abre un chat con el número de Ventas
-- [ ] la página está en español y se adapta al ancho del celular
+- [x] la página está en español y se adapta al ancho del celular
 
 Demostración: capturas de la página en un celular y en una computadora, con una dirección
 de app ficticia. Publicarla en GitHub Pages requiere la aprobación de Joel y la dirección de

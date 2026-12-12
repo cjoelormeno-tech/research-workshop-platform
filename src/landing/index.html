@@ -1,9 +1,78 @@
 <!doctype html>
-<html>
+<html lang="es">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Taller Trabajo de Investigación | USMP Virtual</title>
     <style>
+      /* Pensada primero para el celular; en pantallas anchas el texto no pasa de 40rem. */
+      body {
+        margin: 0;
+        /* Espacio para que el botón de WhatsApp no tape el final de la página. */
+        padding-bottom: 5rem;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-size: 1rem;
+        line-height: 1.6;
+        color: #1f2937;
+        background: #f3f4f6;
+      }
+      header,
+      main {
+        padding: 2rem max(1.25rem, calc((100% - 40rem) / 2));
+      }
+      header {
+        color: #ffffff;
+        background: #1e3a8a;
+      }
+      h1 {
+        margin: 0 0 1.5rem;
+        font-size: 2rem;
+        line-height: 1.2;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.5rem 1rem;
+        margin: 0 0 1.5rem;
+      }
+      dt {
+        font-weight: 700;
+      }
+      dd {
+        margin: 0;
+      }
+      .boton {
+        display: block;
+        max-width: 20rem;
+        padding: 0.875rem;
+        font-size: 1.125rem;
+        font-weight: 700;
+        text-align: center;
+        text-decoration: none;
+        color: #1e3a8a;
+        background: #ffffff;
+        border-radius: 0.5rem;
+      }
+      section {
+        margin-bottom: 1rem;
+        padding: 1.25rem;
+        background: #ffffff;
+        border-radius: 0.75rem;
+      }
+      h2 {
+        margin: 0 0 0.75rem;
+        font-size: 1.25rem;
+        color: #1e3a8a;
+      }
+      p,
+      ul,
+      ol {
+        margin: 0.5rem 0 0;
+      }
+      ul,
+      ol {
+        padding-left: 1.25rem;
+      }
       #whatsapp {
         position: fixed;
         right: 1rem;
