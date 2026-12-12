@@ -20,6 +20,12 @@ const BIENVENIDA = {
   puedeInscribirse: true,
   mensaje: 'Bienvenido(a), Egresada de Prueba',
 }
+const INSCRIPCIONES_CERRADAS = {
+  reconocido: false,
+  mensaje:
+    'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
+    'al miércoles 03/02/2027, hora de Lima.',
+}
 const ERROR_INESPERADO = {
   reconocido: false,
   mensaje:
@@ -287,6 +293,30 @@ test('ingresarALaApp no deja continuar a un egresado marcado con deuda en la pes
       'y otros detalles.',
   })
   assert.deepEqual(google.lecturasDeLaHojaConCandado, [], 'lee las hojas antes de tomar el candado')
+})
+
+test('con ABRIR_ANTES_PARA_PRUEBAS en "si", ingresarALaApp deja entrar antes del 21/12, pero no después del 03/02', async () => {
+  const google = googleEnMemoria()
+  google.propiedades.valores.set('ABRIR_ANTES_PARA_PRUEBAS', 'si')
+  const antesDeAbrir = await cargarPaquete(google.globales, new Date('2026-12-20T10:00:00-05:00'))
+  const alCerrar = await cargarPaquete(google.globales, new Date('2027-02-04T00:00:00-05:00'))
+
+  const resultadoAntesDeAbrir = antesDeAbrir.ingresarALaApp(DATOS_CORRECTOS)
+  const resultadoAlCerrar = alCerrar.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultadoAntesDeAbrir), BIENVENIDA)
+  assert.deepEqual(comoLoRecibeElNavegador(resultadoAlCerrar), INSCRIPCIONES_CERRADAS)
+})
+
+test('sin ABRIR_ANTES_PARA_PRUEBAS, ingresarALaApp muestra "inscripciones cerradas" antes del 21/12', async () => {
+  const contexto = await cargarPaquete(
+    googleEnMemoria().globales,
+    new Date('2026-12-20T10:00:00-05:00'),
+  )
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), INSCRIPCIONES_CERRADAS)
 })
 
 test('ingresarALaApp no atiende el ingreso si falta una propiedad del script obligatoria', async () => {

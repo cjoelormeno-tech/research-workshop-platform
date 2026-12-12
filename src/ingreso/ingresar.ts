@@ -63,11 +63,13 @@ export function ingresar(
     readonly ahora: Date
     // Documentos (normalizados) que el asistente de pagos marcó "con deuda".
     readonly conDeuda: ReadonlySet<string>
+    // Solo en la copia de prueba: abre las inscripciones antes del 21/12.
+    readonly abrirAntesParaPruebas?: boolean
   },
 ): ResultadoDeIngreso {
-  const { egresados, intentos, ahora, conDeuda } = dependencias
+  const { egresados, intentos, ahora, conDeuda, abrirAntesParaPruebas } = dependencias
   // Fuera de fechas no se revisa nada: no se gastan intentos ni se revela si los datos eran correctos.
-  if (!estanAbiertasLasInscripciones(ahora)) {
+  if (!estanAbiertasLasInscripciones(ahora, abrirAntesParaPruebas)) {
     return { reconocido: false, mensaje: MENSAJE_INSCRIPCIONES_CERRADAS }
   }
   // Un dato mal escrito no prueba ninguna fecha: se corrige sin gastar intentos.

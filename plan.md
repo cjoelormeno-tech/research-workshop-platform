@@ -290,7 +290,7 @@ Decisiones técnicas (en lenguaje llano):
       "Deuda", nadie quedaría marcado y las deudas se ignorarían sin aviso)
 - [x] ingresarALaApp no deja continuar a un egresado marcado con deuda en BD_Inscripciones
       (y no atiende si falta ID_BD_INSCRIPCIONES)
-- [ ] con ABRIR_ANTES_PARA_PRUEBAS en "si", deja entrar antes del 21/12, pero no después
+- [x] con ABRIR_ANTES_PARA_PRUEBAS en "si", deja entrar antes del 21/12, pero no después
       del 03/02
 
 Demostración: en la copia de prueba, entrar con un egresado ficticio de otra maestría, con

@@ -15,11 +15,11 @@ export const MENSAJE_INSCRIPCIONES_CERRADAS =
   'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
   'al miércoles 03/02/2027, hora de Lima.'
 
-export function estanAbiertasLasInscripciones(ahora: Date): boolean {
-  return (
-    INICIO_DE_INSCRIPCIONES.getTime() <= ahora.getTime() &&
-    ahora.getTime() < CIERRE_DE_INSCRIPCIONES.getTime()
-  )
+// abrirAntesParaPruebas solo se usa en la copia de prueba, para la demostración
+// con datos ficticios antes del 21/12. Nunca abre después del cierre.
+export function estanAbiertasLasInscripciones(ahora: Date, abrirAntesParaPruebas = false): boolean {
+  const yaAbrieron = abrirAntesParaPruebas || INICIO_DE_INSCRIPCIONES.getTime() <= ahora.getTime()
+  return yaAbrieron && ahora.getTime() < CIERRE_DE_INSCRIPCIONES.getTime()
 }
 
 // Devuelve el mensaje que explica por qué la persona no puede inscribirse, o null

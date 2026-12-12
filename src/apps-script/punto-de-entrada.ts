@@ -14,6 +14,9 @@ const TITULO_DE_LA_PAGINA = 'Inscripción | Taller Trabajo de Investigación'
 const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
 const PROPIEDAD_ID_BD_INSCRIPCIONES = 'ID_BD_INSCRIPCIONES'
 const PROPIEDAD_SECRETO_INTENTOS = 'SECRETO_INTENTOS'
+// Solo en la copia de prueba, con "si": abre las inscripciones antes del 21/12
+// para la demostración con datos ficticios. Nunca en la app con datos reales.
+const PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS = 'ABRIR_ANTES_PARA_PRUEBAS'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DEUDAS = 'Deudas'
 const PREFIJO_DE_INTENTOS = 'intentos_'
@@ -62,7 +65,8 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
     const ahora = new Date()
     borrarIntentosVencidos(propiedades, ahora)
     const intentos = registroEnPropiedades(propiedades)
-    return ingresar(solicitud, { egresados, intentos, ahora, conDeuda })
+    const abrirAntesParaPruebas = propiedades.getProperty(PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS) === 'si'
+    return ingresar(solicitud, { egresados, intentos, ahora, conDeuda, abrirAntesParaPruebas })
   } finally {
     candado.releaseLock()
   }
