@@ -28,9 +28,16 @@ La app lee su configuración de las propiedades del script (Configuración del p
 Apps Script). Sus valores nunca se escriben en este repositorio:
 
 - `ID_BD_EGRESADOS`: el ID del Google Sheet que tiene la pestaña BD_Egresados.
+- `ID_BD_INSCRIPCIONES`: el ID del Google Sheet BD_Inscripciones, de la cuenta dueña de la
+  app. Tiene la pestaña `Deudas`, con las columnas `ID` (número de documento) y `Deuda`
+  (lista desplegable: `con deuda` / `sin deuda`). Protege la pestaña para que solo Pagos
+  la edite.
 - `SECRETO_INTENTOS`: un valor al azar de 32 bytes o más (por ejemplo, 64 caracteres
   hexadecimales). Firma los documentos que fallan al entrar. Cambiarlo reinicia la cuenta
   de intentos; las entradas viejas que empiezan con `intentos_` se pueden borrar.
+- `ABRIR_ANTES_PARA_PRUEBAS` (opcional, solo en la copia de prueba): con `si`, abre las
+  inscripciones antes del 21/12/2026 para la demostración con datos ficticios. Nunca la
+  pongas en la app con datos reales.
 
 Quien edite el proyecto puede ver estas propiedades: la lista de editores debe ser mínima.
 
