@@ -105,9 +105,15 @@ test('ingresarALaApp limpia los intentos vencidos como mucho una vez por hora', 
   assert.equal(quedaAlCumplirUnaHora, false)
 })
 
+// Una limpieza reciente: el ingreso no vuelve a limpiar ni a guardar la marca.
+function conLimpiezaReciente(google: ReturnType<typeof googleEnMemoria>) {
+  google.propiedades.valores.set('ultima_limpieza_de_intentos', String(Date.now()))
+  return google
+}
+
 test('si no se puede guardar el intento, ingresarALaApp no revela si la fecha era correcta', async () => {
-  const google = googleEnMemoria()
-  google.propiedades.lleno = true
+  const google = conLimpiezaReciente(googleEnMemoria())
+  google.propiedades.lleno = true // falla al guardar el intento
   const contexto = await cargarPaquete(google.globales)
 
   const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
@@ -211,7 +217,7 @@ test('ingresarALaApp lee BD_Egresados antes de tomar el candado del script', asy
 })
 
 test('ingresarALaApp suelta el candado del script aunque el ingreso falle', async () => {
-  const google = googleEnMemoria()
+  const google = conLimpiezaReciente(googleEnMemoria())
   google.propiedades.lleno = true // falla al guardar el intento, con el candado tomado
   const contexto = await cargarPaquete(google.globales)
 

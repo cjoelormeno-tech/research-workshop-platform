@@ -205,6 +205,14 @@ empieza con el último fallo, así que a las 24 horas nunca queda un bloqueo vig
 - [x] la limpieza del almacén se hace como mucho una vez por hora, para no leerlo entero en
       cada ingreso
 
+Salieron de la revisión de la caducidad:
+- [ ] después de limpiar, ingresarALaApp anota la hora, y el ingreso siguiente no vuelve a
+      limpiar
+- [ ] un registro de intentos ilegible de otro documento no impide entrar a nadie: se borra
+- [ ] un registro sin hora del último fallo (formato anterior) se trata como vencido si no
+      hay un bloqueo vigente
+- [ ] la limpieza se hace con el candado tomado
+
 Antes de publicar la app con la BD_Egresados real (no entra en esta demostración):
 - Declarar en el manifiesto los permisos exactos (oauthScopes) y publicar desde una cuenta
   que solo vea lo necesario.
