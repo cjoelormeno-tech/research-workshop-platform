@@ -395,7 +395,7 @@ Pruebas:
 - [x] el título y el subtítulo nuevos, con el cierre de inscripciones y pagos y el inicio
       de asesoría
 - [x] muestra la inversión S/ 4,600.00 y las fechas de inscripción
-- [ ] la franja de datos clave muestra la duración, la modalidad a distancia, los grupos,
+- [x] la franja de datos clave muestra la duración, la modalidad a distancia, los grupos,
       la dedicación y que no requiere sustentación
 - [ ] explica a quién está dirigido y qué incluye el taller
 - [ ] muestra los cinco beneficios del documento de Joel

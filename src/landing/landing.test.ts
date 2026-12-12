@@ -74,11 +74,19 @@ test('explica qué es el taller y que el piloto es para egresados de la MSC', ()
   assert.match(dirigidoA, /declaración jurada/)
 })
 
-test('muestra la duración (4 meses en 4 etapas), la modalidad virtual y los grupos de 2 a 5 integrantes', () => {
+test('la franja de datos clave muestra la duración, la modalidad a distancia, los grupos, la dedicación y que no requiere sustentación', () => {
   const documento = abrirLanding()
 
-  assert.equal(datoClave(documento, 'Duración'), '4 meses, en 4 etapas')
-  assert.equal(datoClave(documento, 'Modalidad'), 'Virtual')
+  assert.equal(datoClave(documento, 'Duración'), '4 meses (16 semanas)')
+  assert.equal(datoClave(documento, 'Modalidad'), 'A distancia (virtual)')
+  assert.equal(datoClave(documento, 'Grupos'), 'De 2 a 5 integrantes')
+  assert.equal(datoClave(documento, 'Dedicación'), '16 horas por semana')
+  assert.equal(datoClave(documento, 'Sustentación'), 'No requiere')
+})
+
+test('muestra las 4 etapas', () => {
+  const documento = abrirLanding()
+
   const etapas = [...documento.querySelectorAll('#etapas li')].map(textoVisible)
   assert.deepEqual(etapas, [
     'Formulación y aprobación del plan de trabajo de investigación.',
