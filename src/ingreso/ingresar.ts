@@ -95,7 +95,7 @@ export function ingresar(
   if (egresado && egresado.programa !== PROGRAMA_DEL_PILOTO) {
     return { reconocido: true, puedeInscribirse: false, mensaje: mensajeDeOtraMaestria(egresado) }
   }
-  return resultado
+  return { ...resultado, puedeInscribirse: true }
 }
 
 function mensajeDeOtraMaestria(egresado: Egresado): string {

@@ -204,3 +204,13 @@ test('no deja continuar a un egresado de otra maestría y le explica que el pilo
       'Si tienes dudas, escríbenos por WhatsApp.',
   })
 })
+
+test('deja continuar a un egresado de la MSC sin deuda', () => {
+  const resultado = ingresar(DATOS_CORRECTOS, dependenciasCon(EGRESADOS))
+
+  assert.deepEqual(resultado, {
+    reconocido: true,
+    puedeInscribirse: true,
+    mensaje: 'Bienvenido(a), Egresada de Prueba',
+  })
+})

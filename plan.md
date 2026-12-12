@@ -279,7 +279,7 @@ Decisiones técnicas (en lenguaje llano):
       04/02/2027 a las 00:00, hora de Lima
 - [x] lee el programa de cada egresado desde la columna Programa de BD_Egresados
 - [x] no deja continuar a un egresado de otra maestría y le explica que el piloto es solo para la MSC
-- [ ] deja continuar a un egresado de la MSC sin deuda
+- [x] deja continuar a un egresado de la MSC sin deuda
 - [ ] deja continuar a quien figura en BD_Egresados en otra maestría y también en la MSC
 - [ ] no deja continuar a un egresado marcado con deuda y le muestra el correo pagos@usmpvirtual.edu.pe
 - [ ] lee los documentos marcados "con deuda" desde la pestaña Deudas (hoja en memoria)

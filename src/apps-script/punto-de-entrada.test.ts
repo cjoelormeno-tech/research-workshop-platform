@@ -15,6 +15,11 @@ import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 const AHORA = AHORA_DE_PRUEBA.getTime()
 const DATOS_CORRECTOS = { documento: '00000000', fechaNacimiento: '15/03/1990' }
 const FECHA_EQUIVOCADA = { documento: '00000000', fechaNacimiento: '16/03/1990' }
+const BIENVENIDA = {
+  reconocido: true,
+  puedeInscribirse: true,
+  mensaje: 'Bienvenido(a), Egresada de Prueba',
+}
 const ERROR_INESPERADO = {
   reconocido: false,
   mensaje:
@@ -39,10 +44,7 @@ test('ingresarALaApp reconoce a un egresado de BD_Egresados', async () => {
 
   const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
 
-  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
-    reconocido: true,
-    mensaje: 'Bienvenido(a), Egresada de Prueba',
-  })
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), BIENVENIDA)
 })
 
 test('ingresarALaApp cuenta los intentos fallidos en las propiedades del script con una clave HMAC, sin el documento', async () => {
@@ -94,10 +96,7 @@ test('un registro de intentos ilegible de otro documento no impide entrar: se bo
 
   const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
 
-  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
-    reconocido: true,
-    mensaje: 'Bienvenido(a), Egresada de Prueba',
-  })
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), BIENVENIDA)
   const clavesDeIntentos = [...google.propiedades.valores.keys()].filter((clave) =>
     clave.startsWith('intentos_'),
   )
@@ -249,10 +248,7 @@ test('ingresarALaApp lee BD_Egresados antes de tomar el candado del script', asy
 
   const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
 
-  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
-    reconocido: true,
-    mensaje: 'Bienvenido(a), Egresada de Prueba',
-  })
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), BIENVENIDA)
   assert.deepEqual(google.lecturasDeLaHojaConCandado, [])
 })
 
