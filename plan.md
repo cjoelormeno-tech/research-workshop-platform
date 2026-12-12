@@ -244,7 +244,7 @@ está en la zona horaria America/Indianapolis, no en la de Lima, y el código ya
 fechas en la zona de la hoja. En la copia de prueba, revisar si alguna fecha está guardada
 como texto y cuántos dígitos tienen los carnés de extranjería guardados como número.
 
-## Historia actual: H2 Avisar a quien no puede inscribirse
+## Historia terminada: H2 Avisar a quien no puede inscribirse
 
 Como egresado que no cumple los requisitos, quiero saberlo al entrar y saber a quién
 consultar, para no perder tiempo.
@@ -316,11 +316,7 @@ Con las respuestas de Joel (12/12):
 Demostración: en la copia de prueba, entrar con un egresado ficticio de otra maestría, con
 uno marcado "con deuda" y con uno sin deuda, y ver los tres mensajes.
 
-## Próximas historias (por prioridad)
-
-### Para el lanzamiento del 21/12
-
-#### H3 Landing del taller
+## Historia actual: H3 Landing del taller
 
 Como egresado que recibe el enlace, quiero ver en una página qué es el taller y tener
 botones para inscribirme o escribir por WhatsApp, para decidir e inscribirme en el momento.
@@ -334,13 +330,37 @@ Criterios de aceptación:
 - Un botón flotante de WhatsApp está siempre visible.
 - Se lee bien en el celular. No pide ni muestra datos personales.
 
+Decisiones técnicas (en lenguaje llano):
+- La landing es una sola página, `src/landing/index.html`, sin formularios ni programas que
+  corran en el navegador: solo texto, estilos y enlaces. Así no puede pedir ni guardar datos.
+- La dirección de la app se conoce recién cuando la app se publica por primera vez. Por eso
+  el botón "Inscríbete" tiene un marcador que se reemplaza por la dirección real al preparar
+  la página para publicarla. Si la dirección falta o no es de una app de Apps Script, no se
+  prepara: así nunca se publica un botón roto.
+- Las fechas se escriben con palabras ("lunes 8 de febrero de 2027") para que nadie confunda
+  el día con el mes.
+- Los textos salen del documento del taller. Joel puede cambiarlos sin tocar las pruebas,
+  salvo los datos que estas vigilan (nombre, fechas, precio, líneas y botones).
+
 Pruebas:
 - [ ] muestra el nombre del taller y el inicio el 08/02/2027
 - [ ] muestra el precio S/ 4,600 y las fechas de inscripción
+- [ ] explica qué es el taller y que el piloto es para egresados de la MSC
+- [ ] muestra la duración (4 meses en 4 etapas), la modalidad virtual y los grupos de 2 a 5
+      integrantes
 - [ ] muestra las cuatro líneas de investigación de la MSC
 - [ ] el botón "Inscríbete" apunta a la dirección de la app
+- [ ] no prepara la página para publicar sin una dirección de app de Apps Script
 - [ ] el botón flotante de WhatsApp abre un chat con el número de Ventas
 - [ ] la página está en español y se adapta al ancho del celular
+
+Demostración: capturas de la página en un celular y en una computadora, con una dirección
+de app ficticia. Publicarla en GitHub Pages requiere la aprobación de Joel y la dirección de
+la app ya publicada.
+
+## Próximas historias (por prioridad)
+
+### Para el lanzamiento del 21/12
 
 #### H4 Confirmar o actualizar mis datos de contacto
 
