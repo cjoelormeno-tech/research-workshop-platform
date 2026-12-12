@@ -190,6 +190,54 @@
         margin-top: 0.25rem;
       }
 
+      /* Ruta de las 4 etapas: una línea roja con círculos numerados */
+      .ruta h3 {
+        display: inline-block;
+        margin: 1.5rem 0 0.75rem;
+        padding: 0.25rem 0.875rem;
+        font-size: 0.875rem;
+        color: #ffffff;
+        background: var(--rojo-oscuro);
+        border-radius: 999px;
+      }
+      .ruta h3.oficina {
+        background: var(--negro);
+      }
+      .ruta ol {
+        margin: 0 0 0 1rem;
+        padding: 0 0 0 1.75rem;
+        list-style: none;
+        border-left: 2px solid var(--rojo);
+      }
+      .ruta li {
+        position: relative;
+        padding-bottom: 1rem;
+      }
+      .ruta li::before {
+        content: counter(list-item);
+        position: absolute;
+        top: 0;
+        left: calc(-1.75rem - 1px - 1rem);
+        width: 2rem;
+        height: 2rem;
+        font-weight: 700;
+        line-height: 2rem;
+        text-align: center;
+        color: #ffffff;
+        background: var(--rojo);
+        border-radius: 50%;
+      }
+      .nota {
+        margin-top: 1rem;
+        padding: 1rem 1.25rem;
+        background: #ffffff;
+        border-left: 4px solid var(--rojo);
+        border-radius: 0.5rem;
+      }
+      .nota p:first-child {
+        margin-top: 0;
+      }
+
       #whatsapp {
         position: fixed;
         right: 1rem;
@@ -351,13 +399,44 @@
         </ul>
       </section>
       <section>
-        <h2>Las 4 etapas</h2>
-        <ol id="etapas">
-          <li>Formulación y aprobación del plan de trabajo de investigación.</li>
-          <li>Desarrollo y aprobación del trabajo de investigación.</li>
-          <li>Evaluación por un jurado designado por la Oficina de Grados y Títulos.</li>
-          <li>Levantamiento de observaciones y conformidad final.</li>
-        </ol>
+        <h2>Metodología: tu ruta en 4 etapas</h2>
+        <p>
+          Desarrollarás un Trabajo de Investigación con diseño de revisión sistemática, en grupos
+          de 2 a 5 integrantes, por etapas:
+        </p>
+        <div id="etapas" class="ruta">
+          <h3>Taller de Investigación, con tu asesor</h3>
+          <ol>
+            <li>
+              <strong>Etapa I · Semanas 1 a 4.</strong> Formulación y aprobación del Plan de
+              Trabajo de Investigación.
+            </li>
+            <li>
+              <strong>Etapa II · Semanas 5 a 12.</strong> Desarrollo y aprobación del Trabajo de
+              Investigación.
+            </li>
+          </ol>
+          <h3 class="oficina">Oficina de Grados y Títulos</h3>
+          <ol start="3">
+            <li>
+              <strong>Etapa III · Semana 13.</strong> Presentación del Trabajo de Investigación
+              ante la Oficina de Grados y Títulos de la Unidad de Virtualización, para su
+              evaluación conforme a la normativa institucional vigente.
+            </li>
+            <li>
+              <strong>Etapa IV · Semanas 14 a 16.</strong> Levantamiento de observaciones y
+              obtención de la conformidad final de la Oficina de Grados y Títulos de la Unidad de
+              Virtualización.
+            </li>
+          </ol>
+        </div>
+        <div class="nota">
+          <p>
+            <strong>El Trabajo de Investigación no requiere ser sustentado:</strong> lo evalúa y
+            califica un jurado designado por la Oficina de Grados y Títulos.
+          </p>
+          <p>La aprobación del taller no otorga automáticamente el grado académico.</p>
+        </div>
       </section>
       <section>
         <h2>Líneas de investigación</h2>

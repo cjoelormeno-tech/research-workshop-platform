@@ -399,7 +399,7 @@ Pruebas:
       la dedicación y que no requiere sustentación
 - [x] explica a quién está dirigido y qué incluye el taller
 - [x] muestra los cinco beneficios del documento de Joel
-- [ ] muestra las 4 etapas con sus semanas y las notas sobre la sustentación y el grado
+- [x] muestra las 4 etapas con sus semanas y las notas sobre la sustentación y el grado
 - [ ] la inversión explica el desglose, que es por participante, lo que no incluye y las
       condiciones de la declaración jurada
 - [ ] la sección "Inscríbete en línea" muestra lo que hay que tener a la mano, los pasos,
