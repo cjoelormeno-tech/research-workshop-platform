@@ -195,6 +195,7 @@ test('explica que el recibo llega por correo después de confirmar la preinscrip
 
   // El recibo lo emite a mano el asistente de pagos después de la preinscripción (H8 y H9).
   assert.match(inscripcion, /confirmes tu preinscripción, el área de pagos te enviará tu recibo por correo/)
+  assert.match(inscripcion, /Paga y sube tu comprobante en la plataforma de inscripción\./)
   assert.match(inscripcion, /El pago vence el miércoles 3 de febrero de 2027/)
   assert.match(inscripcion, /las preinscripciones sin pago se anulan el jueves 4 de febrero de 2027/)
 })
@@ -207,8 +208,7 @@ test('la sección "Inscríbete en línea" muestra lo que hay que tener a la mano
 
   assert.match(textoVisible(inscripcion) ?? '', /Ten a la mano tu DNI y una imagen de tu firma/)
   assert.deepEqual(pasos, [
-    'Entra con tu número de documento y tu fecha de nacimiento. La USMP ya tiene tus datos: ' +
-      'no llenas ninguna ficha.',
+    'Entra con tu número de documento a la plataforma de inscripción.',
     'Revisa y confirma tus datos.',
     'Acepta en línea la declaración jurada del taller.',
     'Sube tu DNI y la imagen de tu firma.',

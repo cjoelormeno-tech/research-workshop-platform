@@ -451,7 +451,7 @@ Decisiones técnicas (en lenguaje llano):
 Pruebas:
 - [x] la nota de la portada dice "Inscripción en línea 24/7, ingresando con tu número de
       documento"
-- [ ] los pasos y el plazo llevan a la "plataforma de inscripción"
+- [x] los pasos y el plazo llevan a la "plataforma de inscripción"
 - [ ] la página no menciona la fecha de nacimiento (vigila una decisión: pasa desde el
       inicio y se comprueba que falla si vuelve a aparecer)
 - [ ] la modalidad es "Virtual" en la franja y en "¿Qué incluye el taller?"
