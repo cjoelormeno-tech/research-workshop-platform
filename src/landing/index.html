@@ -765,15 +765,25 @@
     /></a>
     <script>
       // Fechas de la convocatoria vigente: la app las lee de BD_Calendario (Joel, 12/12) y
-      // la página las pone en cada lugar marcado con data-fecha.
+      // la página las pone en cada lugar marcado con data-fecha. Si la app no responde, o
+      // falta una fecha, quedan todas las de la página: así no se mezclan convocatorias.
       fetch('{{DIRECCION_DE_LA_APP}}?datos=calendario')
         .then(function (respuesta) {
+          if (!respuesta.ok) throw new Error('La app no entregó las fechas.')
           return respuesta.json()
         })
         .then(function (fechas) {
-          document.querySelectorAll('[data-fecha]').forEach(function (lugar) {
+          var lugares = Array.prototype.slice.call(document.querySelectorAll('[data-fecha]'))
+          var estanTodas = lugares.every(function (lugar) {
+            return typeof fechas[lugar.dataset.fecha] === 'string'
+          })
+          if (!estanTodas) return
+          lugares.forEach(function (lugar) {
             lugar.textContent = fechas[lugar.dataset.fecha]
           })
+        })
+        .catch(function () {
+          // Sin las fechas de la app, la página sigue con las suyas: no hay nada más que hacer.
         })
     </script>
   </body>

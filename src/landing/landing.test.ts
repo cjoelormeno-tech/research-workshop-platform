@@ -104,6 +104,47 @@ test('al abrirse, la página pone en todos sus lugares las fechas que entrega la
   assert.equal(mayusculaInicial?.style.textTransform, 'uppercase')
 })
 
+test('si la app no responde, o falta una fecha, la página deja todas sus fechas', async () => {
+  const { inicioDeInscripciones, cierreDeInscripciones, inicioDelTaller } =
+    FECHAS_DE_OTRA_CONVOCATORIA
+  const sinLaAnulacion = { inicioDeInscripciones, cierreDeInscripciones, inicioDelTaller }
+  const respuestasFallidas: Record<string, () => Promise<RespuestaDeLaApp>> = {
+    'la app no responde': async () => {
+      throw new TypeError('Failed to fetch')
+    },
+    'la app responde con un error': async () => ({ ok: false, json: async () => ({}) }),
+    'la respuesta no es JSON': async () => ({
+      ok: true,
+      json: async () => {
+        throw new SyntaxError('Unexpected token')
+      },
+    }),
+    'la respuesta es null': async () => ({ ok: true, json: async () => null }),
+    'falta una fecha': async () => ({ ok: true, json: async () => sinLaAnulacion }),
+    'una fecha no es texto': async () => ({
+      ok: true,
+      json: async () => ({ ...FECHAS_DE_OTRA_CONVOCATORIA, anulacionDeRecibos: 4 }),
+    }),
+  }
+
+  for (const [caso, responder] of Object.entries(respuestasFallidas)) {
+    const documento = await abrirLandingConLaApp(responder)
+
+    // Así no se mezclan las fechas de dos convocatorias.
+    assert.equal(
+      datoClave(documento, 'Inscripciones'),
+      'Del lunes 21 de diciembre de 2026 al miércoles 3 de febrero de 2027',
+      caso,
+    )
+    assert.equal(datoClave(documento, 'Inicio de asesoría'), 'Lunes 8 de febrero de 2027', caso)
+    assert.match(
+      seccion(documento, 'Preguntas frecuentes') ?? '',
+      /se anulan el jueves 4 de febrero de 2027\./,
+      caso,
+    )
+  }
+})
+
 test('el título y el subtítulo nuevos, con el cierre de inscripciones y pagos y el inicio de asesoría', () => {
   const documento = abrirLanding()
 

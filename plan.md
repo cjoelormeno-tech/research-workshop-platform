@@ -468,7 +468,7 @@ Pruebas:
 - [x] al abrirse, la página pone en todos sus lugares las fechas que entrega la app (la
       prueba "no tiene formularios, campos ni programas" pasa a permitir solo este programa,
       escrito en la misma página)
-- [ ] si la app no responde, o falta una fecha, la página deja todas sus fechas
+- [x] si la app no responde, o falta una fecha, la página deja todas sus fechas
 - [ ] escribe una fecha de BD_Calendario en palabras ("miércoles 3 de febrero de 2027"),
       en la zona horaria de la hoja
 - [ ] elige la convocatoria más próxima cuyo cierre aún no pasó
