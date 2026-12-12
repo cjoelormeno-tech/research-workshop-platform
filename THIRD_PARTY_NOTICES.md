@@ -78,3 +78,12 @@ SOFTWARE.
   `src/landing/fuentes/poppins-latin-700-normal.woff2`.
 - Licencia: SIL Open Font License 1.1 (no MIT). El texto completo está en
   `src/landing/fuentes/OFL.txt` y viaja con la página publicada.
+
+## Glifo de WhatsApp (botón flotante de la landing)
+
+- Fuente: Simple Icons 16.40.0 (https://github.com/simple-icons/simple-icons), que lo toma
+  de los recursos de marca de WhatsApp (https://about.meta.com/brand/resources/whatsapp/whatsapp-brand).
+- Archivo: `src/landing/imagenes/logo-whatsapp.svg` (el glifo en blanco sobre un círculo del
+  verde de WhatsApp).
+- Licencia de Simple Icons: CC0 1.0 (dominio público). WhatsApp es una marca de Meta: el
+  logo se usa solo para llevar al chat de WhatsApp, como piden sus pautas de marca.

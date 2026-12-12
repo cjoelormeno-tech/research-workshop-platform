@@ -404,17 +404,19 @@
         border-top: 1px solid rgba(255, 255, 255, 0.2);
       }
 
+      /* Solo el logo de WhatsApp (Joel, 12/12). Mide 3.5 rem: fácil de tocar con el dedo. */
       #whatsapp {
         position: fixed;
         right: 1rem;
         bottom: 1rem;
-        padding: 0.75rem 1.25rem;
-        font-weight: 700;
-        text-decoration: none;
-        color: #ffffff;
-        background: #15803d;
-        border-radius: 999px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        border-radius: 50%;
+        /* La sombra separa el verde de WhatsApp de las secciones blancas. */
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      }
+      #whatsapp img {
+        display: block;
+        width: 3.5rem;
+        height: 3.5rem;
       }
       /* Flota sobre el rojo, el negro y el blanco: contorno blanco con anillo negro. */
       #whatsapp:focus-visible {
@@ -747,8 +749,7 @@
       href="https://wa.me/51963896895?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20el%20Taller%20de%20Trabajo%20de%20Investigaci%C3%B3n"
       target="_blank"
       rel="noopener noreferrer"
-    >
-      Escríbenos por WhatsApp
-    </a>
+      ><img src="imagenes/logo-whatsapp.svg" alt="Escríbenos por WhatsApp" width="56" height="56"
+    /></a>
   </body>
 </html>

@@ -460,7 +460,9 @@ Pruebas:
       del correo y la lista de contacto, que ya no existen)
 - [x] el pie dice solo "© 2026 Universidad de San Martín de Porres | Todos los derechos
       reservados"
-- [ ] el botón flotante de WhatsApp es solo el logo, con un nombre para lectores de pantalla
+- [x] el botón flotante de WhatsApp es solo el logo, con un nombre para lectores de pantalla
+      (la imagen que envió Joel es de Vecteezy, cuya licencia gratuita obliga a citar a
+      Vecteezy en la página; se usa el mismo diseño con el glifo de Simple Icons, CC0)
 - [ ] los dos enlaces de WhatsApp abren el chat con "Hola, solicito más información del
       Taller de Trabajo de Investigación."
 - [ ] al abrirse, la página pone en todos sus lugares las fechas que entrega la app

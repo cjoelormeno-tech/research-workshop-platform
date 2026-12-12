@@ -333,7 +333,7 @@ test('el pie deja espacio para que el botón flotante de WhatsApp no tape su tex
 
   const pie = documento.querySelector('footer')
 
-  // El botón mide unos 3 rem y flota a 1 rem del borde inferior: el pie deja 6 rem (96 px).
+  // El botón mide 3.5 rem y flota a 1 rem del borde inferior: el pie deja 6 rem (96 px).
   assert.equal(documento.defaultView?.getComputedStyle(pie!).paddingBottom, '96px')
 })
 
@@ -387,13 +387,17 @@ test('no prepara la página para publicar sin una dirección de app de Apps Scri
   }
 })
 
-test('el botón flotante de WhatsApp abre un chat con el número de Ventas', () => {
+test('el botón flotante de WhatsApp es solo el logo y abre un chat con el número de Ventas', () => {
   const documento = abrirLanding()
 
   const boton = documento.querySelector<HTMLAnchorElement>('a#whatsapp')
+  const logo = boton?.querySelector('img')
 
   assert.equal(`${boton?.origin}${boton?.pathname}`, 'https://wa.me/51963896895')
-  assert.equal(textoVisible(boton), 'Escríbenos por WhatsApp')
+  // Sin texto a la vista (Joel, 12/12). Los lectores de pantalla leen el texto alternativo.
+  assert.equal(textoVisible(boton), '')
+  assert.equal(logo?.alt, 'Escríbenos por WhatsApp')
+  assert.ok(existsSync(new URL(logo?.getAttribute('src') ?? '', import.meta.url)))
   assert.equal(boton?.target, '_blank')
   assert.equal(boton?.rel, 'noopener noreferrer')
   // Flotante: queda fijo en la pantalla mientras se recorre la página.
