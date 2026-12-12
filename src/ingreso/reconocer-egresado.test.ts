@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { MSC } from '../test/dobles-de-google.ts'
 import { reconocerEgresado } from './reconocer-egresado.ts'
 
 const EGRESADA_DE_PRUEBA = {
   documento: '00000000',
   fechaNacimiento: '15/03/1990',
   nombres: 'Egresada de Prueba',
+  programa: MSC,
 }
 
 test('no reconoce a nadie cuando la lista de egresados está vacía', () => {

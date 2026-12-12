@@ -15,6 +15,7 @@ const EGRESADA_LEIDA = {
   documento: '00000000',
   fechaNacimiento: '15/03/1990',
   nombres: 'Egresada de Prueba',
+  programa: MSC,
 }
 
 test('lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en memoria)', () => {
@@ -24,6 +25,18 @@ test('lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en mem
   ])
 
   assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
+})
+
+test('lee el programa de cada egresado desde la columna Programa de BD_Egresados', () => {
+  const hoja = hojaEnMemoria([
+    TITULOS,
+    ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC],
+    ['00000001', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresado de Prueba', 'Maestría de Prueba'],
+  ])
+
+  const programas = leerEgresados(hoja).map((egresado) => egresado.programa)
+
+  assert.deepEqual(programas, [MSC, 'Maestría de Prueba'])
 })
 
 test('encuentra las columnas de BD_Egresados por su título aunque cambien de lugar', () => {

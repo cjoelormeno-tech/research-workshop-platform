@@ -2,6 +2,7 @@ export type Egresado = {
   readonly documento: string
   readonly fechaNacimiento: string
   readonly nombres: string
+  readonly programa: string
 }
 
 export type SolicitudDeIngreso = {

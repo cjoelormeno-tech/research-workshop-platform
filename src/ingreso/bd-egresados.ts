@@ -14,6 +14,7 @@ const TITULOS = {
   documento: 'ID',
   fechaNacimiento: 'Fecha de nacimiento',
   nombres: 'Nombres',
+  programa: 'Programa',
 } as const
 
 // avisar recibe un mensaje técnico, sin datos personales, para el registro.
@@ -22,6 +23,7 @@ export function leerEgresados(hoja: Hoja, avisar: (mensaje: string) => void = ()
   const documento = columnaConTitulo(titulos, TITULOS.documento)
   const fechaNacimiento = columnaConTitulo(titulos, TITULOS.fechaNacimiento)
   const nombres = columnaConTitulo(titulos, TITULOS.nombres)
+  const programa = columnaConTitulo(titulos, TITULOS.programa)
   // Sheets entrega cada fecha a la medianoche de la zona horaria de la hoja:
   // hay que leerla en esa misma zona para no correrla un día.
   const fechaComoEnLaHoja = new Intl.DateTimeFormat('es-PE', {
@@ -40,6 +42,7 @@ export function leerEgresados(hoja: Hoja, avisar: (mensaje: string) => void = ()
         documento: documentoDeLaCelda(fila[documento]),
         fechaNacimiento: fechaComoEnLaHoja.format(fecha),
         nombres: String(fila[nombres]),
+        programa: String(fila[programa]),
       },
     ]
   })
