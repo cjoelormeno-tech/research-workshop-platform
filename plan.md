@@ -783,6 +783,8 @@ sistema, para usar mi firma digital. Se planifica si Joel la prioriza.
   fijas del piloto.
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")
+- (H3) `src/ingreso/hoja.ts` (la forma de la hoja y la búsqueda de columnas por título) ya
+  lo usa también `src/calendario/`: moverlo a una carpeta común cuando lo use una tercera.
 - `npm run tipos` revisa solo `src/`: `harness/reglas/` tiene errores de tipos propios.
   Corregirlos es cambiar el harness y requiere la aprobación de Joel.
 - (H2, revisión) `ingresar` busca al egresado dos veces: `reconocerEgresado` y luego

@@ -3,8 +3,8 @@
 
 import { leerConvocatorias } from '../calendario/bd-calendario.ts'
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
-import type { Convocatoria } from '../calendario/convocatoria-vigente.ts'
-import { fechaEnPalabras } from '../calendario/fecha-en-palabras.ts'
+import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
+import type { FechasEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import { leerEgresados } from '../ingreso/bd-egresados.ts'
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
@@ -58,29 +58,17 @@ function fechasDeLaConvocatoriaVigente(): GoogleAppsScript.Content.TextOutput {
   )
 }
 
-function leerFechasParaLaLanding(): Partial<Record<keyof Convocatoria, string>> {
+function leerFechasParaLaLanding(): Partial<FechasEnPalabras> {
   try {
     const propiedades = PropertiesService.getScriptProperties()
     const hoja = abrirPestana(propiedades, PROPIEDAD_ID_BD_CALENDARIO, PESTANA_BD_CALENDARIO)
     const zonaHoraria = hoja.getParent().getSpreadsheetTimeZone()
     const convocatoria = convocatoriaVigente(leerConvocatorias(hoja), new Date())
-    return convocatoria ? enPalabras(convocatoria, zonaHoraria) : {}
+    return convocatoria ? convocatoriaEnPalabras(convocatoria, zonaHoraria) : {}
   } catch (error) {
     // Por ejemplo, falta la propiedad ID_BD_CALENDARIO o una columna de la hoja.
     console.error('No se pudieron leer las fechas de BD_Calendario.', String(error))
     return {}
-  }
-}
-
-function enPalabras(
-  convocatoria: Convocatoria,
-  zonaHoraria: string,
-): Record<keyof Convocatoria, string> {
-  return {
-    inicioDeInscripciones: fechaEnPalabras(convocatoria.inicioDeInscripciones, zonaHoraria),
-    cierreDeInscripciones: fechaEnPalabras(convocatoria.cierreDeInscripciones, zonaHoraria),
-    anulacionDeRecibos: fechaEnPalabras(convocatoria.anulacionDeRecibos, zonaHoraria),
-    inicioDelTaller: fechaEnPalabras(convocatoria.inicioDelTaller, zonaHoraria),
   }
 }
 
