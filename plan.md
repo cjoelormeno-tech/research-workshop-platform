@@ -373,7 +373,48 @@ Demostración: capturas de la página en un celular y en una computadora, con un
 de app ficticia. Publicarla en GitHub Pages requiere la aprobación de Joel y la dirección de
 la app ya publicada.
 
+Con el diseño y los textos de Joel (12/12). Joel entregó la paleta (#FF4222, #BC1714,
+#8C1714 y negro), la tipografía Poppins, los botones en forma de píldora, el logo de USMP
+Virtual en blanco y en rojo, un ícono de certificado, y la estructura y los textos que quiere.
+A pedido suyo, un especialista en gestión comercial y experiencia de usuario de productos
+educativos virtuales propuso el orden de las secciones y algunos ajustes de texto: el
+subtítulo no promete el grado (la página aclara que aprobar el taller no lo otorga),
+"matrícula" pasa a "inscripción", "Aplica TyC" pasa a las condiciones de la declaración
+jurada, se agregan los pasos de inscripción y unas preguntas frecuentes, y se mantienen las
+líneas de investigación. Joel puede volver a sus textos.
+
+Decisiones técnicas (en lenguaje llano):
+- Poppins y el logo van junto a la página, no se piden a Google ni a otro sitio: así nadie
+  de afuera se entera de quién visita la página. La licencia de Poppins (OFL) lo permite.
+- Las preguntas frecuentes se abren y se cierran con un elemento propio del navegador, sin
+  programas.
+- El botón de WhatsApp abre el chat con un mensaje ya escrito sobre el taller, para que
+  Ventas sepa de dónde viene el contacto. El mensaje no lleva datos personales.
+
+Pruebas:
+- [ ] el título y el subtítulo nuevos, con el cierre de inscripciones y pagos y el inicio
+      de asesoría
+- [ ] muestra la inversión S/ 4,600.00 y las fechas de inscripción
+- [ ] la franja de datos clave muestra la duración, la modalidad a distancia, los grupos,
+      la dedicación y que no requiere sustentación
+- [ ] explica a quién está dirigido y qué incluye el taller
+- [ ] muestra los cinco beneficios del documento de Joel
+- [ ] muestra las 4 etapas con sus semanas y las notas sobre la sustentación y el grado
+- [ ] la inversión explica el desglose, que es por participante, lo que no incluye y las
+      condiciones de la declaración jurada
+- [ ] la sección "Inscríbete en línea" muestra lo que hay que tener a la mano, los pasos,
+      el plazo de pago y el botón
+- [ ] las preguntas frecuentes se abren y se cierran sin programas
+- [ ] el contacto tiene el botón "Más información" al WhatsApp de Ventas y el correo del área
+- [ ] el WhatsApp abre el chat con un mensaje ya escrito sobre el taller
+- [ ] muestra el logo de USMP Virtual con un texto alternativo
+- [ ] usa Poppins y el logo desde la propia página, sin pedir nada a otros sitios
+
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
+- Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
+  y la app en esa misma dirección, terminada en /inscripcion. Los registros los configura
+  Sistemas más adelante. Falta decidir cómo /inscripcion abre la app de Apps Script
+  (redirección o marco); entonces los botones "Inscríbete" apuntarán a /inscripcion.
 - [ ] deja la landing preparada en una carpeta propia (no en `dist/`, que sube clasp) con
       la dirección de la app, y falla si la dirección falta o no es válida
 - Publicar esa carpeta en GitHub Pages y comprobar en un celular que los dos botones
@@ -704,6 +745,16 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 14. (Respondida el 12/12: ver abajo.)
 15. (H2, para la universidad) ¿Cuánto tiempo se conserva la pestaña Deudas después del
     piloto? ¿Se borra después del 03/02/2027?
+16. (H3) ¿Puede inscribirse un egresado que aún no tiene grupo? El documento del taller
+    dice que los grupos se forman o reorganizan en la semana 1. Si es así, la landing lo
+    dice y lo responde en las preguntas frecuentes.
+17. (H3) La landing publica tres condiciones de la declaración jurada en lugar de "Aplica
+    TyC": retiro solo en la primera semana y sin devolución, desaprobación con más del 30 %
+    de inasistencias y el costo del grado aparte. ¿Joel lo confirma? El documento también
+    pide un mínimo de 10 grupos por programa: ¿qué pasa con el pago si no se llega?
+18. (H3) Semanas de las etapas: el texto de Joel dice I = semanas 1 a 4 y II = 5 a 12; el
+    cronograma del documento del taller dice I = 1 a 6 y II = 7 a 12. La landing usa el
+    texto de Joel.
 
 ### Respondidas
 
