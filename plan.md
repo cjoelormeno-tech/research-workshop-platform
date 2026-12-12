@@ -475,7 +475,9 @@ Pruebas:
 - [x] lee las convocatorias de BD_Calendario por los títulos de sus columnas: "Inicio de
       inscripciones y pagos", "Cierre de inscripciones y pagos", "Anulación de recibos" e
       "Inicio del taller" (estructura que Joel aprobó el 12/12: una fila por convocatoria)
-- [ ] la app entrega las fechas de la convocatoria vigente cuando la landing se las pide
+- [x] la app entrega las fechas de la convocatoria vigente cuando la landing se las pide
+- [ ] sin convocatoria vigente, la app responde sin fechas (la landing deja las suyas)
+- [ ] si BD_Calendario no se puede leer, la app responde sin fechas y registra el error
 
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe

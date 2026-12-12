@@ -21,6 +21,44 @@ export const FILAS_DE_PRUEBA_BD_EGRESADOS: unknown[][] = [
   ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC],
 ]
 
+// Medianoche en Lima, como entrega Sheets las fechas de una hoja en America/Lima.
+function enLima(dia: string): Date {
+  return new Date(`${dia}T00:00:00-05:00`)
+}
+
+// BD_Calendario con la estructura que aprobó Joel (12/12): una fila por convocatoria.
+export const FILAS_DE_PRUEBA_BD_CALENDARIO: unknown[][] = [
+  [
+    'Convocatoria',
+    'Inicio de inscripciones y pagos',
+    'Cierre de inscripciones y pagos',
+    'Anulación de recibos',
+    'Inicio del taller',
+  ],
+  ['Ficticia de abril', enLima('2027-04-05'), enLima('2027-04-30'), enLima('2027-05-01'), enLima('2027-05-10')],
+  ['Piloto', enLima('2026-12-21'), enLima('2027-02-03'), enLima('2027-02-04'), enLima('2027-02-08')],
+]
+
+// Anota las respuestas de texto que devuelve doGet (por ejemplo, el JSON de las fechas).
+export function contentServiceEnMemoria() {
+  const respuestas: { tipo: string; texto: string }[] = []
+  const ContentService = {
+    MimeType: { JSON: 'JSON' },
+    createTextOutput(texto: string) {
+      const respuesta = { tipo: 'texto', texto }
+      respuestas.push(respuesta)
+      const salida = {
+        setMimeType(tipo: string) {
+          respuesta.tipo = tipo
+          return salida
+        },
+      }
+      return salida
+    },
+  }
+  return { respuestas, ContentService }
+}
+
 // alUsarlas se llama con cada lectura, escritura o borrado, para vigilar cuándo se usan.
 export function propiedadesEnMemoria(
   iniciales: Record<string, string> = {},
@@ -85,9 +123,11 @@ function firmaHmacSha256(valor: string, clave: string): number[] {
 export function googleEnMemoria(
   filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADOS,
   filasDeDeudas: unknown[][] = [['ID', 'Deuda']],
+  filasDeCalendario: unknown[][] = FILAS_DE_PRUEBA_BD_CALENDARIO,
 ) {
   const ID_DE_BD_EGRESADOS = 'id-de-prueba-de-bd-egresados'
   const ID_DE_BD_INSCRIPCIONES = 'id-de-prueba-de-bd-inscripciones'
+  const ID_DE_BD_CALENDARIO = 'id-de-prueba-de-bd-calendario'
   const candado = candadoEnMemoria()
   const usosSinCandado: string[] = []
   const lecturasDeLaHojaConCandado: string[] = []
@@ -98,6 +138,7 @@ export function googleEnMemoria(
     {
       ID_BD_EGRESADOS: ID_DE_BD_EGRESADOS,
       ID_BD_INSCRIPCIONES: ID_DE_BD_INSCRIPCIONES,
+      ID_BD_CALENDARIO: ID_DE_BD_CALENDARIO,
       SECRETO_INTENTOS: SECRETO_DE_PRUEBA,
     },
     (uso, clave) => {
@@ -117,6 +158,7 @@ export function googleEnMemoria(
   const hojas: Record<string, Hoja> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: hojaVigilada('Deudas', filasDeDeudas),
+    [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada('BD_Calendario', filasDeCalendario),
   }
   const globales = {
     console: {

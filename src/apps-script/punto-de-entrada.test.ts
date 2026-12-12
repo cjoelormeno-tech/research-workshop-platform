@@ -4,6 +4,7 @@ import { test } from 'node:test'
 
 import {
   comoLoRecibeElNavegador,
+  contentServiceEnMemoria,
   FILAS_DE_PRUEBA_BD_EGRESADOS,
   googleEnMemoria,
   htmlServiceEnMemoria,
@@ -42,6 +43,23 @@ test('doGet muestra la página de ingreso', async () => {
     archivo: 'ingreso',
     titulo: 'Inscripción | Taller Trabajo de Investigación',
     metaEtiquetas: { viewport: 'width=device-width, initial-scale=1' },
+  })
+})
+
+test('doGet entrega a la landing, en JSON, las fechas de la convocatoria vigente de BD_Calendario', async () => {
+  const { respuestas, ContentService } = contentServiceEnMemoria()
+  const contexto = await cargarPaquete({ ...googleEnMemoria().globales, ContentService })
+
+  contexto.doGet({ parameter: { datos: 'calendario' } })
+
+  // El 21/12/2026 (la hora de las pruebas) la convocatoria vigente es la del piloto.
+  assert.equal(respuestas.length, 1)
+  assert.equal(respuestas[0]?.tipo, 'JSON')
+  assert.deepEqual(JSON.parse(respuestas[0]?.texto ?? ''), {
+    inicioDeInscripciones: 'lunes 21 de diciembre de 2026',
+    cierreDeInscripciones: 'miércoles 3 de febrero de 2027',
+    anulacionDeRecibos: 'jueves 4 de febrero de 2027',
+    inicioDelTaller: 'lunes 8 de febrero de 2027',
   })
 })
 
