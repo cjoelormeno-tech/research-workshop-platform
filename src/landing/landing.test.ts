@@ -53,6 +53,14 @@ test('el título y el subtítulo nuevos, con el cierre de inscripciones y pagos 
   assert.equal(datoClave(documento, 'Inicio de asesoría'), 'Lunes 8 de febrero de 2027')
 })
 
+test('la nota de la portada dice "Inscripción en línea 24/7, ingresando con tu número de documento"', () => {
+  const documento = abrirLanding()
+
+  const nota = documento.querySelector('header .nota-portada')
+
+  assert.equal(textoVisible(nota), 'Inscripción en línea 24/7, ingresando con tu número de documento.')
+})
+
 test('muestra la inversión S/ 4,600.00 y las fechas de inscripción', () => {
   const documento = abrirLanding()
 

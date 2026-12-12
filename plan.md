@@ -449,7 +449,7 @@ Decisiones técnicas (en lenguaje llano):
   también lea BD_Calendario es E5; con estas pruebas, E5 se achica.
 
 Pruebas:
-- [ ] la nota de la portada dice "Inscripción en línea 24/7, ingresando con tu número de
+- [x] la nota de la portada dice "Inscripción en línea 24/7, ingresando con tu número de
       documento"
 - [ ] los pasos y el plazo llevan a la "plataforma de inscripción"
 - [ ] la página no menciona la fecha de nacimiento (vigila una decisión: pasa desde el
