@@ -227,6 +227,23 @@ test('las preguntas frecuentes se abren y se cierran sin programas', () => {
   )
 })
 
+test('el contacto tiene el botón "Más información" al WhatsApp de Ventas y el correo del área', () => {
+  const documento = abrirLanding()
+
+  const enlaces = [
+    ...(elementoDeSeccion(documento, 'Contáctanos')?.querySelectorAll<HTMLAnchorElement>('a') ??
+      []),
+  ]
+  const masInformacion = enlaces.find((enlace) => textoVisible(enlace) === 'Más información')
+  const correo = enlaces.find((enlace) => enlace.protocol === 'mailto:')
+
+  assert.match(masInformacion?.href ?? '', /^https:\/\/wa\.me\/51963896895\b/)
+  assert.equal(masInformacion?.target, '_blank')
+  assert.equal(masInformacion?.rel, 'noopener noreferrer')
+  assert.equal(correo?.href, 'mailto:formacion_continua@usmpvirtual.edu.pe')
+  assert.equal(textoVisible(correo), 'formacion_continua@usmpvirtual.edu.pe')
+})
+
 test('la landing no tiene formularios, campos ni programas', () => {
   const documento = abrirLanding()
 

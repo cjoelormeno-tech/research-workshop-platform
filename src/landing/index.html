@@ -349,6 +349,35 @@
         margin: 0 0 1rem;
       }
 
+      /* Contacto: banda negra con el botón naranja del diseñador */
+      main section.contacto {
+        color: #ffffff;
+        background: var(--negro);
+      }
+      .contacto h2 {
+        color: #ffffff;
+      }
+      .contacto a {
+        color: #ffffff;
+      }
+      .contacto a:focus-visible {
+        outline-color: #ffffff;
+      }
+      .boton-naranja {
+        margin-top: 1.25rem;
+        /* Texto blanco sobre naranja: solo en letra grande y negrita, para que se lea bien. */
+        font-size: 1.25rem;
+        background: var(--naranja);
+      }
+      .boton-naranja:hover {
+        background: var(--rojo);
+      }
+      .datos-de-contacto {
+        margin-top: 1.25rem;
+        padding: 0;
+        list-style: none;
+      }
+
       #whatsapp {
         position: fixed;
         right: 1rem;
@@ -649,6 +678,26 @@
             anulan el jueves 4 de febrero de 2027.
           </p>
         </details>
+      </section>
+      <section class="contacto">
+        <h2>Contáctanos</h2>
+        <p>¿Tienes dudas? Te atendemos por WhatsApp.</p>
+        <a
+          class="boton boton-naranja"
+          href="https://wa.me/51963896895"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Más información</a
+        >
+        <ul class="datos-de-contacto">
+          <li>WhatsApp: +51 963 896 895</li>
+          <li>
+            Correo:
+            <a href="mailto:formacion_continua@usmpvirtual.edu.pe"
+              >formacion_continua@usmpvirtual.edu.pe</a
+            >
+          </li>
+        </ul>
       </section>
     </main>
     <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
