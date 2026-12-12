@@ -93,7 +93,7 @@ publicadas con la aprobación de Joel. H7 es la holgura: si el tiempo no alcanza
 se guardan la aceptación y la firma, y el PDF de la DJ llega unos días después para todos.
 Después del 21/12 siguen H12 a H15, cada una antes de la fecha en que hace falta.
 
-## Historia actual: H1 Reconocer al egresado por su documento y su fecha de nacimiento
+## Historia terminada: H1 Reconocer al egresado por su documento y su fecha de nacimiento
 
 Como egresado de la MSC, quiero entrar con mi número de documento y mi fecha de nacimiento
 y que el sistema me reconozca, para no llenar un formulario con datos que la USMP ya tiene
@@ -230,18 +230,15 @@ Antes de publicar la app con la BD_Egresados real (no entra en esta demostració
 - Casos límite: un dato de exactamente 30 caracteres se acepta; una fecha de 31 se rechaza;
   si el candado no llega, se muestra el mensaje genérico.
 
-Antes de H2: decidir cómo se identifica al egresado después de entrar. Propuesta técnica:
+Antes de H4: decidir cómo se identifica al egresado después de entrar. Propuesta técnica:
 un código de sesión al azar con vencimiento, guardado en el servidor. Nunca confiar en un
-documento que manda el navegador. La hoja real está en la zona horaria
-America/Indianapolis, no en la de Lima, y el código ya lee las fechas en la zona de la
-hoja. En la copia de prueba, revisar si alguna fecha está guardada como texto y cuántos
-dígitos tienen los carnés de extranjería guardados como número.
+documento que manda el navegador. (H2 decide todo en el mismo momento del ingreso, así que
+aún no la necesita; H4 es el primer paso que vuelve a llamar al servidor.) La hoja real
+está en la zona horaria America/Indianapolis, no en la de Lima, y el código ya lee las
+fechas en la zona de la hoja. En la copia de prueba, revisar si alguna fecha está guardada
+como texto y cuántos dígitos tienen los carnés de extranjería guardados como número.
 
-## Próximas historias (por prioridad)
-
-### Para el lanzamiento del 21/12
-
-#### H2 Avisar a quien no puede inscribirse
+## Historia actual: H2 Avisar a quien no puede inscribirse
 
 Como egresado que no cumple los requisitos, quiero saberlo al entrar y saber a quién
 consultar, para no perder tiempo.
@@ -262,14 +259,43 @@ nacimiento en H1, así que el mensaje puede decir el motivo):
 - El asistente marca la deuda por adelantado en una pestaña "Deudas" que solo Pagos puede
   editar. Google Sheets guarda quién cambió cada celda y cuándo.
 
-Pruebas:
+Decisiones técnicas (en lenguaje llano):
+- Las fechas se revisan antes que el documento: fuera de fechas, cualquiera ve
+  "inscripciones cerradas" sin gastar intentos y sin saber si sus datos eran correctos.
+- La pestaña "Deudas" va en una hoja nueva, BD_Inscripciones, de la cuenta dueña de la app
+  (la misma hoja que usará H4), y no en el archivo de egresados: así Pagos no necesita ver
+  los datos de todos los egresados. Tiene las columnas "ID" (número de documento) y "Deuda",
+  con una lista desplegable "con deuda" / "sin deuda". El ID de la hoja va en la propiedad
+  del script ID_BD_INSCRIPCIONES.
+- Para la demostración con datos ficticios antes del 21/12, una propiedad del script de la
+  copia de prueba abre las inscripciones antes de tiempo. No las abre después del 03/02.
+- El botón de WhatsApp espera el número de Ventas (pregunta 2). Mientras tanto, los
+  mensajes dicen "escríbenos por WhatsApp".
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+- [ ] antes del 21/12/2026 a las 00:00 de Lima muestra "inscripciones cerradas" a
+      cualquiera, sin revisar sus datos ni contar intentos
+- [ ] abre el 21/12/2026 a las 00:00, acepta el 03/02/2027 a las 23:59 y cierra el
+      04/02/2027 a las 00:00, hora de Lima
 - [ ] no deja continuar a un egresado de otra maestría y le explica que el piloto es solo para la MSC
+- [ ] deja continuar a un egresado de la MSC sin deuda
 - [ ] no deja continuar a un egresado marcado con deuda y le muestra el correo pagos@usmpvirtual.edu.pe
-- [ ] deja continuar a un egresado de la MSC marcado sin deuda
-- [ ] deja continuar a un egresado de la MSC sin marca de deuda
-- [ ] muestra "inscripciones cerradas" antes del 21/12/2026 a las 00:00 de Lima
-- [ ] acepta el 03/02/2027 a las 23:59 y cierra el 04/02/2027 a las 00:00, hora de Lima
-- [ ] lee la marca de deuda desde la pestaña Deudas (hoja en memoria)
+- [ ] lee el programa de cada egresado desde la columna Programa de BD_Egresados
+- [ ] lee los documentos marcados "con deuda" desde la pestaña Deudas (hoja en memoria)
+- [ ] una fila marcada "sin deuda" o sin marca no cuenta como deuda
+- [ ] reconoce la marca aunque el documento en Deudas tenga espacios o minúsculas, o haya
+      perdido los ceros iniciales
+- [ ] ingresarALaApp no deja continuar a un egresado marcado con deuda en BD_Inscripciones
+      (y no atiende si falta ID_BD_INSCRIPCIONES)
+- [ ] con ABRIR_ANTES_PARA_PRUEBAS en "si", deja entrar antes del 21/12, pero no después
+      del 03/02
+
+Demostración: en la copia de prueba, entrar con un egresado ficticio de otra maestría, con
+uno marcado "con deuda" y con uno sin deuda, y ver los tres mensajes.
+
+## Próximas historias (por prioridad)
+
+### Para el lanzamiento del 21/12
 
 #### H3 Landing del taller
 
@@ -604,6 +630,8 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     ¿qué le responde Ventas por WhatsApp? Propuesta: pedirle que espere y, si urge, que el
     equipo técnico quite el bloqueo.
 12. (Respondida el 12/12: ver abajo.)
+13. (H2) ¿Cómo aparece escrita la maestría en la columna "Programa" de BD_Egresados?
+    Mientras tanto, el código usa "Maestría en Solución de Conflictos".
 
 ### Respondidas
 
