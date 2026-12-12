@@ -183,3 +183,24 @@ test('abre el 21/12/2026 a las 00:00, acepta el 03/02/2027 a las 23:59 y cierra 
   assert.equal(elUltimoMinuto.reconocido, true)
   assert.deepEqual(alCerrar, INSCRIPCIONES_CERRADAS)
 })
+
+const EN_EL_PERIODO_DE_INSCRIPCION = new Date('2026-12-21T15:00:00Z')
+
+function dependenciasCon(egresados: Dependencias['egresados']): Dependencias {
+  return { ...dependenciasALas(EN_EL_PERIODO_DE_INSCRIPCION), egresados }
+}
+
+test('no deja continuar a un egresado de otra maestría y le explica que el piloto es solo para la MSC', () => {
+  const deOtraMaestria = { ...EGRESADOS[0]!, programa: 'Maestría de Prueba' }
+
+  const resultado = ingresar(DATOS_CORRECTOS, dependenciasCon([deOtraMaestria]))
+
+  assert.deepEqual(resultado, {
+    reconocido: true,
+    puedeInscribirse: false,
+    mensaje:
+      'Hola, Egresada de Prueba. Por ahora, la inscripción al Taller Trabajo de Investigación ' +
+      'es solo para egresados de la Maestría en Solución de Conflictos. ' +
+      'Si tienes dudas, escríbenos por WhatsApp.',
+  })
+})

@@ -38,6 +38,9 @@ const MILISEGUNDOS_POR_HORA = 60 * MILISEGUNDOS_POR_MINUTO
 // 21/12/2026 a las 00:00 hasta el final del 03/02/2027.
 const INICIO_DE_INSCRIPCIONES = new Date('2026-12-21T00:00:00-05:00')
 const CIERRE_DE_INSCRIPCIONES = new Date('2027-02-04T00:00:00-05:00')
+// El piloto es solo para la MSC. Pregunta 13: confirmar con Joel cómo aparece
+// escrita en la columna Programa de BD_Egresados.
+const PROGRAMA_DEL_PILOTO = 'Maestría en Solución de Conflictos'
 const MENSAJE_INSCRIPCIONES_CERRADAS =
   'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
   'al miércoles 03/02/2027, hora de Lima.'
@@ -81,8 +84,23 @@ export function ingresar(
   // ejemplo, con el almacén lleno), nadie sabe si la fecha era correcta.
   intentos.guardar(documento, sumarFallo(guardados, ahora))
   const resultado = reconocerEgresado(egresados, solicitud)
-  if (resultado.reconocido) intentos.guardar(documento, SIN_INTENTOS_FALLIDOS)
+  if (!resultado.reconocido) return resultado
+  intentos.guardar(documento, SIN_INTENTOS_FALLIDOS)
+  const egresado = egresados.find(
+    (candidato) =>
+      candidato.documento === documento && candidato.fechaNacimiento === solicitud.fechaNacimiento,
+  )
+  if (egresado && egresado.programa !== PROGRAMA_DEL_PILOTO) {
+    return { reconocido: true, puedeInscribirse: false, mensaje: mensajeDeOtraMaestria(egresado) }
+  }
   return resultado
+}
+
+function mensajeDeOtraMaestria(egresado: Egresado): string {
+  return (
+    `Hola, ${egresado.nombres}. Por ahora, la inscripción al Taller Trabajo de Investigación ` +
+    `es solo para egresados de la ${PROGRAMA_DEL_PILOTO}. Si tienes dudas, escríbenos por WhatsApp.`
+  )
 }
 
 function estanAbiertasLasInscripciones(ahora: Date): boolean {

@@ -12,6 +12,7 @@ export type SolicitudDeIngreso = {
 
 export type ResultadoDeIngreso = {
   readonly reconocido: boolean
+  readonly puedeInscribirse?: boolean
   readonly mensaje: string
 }
 
