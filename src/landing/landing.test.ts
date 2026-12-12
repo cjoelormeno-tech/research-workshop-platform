@@ -20,6 +20,14 @@ function datoClave(documento: Document, titulo: string): string | undefined {
   return textoVisible(termino?.nextElementSibling)
 }
 
+// El texto de la sección que lleva ese título.
+function seccion(documento: Document, titulo: string): string | undefined {
+  const encabezado = [...documento.querySelectorAll('section > h2')].find(
+    (h2) => textoVisible(h2) === titulo,
+  )
+  return textoVisible(encabezado?.parentElement)
+}
+
 test('muestra el nombre del taller y el inicio el 08/02/2027', () => {
   const documento = abrirLanding()
 
@@ -35,4 +43,19 @@ test('muestra el precio S/ 4,600 y las fechas de inscripción', () => {
     datoClave(documento, 'Inscripciones'),
     'Del lunes 21 de diciembre de 2026 al miércoles 3 de febrero de 2027',
   )
+})
+
+test('explica qué es el taller y que el piloto es para egresados de la MSC', () => {
+  const documento = abrirLanding()
+
+  const queEs = seccion(documento, '¿Qué es el taller?') ?? ''
+  assert.match(queEs, /acompañamiento metodológico y académico/)
+  assert.match(queEs, /trabajo de investigación/)
+  assert.match(queEs, /grado de maestro/)
+  const dirigidoA = seccion(documento, '¿A quién va dirigido?') ?? ''
+  assert.match(dirigidoA, /egresados de la Maestría en Solución de Conflictos/)
+  assert.match(dirigidoA, /sin deudas pendientes con la USMP/)
+  assert.match(dirigidoA, /tu DNI/)
+  assert.match(dirigidoA, /tu firma/)
+  assert.match(dirigidoA, /declaración jurada/)
 })
