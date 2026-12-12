@@ -86,6 +86,17 @@ test('ingresarALaApp borra los intentos de cualquier documento con 24 horas o mÃ
   assert.deepEqual(clavesDeIntentos, ['intentos_de-otro-documento-hace-1-hora'])
 })
 
+test('despuÃ©s de limpiar, ingresarALaApp anota la hora y el ingreso siguiente no vuelve a limpiar', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+  google.propiedades.valores.set('intentos_vencido', intentosDeHace(25))
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.equal(google.propiedades.valores.has('intentos_vencido'), true)
+})
+
 test('ingresarALaApp limpia los intentos vencidos como mucho una vez por hora', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
