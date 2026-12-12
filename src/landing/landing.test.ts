@@ -300,6 +300,18 @@ test('el pie deja espacio para que el botón flotante de WhatsApp no tape su tex
   assert.equal(documento.defaultView?.getComputedStyle(pie!).paddingBottom, '96px')
 })
 
+test('las listas sin viñetas se siguen anunciando como listas en los lectores de pantalla', () => {
+  const documento = abrirLanding()
+
+  // Safari con VoiceOver deja de anunciar como lista una lista sin viñetas, salvo con role="list".
+  const listasSinVinetas = [
+    ...documento.querySelectorAll('.tarjetas, .ruta ol, .pasos, .datos-de-contacto'),
+  ]
+
+  assert.equal(listasSinVinetas.length, 5)
+  for (const lista of listasSinVinetas) assert.equal(lista.getAttribute('role'), 'list')
+})
+
 test('la landing no tiene formularios, campos ni programas', () => {
   const documento = abrirLanding()
 

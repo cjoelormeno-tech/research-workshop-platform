@@ -416,6 +416,11 @@ Salió de ver la página nueva en el celular:
 - [x] el pie deja espacio para que el botón flotante de WhatsApp no tape su texto (antes
       quedaba una franja blanca bajo el pie; de paso, el logo se agrandó para leerse mejor)
 
+Salieron de la revisión de código del rediseño:
+- [x] la Unidad de Virtualización Académica se nombra igual en toda la página, y las
+      preguntas frecuentes repiten las mismas fechas de pago que "Inscríbete en línea"
+- [x] las listas sin viñetas se siguen anunciando como listas en los lectores de pantalla
+
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
   y la app en esa misma dirección, terminada en /inscripcion. Los registros los configura
