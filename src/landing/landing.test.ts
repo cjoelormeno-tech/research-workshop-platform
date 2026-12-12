@@ -32,11 +32,21 @@ function seccion(documento: Document, titulo: string): string | undefined {
   return textoVisible(encabezado?.parentElement)
 }
 
-test('muestra el nombre del taller y el inicio el 08/02/2027', () => {
+test('el título y el subtítulo nuevos, con el cierre de inscripciones y pagos y el inicio de asesoría', () => {
   const documento = abrirLanding()
 
-  assert.equal(textoVisible(documento.querySelector('h1')), 'Taller Trabajo de Investigación')
-  assert.equal(datoClave(documento, 'Inicio'), 'Lunes 8 de febrero de 2027')
+  const portada = documento.querySelector('header')
+  assert.match(textoVisible(portada) ?? '', /Para egresados de la Maestría en Solución de Conflictos/)
+  assert.equal(textoVisible(portada?.querySelector('h1')), 'Taller de Trabajo de Investigación')
+  assert.equal(
+    textoVisible(portada?.querySelector('.subtitulo')),
+    'Culmina tu Trabajo de Investigación con asesoría y avanza hacia tu grado de maestro con la USMP.',
+  )
+  assert.equal(
+    datoClave(documento, 'Cierre de inscripciones y pagos'),
+    'Miércoles 3 de febrero de 2027',
+  )
+  assert.equal(datoClave(documento, 'Inicio de asesoría'), 'Lunes 8 de febrero de 2027')
 })
 
 test('muestra el precio S/ 4,600 y las fechas de inscripción', () => {

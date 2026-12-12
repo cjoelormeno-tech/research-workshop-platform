@@ -392,7 +392,7 @@ Decisiones técnicas (en lenguaje llano):
   Ventas sepa de dónde viene el contacto. El mensaje no lleva datos personales.
 
 Pruebas:
-- [ ] el título y el subtítulo nuevos, con el cierre de inscripciones y pagos y el inicio
+- [x] el título y el subtítulo nuevos, con el cierre de inscripciones y pagos y el inicio
       de asesoría
 - [ ] muestra la inversión S/ 4,600.00 y las fechas de inscripción
 - [ ] la franja de datos clave muestra la duración, la modalidad a distancia, los grupos,
