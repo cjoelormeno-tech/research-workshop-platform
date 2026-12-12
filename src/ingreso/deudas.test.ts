@@ -38,6 +38,25 @@ test('reconoce la marca "con deuda" aunque tenga mayúsculas o espacios', () => 
   assert.deepEqual(leerDocumentosConDeuda(hoja), new Set(['00000001', '00000002']))
 })
 
+test('avisa en el registro cuántas filas de Deudas tienen una marca desconocida, sin datos personales', () => {
+  const hoja = hojaEnMemoria([
+    TITULOS,
+    ['00000001', 'debe'],
+    ['00000002', 'sí'],
+    ['00000003', 'sin deuda'],
+    ['00000004', ''],
+    ['00000005', 'con deuda'],
+  ])
+  const avisos: string[] = []
+
+  leerDocumentosConDeuda(hoja, (aviso) => avisos.push(aviso))
+
+  assert.deepEqual(avisos, [
+    'Filas de la pestaña Deudas con una marca desconocida: 2. No cuentan como deuda; ' +
+      'usa "con deuda" o "sin deuda".',
+  ])
+})
+
 test('avisa con un error claro si a la pestaña Deudas le falta una columna', () => {
   const sinLaColumnaDeuda = hojaEnMemoria([['ID', 'Estado'], ['00000001', 'con deuda']])
 
