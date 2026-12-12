@@ -1,8 +1,8 @@
 // Lee la pestaña Deudas de BD_Inscripciones, donde el asistente de pagos marca
 // por adelantado a quién encontró una deuda en SAP. Recibe la hoja de Google
 // Sheets (en las pruebas, un doble en memoria).
-import { columnaConTitulo, documentoDeLaCelda } from './bd-egresados.ts'
-import type { Hoja } from './bd-egresados.ts'
+import { columnaConTitulo, documentoDeLaCelda } from './hoja.ts'
+import type { Hoja } from './hoja.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Deudas'
 const TITULOS = { documento: 'ID', deuda: 'Deuda' } as const

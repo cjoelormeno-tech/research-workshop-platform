@@ -1,7 +1,7 @@
 // Dobles en memoria de los servicios de Google: solo lo que el sistema usa.
 import { createHmac } from 'node:crypto'
 
-import type { Hoja } from '../ingreso/bd-egresados.ts'
+import type { Hoja } from '../ingreso/hoja.ts'
 
 export function hojaEnMemoria(filas: unknown[][], zonaHoraria = 'America/Lima'): Hoja {
   return {
