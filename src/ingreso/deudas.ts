@@ -3,10 +3,15 @@
 // Sheets (en las pruebas, un doble en memoria).
 import type { Hoja } from './bd-egresados.ts'
 
-const TITULO_DEL_DOCUMENTO = 'ID'
+const TITULOS = { documento: 'ID', deuda: 'Deuda' } as const
+// La celda "Deuda" tiene una lista desplegable: "con deuda" o "sin deuda".
+const CON_DEUDA = 'con deuda'
 
 export function leerDocumentosConDeuda(hoja: Hoja): Set<string> {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
-  const documento = titulos.indexOf(TITULO_DEL_DOCUMENTO)
-  return new Set(filas.map((fila) => String(fila[documento])))
+  const documento = titulos.indexOf(TITULOS.documento)
+  const deuda = titulos.indexOf(TITULOS.deuda)
+  return new Set(
+    filas.filter((fila) => fila[deuda] === CON_DEUDA).map((fila) => String(fila[documento])),
+  )
 }
