@@ -26,3 +26,13 @@ test('muestra el nombre del taller y el inicio el 08/02/2027', () => {
   assert.equal(textoVisible(documento.querySelector('h1')), 'Taller Trabajo de Investigación')
   assert.equal(datoClave(documento, 'Inicio'), 'Lunes 8 de febrero de 2027')
 })
+
+test('muestra el precio S/ 4,600 y las fechas de inscripción', () => {
+  const documento = abrirLanding()
+
+  assert.equal(datoClave(documento, 'Precio'), 'S/ 4,600')
+  assert.equal(
+    datoClave(documento, 'Inscripciones'),
+    'Del lunes 21 de diciembre de 2026 al miércoles 3 de febrero de 2027',
+  )
+})
