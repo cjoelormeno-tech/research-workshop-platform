@@ -398,7 +398,7 @@ Pruebas:
 - [x] la franja de datos clave muestra la duración, la modalidad a distancia, los grupos,
       la dedicación y que no requiere sustentación
 - [x] explica a quién está dirigido y qué incluye el taller
-- [ ] muestra los cinco beneficios del documento de Joel
+- [x] muestra los cinco beneficios del documento de Joel
 - [ ] muestra las 4 etapas con sus semanas y las notas sobre la sustentación y el grado
 - [ ] la inversión explica el desglose, que es por participante, lo que no incluye y las
       condiciones de la declaración jurada

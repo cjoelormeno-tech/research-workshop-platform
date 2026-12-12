@@ -84,6 +84,24 @@ test('la franja de datos clave muestra la duración, la modalidad a distancia, l
   assert.equal(datoClave(documento, 'Sustentación'), 'No requiere')
 })
 
+test('muestra los cinco beneficios del documento de Joel', () => {
+  const documento = abrirLanding()
+
+  const beneficios = [...documento.querySelectorAll('#beneficios h3')].map(textoVisible)
+
+  assert.deepEqual(beneficios, [
+    'Asesoría especializada',
+    'Orientación continua',
+    'Seguimiento personalizado',
+    'Ruta de investigación guiada',
+    'Flexibilidad virtual',
+  ])
+  assert.match(
+    seccion(documento, 'Tus beneficios') ?? '',
+    /desde la búsqueda científica hasta el análisis y la síntesis de resultados/,
+  )
+})
+
 test('muestra las 4 etapas', () => {
   const documento = abrirLanding()
 
