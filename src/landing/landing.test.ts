@@ -77,3 +77,17 @@ test('muestra la duración (4 meses en 4 etapas), la modalidad virtual y los gru
   assert.match(comoSeTrabaja, /16 horas por semana/)
   assert.match(comoSeTrabaja, /no requiere sustentación/)
 })
+
+test('muestra las cuatro líneas de investigación de la MSC', () => {
+  const documento = abrirLanding()
+
+  const lineas = [...documento.querySelectorAll('#lineas-de-investigacion li')].map(textoVisible)
+
+  // Anexo 1 del documento del taller, Maestría en Solución de Conflictos.
+  assert.deepEqual(lineas, [
+    'Administración y regulación',
+    'Institucionalidad - Organización del Estado',
+    'Políticas Públicas de Protección Social',
+    'Políticas Públicas para el Crecimiento',
+  ])
+})
