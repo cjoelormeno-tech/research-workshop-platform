@@ -184,6 +184,7 @@ test('ingresarALaApp rechaza datos que no son texto o son demasiado largos, sin 
   for (const datos of datosIlegibles) {
     const google = googleEnMemoria()
     const contexto = await cargarPaquete(google.globales)
+    const propiedadesAntes = [...google.propiedades.valores.keys()]
 
     const resultado = contexto.ingresarALaApp(datos)
 
@@ -196,7 +197,11 @@ test('ingresarALaApp rechaza datos que no son texto o son demasiado largos, sin 
       },
       JSON.stringify(datos),
     )
-    assert.equal(google.propiedades.valores.size, 2, `no cuenta ${JSON.stringify(datos)}`)
+    assert.deepEqual(
+      [...google.propiedades.valores.keys()],
+      propiedadesAntes,
+      `no cuenta ${JSON.stringify(datos)}`,
+    )
   }
 })
 
