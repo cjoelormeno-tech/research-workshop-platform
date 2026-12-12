@@ -331,8 +331,9 @@ Criterios de aceptación:
 - Se lee bien en el celular. No pide ni muestra datos personales.
 
 Decisiones técnicas (en lenguaje llano):
-- La landing es una sola página, `src/landing/index.html`, sin formularios ni programas que
-  corran en el navegador: solo texto, estilos y enlaces. Así no puede pedir ni guardar datos.
+- La landing es una sola página, `src/landing/index.html`, sin formularios: solo texto,
+  estilos y enlaces. Así no puede pedir ni guardar datos. Desde las mejoras de Joel del
+  12/12 lleva un único programa propio, que solo pide las fechas a la app (ver más abajo).
 - La dirección de la app se conoce recién cuando la app se publica por primera vez. Por eso
   el botón "Inscríbete" tiene un marcador que se reemplaza por la dirección real al preparar
   la página para publicarla. Si la dirección falta o no es de una app de Apps Script, no se
@@ -421,16 +422,64 @@ Salieron de la revisión de código del rediseño:
       preguntas frecuentes repiten las mismas fechas de pago que "Inscríbete en línea"
 - [x] las listas sin viñetas se siguen anunciando como listas en los lectores de pantalla
 - [x] el correo de contacto se puede cortar para no salirse de la pantalla en celulares
-      angostos (a 320 px se salía; medido con Chromium antes y después)
+      angostos (a 320 px se salía; medido con Chromium antes y después). Se quitó junto con
+      el correo en las mejoras de Joel.
 - [x] el foco del botón flotante de WhatsApp se ve sobre la portada roja
+
+Mejoras de Joel (12/12, noche). Pidió: no mencionar la fecha de nacimiento (el egresado la
+descubre al entrar a la app, como pregunta de seguridad); modalidad "Virtual"; bajo el botón
+de la portada, "Inscripción en línea 24/7, ingresando con tu número de documento"; su texto
+para "¿Qué incluye el taller?"; los pasos hablan de la "plataforma de inscripción"; el
+contacto solo con WhatsApp, sin correo; el pie solo con "© 2026 Universidad de San Martín de
+Porres | Todos los derechos reservados"; un botón flotante que sea solo el logo de WhatsApp,
+con el mensaje "Hola, solicito más información del Taller de Trabajo de Investigación."; y
+que las fechas cambien solas según BD_Calendario. Lo mismo en celular y computadora.
+
+Decisiones técnicas (en lenguaje llano):
+- Las fechas salen de BD_Calendario. Al abrirse, la página se las pide a la app de Apps
+  Script, que lee BD_Calendario con la cuenta dueña de la app, y las pone en su lugar. Mientras
+  tanto, o si la app no responde, se ven las fechas escritas en la página. Es el único
+  programa de la landing: solo recibe fechas, no pide ni envía datos de nadie.
+- La app entrega las fechas ya escritas en palabras, en la zona horaria de la hoja, y la
+  página solo las coloca como texto. Si falta alguna, la página deja todas las suyas, para no
+  mezclar fechas de dos convocatorias.
+- La landing muestra la convocatoria más próxima cuyo cierre aún no pasó. Si no hay ninguna,
+  quedan las fechas de la página (pregunta abierta 19).
+- La página de ingreso (H1 y H2) todavía abre y cierra con las fechas fijas del piloto. Que
+  también lea BD_Calendario es E5; con estas pruebas, E5 se achica.
+
+Pruebas:
+- [ ] la nota de la portada dice "Inscripción en línea 24/7, ingresando con tu número de
+      documento"
+- [ ] los pasos y el plazo llevan a la "plataforma de inscripción"
+- [ ] la página no menciona la fecha de nacimiento (vigila una decisión: pasa desde el
+      inicio y se comprueba que falla si vuelve a aparecer)
+- [ ] la modalidad es "Virtual" en la franja y en "¿Qué incluye el taller?"
+- [ ] "¿Qué incluye el taller?" lleva el texto de Joel y su lista empieza con mayúscula
+- [ ] el contacto solo da el WhatsApp de Ventas, sin correo
+- [ ] el pie dice solo "© 2026 Universidad de San Martín de Porres | Todos los derechos
+      reservados"
+- [ ] el botón flotante de WhatsApp es solo el logo, con un nombre para lectores de pantalla
+- [ ] los dos enlaces de WhatsApp abren el chat con "Hola, solicito más información del
+      Taller de Trabajo de Investigación."
+- [ ] al abrirse, la página pone en todos sus lugares las fechas que entrega la app
+- [ ] si la app no responde, o falta una fecha, la página deja todas sus fechas
+- [ ] escribe una fecha de BD_Calendario en palabras ("miércoles 3 de febrero de 2027"),
+      en la zona horaria de la hoja
+- [ ] elige la convocatoria más próxima cuyo cierre aún no pasó
+- [ ] lee las convocatorias de BD_Calendario por los títulos de sus columnas (espera la
+      respuesta de Joel sobre la estructura)
+- [ ] la app entrega las fechas de la convocatoria vigente cuando la landing se las pide
 
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
   y la app en esa misma dirección, terminada en /inscripcion. Los registros los configura
   Sistemas más adelante. Falta decidir cómo /inscripcion abre la app de Apps Script
   (redirección o marco); entonces los botones "Inscríbete" apuntarán a /inscripcion.
-- Joel responde las preguntas 16 a 18 (egresados sin grupo, condiciones de la declaración
-  jurada y semanas de las etapas) y se ajustan los textos de la landing.
+- Joel responde las preguntas 17 a 19 (condiciones de la declaración jurada, semanas de las
+  etapas y qué decir entre convocatorias) y se ajustan los textos de la landing.
+- Comprobar en la copia de prueba que la página, abierta desde GitHub Pages, recibe las
+  fechas de la app (Apps Script responde desde otra dirección y el navegador debe aceptarlo).
 - [ ] deja la landing preparada en una carpeta propia (no en `dist/`, que sube clasp) con
       la dirección de la app, y copia también `fuentes/` (con `OFL.txt`) e `imagenes/`;
       falla si la dirección falta o no es válida
@@ -762,9 +811,7 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 14. (Respondida el 12/12: ver abajo.)
 15. (H2, para la universidad) ¿Cuánto tiempo se conserva la pestaña Deudas después del
     piloto? ¿Se borra después del 03/02/2027?
-16. (H3) ¿Puede inscribirse un egresado que aún no tiene grupo? El documento del taller
-    dice que los grupos se forman o reorganizan en la semana 1. Si es así, la landing lo
-    dice y lo responde en las preguntas frecuentes.
+16. (Respondida el 12/12: ver abajo.)
 17. (H3) La landing publica tres condiciones de la declaración jurada en lugar de "Aplica
     TyC": retiro solo en la primera semana y sin devolución, desaprobación con más del 30 %
     de inasistencias y el costo del grado aparte. ¿Joel lo confirma? El documento también
@@ -772,8 +819,16 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 18. (H3) Semanas de las etapas: el texto de Joel dice I = semanas 1 a 4 y II = 5 a 12; el
     cronograma del documento del taller dice I = 1 a 6 y II = 7 a 12. La landing usa el
     texto de Joel.
+19. (H3) Cuando ya cerró una convocatoria y BD_Calendario aún no tiene la siguiente, ¿qué
+    dice la landing? Propuesta: "Pronto anunciaremos las nuevas fechas" y el WhatsApp de
+    Ventas, sin botón "Inscríbete".
 
 ### Respondidas
+
+- (H3, 12/12) Los egresados deben conformar grupos de trabajo de mínimo dos integrantes: el
+  Trabajo de Investigación se desarrolla en grupo, por la complejidad y profundidad del
+  tema. Cómo sabe la app quiénes forman cada grupo se verá con Joel cuando una historia lo
+  necesite.
 
 - (H2, 12/12) En la columna "Programa" de BD_Egresados, la maestría aparece como
   "MAESTRÍA EN SOLUCIÓN DE CONFLICTOS (A DISTANCIA)".
