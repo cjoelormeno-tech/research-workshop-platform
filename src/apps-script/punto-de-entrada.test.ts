@@ -268,8 +268,29 @@ test('ingresarALaApp suelta el candado del script aunque el ingreso falle', asyn
   assert.equal(google.candado.tomado, false)
 })
 
+test('ingresarALaApp no deja continuar a un egresado marcado con deuda en la pestaña Deudas de BD_Inscripciones', async () => {
+  const deudas = [
+    ['ID', 'Deuda'],
+    ['00000000', 'con deuda'],
+  ]
+  const google = googleEnMemoria(FILAS_DE_PRUEBA_BD_EGRESADOS, deudas)
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    reconocido: true,
+    puedeInscribirse: false,
+    mensaje:
+      'Hola, Egresada de Prueba. Tienes una deuda pendiente con la USMP, así que por ahora no ' +
+      'puedes inscribirte. Escribe a pagos@usmpvirtual.edu.pe para conocer el concepto, la mora ' +
+      'y otros detalles.',
+  })
+  assert.deepEqual(google.lecturasDeLaHojaConCandado, [], 'lee las hojas antes de tomar el candado')
+})
+
 test('ingresarALaApp no atiende el ingreso si falta una propiedad del script obligatoria', async () => {
-  for (const propiedad of ['SECRETO_INTENTOS', 'ID_BD_EGRESADOS']) {
+  for (const propiedad of ['SECRETO_INTENTOS', 'ID_BD_EGRESADOS', 'ID_BD_INSCRIPCIONES']) {
     const google = googleEnMemoria()
     google.propiedades.valores.delete(propiedad)
     const contexto = await cargarPaquete(google.globales)

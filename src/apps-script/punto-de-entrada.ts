@@ -2,6 +2,7 @@
 // paquete deja a la vista (ver src/empaquetado/empaquetar.ts).
 
 import { leerEgresados } from '../ingreso/bd-egresados.ts'
+import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
 import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.ts'
 import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
@@ -11,8 +12,10 @@ type Propiedades = GoogleAppsScript.Properties.Properties
 const PAGINA_DE_INGRESO = 'ingreso'
 const TITULO_DE_LA_PAGINA = 'Inscripción | Taller Trabajo de Investigación'
 const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
+const PROPIEDAD_ID_BD_INSCRIPCIONES = 'ID_BD_INSCRIPCIONES'
 const PROPIEDAD_SECRETO_INTENTOS = 'SECRETO_INTENTOS'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
+const PESTANA_DEUDAS = 'Deudas'
 const PREFIJO_DE_INTENTOS = 'intentos_'
 const PROPIEDAD_ULTIMA_LIMPIEZA = 'ultima_limpieza_de_intentos'
 const MILISEGUNDOS_ENTRE_LIMPIEZAS = 60 * 60 * 1000
@@ -43,17 +46,23 @@ export function ingresarALaApp(datos: unknown): ResultadoDeIngreso {
 
 // Los intentos se leen y guardan de a un ingreso a la vez: si dos llegan juntos
 // con el mismo documento, el segundo debe ver el intento fallido que guardó el
-// primero. La hoja, que es lo lento, se lee antes, sin el candado.
+// primero. Las hojas, que es lo lento, se leen antes, sin el candado.
 function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso {
   const propiedades = PropertiesService.getScriptProperties()
-  const egresados = leerEgresados(abrirBdEgresados(propiedades), (aviso) => console.warn(aviso))
+  const egresados = leerEgresados(
+    abrirPestana(propiedades, PROPIEDAD_ID_BD_EGRESADOS, PESTANA_BD_EGRESADOS),
+    (aviso) => console.warn(aviso),
+  )
+  const conDeuda = leerDocumentosConDeuda(
+    abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DEUDAS),
+  )
   const candado = LockService.getScriptLock()
   candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
   try {
     const ahora = new Date()
     borrarIntentosVencidos(propiedades, ahora)
     const intentos = registroEnPropiedades(propiedades)
-    return ingresar(solicitud, { egresados, intentos, ahora, conDeuda: new Set() })
+    return ingresar(solicitud, { egresados, intentos, ahora, conDeuda })
   } finally {
     candado.releaseLock()
   }
@@ -105,10 +114,14 @@ function propiedadObligatoria(propiedades: Propiedades, nombre: string): string 
   return valor
 }
 
-function abrirBdEgresados(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
-  const id = propiedadObligatoria(propiedades, PROPIEDAD_ID_BD_EGRESADOS)
-  const hoja = SpreadsheetApp.openById(id).getSheetByName(PESTANA_BD_EGRESADOS)
-  if (!hoja) throw new Error(`No se encontró la pestaña ${PESTANA_BD_EGRESADOS}`)
+function abrirPestana(
+  propiedades: Propiedades,
+  propiedadDelId: string,
+  pestana: string,
+): GoogleAppsScript.Spreadsheet.Sheet {
+  const id = propiedadObligatoria(propiedades, propiedadDelId)
+  const hoja = SpreadsheetApp.openById(id).getSheetByName(pestana)
+  if (!hoja) throw new Error(`No se encontró la pestaña ${pestana}`)
   return hoja
 }
 
