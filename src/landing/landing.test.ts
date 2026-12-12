@@ -106,3 +106,19 @@ test('el botón "Inscríbete" apunta a la dirección de la app', () => {
   assert.notEqual(botones.length, 0, 'la landing no tiene un botón "Inscríbete"')
   for (const boton of botones) assert.equal(boton.href, DIRECCION_DE_APP_DE_PRUEBA)
 })
+
+test('no prepara la página para publicar sin una dirección de app de Apps Script', () => {
+  const direccionesInvalidas = [
+    '',
+    'https://example.com/inscripcion',
+    'http://script.google.com/macros/s/IdDeImplementacionDePrueba/exec',
+    // La forma con el dominio de la universidad puede pedir iniciar sesión con una cuenta
+    // institucional, y los egresados entran sin ella: se usa la forma general.
+    'https://script.google.com/a/macros/example.com/s/IdDeImplementacionDePrueba/exec',
+    `${DIRECCION_DE_APP_DE_PRUEBA}" onclick="alert(1)`,
+  ]
+
+  for (const direccion of direccionesInvalidas) {
+    assert.throws(() => prepararLanding(LANDING, direccion), /dirección de la app/, direccion)
+  }
+})
