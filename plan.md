@@ -202,7 +202,7 @@ empieza con el último fallo, así que a las 24 horas nunca queda un bloqueo vig
       24 horas, un fallo más no bloquea)
 - [x] ingresarALaApp borra del almacén los intentos de cualquier documento con 24 horas o
       más desde su último fallo
-- [ ] la limpieza del almacén se hace como mucho una vez por hora, para no leerlo entero en
+- [x] la limpieza del almacén se hace como mucho una vez por hora, para no leerlo entero en
       cada ingreso
 
 Antes de publicar la app con la BD_Egresados real (no entra en esta demostración):

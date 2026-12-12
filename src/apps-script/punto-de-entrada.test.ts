@@ -61,11 +61,19 @@ test('ingresarALaApp cuenta los intentos fallidos en las propiedades del script 
   assert.equal(loGuardado.includes('00000000'), false)
 })
 
+const UN_MINUTO = 60 * 1000
+const UNA_HORA = 60 * UN_MINUTO
+
+function intentosDeHace(horas: number): string {
+  return JSON.stringify({
+    cantidad: 3,
+    bloqueadoHasta: null,
+    ultimoFallo: Date.now() - horas * UNA_HORA,
+  })
+}
+
 test('ingresarALaApp borra los intentos de cualquier documento con 24 horas o más desde su último fallo', async () => {
-  const UNA_HORA = 60 * 60 * 1000
   const google = googleEnMemoria()
-  const intentosDeHace = (horas: number) =>
-    JSON.stringify({ cantidad: 3, bloqueadoHasta: null, ultimoFallo: Date.now() - horas * UNA_HORA })
   google.propiedades.valores.set('intentos_de-otro-documento-hace-25-horas', intentosDeHace(25))
   google.propiedades.valores.set('intentos_de-otro-documento-hace-1-hora', intentosDeHace(1))
   const contexto = await cargarPaquete(google.globales)
@@ -76,6 +84,25 @@ test('ingresarALaApp borra los intentos de cualquier documento con 24 horas o m�
     clave.startsWith('intentos_'),
   )
   assert.deepEqual(clavesDeIntentos, ['intentos_de-otro-documento-hace-1-hora'])
+})
+
+test('ingresarALaApp limpia los intentos vencidos como mucho una vez por hora', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const limpiarHace = (minutos: number) => {
+    google.propiedades.valores.set('ultima_limpieza_de_intentos', String(Date.now() - minutos * UN_MINUTO))
+    google.propiedades.valores.set('intentos_vencido', intentosDeHace(25))
+  }
+
+  limpiarHace(59)
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+  const quedaAntesDeUnaHora = google.propiedades.valores.has('intentos_vencido')
+  limpiarHace(60)
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+  const quedaAlCumplirUnaHora = google.propiedades.valores.has('intentos_vencido')
+
+  assert.equal(quedaAntesDeUnaHora, true)
+  assert.equal(quedaAlCumplirUnaHora, false)
 })
 
 test('si no se puede guardar el intento, ingresarALaApp no revela si la fecha era correcta', async () => {
