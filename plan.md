@@ -275,8 +275,9 @@ Decisiones técnicas (en lenguaje llano):
   del script ID_BD_INSCRIPCIONES.
 - Para la demostración con datos ficticios antes del 21/12, una propiedad del script de la
   copia de prueba abre las inscripciones antes de tiempo. No las abre después del 03/02.
-- El botón de WhatsApp espera el número de Ventas (pregunta 2). Mientras tanto, los
-  mensajes dicen "escríbenos por WhatsApp".
+- La página de ingreso tiene siempre a la vista un botón de WhatsApp que abre un chat con
+  Ventas (+51 963 896 895): sirve para el aviso de H2 y para los demás mensajes que dicen
+  "escríbenos por WhatsApp".
 
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
 - [x] antes del 21/12/2026 a las 00:00 de Lima muestra "inscripciones cerradas" a
@@ -306,6 +307,11 @@ Salieron de la revisión de código y de seguridad de H2:
 - [x] ingresarALaApp lleva ese aviso al registro de ejecuciones
 - [x] fuera de fechas, ingresarALaApp responde "inscripciones cerradas" sin abrir las hojas
 - [x] cuando ABRIR_ANTES_PARA_PRUEBAS abre antes de tiempo, lo anota en el registro
+
+Con las respuestas de Joel (12/12):
+- [ ] reconoce la MSC como aparece en BD_Egresados: "MAESTRÍA EN SOLUCIÓN DE CONFLICTOS
+      (A DISTANCIA)"
+- [ ] la página de ingreso muestra un botón de WhatsApp que abre un chat con Ventas
 
 Demostración: en la copia de prueba, entrar con un egresado ficticio de otra maestría, con
 uno marcado "con deuda" y con uno sin deuda, y ver los tres mensajes.
@@ -631,7 +637,7 @@ sistema, para usar mi firma digital. Se planifica si Joel la prioriza.
 Se preguntan de a una o dos, en este orden, a medida que se llega a cada historia.
 
 1. (Respondida el 11/12: ver abajo.)
-2. (H3) El número de WhatsApp de Ventas para la landing y los correos.
+2. (Respondida el 12/12: ver abajo.)
 3. (H8, H9, H13) Los correos del asistente o los asistentes de pagos y del equipo de Ventas.
 4. (H9 a H11) ¿Es un solo recibo de S/ 4,600 o dos (S/ 3,000 de inscripción y S/ 1,600 de
    derecho de asesor), como separa el documento del taller?
@@ -651,16 +657,19 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     ¿qué le responde Ventas por WhatsApp? Propuesta: pedirle que espere y, si urge, que el
     equipo técnico quite el bloqueo.
 12. (Respondida el 12/12: ver abajo.)
-13. (H2) ¿Cómo aparece escrita la maestría en la columna "Programa" de BD_Egresados?
-    Mientras tanto, el código usa "Maestría en Solución de Conflictos".
-14. (H2) La pantalla de quien tiene deuda, ¿dice "tienes una deuda pendiente" o un mensaje
-    neutro ("por ahora no puedes inscribirte; escribe a pagos@usmpvirtual.edu.pe para
-    conocer el motivo")? El DNI y la fecha de nacimiento los conocen familiares y
-    conocidos. Propuesta: neutro.
+13. (Respondida el 12/12: ver abajo.)
+14. (Respondida el 12/12: ver abajo.)
 15. (H2, para la universidad) ¿Cuánto tiempo se conserva la pestaña Deudas después del
     piloto? ¿Se borra después del 03/02/2027?
 
 ### Respondidas
+
+- (H2, 12/12) En la columna "Programa" de BD_Egresados, la maestría aparece como
+  "MAESTRÍA EN SOLUCIÓN DE CONFLICTOS (A DISTANCIA)".
+- (H3 y H2, 12/12) El WhatsApp de Ventas es +51 963 896 895.
+- (H2, 12/12) La pantalla de quien tiene deuda dice que tiene una deuda pendiente con la
+  USMP y le da pagos@usmpvirtual.edu.pe. Joel eligió este texto en lugar del mensaje
+  neutro, sabiendo que el DNI y la fecha de nacimiento los conocen familiares y conocidos.
 
 - (H1, 12/12) El registro de intentos fallidos de un documento se borra 24 horas después
   del último fallo, salvo que haya un bloqueo vigente (con un bloqueo de 6 horas como
