@@ -86,6 +86,25 @@ test('ingresarALaApp borra los intentos de cualquier documento con 24 horas o m�
   assert.deepEqual(clavesDeIntentos, ['intentos_de-otro-documento-hace-1-hora'])
 })
 
+test('un registro de intentos ilegible de otro documento no impide entrar: se borra', async () => {
+  const google = googleEnMemoria()
+  for (const [i, ilegible] of ['{dañado', 'null', ''].entries()) {
+    google.propiedades.valores.set(`intentos_ilegible-${i}`, ilegible)
+  }
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    reconocido: true,
+    mensaje: 'Bienvenido(a), Egresada de Prueba',
+  })
+  const clavesDeIntentos = [...google.propiedades.valores.keys()].filter((clave) =>
+    clave.startsWith('intentos_'),
+  )
+  assert.deepEqual(clavesDeIntentos, [])
+})
+
 test('después de limpiar, ingresarALaApp anota la hora y el ingreso siguiente no vuelve a limpiar', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

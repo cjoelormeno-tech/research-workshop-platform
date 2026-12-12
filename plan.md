@@ -208,7 +208,7 @@ empieza con el último fallo, así que a las 24 horas nunca queda un bloqueo vig
 Salieron de la revisión de la caducidad:
 - [x] después de limpiar, ingresarALaApp anota la hora, y el ingreso siguiente no vuelve a
       limpiar
-- [ ] un registro de intentos ilegible de otro documento no impide entrar a nadie: se borra
+- [x] un registro de intentos ilegible de otro documento no impide entrar a nadie: se borra
 - [ ] un registro sin hora del último fallo (formato anterior) se trata como vencido si no
       hay un bloqueo vigente
 - [ ] la limpieza se hace con el candado tomado

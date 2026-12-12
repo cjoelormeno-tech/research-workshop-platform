@@ -3,7 +3,7 @@
 
 import { leerEgresados } from '../ingreso/bd-egresados.ts'
 import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
-import type { RegistroDeIntentos } from '../ingreso/ingresar.ts'
+import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.ts'
 import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
 
 type Propiedades = GoogleAppsScript.Properties.Properties
@@ -65,11 +65,23 @@ function borrarIntentosVencidos(propiedades: Propiedades, ahora: Date): void {
   const ultimaLimpieza = Number(propiedades.getProperty(PROPIEDAD_ULTIMA_LIMPIEZA))
   if (ahora.getTime() - ultimaLimpieza < MILISEGUNDOS_ENTRE_LIMPIEZAS) return
   for (const [clave, valor] of Object.entries(propiedades.getProperties())) {
-    if (clave.startsWith(PREFIJO_DE_INTENTOS) && estaVencido(JSON.parse(valor), ahora)) {
+    if (clave.startsWith(PREFIJO_DE_INTENTOS) && sePuedeBorrar(valor, ahora)) {
       propiedades.deleteProperty(clave)
     }
   }
   propiedades.setProperty(PROPIEDAD_ULTIMA_LIMPIEZA, String(ahora.getTime()))
+}
+
+// Un registro que no se puede leer (dañado o editado a mano) se borra como uno
+// vencido: si no, haría fallar la limpieza y nadie podría entrar.
+function sePuedeBorrar(valor: string, ahora: Date): boolean {
+  try {
+    const intentos: unknown = JSON.parse(valor)
+    if (typeof intentos !== 'object' || intentos === null) return true
+    return estaVencido(intentos as IntentosFallidos, ahora)
+  } catch {
+    return true
+  }
 }
 
 // Lo que llega del navegador puede venir manipulado: solo se aceptan dos textos cortos.
