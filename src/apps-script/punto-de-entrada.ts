@@ -58,6 +58,7 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
   )
   const conDeuda = leerDocumentosConDeuda(
     abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DEUDAS),
+    (aviso) => console.warn(aviso),
   )
   const candado = LockService.getScriptLock()
   candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)

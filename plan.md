@@ -297,7 +297,7 @@ Salieron de la revisión de código y de seguridad de H2:
 - [x] reconoce la marca "con deuda" aunque tenga mayúsculas o espacios
 - [x] avisa en el registro cuántas filas de Deudas tienen una marca desconocida, sin datos
       personales
-- [ ] ingresarALaApp lleva ese aviso al registro de ejecuciones
+- [x] ingresarALaApp lleva ese aviso al registro de ejecuciones
 - [ ] fuera de fechas, ingresarALaApp responde "inscripciones cerradas" sin abrir las hojas
 - [ ] cuando ABRIR_ANTES_PARA_PRUEBAS abre antes de tiempo, lo anota en el registro
 

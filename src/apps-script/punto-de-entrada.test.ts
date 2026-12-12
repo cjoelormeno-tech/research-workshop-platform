@@ -295,6 +295,22 @@ test('ingresarALaApp no deja continuar a un egresado marcado con deuda en la pes
   assert.deepEqual(google.lecturasDeLaHojaConCandado, [], 'lee las hojas antes de tomar el candado')
 })
 
+test('ingresarALaApp lleva al registro el aviso de marcas desconocidas en Deudas', async () => {
+  const deudas = [
+    ['ID', 'Deuda'],
+    ['00000001', 'debe'],
+  ]
+  const google = googleEnMemoria(FILAS_DE_PRUEBA_BD_EGRESADOS, deudas)
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(google.avisos, [
+    'Filas de la pestaña Deudas con una marca desconocida: 1. No cuentan como deuda; ' +
+      'usa "con deuda" o "sin deuda".',
+  ])
+})
+
 test('con ABRIR_ANTES_PARA_PRUEBAS en "si", ingresarALaApp deja entrar antes del 21/12, pero no después del 03/02', async () => {
   const google = googleEnMemoria()
   google.propiedades.valores.set('ABRIR_ANTES_PARA_PRUEBAS', 'si')
