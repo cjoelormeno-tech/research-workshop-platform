@@ -46,16 +46,17 @@ test('ingresarALaApp reconoce a un egresado de BD_Egresados', async () => {
 test('ingresarALaApp cuenta los intentos fallidos en las propiedades del script con una clave HMAC, sin el documento', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
+  const antes = Date.now()
 
   contexto.ingresarALaApp(FECHA_EQUIVOCADA)
   contexto.ingresarALaApp(FECHA_EQUIVOCADA)
 
+  const despues = Date.now()
   const clave =
     'intentos_' + createHmac('sha256', SECRETO_DE_PRUEBA).update('00000000').digest('hex')
-  assert.deepEqual(JSON.parse(google.propiedades.getProperty(clave) ?? 'null'), {
-    cantidad: 2,
-    bloqueadoHasta: null,
-  })
+  const { ultimoFallo, ...cuenta } = JSON.parse(google.propiedades.getProperty(clave) ?? '{}')
+  assert.deepEqual(cuenta, { cantidad: 2, bloqueadoHasta: null })
+  assert.ok(antes <= ultimoFallo && ultimoFallo <= despues, 'guarda la hora del último fallo')
   const loGuardado = JSON.stringify([...google.propiedades.valores])
   assert.equal(loGuardado.includes('00000000'), false)
 })

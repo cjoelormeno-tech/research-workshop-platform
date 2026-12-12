@@ -115,6 +115,17 @@ test('pasado el bloqueo, el documento vuelve a tener 5 intentos', () => {
   assert.equal(resultado.reconocido, true)
 })
 
+test('olvida la cuenta de intentos 24 horas después del último fallo', () => {
+  const primerDia = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
+  const unDiaDespues = minutosDespues(primerDia, 24 * 60)
+  fallarConLaFecha(4, primerDia)
+  fallarConLaFecha(1, unDiaDespues)
+
+  const resultado = ingresar(DATOS_CORRECTOS, unDiaDespues)
+
+  assert.equal(resultado.reconocido, true)
+})
+
 test('tras 10 fallos seguidos sin un ingreso correcto, bloquea el documento 6 horas', () => {
   const primeraRonda = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
   const segundaRonda = minutosDespues(primeraRonda, 15)

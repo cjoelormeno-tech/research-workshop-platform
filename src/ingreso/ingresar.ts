@@ -9,6 +9,7 @@ import type { Egresado, ResultadoDeIngreso, SolicitudDeIngreso } from './reconoc
 export type IntentosFallidos = {
   readonly cantidad: number
   readonly bloqueadoHasta: number | null
+  readonly ultimoFallo: number | null
 }
 
 // Dónde se guardan los intentos entre una visita y otra. En Apps Script, las
@@ -18,11 +19,18 @@ export type RegistroDeIntentos = {
   guardar(documento: string, intentos: IntentosFallidos): void
 }
 
-const SIN_INTENTOS_FALLIDOS: IntentosFallidos = { cantidad: 0, bloqueadoHasta: null }
+const SIN_INTENTOS_FALLIDOS: IntentosFallidos = {
+  cantidad: 0,
+  bloqueadoHasta: null,
+  ultimoFallo: null,
+}
 const MAXIMO_DE_INTENTOS_FALLIDOS = 5
 const MINUTOS_DE_BLOQUEO = 15
 const FALLOS_PARA_EL_BLOQUEO_LARGO = 10
 const HORAS_DE_BLOQUEO_LARGO = 6
+// Decisión de Joel (12/12): la cuenta de un documento se olvida 24 horas después
+// de su último fallo. El bloqueo más largo (6 horas) ya terminó para entonces.
+const HORAS_HASTA_OLVIDAR_LOS_INTENTOS = 24
 const MILISEGUNDOS_POR_MINUTO = 60_000
 const MILISEGUNDOS_POR_HORA = 60 * MILISEGUNDOS_POR_MINUTO
 
@@ -50,7 +58,8 @@ export function ingresar(
   if (errorDeFormato !== null) return { reconocido: false, mensaje: errorDeFormato }
 
   const documento = normalizarDocumento(solicitud.documento)
-  const guardados = intentos.leer(documento) ?? SIN_INTENTOS_FALLIDOS
+  const leidos = intentos.leer(documento)
+  const guardados = leidos && !estaVencido(leidos, ahora) ? leidos : SIN_INTENTOS_FALLIDOS
   if (sigueBloqueado(guardados, ahora)) {
     const mensaje = esBloqueoLargo(guardados.cantidad) ? MENSAJE_BLOQUEO_LARGO : MENSAJE_BLOQUEO
     return { reconocido: false, mensaje }
@@ -64,6 +73,11 @@ export function ingresar(
   return resultado
 }
 
+function estaVencido(intentos: IntentosFallidos, ahora: Date): boolean {
+  if (intentos.ultimoFallo === null) return false
+  return ahora.getTime() - intentos.ultimoFallo >= HORAS_HASTA_OLVIDAR_LOS_INTENTOS * MILISEGUNDOS_POR_HORA
+}
+
 function sigueBloqueado(intentos: IntentosFallidos, ahora: Date): boolean {
   return intentos.bloqueadoHasta !== null && ahora.getTime() < intentos.bloqueadoHasta
 }
@@ -72,8 +86,11 @@ function sigueBloqueado(intentos: IntentosFallidos, ahora: Date): boolean {
 // correcto: cada 5 fallos seguidos hay un bloqueo, y desde el décimo es largo.
 function sumarFallo(intentos: IntentosFallidos, ahora: Date): IntentosFallidos {
   const cantidad = intentos.cantidad + 1
-  if (cantidad % MAXIMO_DE_INTENTOS_FALLIDOS !== 0) return { cantidad, bloqueadoHasta: null }
-  return { cantidad, bloqueadoHasta: ahora.getTime() + duracionDelBloqueo(cantidad) }
+  const ultimoFallo = ahora.getTime()
+  if (cantidad % MAXIMO_DE_INTENTOS_FALLIDOS !== 0) {
+    return { cantidad, bloqueadoHasta: null, ultimoFallo }
+  }
+  return { cantidad, bloqueadoHasta: ultimoFallo + duracionDelBloqueo(cantidad), ultimoFallo }
 }
 
 function esBloqueoLargo(cantidad: number): boolean {

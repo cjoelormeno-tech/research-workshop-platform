@@ -198,7 +198,7 @@ Caducidad de los intentos (pregunta 12, Joel 12/12: se borran 24 horas después 
 fallo). Hoy solo se borran cuando esa persona entra bien, así que el almacén (500 KB) se
 llena con el tiempo y entonces nadie nuevo puede entrar. El bloqueo más largo (6 horas)
 empieza con el último fallo, así que a las 24 horas nunca queda un bloqueo vigente:
-- [ ] la cuenta de intentos se olvida 24 horas después del último fallo (tras 4 fallos y
+- [x] la cuenta de intentos se olvida 24 horas después del último fallo (tras 4 fallos y
       24 horas, un fallo más no bloquea)
 - [ ] ingresarALaApp borra del almacén los intentos de cualquier documento con 24 horas o
       más desde su último fallo
