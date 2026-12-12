@@ -357,6 +357,12 @@ Pruebas:
 Salió de ver la página en el celular (mide casi tres pantallas):
 - [x] repite el botón "Inscríbete" al final de la página, para no tener que volver arriba
 
+Salieron de la revisión de código de H3:
+- [x] explica que el recibo llega por correo después de confirmar la preinscripción y que
+      el pago vence el 03/02/2027 (antes decía que llegaba al completar los documentos)
+- [ ] la landing no tiene formularios, campos ni programas (vigila el criterio "no pide ni
+      muestra datos personales")
+
 Demostración: capturas de la página en un celular y en una computadora, con una dirección
 de app ficticia. Publicarla en GitHub Pages requiere la aprobación de Joel y la dirección de
 la app ya publicada.

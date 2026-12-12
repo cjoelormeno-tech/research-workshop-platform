@@ -116,6 +116,16 @@ test('repite el botón "Inscríbete" al final de la página, para no tener que v
   assert.deepEqual(enlaces, ['Inscríbete'])
 })
 
+test('explica que el recibo llega por correo después de confirmar la preinscripción y que el pago vence el 03/02/2027', () => {
+  const documento = abrirLanding()
+
+  const cierre = textoVisible(documento.querySelector('main > section:last-of-type')) ?? ''
+
+  // El recibo lo emite a mano el asistente de pagos después de la preinscripción (H8 y H9).
+  assert.match(cierre, /confirmes tu preinscripción, el área de pagos te enviará tu recibo por correo/)
+  assert.match(cierre, /El pago vence el miércoles 3 de febrero de 2027/)
+})
+
 test('no prepara la página para publicar sin una dirección de app de Apps Script', () => {
   const direccionesInvalidas = [
     '',
