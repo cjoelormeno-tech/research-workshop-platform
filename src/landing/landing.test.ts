@@ -312,6 +312,15 @@ test('las listas sin viñetas se siguen anunciando como listas en los lectores d
   for (const lista of listasSinVinetas) assert.equal(lista.getAttribute('role'), 'list')
 })
 
+test('el correo de contacto se puede cortar para no salirse de la pantalla en celulares angostos', () => {
+  const documento = abrirLanding()
+
+  const correo = documento.querySelector('a[href^="mailto:"]')
+
+  // Medido con Chromium: a 320 px de ancho, el correo sin cortes llegaba a 356 px.
+  assert.equal(documento.defaultView?.getComputedStyle(correo!).overflowWrap, 'anywhere')
+})
+
 test('la landing no tiene formularios, campos ni programas', () => {
   const documento = abrirLanding()
 

@@ -420,6 +420,9 @@ Salieron de la revisión de código del rediseño:
 - [x] la Unidad de Virtualización Académica se nombra igual en toda la página, y las
       preguntas frecuentes repiten las mismas fechas de pago que "Inscríbete en línea"
 - [x] las listas sin viñetas se siguen anunciando como listas en los lectores de pantalla
+- [x] el correo de contacto se puede cortar para no salirse de la pantalla en celulares
+      angostos (a 320 px se salía; medido con Chromium antes y después)
+- [ ] el foco del botón flotante de WhatsApp se ve sobre la portada roja
 
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
