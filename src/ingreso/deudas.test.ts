@@ -24,3 +24,10 @@ test('una fila marcada "sin deuda" o sin marca no cuenta como deuda', () => {
 
   assert.deepEqual(leerDocumentosConDeuda(hoja), new Set(['00000003']))
 })
+
+test('reconoce la marca aunque el documento en Deudas tenga espacios o minúsculas, o haya perdido los ceros iniciales', () => {
+  // Si la columna tiene formato de número, Google Sheets guarda 00000007 como 7.
+  const hoja = hojaEnMemoria([TITULOS, [' xx000000 ', 'con deuda'], [7, 'con deuda']])
+
+  assert.deepEqual(leerDocumentosConDeuda(hoja), new Set(['XX000000', '00000007']))
+})

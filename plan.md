@@ -284,7 +284,7 @@ Decisiones técnicas (en lenguaje llano):
 - [x] no deja continuar a un egresado marcado con deuda y le muestra el correo pagos@usmpvirtual.edu.pe
 - [x] lee los documentos marcados "con deuda" desde la pestaña Deudas (hoja en memoria)
 - [x] una fila marcada "sin deuda" o sin marca no cuenta como deuda
-- [ ] reconoce la marca aunque el documento en Deudas tenga espacios o minúsculas, o haya
+- [x] reconoce la marca aunque el documento en Deudas tenga espacios o minúsculas, o haya
       perdido los ceros iniciales
 - [ ] ingresarALaApp no deja continuar a un egresado marcado con deuda en BD_Inscripciones
       (y no atiende si falta ID_BD_INSCRIPCIONES)

@@ -69,7 +69,7 @@ const DIGITOS_DEL_DNI = 8
 
 // Una columna con formato de número pierde los ceros iniciales del DNI
 // (00000007 llega como 7): se reponen hasta los 8 dígitos.
-function documentoDeLaCelda(celda: unknown): string {
+export function documentoDeLaCelda(celda: unknown): string {
   if (typeof celda === 'number') return String(celda).padStart(DIGITOS_DEL_DNI, '0')
   return normalizarDocumento(String(celda))
 }

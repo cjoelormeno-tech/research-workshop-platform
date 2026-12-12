@@ -1,6 +1,7 @@
 // Lee la pestaña Deudas de BD_Inscripciones, donde el asistente de pagos marca
 // por adelantado a quién encontró una deuda en SAP. Recibe la hoja de Google
 // Sheets (en las pruebas, un doble en memoria).
+import { documentoDeLaCelda } from './bd-egresados.ts'
 import type { Hoja } from './bd-egresados.ts'
 
 const TITULOS = { documento: 'ID', deuda: 'Deuda' } as const
@@ -12,6 +13,6 @@ export function leerDocumentosConDeuda(hoja: Hoja): Set<string> {
   const documento = titulos.indexOf(TITULOS.documento)
   const deuda = titulos.indexOf(TITULOS.deuda)
   return new Set(
-    filas.filter((fila) => fila[deuda] === CON_DEUDA).map((fila) => String(fila[documento])),
+    filas.filter((fila) => fila[deuda] === CON_DEUDA).map((fila) => documentoDeLaCelda(fila[documento])),
   )
 }
