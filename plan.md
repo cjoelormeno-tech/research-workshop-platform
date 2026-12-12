@@ -343,7 +343,7 @@ Decisiones técnicas (en lenguaje llano):
   salvo los datos que estas vigilan (nombre, fechas, precio, líneas y botones).
 
 Pruebas:
-- [ ] muestra el nombre del taller y el inicio el 08/02/2027
+- [x] muestra el nombre del taller y el inicio el 08/02/2027
 - [ ] muestra el precio S/ 4,600 y las fechas de inscripción
 - [ ] explica qué es el taller y que el piloto es para egresados de la MSC
 - [ ] muestra la duración (4 meses en 4 etapas), la modalidad virtual y los grupos de 2 a 5
