@@ -273,7 +273,7 @@ Decisiones técnicas (en lenguaje llano):
   mensajes dicen "escríbenos por WhatsApp".
 
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
-- [ ] antes del 21/12/2026 a las 00:00 de Lima muestra "inscripciones cerradas" a
+- [x] antes del 21/12/2026 a las 00:00 de Lima muestra "inscripciones cerradas" a
       cualquiera, sin revisar sus datos ni contar intentos
 - [ ] abre el 21/12/2026 a las 00:00, acepta el 03/02/2027 a las 23:59 y cierra el
       04/02/2027 a las 00:00, hora de Lima

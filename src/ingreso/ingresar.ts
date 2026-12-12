@@ -34,6 +34,12 @@ const HORAS_HASTA_OLVIDAR_LOS_INTENTOS = 24
 const MILISEGUNDOS_POR_MINUTO = 60_000
 const MILISEGUNDOS_POR_HORA = 60 * MILISEGUNDOS_POR_MINUTO
 
+// Inscripciones del piloto, en hora de Lima (UTC-5 todo el año).
+const INICIO_DE_INSCRIPCIONES = new Date('2026-12-21T00:00:00-05:00')
+const MENSAJE_INSCRIPCIONES_CERRADAS =
+  'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
+  'al miércoles 03/02/2027, hora de Lima.'
+
 const MENSAJE_BLOQUEO = mensajeDeBloqueo(`${MINUTOS_DE_BLOQUEO} minutos`)
 const MENSAJE_BLOQUEO_LARGO = mensajeDeBloqueo(`${HORAS_DE_BLOQUEO_LARGO} horas`)
 
@@ -53,6 +59,10 @@ export function ingresar(
   },
 ): ResultadoDeIngreso {
   const { egresados, intentos, ahora } = dependencias
+  // Fuera de fechas no se revisa nada: no se gastan intentos ni se revela si los datos eran correctos.
+  if (ahora.getTime() < INICIO_DE_INSCRIPCIONES.getTime()) {
+    return { reconocido: false, mensaje: MENSAJE_INSCRIPCIONES_CERRADAS }
+  }
   // Un dato mal escrito no prueba ninguna fecha: se corrige sin gastar intentos.
   const errorDeFormato = validarSolicitud(solicitud)
   if (errorDeFormato !== null) return { reconocido: false, mensaje: errorDeFormato }

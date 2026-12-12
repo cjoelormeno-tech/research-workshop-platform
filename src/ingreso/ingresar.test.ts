@@ -149,3 +149,23 @@ test('tras 10 fallos seguidos sin un ingreso correcto, bloquea el documento 6 ho
   assert.deepEqual(unMinutoAntes, { reconocido: false, mensaje: MENSAJE_BLOQUEO_LARGO })
   assert.equal(alCumplirSeisHoras.reconocido, true)
 })
+
+// H2: quién puede inscribirse.
+
+const INSCRIPCIONES_CERRADAS = {
+  reconocido: false,
+  mensaje:
+    'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
+    'al miércoles 03/02/2027, hora de Lima.',
+}
+
+test('antes del 21/12/2026 a las 00:00 de Lima muestra "inscripciones cerradas" a cualquiera, sin revisar sus datos ni contar intentos', () => {
+  const dependencias = dependenciasALas(new Date('2026-12-20T23:59:59-05:00'))
+
+  const conDatosCorrectos = ingresar(DATOS_CORRECTOS, dependencias)
+  const conFechaEquivocada = ingresar(FECHA_EQUIVOCADA, dependencias)
+
+  assert.deepEqual(conDatosCorrectos, INSCRIPCIONES_CERRADAS)
+  assert.deepEqual(conFechaEquivocada, INSCRIPCIONES_CERRADAS)
+  assert.equal(dependencias.intentos.leer('00000000'), undefined, 'no cuenta intentos')
+})
