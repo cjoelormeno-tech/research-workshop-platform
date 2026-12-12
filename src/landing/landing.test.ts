@@ -321,6 +321,21 @@ test('el correo de contacto se puede cortar para no salirse de la pantalla en ce
   assert.equal(documento.defaultView?.getComputedStyle(correo!).overflowWrap, 'anywhere')
 })
 
+test('el foco del botón flotante de WhatsApp se ve sobre la portada roja', () => {
+  const documento = abrirLanding()
+
+  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
+  const foco = reglas.find(
+    (regla): regla is CSSStyleRule =>
+      'selectorText' in regla && regla.selectorText === '#whatsapp:focus-visible',
+  )
+
+  // Contorno blanco con un anillo negro: se distingue sobre el rojo, el verde y el blanco
+  // (el contorno naranja general apenas contrasta 1.85:1 con el rojo de la portada).
+  assert.equal(foco?.style.outlineColor, 'rgb(255, 255, 255)')
+  assert.match(foco?.style.boxShadow ?? '', /rgb\(0, 0, 0\)/)
+})
+
 test('la landing no tiene formularios, campos ni programas', () => {
   const documento = abrirLanding()
 
