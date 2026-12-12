@@ -2,9 +2,20 @@
 // el mismo documento, ese documento queda bloqueado 15 minutos, y desde el
 // décimo, 6 horas, para que nadie pruebe fechas de nacimiento hasta acertar.
 // Cuenta los intentos de cualquier documento, exista o no, para no revelar
-// cuáles están registrados.
-import { normalizarDocumento, reconocerEgresado, validarSolicitud } from './reconocer-egresado.ts'
+// cuáles están registrados. Después de reconocer al egresado, revisa los
+// requisitos del piloto (requisitos.ts).
+import {
+  buscarEgresados,
+  normalizarDocumento,
+  reconocerEgresado,
+  validarSolicitud,
+} from './reconocer-egresado.ts'
 import type { Egresado, ResultadoDeIngreso, SolicitudDeIngreso } from './reconocer-egresado.ts'
+import {
+  estanAbiertasLasInscripciones,
+  MENSAJE_INSCRIPCIONES_CERRADAS,
+  motivoParaNoInscribirse,
+} from './requisitos.ts'
 
 export type IntentosFallidos = {
   readonly cantidad: number
@@ -50,9 +61,17 @@ export function ingresar(
     readonly egresados: readonly Egresado[]
     readonly intentos: RegistroDeIntentos
     readonly ahora: Date
+    // Documentos (normalizados) que el asistente de pagos marcó "con deuda".
+    readonly conDeuda: ReadonlySet<string>
+    // Solo en la copia de prueba: abre las inscripciones antes del 21/12.
+    readonly abrirAntesParaPruebas?: boolean
   },
 ): ResultadoDeIngreso {
-  const { egresados, intentos, ahora } = dependencias
+  const { egresados, intentos, ahora, conDeuda, abrirAntesParaPruebas } = dependencias
+  // Fuera de fechas no se revisa nada: no se gastan intentos ni se revela si los datos eran correctos.
+  if (!estanAbiertasLasInscripciones(ahora, abrirAntesParaPruebas)) {
+    return { reconocido: false, mensaje: MENSAJE_INSCRIPCIONES_CERRADAS }
+  }
   // Un dato mal escrito no prueba ninguna fecha: se corrige sin gastar intentos.
   const errorDeFormato = validarSolicitud(solicitud)
   if (errorDeFormato !== null) return { reconocido: false, mensaje: errorDeFormato }
@@ -69,8 +88,13 @@ export function ingresar(
   // ejemplo, con el almacén lleno), nadie sabe si la fecha era correcta.
   intentos.guardar(documento, sumarFallo(guardados, ahora))
   const resultado = reconocerEgresado(egresados, solicitud)
-  if (resultado.reconocido) intentos.guardar(documento, SIN_INTENTOS_FALLIDOS)
-  return resultado
+  const [egresado, ...otrasFilas] = buscarEgresados(egresados, solicitud)
+  if (!resultado.reconocido || !egresado) return resultado
+  intentos.guardar(documento, SIN_INTENTOS_FALLIDOS)
+
+  const motivo = motivoParaNoInscribirse([egresado, ...otrasFilas], conDeuda.has(documento))
+  if (motivo !== null) return { reconocido: true, puedeInscribirse: false, mensaje: motivo }
+  return { ...resultado, puedeInscribirse: true }
 }
 
 export function estaVencido(intentos: IntentosFallidos, ahora: Date): boolean {

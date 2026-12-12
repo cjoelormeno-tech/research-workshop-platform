@@ -7,12 +7,25 @@ import {
   FILAS_DE_PRUEBA_BD_EGRESADOS,
   googleEnMemoria,
   htmlServiceEnMemoria,
+  MSC,
   SECRETO_DE_PRUEBA,
 } from '../test/dobles-de-google.ts'
-import { cargarPaquete } from '../test/paquete.ts'
+import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
+const AHORA = AHORA_DE_PRUEBA.getTime()
 const DATOS_CORRECTOS = { documento: '00000000', fechaNacimiento: '15/03/1990' }
 const FECHA_EQUIVOCADA = { documento: '00000000', fechaNacimiento: '16/03/1990' }
+const BIENVENIDA = {
+  reconocido: true,
+  puedeInscribirse: true,
+  mensaje: 'Bienvenido(a), Egresada de Prueba',
+}
+const INSCRIPCIONES_CERRADAS = {
+  reconocido: false,
+  mensaje:
+    'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
+    'al miércoles 03/02/2027, hora de Lima.',
+}
 const ERROR_INESPERADO = {
   reconocido: false,
   mensaje:
@@ -37,26 +50,20 @@ test('ingresarALaApp reconoce a un egresado de BD_Egresados', async () => {
 
   const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
 
-  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
-    reconocido: true,
-    mensaje: 'Bienvenido(a), Egresada de Prueba',
-  })
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), BIENVENIDA)
 })
 
 test('ingresarALaApp cuenta los intentos fallidos en las propiedades del script con una clave HMAC, sin el documento', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
-  const antes = Date.now()
 
   contexto.ingresarALaApp(FECHA_EQUIVOCADA)
   contexto.ingresarALaApp(FECHA_EQUIVOCADA)
 
-  const despues = Date.now()
   const clave =
     'intentos_' + createHmac('sha256', SECRETO_DE_PRUEBA).update('00000000').digest('hex')
-  const { ultimoFallo, ...cuenta } = JSON.parse(google.propiedades.getProperty(clave) ?? '{}')
-  assert.deepEqual(cuenta, { cantidad: 2, bloqueadoHasta: null })
-  assert.ok(antes <= ultimoFallo && ultimoFallo <= despues, 'guarda la hora del último fallo')
+  const cuenta = JSON.parse(google.propiedades.getProperty(clave) ?? '{}')
+  assert.deepEqual(cuenta, { cantidad: 2, bloqueadoHasta: null, ultimoFallo: AHORA })
   const loGuardado = JSON.stringify([...google.propiedades.valores])
   assert.equal(loGuardado.includes('00000000'), false)
 })
@@ -68,7 +75,7 @@ function intentosDeHace(horas: number): string {
   return JSON.stringify({
     cantidad: 3,
     bloqueadoHasta: null,
-    ultimoFallo: Date.now() - horas * UNA_HORA,
+    ultimoFallo: AHORA - horas * UNA_HORA,
   })
 }
 
@@ -95,10 +102,7 @@ test('un registro de intentos ilegible de otro documento no impide entrar: se bo
 
   const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
 
-  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
-    reconocido: true,
-    mensaje: 'Bienvenido(a), Egresada de Prueba',
-  })
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), BIENVENIDA)
   const clavesDeIntentos = [...google.propiedades.valores.keys()].filter((clave) =>
     clave.startsWith('intentos_'),
   )
@@ -131,7 +135,7 @@ test('ingresarALaApp limpia los intentos vencidos como mucho una vez por hora', 
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
   const limpiarHace = (minutos: number) => {
-    google.propiedades.valores.set('ultima_limpieza_de_intentos', String(Date.now() - minutos * UN_MINUTO))
+    google.propiedades.valores.set('ultima_limpieza_de_intentos', String(AHORA - minutos * UN_MINUTO))
     google.propiedades.valores.set('intentos_vencido', intentosDeHace(25))
   }
 
@@ -148,7 +152,7 @@ test('ingresarALaApp limpia los intentos vencidos como mucho una vez por hora', 
 
 // Una limpieza reciente: el ingreso no vuelve a limpiar ni a guardar la marca.
 function conLimpiezaReciente(google: ReturnType<typeof googleEnMemoria>) {
-  google.propiedades.valores.set('ultima_limpieza_de_intentos', String(Date.now()))
+  google.propiedades.valores.set('ultima_limpieza_de_intentos', String(AHORA))
   return google
 }
 
@@ -186,6 +190,7 @@ test('ingresarALaApp rechaza datos que no son texto o son demasiado largos, sin 
   for (const datos of datosIlegibles) {
     const google = googleEnMemoria()
     const contexto = await cargarPaquete(google.globales)
+    const propiedadesAntes = [...google.propiedades.valores.keys()]
 
     const resultado = contexto.ingresarALaApp(datos)
 
@@ -198,7 +203,11 @@ test('ingresarALaApp rechaza datos que no son texto o son demasiado largos, sin 
       },
       JSON.stringify(datos),
     )
-    assert.equal(google.propiedades.valores.size, 2, `no cuenta ${JSON.stringify(datos)}`)
+    assert.deepEqual(
+      [...google.propiedades.valores.keys()],
+      propiedadesAntes,
+      `no cuenta ${JSON.stringify(datos)}`,
+    )
   }
 })
 
@@ -221,8 +230,8 @@ test('ante un error inesperado, ingresarALaApp registra el contexto sin document
 test('ingresarALaApp registra cuántas filas de BD_Egresados no tienen fecha, sin datos personales', async () => {
   const conDosFilasSinFecha = [
     ...FILAS_DE_PRUEBA_BD_EGRESADOS,
-    ['00000001', '', 'Egresado Sin Fecha'],
-    ['00000002', '15/03/1990', 'Egresada Con Fecha En Texto'],
+    ['00000001', '', 'Egresado Sin Fecha', MSC],
+    ['00000002', '15/03/1990', 'Egresada Con Fecha En Texto', MSC],
   ]
   const google = googleEnMemoria(conDosFilasSinFecha)
   const contexto = await cargarPaquete(google.globales)
@@ -250,10 +259,7 @@ test('ingresarALaApp lee BD_Egresados antes de tomar el candado del script', asy
 
   const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
 
-  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
-    reconocido: true,
-    mensaje: 'Bienvenido(a), Egresada de Prueba',
-  })
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), BIENVENIDA)
   assert.deepEqual(google.lecturasDeLaHojaConCandado, [])
 })
 
@@ -268,8 +274,111 @@ test('ingresarALaApp suelta el candado del script aunque el ingreso falle', asyn
   assert.equal(google.candado.tomado, false)
 })
 
+test('ingresarALaApp no deja continuar a un egresado marcado con deuda en la pestaña Deudas de BD_Inscripciones', async () => {
+  const deudas = [
+    ['ID', 'Deuda'],
+    ['00000000', 'con deuda'],
+  ]
+  const google = googleEnMemoria(FILAS_DE_PRUEBA_BD_EGRESADOS, deudas)
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    reconocido: true,
+    puedeInscribirse: false,
+    mensaje:
+      'Hola, Egresada de Prueba. Tienes una deuda pendiente con la USMP, así que por ahora no ' +
+      'puedes inscribirte. Escribe a pagos@usmpvirtual.edu.pe para conocer el concepto, la mora ' +
+      'y otros detalles.',
+  })
+  assert.deepEqual(google.lecturasDeLaHojaConCandado, [], 'lee las hojas antes de tomar el candado')
+})
+
+test('ingresarALaApp lleva al registro el aviso de marcas desconocidas en Deudas', async () => {
+  const deudas = [
+    ['ID', 'Deuda'],
+    ['00000001', 'debe'],
+  ]
+  const google = googleEnMemoria(FILAS_DE_PRUEBA_BD_EGRESADOS, deudas)
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(google.avisos, [
+    'Filas de la pestaña Deudas con una marca desconocida: 1. No cuentan como deuda; ' +
+      'usa "con deuda" o "sin deuda".',
+  ])
+})
+
+test('con ABRIR_ANTES_PARA_PRUEBAS en "si", ingresarALaApp deja entrar antes del 21/12, pero no después del 03/02', async () => {
+  const google = googleEnMemoria()
+  google.propiedades.valores.set('ABRIR_ANTES_PARA_PRUEBAS', 'si')
+  const antesDeAbrir = await cargarPaquete(google.globales, new Date('2026-12-20T10:00:00-05:00'))
+  const alCerrar = await cargarPaquete(google.globales, new Date('2027-02-04T00:00:00-05:00'))
+
+  const resultadoAntesDeAbrir = antesDeAbrir.ingresarALaApp(DATOS_CORRECTOS)
+  const resultadoAlCerrar = alCerrar.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultadoAntesDeAbrir), BIENVENIDA)
+  assert.deepEqual(comoLoRecibeElNavegador(resultadoAlCerrar), INSCRIPCIONES_CERRADAS)
+})
+
+test('cuando ABRIR_ANTES_PARA_PRUEBAS abre antes de tiempo, ingresarALaApp lo anota en el registro', async () => {
+  const antesDeAbrir = googleEnMemoria()
+  const yaAbierto = googleEnMemoria()
+  for (const google of [antesDeAbrir, yaAbierto]) {
+    google.propiedades.valores.set('ABRIR_ANTES_PARA_PRUEBAS', 'si')
+  }
+  const contextoAntesDeAbrir = await cargarPaquete(
+    antesDeAbrir.globales,
+    new Date('2026-12-20T10:00:00-05:00'),
+  )
+  const contextoYaAbierto = await cargarPaquete(yaAbierto.globales, AHORA_DE_PRUEBA)
+
+  contextoAntesDeAbrir.ingresarALaApp(DATOS_CORRECTOS)
+  contextoYaAbierto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(antesDeAbrir.avisos, [
+    'Inscripciones abiertas antes del 21/12/2026 por ABRIR_ANTES_PARA_PRUEBAS: ' +
+      'úsala solo en la copia de prueba, nunca con datos reales.',
+  ])
+  assert.deepEqual(yaAbierto.avisos, [], 'desde el 21/12 la propiedad no cambia nada')
+})
+
+test('sin ABRIR_ANTES_PARA_PRUEBAS, ingresarALaApp muestra "inscripciones cerradas" antes del 21/12', async () => {
+  const contexto = await cargarPaquete(
+    googleEnMemoria().globales,
+    new Date('2026-12-20T10:00:00-05:00'),
+  )
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), INSCRIPCIONES_CERRADAS)
+})
+
+test('fuera de fechas, ingresarALaApp responde "inscripciones cerradas" sin abrir las hojas', async () => {
+  const google = googleEnMemoria()
+  const hojasAbiertas: string[] = []
+  const globales = {
+    ...google.globales,
+    SpreadsheetApp: {
+      openById(id: string) {
+        hojasAbiertas.push(id)
+        return google.globales.SpreadsheetApp.openById(id)
+      },
+    },
+  }
+  const contexto = await cargarPaquete(globales, new Date('2026-12-20T10:00:00-05:00'))
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), INSCRIPCIONES_CERRADAS)
+  assert.deepEqual(hojasAbiertas, [])
+})
+
 test('ingresarALaApp no atiende el ingreso si falta una propiedad del script obligatoria', async () => {
-  for (const propiedad of ['SECRETO_INTENTOS', 'ID_BD_EGRESADOS']) {
+  for (const propiedad of ['SECRETO_INTENTOS', 'ID_BD_EGRESADOS', 'ID_BD_INSCRIPCIONES']) {
     const google = googleEnMemoria()
     google.propiedades.valores.delete(propiedad)
     const contexto = await cargarPaquete(google.globales)

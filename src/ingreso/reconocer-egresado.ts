@@ -2,6 +2,7 @@ export type Egresado = {
   readonly documento: string
   readonly fechaNacimiento: string
   readonly nombres: string
+  readonly programa: string
 }
 
 export type SolicitudDeIngreso = {
@@ -11,6 +12,7 @@ export type SolicitudDeIngreso = {
 
 export type ResultadoDeIngreso = {
   readonly reconocido: boolean
+  readonly puedeInscribirse?: boolean
   readonly mensaje: string
 }
 
@@ -34,13 +36,21 @@ export function reconocerEgresado(
   const errorDeFormato = validarSolicitud(solicitud)
   if (errorDeFormato !== null) return { reconocido: false, mensaje: errorDeFormato }
 
+  const [egresado] = buscarEgresados(egresados, solicitud)
+  if (!egresado) return { reconocido: false, mensaje: MENSAJE_NO_ENCONTRADO }
+  return { reconocido: true, mensaje: `Bienvenido(a), ${egresado.nombres}` }
+}
+
+// Todas las filas de la persona: quien egresó de dos maestrías figura dos veces.
+export function buscarEgresados(
+  egresados: readonly Egresado[],
+  solicitud: SolicitudDeIngreso,
+): Egresado[] {
   const documento = normalizarDocumento(solicitud.documento)
-  const egresado = egresados.find(
+  return egresados.filter(
     (candidato) =>
       candidato.documento === documento && candidato.fechaNacimiento === solicitud.fechaNacimiento,
   )
-  if (!egresado) return { reconocido: false, mensaje: MENSAJE_NO_ENCONTRADO }
-  return { reconocido: true, mensaje: `Bienvenido(a), ${egresado.nombres}` }
 }
 
 // Devuelve el mensaje que explica qué corregir, o null si el formato está bien.

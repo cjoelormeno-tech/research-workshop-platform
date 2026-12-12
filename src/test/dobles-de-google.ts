@@ -1,7 +1,7 @@
 // Dobles en memoria de los servicios de Google: solo lo que el sistema usa.
 import { createHmac } from 'node:crypto'
 
-import type { Hoja } from '../ingreso/bd-egresados.ts'
+import type { Hoja } from '../ingreso/hoja.ts'
 
 export function hojaEnMemoria(filas: unknown[][], zonaHoraria = 'America/Lima'): Hoja {
   return {
@@ -13,9 +13,12 @@ export function hojaEnMemoria(filas: unknown[][], zonaHoraria = 'America/Lima'):
 // En marzo de 1990 Lima tenía horario de verano: la medianoche era 04:00 UTC.
 const QUINCE_DE_MARZO_DE_1990_EN_LIMA = new Date('1990-03-15T04:00:00Z')
 
+// Como aparece la maestría en la columna Programa de BD_Egresados (Joel, 12/12).
+export const MSC = 'MAESTRÍA EN SOLUCIÓN DE CONFLICTOS (A DISTANCIA)'
+
 export const FILAS_DE_PRUEBA_BD_EGRESADOS: unknown[][] = [
-  ['ID', 'Fecha de nacimiento', 'Nombres'],
-  ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba'],
+  ['ID', 'Fecha de nacimiento', 'Nombres', 'Programa'],
+  ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC],
 ]
 
 // alUsarlas se llama con cada lectura, escritura o borrado, para vigilar cuándo se usan.
@@ -75,11 +78,16 @@ function firmaHmacSha256(valor: string, clave: string): number[] {
 
 // Los servicios de Google que usa ingresarALaApp, con BD_Egresados en memoria.
 // usosSinCandado anota cada uso de los intentos guardados sin el candado del script
-// tomado, y lecturasDeLaHojaConCandado, cada lectura de BD_Egresados con el candado.
+// tomado, y lecturasDeLaHojaConCandado, cada lectura de BD_Egresados o de la
+// pestaña Deudas con el candado.
 // errores y avisos anotan lo que el código registra con console.error y
 // console.warn (en Apps Script va al registro de ejecuciones).
-export function googleEnMemoria(filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADOS) {
+export function googleEnMemoria(
+  filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADOS,
+  filasDeDeudas: unknown[][] = [['ID', 'Deuda']],
+) {
   const ID_DE_BD_EGRESADOS = 'id-de-prueba-de-bd-egresados'
+  const ID_DE_BD_INSCRIPCIONES = 'id-de-prueba-de-bd-inscripciones'
   const candado = candadoEnMemoria()
   const usosSinCandado: string[] = []
   const lecturasDeLaHojaConCandado: string[] = []
@@ -87,18 +95,28 @@ export function googleEnMemoria(filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADO
   const avisos: string[] = []
   const unirPartes = (partes: unknown[]) => partes.map(String).join(' ')
   const propiedades = propiedadesEnMemoria(
-    { ID_BD_EGRESADOS: ID_DE_BD_EGRESADOS, SECRETO_INTENTOS: SECRETO_DE_PRUEBA },
+    {
+      ID_BD_EGRESADOS: ID_DE_BD_EGRESADOS,
+      ID_BD_INSCRIPCIONES: ID_DE_BD_INSCRIPCIONES,
+      SECRETO_INTENTOS: SECRETO_DE_PRUEBA,
+    },
     (uso, clave) => {
       if (clave.startsWith('intentos_') && !candado.tomado) usosSinCandado.push(uso)
     },
   )
-  const hojaSinVigilar = hojaEnMemoria(filas)
-  const hoja: Hoja = {
-    ...hojaSinVigilar,
-    getDataRange() {
-      if (candado.tomado) lecturasDeLaHojaConCandado.push('leer BD_Egresados')
-      return hojaSinVigilar.getDataRange()
-    },
+  const hojaVigilada = (nombre: string, filasDeLaHoja: unknown[][]): Hoja => {
+    const hojaSinVigilar = hojaEnMemoria(filasDeLaHoja)
+    return {
+      ...hojaSinVigilar,
+      getDataRange() {
+        if (candado.tomado) lecturasDeLaHojaConCandado.push(`leer ${nombre}`)
+        return hojaSinVigilar.getDataRange()
+      },
+    }
+  }
+  const hojas: Record<string, Hoja> = {
+    [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
+    [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: hojaVigilada('Deudas', filasDeDeudas),
   }
   const globales = {
     console: {
@@ -109,8 +127,7 @@ export function googleEnMemoria(filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADO
     PropertiesService: { getScriptProperties: () => propiedades },
     SpreadsheetApp: {
       openById: (id: string) => ({
-        getSheetByName: (nombre: string) =>
-          id === ID_DE_BD_EGRESADOS && nombre === 'BD_Egresados' ? hoja : null,
+        getSheetByName: (nombre: string) => hojas[`${id}/${nombre}`] ?? null,
       }),
     },
     Utilities: { computeHmacSha256Signature: firmaHmacSha256 },

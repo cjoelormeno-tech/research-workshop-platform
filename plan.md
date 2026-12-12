@@ -93,7 +93,7 @@ publicadas con la aprobación de Joel. H7 es la holgura: si el tiempo no alcanza
 se guardan la aceptación y la firma, y el PDF de la DJ llega unos días después para todos.
 Después del 21/12 siguen H12 a H15, cada una antes de la fecha en que hace falta.
 
-## Historia actual: H1 Reconocer al egresado por su documento y su fecha de nacimiento
+## Historia terminada: H1 Reconocer al egresado por su documento y su fecha de nacimiento
 
 Como egresado de la MSC, quiero entrar con mi número de documento y mi fecha de nacimiento
 y que el sistema me reconozca, para no llenar un formulario con datos que la USMP ya tiene
@@ -229,19 +229,22 @@ Antes de publicar la app con la BD_Egresados real (no entra en esta demostració
   horario inofensivo.
 - Casos límite: un dato de exactamente 30 caracteres se acepta; una fecha de 31 se rechaza;
   si el candado no llega, se muestra el mensaje genérico.
+- (H2) Confirmar que la app con datos reales no tiene la propiedad ABRIR_ANTES_PARA_PRUEBAS
+  y que la copia de prueba no apunta a la BD_Egresados real.
+- (H2) Compartir BD_Inscripciones solo con la cuenta dueña de la app y con cuentas
+  personales de Pagos (sin enlace público ni cuentas compartidas, para que el historial
+  diga quién marcó cada deuda). Proteger la pestaña Deudas y configurar su lista
+  desplegable con "Rechazar la entrada".
 
-Antes de H2: decidir cómo se identifica al egresado después de entrar. Propuesta técnica:
+Antes de H4: decidir cómo se identifica al egresado después de entrar. Propuesta técnica:
 un código de sesión al azar con vencimiento, guardado en el servidor. Nunca confiar en un
-documento que manda el navegador. La hoja real está en la zona horaria
-America/Indianapolis, no en la de Lima, y el código ya lee las fechas en la zona de la
-hoja. En la copia de prueba, revisar si alguna fecha está guardada como texto y cuántos
-dígitos tienen los carnés de extranjería guardados como número.
+documento que manda el navegador. (H2 decide todo en el mismo momento del ingreso, así que
+aún no la necesita; H4 es el primer paso que vuelve a llamar al servidor.) La hoja real
+está en la zona horaria America/Indianapolis, no en la de Lima, y el código ya lee las
+fechas en la zona de la hoja. En la copia de prueba, revisar si alguna fecha está guardada
+como texto y cuántos dígitos tienen los carnés de extranjería guardados como número.
 
-## Próximas historias (por prioridad)
-
-### Para el lanzamiento del 21/12
-
-#### H2 Avisar a quien no puede inscribirse
+## Historia actual: H2 Avisar a quien no puede inscribirse
 
 Como egresado que no cumple los requisitos, quiero saberlo al entrar y saber a quién
 consultar, para no perder tiempo.
@@ -262,14 +265,60 @@ nacimiento en H1, así que el mensaje puede decir el motivo):
 - El asistente marca la deuda por adelantado en una pestaña "Deudas" que solo Pagos puede
   editar. Google Sheets guarda quién cambió cada celda y cuándo.
 
-Pruebas:
-- [ ] no deja continuar a un egresado de otra maestría y le explica que el piloto es solo para la MSC
-- [ ] no deja continuar a un egresado marcado con deuda y le muestra el correo pagos@usmpvirtual.edu.pe
-- [ ] deja continuar a un egresado de la MSC marcado sin deuda
-- [ ] deja continuar a un egresado de la MSC sin marca de deuda
-- [ ] muestra "inscripciones cerradas" antes del 21/12/2026 a las 00:00 de Lima
-- [ ] acepta el 03/02/2027 a las 23:59 y cierra el 04/02/2027 a las 00:00, hora de Lima
-- [ ] lee la marca de deuda desde la pestaña Deudas (hoja en memoria)
+Decisiones técnicas (en lenguaje llano):
+- Las fechas se revisan antes que el documento: fuera de fechas, cualquiera ve
+  "inscripciones cerradas" sin gastar intentos y sin saber si sus datos eran correctos.
+- La pestaña "Deudas" va en una hoja nueva, BD_Inscripciones, de la cuenta dueña de la app
+  (la misma hoja que usará H4), y no en el archivo de egresados: así Pagos no necesita ver
+  los datos de todos los egresados. Tiene las columnas "ID" (número de documento) y "Deuda",
+  con una lista desplegable "con deuda" / "sin deuda". El ID de la hoja va en la propiedad
+  del script ID_BD_INSCRIPCIONES.
+- Para la demostración con datos ficticios antes del 21/12, una propiedad del script de la
+  copia de prueba abre las inscripciones antes de tiempo. No las abre después del 03/02.
+- La página de ingreso tiene siempre a la vista un botón de WhatsApp que abre un chat con
+  Ventas (+51 963 896 895): sirve para el aviso de H2 y para los demás mensajes que dicen
+  "escríbenos por WhatsApp".
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+- [x] antes del 21/12/2026 a las 00:00 de Lima muestra "inscripciones cerradas" a
+      cualquiera, sin revisar sus datos ni contar intentos
+- [x] abre el 21/12/2026 a las 00:00, acepta el 03/02/2027 a las 23:59 y cierra el
+      04/02/2027 a las 00:00, hora de Lima
+- [x] lee el programa de cada egresado desde la columna Programa de BD_Egresados
+- [x] no deja continuar a un egresado de otra maestría y le explica que el piloto es solo para la MSC
+- [x] deja continuar a un egresado de la MSC sin deuda
+- [x] deja continuar a quien figura en BD_Egresados en otra maestría y también en la MSC
+- [x] no deja continuar a un egresado marcado con deuda y le muestra el correo pagos@usmpvirtual.edu.pe
+- [x] lee los documentos marcados "con deuda" desde la pestaña Deudas (hoja en memoria)
+- [x] una fila marcada "sin deuda" o sin marca no cuenta como deuda
+- [x] reconoce la marca aunque el documento en Deudas tenga espacios o minúsculas, o haya
+      perdido los ceros iniciales
+- [x] avisa con un error claro si a la pestaña Deudas le falta una columna (sin la columna
+      "Deuda", nadie quedaría marcado y las deudas se ignorarían sin aviso)
+- [x] ingresarALaApp no deja continuar a un egresado marcado con deuda en BD_Inscripciones
+      (y no atiende si falta ID_BD_INSCRIPCIONES)
+- [x] con ABRIR_ANTES_PARA_PRUEBAS en "si", deja entrar antes del 21/12, pero no después
+      del 03/02
+
+Salieron de la revisión de código y de seguridad de H2:
+- [x] reconoce la marca "con deuda" aunque tenga mayúsculas o espacios
+- [x] avisa en el registro cuántas filas de Deudas tienen una marca desconocida, sin datos
+      personales
+- [x] ingresarALaApp lleva ese aviso al registro de ejecuciones
+- [x] fuera de fechas, ingresarALaApp responde "inscripciones cerradas" sin abrir las hojas
+- [x] cuando ABRIR_ANTES_PARA_PRUEBAS abre antes de tiempo, lo anota en el registro
+
+Con las respuestas de Joel (12/12):
+- [x] reconoce la MSC como aparece en BD_Egresados: "MAESTRÍA EN SOLUCIÓN DE CONFLICTOS
+      (A DISTANCIA)"
+- [x] la página de ingreso muestra un botón de WhatsApp que abre un chat con Ventas
+
+Demostración: en la copia de prueba, entrar con un egresado ficticio de otra maestría, con
+uno marcado "con deuda" y con uno sin deuda, y ver los tres mensajes.
+
+## Próximas historias (por prioridad)
+
+### Para el lanzamiento del 21/12
 
 #### H3 Landing del taller
 
@@ -578,13 +627,17 @@ sistema, para usar mi firma digital. Se planifica si Joel la prioriza.
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - `npm run tipos` revisa solo `src/`: `harness/reglas/` tiene errores de tipos propios.
   Corregirlos es cambiar el harness y requiere la aprobación de Joel.
+- (H2, revisión) `ingresar` busca al egresado dos veces: `reconocerEgresado` y luego
+  `buscarEgresados`. Buscar una sola vez y armar el resultado desde esas filas.
+- (H2, revisión) `ResultadoDeIngreso.puedeInscribirse` es opcional y admite estados
+  incoherentes. Pasarlo a una unión discriminada cuando la página lo use (H4).
 
 ## Preguntas abiertas para el cliente
 
 Se preguntan de a una o dos, en este orden, a medida que se llega a cada historia.
 
 1. (Respondida el 11/12: ver abajo.)
-2. (H3) El número de WhatsApp de Ventas para la landing y los correos.
+2. (Respondida el 12/12: ver abajo.)
 3. (H8, H9, H13) Los correos del asistente o los asistentes de pagos y del equipo de Ventas.
 4. (H9 a H11) ¿Es un solo recibo de S/ 4,600 o dos (S/ 3,000 de inscripción y S/ 1,600 de
    derecho de asesor), como separa el documento del taller?
@@ -604,8 +657,19 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     ¿qué le responde Ventas por WhatsApp? Propuesta: pedirle que espere y, si urge, que el
     equipo técnico quite el bloqueo.
 12. (Respondida el 12/12: ver abajo.)
+13. (Respondida el 12/12: ver abajo.)
+14. (Respondida el 12/12: ver abajo.)
+15. (H2, para la universidad) ¿Cuánto tiempo se conserva la pestaña Deudas después del
+    piloto? ¿Se borra después del 03/02/2027?
 
 ### Respondidas
+
+- (H2, 12/12) En la columna "Programa" de BD_Egresados, la maestría aparece como
+  "MAESTRÍA EN SOLUCIÓN DE CONFLICTOS (A DISTANCIA)".
+- (H3 y H2, 12/12) El WhatsApp de Ventas es +51 963 896 895.
+- (H2, 12/12) La pantalla de quien tiene deuda dice que tiene una deuda pendiente con la
+  USMP y le da pagos@usmpvirtual.edu.pe. Joel eligió este texto en lugar del mensaje
+  neutro, sabiendo que el DNI y la fecha de nacimiento los conocen familiares y conocidos.
 
 - (H1, 12/12) El registro de intentos fallidos de un documento se borra 24 horas después
   del último fallo, salvo que haya un bloqueo vigente (con un bloqueo de 6 horas como

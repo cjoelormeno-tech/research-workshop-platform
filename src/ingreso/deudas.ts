@@ -1,0 +1,42 @@
+// Lee la pestaña Deudas de BD_Inscripciones, donde el asistente de pagos marca
+// por adelantado a quién encontró una deuda en SAP. Recibe la hoja de Google
+// Sheets (en las pruebas, un doble en memoria).
+import { columnaConTitulo, documentoDeLaCelda } from './hoja.ts'
+import type { Hoja } from './hoja.ts'
+
+const NOMBRE_DE_LA_HOJA = 'la pestaña Deudas'
+const TITULOS = { documento: 'ID', deuda: 'Deuda' } as const
+// La celda "Deuda" tiene una lista desplegable: "con deuda" o "sin deuda".
+const CON_DEUDA = 'con deuda'
+const MARCAS_CONOCIDAS: readonly string[] = [CON_DEUDA, 'sin deuda', '']
+
+// Si falta una columna, falla: si no, nadie quedaría marcado y las deudas se
+// ignorarían sin aviso. avisar recibe un mensaje técnico, sin datos personales.
+export function leerDocumentosConDeuda(
+  hoja: Hoja,
+  avisar: (mensaje: string) => void = () => {},
+): Set<string> {
+  const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  const documento = columnaConTitulo(titulos, TITULOS.documento, NOMBRE_DE_LA_HOJA)
+  const deuda = columnaConTitulo(titulos, TITULOS.deuda, NOMBRE_DE_LA_HOJA)
+  const marcas = filas.map((fila) => marcaDeLaCelda(fila[deuda]))
+  const desconocidas = marcas.filter((marca) => !MARCAS_CONOCIDAS.includes(marca)).length
+  if (desconocidas > 0) avisar(avisoDeMarcasDesconocidas(desconocidas))
+  return new Set(
+    filas
+      .filter((_fila, i) => marcas[i] === CON_DEUDA)
+      .map((fila) => documentoDeLaCelda(fila[documento])),
+  )
+}
+
+// Una marca escrita a mano ("Con deuda", "con deuda ") vale igual que la de la lista.
+function marcaDeLaCelda(celda: unknown): string {
+  return String(celda).trim().toLowerCase()
+}
+
+function avisoDeMarcasDesconocidas(cantidad: number): string {
+  return (
+    `Filas de la pestaña Deudas con una marca desconocida: ${cantidad}. No cuentan como deuda; ` +
+    'usa "con deuda" o "sin deuda".'
+  )
+}

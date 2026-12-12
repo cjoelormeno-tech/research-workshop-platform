@@ -2,17 +2,27 @@
 // paquete deja a la vista (ver src/empaquetado/empaquetar.ts).
 
 import { leerEgresados } from '../ingreso/bd-egresados.ts'
+import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
 import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.ts'
 import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
+import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
 
 type Propiedades = GoogleAppsScript.Properties.Properties
 
 const PAGINA_DE_INGRESO = 'ingreso'
 const TITULO_DE_LA_PAGINA = 'Inscripción | Taller Trabajo de Investigación'
 const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
+const PROPIEDAD_ID_BD_INSCRIPCIONES = 'ID_BD_INSCRIPCIONES'
 const PROPIEDAD_SECRETO_INTENTOS = 'SECRETO_INTENTOS'
+// Solo en la copia de prueba, con "si": abre las inscripciones antes del 21/12
+// para la demostración con datos ficticios. Nunca en la app con datos reales.
+const PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS = 'ABRIR_ANTES_PARA_PRUEBAS'
+const AVISO_APERTURA_ANTICIPADA =
+  'Inscripciones abiertas antes del 21/12/2026 por ABRIR_ANTES_PARA_PRUEBAS: ' +
+  'úsala solo en la copia de prueba, nunca con datos reales.'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
+const PESTANA_DEUDAS = 'Deudas'
 const PREFIJO_DE_INTENTOS = 'intentos_'
 const PROPIEDAD_ULTIMA_LIMPIEZA = 'ultima_limpieza_de_intentos'
 const MILISEGUNDOS_ENTRE_LIMPIEZAS = 60 * 60 * 1000
@@ -43,16 +53,33 @@ export function ingresarALaApp(datos: unknown): ResultadoDeIngreso {
 
 // Los intentos se leen y guardan de a un ingreso a la vez: si dos llegan juntos
 // con el mismo documento, el segundo debe ver el intento fallido que guardó el
-// primero. La hoja, que es lo lento, se lee antes, sin el candado.
+// primero. Las hojas, que es lo lento, se leen antes, sin el candado.
 function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso {
   const propiedades = PropertiesService.getScriptProperties()
-  const egresados = leerEgresados(abrirBdEgresados(propiedades), (aviso) => console.warn(aviso))
+  const abrirAntesParaPruebas = propiedades.getProperty(PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS) === 'si'
+  // Fuera de fechas no hace falta abrir las hojas: se ahorra tiempo y cuota, y una
+  // hoja mal configurada no cambia el mensaje de "inscripciones cerradas".
+  const alLlegar = new Date()
+  if (!estanAbiertasLasInscripciones(alLlegar, abrirAntesParaPruebas)) {
+    return { reconocido: false, mensaje: MENSAJE_INSCRIPCIONES_CERRADAS }
+  }
+  // Si la propiedad quedara puesta en la app con datos reales, el registro lo delata.
+  if (!estanAbiertasLasInscripciones(alLlegar)) console.warn(AVISO_APERTURA_ANTICIPADA)
+  const egresados = leerEgresados(
+    abrirPestana(propiedades, PROPIEDAD_ID_BD_EGRESADOS, PESTANA_BD_EGRESADOS),
+    (aviso) => console.warn(aviso),
+  )
+  const conDeuda = leerDocumentosConDeuda(
+    abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DEUDAS),
+    (aviso) => console.warn(aviso),
+  )
   const candado = LockService.getScriptLock()
   candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
   try {
     const ahora = new Date()
     borrarIntentosVencidos(propiedades, ahora)
-    return ingresar(solicitud, { egresados, intentos: registroEnPropiedades(propiedades), ahora })
+    const intentos = registroEnPropiedades(propiedades)
+    return ingresar(solicitud, { egresados, intentos, ahora, conDeuda, abrirAntesParaPruebas })
   } finally {
     candado.releaseLock()
   }
@@ -104,10 +131,14 @@ function propiedadObligatoria(propiedades: Propiedades, nombre: string): string 
   return valor
 }
 
-function abrirBdEgresados(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
-  const id = propiedadObligatoria(propiedades, PROPIEDAD_ID_BD_EGRESADOS)
-  const hoja = SpreadsheetApp.openById(id).getSheetByName(PESTANA_BD_EGRESADOS)
-  if (!hoja) throw new Error(`No se encontró la pestaña ${PESTANA_BD_EGRESADOS}`)
+function abrirPestana(
+  propiedades: Propiedades,
+  propiedadDelId: string,
+  pestana: string,
+): GoogleAppsScript.Spreadsheet.Sheet {
+  const id = propiedadObligatoria(propiedades, propiedadDelId)
+  const hoja = SpreadsheetApp.openById(id).getSheetByName(pestana)
+  if (!hoja) throw new Error(`No se encontró la pestaña ${pestana}`)
   return hoja
 }
 

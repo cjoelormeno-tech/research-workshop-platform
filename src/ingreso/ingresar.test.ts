@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { MSC } from '../test/dobles-de-google.ts'
 import { estaVencido, ingresar } from './ingresar.ts'
 import type { IntentosFallidos, RegistroDeIntentos } from './ingresar.ts'
 
 const EGRESADOS = [
-  { documento: '00000000', fechaNacimiento: '15/03/1990', nombres: 'Egresada de Prueba' },
+  { documento: '00000000', fechaNacimiento: '15/03/1990', nombres: 'Egresada de Prueba', programa: MSC },
 ]
 const DATOS_CORRECTOS = { documento: '00000000', fechaNacimiento: '15/03/1990' }
 const FECHA_EQUIVOCADA = { documento: '00000000', fechaNacimiento: '16/03/1990' }
@@ -29,7 +30,7 @@ function registroEnMemoria(): RegistroDeIntentos {
 type Dependencias = Parameters<typeof ingresar>[1]
 
 function dependenciasALas(ahora: Date): Dependencias {
-  return { egresados: EGRESADOS, intentos: registroEnMemoria(), ahora }
+  return { egresados: EGRESADOS, intentos: registroEnMemoria(), ahora, conDeuda: new Set() }
 }
 
 function minutosDespues(dependencias: Dependencias, minutos: number): Dependencias {
@@ -49,9 +50,8 @@ test('cuenta el intento antes de mirar la fecha: si no puede guardarlo, no respo
     },
   }
   const dependencias = {
-    egresados: EGRESADOS,
+    ...dependenciasALas(new Date('2026-12-21T15:00:00Z')),
     intentos: sinEspacioParaFallos,
-    ahora: new Date('2026-12-21T15:00:00Z'),
   }
 
   assert.throws(() => ingresar(DATOS_CORRECTOS, dependencias), { message: 'almacén lleno' })
@@ -148,4 +148,92 @@ test('tras 10 fallos seguidos sin un ingreso correcto, bloquea el documento 6 ho
 
   assert.deepEqual(unMinutoAntes, { reconocido: false, mensaje: MENSAJE_BLOQUEO_LARGO })
   assert.equal(alCumplirSeisHoras.reconocido, true)
+})
+
+// H2: quién puede inscribirse.
+
+const INSCRIPCIONES_CERRADAS = {
+  reconocido: false,
+  mensaje:
+    'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
+    'al miércoles 03/02/2027, hora de Lima.',
+}
+
+test('antes del 21/12/2026 a las 00:00 de Lima muestra "inscripciones cerradas" a cualquiera, sin revisar sus datos ni contar intentos', () => {
+  const dependencias = dependenciasALas(new Date('2026-12-20T23:59:59-05:00'))
+
+  const conDatosCorrectos = ingresar(DATOS_CORRECTOS, dependencias)
+  const conFechaEquivocada = ingresar(FECHA_EQUIVOCADA, dependencias)
+
+  assert.deepEqual(conDatosCorrectos, INSCRIPCIONES_CERRADAS)
+  assert.deepEqual(conFechaEquivocada, INSCRIPCIONES_CERRADAS)
+  assert.equal(dependencias.intentos.leer('00000000'), undefined, 'no cuenta intentos')
+})
+
+test('abre el 21/12/2026 a las 00:00, acepta el 03/02/2027 a las 23:59 y cierra el 04/02/2027 a las 00:00, hora de Lima', () => {
+  const ingresarALas = (fechaYHora: string) =>
+    ingresar(DATOS_CORRECTOS, dependenciasALas(new Date(fechaYHora)))
+
+  const alAbrir = ingresarALas('2026-12-21T00:00:00-05:00')
+  const elUltimoMinuto = ingresarALas('2027-02-03T23:59:59-05:00')
+  const alCerrar = ingresarALas('2027-02-04T00:00:00-05:00')
+
+  assert.equal(alAbrir.reconocido, true)
+  assert.equal(elUltimoMinuto.reconocido, true)
+  assert.deepEqual(alCerrar, INSCRIPCIONES_CERRADAS)
+})
+
+const EN_EL_PERIODO_DE_INSCRIPCION = new Date('2026-12-21T15:00:00Z')
+
+function dependenciasCon(egresados: Dependencias['egresados']): Dependencias {
+  return { ...dependenciasALas(EN_EL_PERIODO_DE_INSCRIPCION), egresados }
+}
+
+test('no deja continuar a un egresado de otra maestría y le explica que el piloto es solo para la MSC', () => {
+  const deOtraMaestria = { ...EGRESADOS[0]!, programa: 'Maestría de Prueba' }
+
+  const resultado = ingresar(DATOS_CORRECTOS, dependenciasCon([deOtraMaestria]))
+
+  assert.deepEqual(resultado, {
+    reconocido: true,
+    puedeInscribirse: false,
+    mensaje:
+      'Hola, Egresada de Prueba. Por ahora, la inscripción al Taller Trabajo de Investigación ' +
+      'es solo para egresados de la Maestría en Solución de Conflictos. ' +
+      'Si tienes dudas, escríbenos por WhatsApp.',
+  })
+})
+
+test('deja continuar a un egresado de la MSC sin deuda', () => {
+  const resultado = ingresar(DATOS_CORRECTOS, dependenciasCon(EGRESADOS))
+
+  assert.deepEqual(resultado, {
+    reconocido: true,
+    puedeInscribirse: true,
+    mensaje: 'Bienvenido(a), Egresada de Prueba',
+  })
+})
+
+test('deja continuar a quien figura en BD_Egresados en otra maestría y también en la MSC', () => {
+  const enOtraMaestria = { ...EGRESADOS[0]!, programa: 'Maestría de Prueba' }
+  const enLaMsc = EGRESADOS[0]!
+
+  const resultado = ingresar(DATOS_CORRECTOS, dependenciasCon([enOtraMaestria, enLaMsc]))
+
+  assert.equal(resultado.puedeInscribirse, true)
+})
+
+test('no deja continuar a un egresado marcado con deuda y le muestra el correo pagos@usmpvirtual.edu.pe', () => {
+  const dependencias = { ...dependenciasCon(EGRESADOS), conDeuda: new Set(['00000000']) }
+
+  const resultado = ingresar(DATOS_CORRECTOS, dependencias)
+
+  assert.deepEqual(resultado, {
+    reconocido: true,
+    puedeInscribirse: false,
+    mensaje:
+      'Hola, Egresada de Prueba. Tienes una deuda pendiente con la USMP, así que por ahora no ' +
+      'puedes inscribirte. Escribe a pagos@usmpvirtual.edu.pe para conocer el concepto, la mora ' +
+      'y otros detalles.',
+  })
 })
