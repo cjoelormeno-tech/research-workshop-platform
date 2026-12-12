@@ -9,8 +9,9 @@ import {
   htmlServiceEnMemoria,
   SECRETO_DE_PRUEBA,
 } from '../test/dobles-de-google.ts'
-import { cargarPaquete } from '../test/paquete.ts'
+import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
+const AHORA = AHORA_DE_PRUEBA.getTime()
 const DATOS_CORRECTOS = { documento: '00000000', fechaNacimiento: '15/03/1990' }
 const FECHA_EQUIVOCADA = { documento: '00000000', fechaNacimiento: '16/03/1990' }
 const ERROR_INESPERADO = {
@@ -46,17 +47,14 @@ test('ingresarALaApp reconoce a un egresado de BD_Egresados', async () => {
 test('ingresarALaApp cuenta los intentos fallidos en las propiedades del script con una clave HMAC, sin el documento', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
-  const antes = Date.now()
 
   contexto.ingresarALaApp(FECHA_EQUIVOCADA)
   contexto.ingresarALaApp(FECHA_EQUIVOCADA)
 
-  const despues = Date.now()
   const clave =
     'intentos_' + createHmac('sha256', SECRETO_DE_PRUEBA).update('00000000').digest('hex')
-  const { ultimoFallo, ...cuenta } = JSON.parse(google.propiedades.getProperty(clave) ?? '{}')
-  assert.deepEqual(cuenta, { cantidad: 2, bloqueadoHasta: null })
-  assert.ok(antes <= ultimoFallo && ultimoFallo <= despues, 'guarda la hora del último fallo')
+  const cuenta = JSON.parse(google.propiedades.getProperty(clave) ?? '{}')
+  assert.deepEqual(cuenta, { cantidad: 2, bloqueadoHasta: null, ultimoFallo: AHORA })
   const loGuardado = JSON.stringify([...google.propiedades.valores])
   assert.equal(loGuardado.includes('00000000'), false)
 })
@@ -68,7 +66,7 @@ function intentosDeHace(horas: number): string {
   return JSON.stringify({
     cantidad: 3,
     bloqueadoHasta: null,
-    ultimoFallo: Date.now() - horas * UNA_HORA,
+    ultimoFallo: AHORA - horas * UNA_HORA,
   })
 }
 
@@ -131,7 +129,7 @@ test('ingresarALaApp limpia los intentos vencidos como mucho una vez por hora', 
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
   const limpiarHace = (minutos: number) => {
-    google.propiedades.valores.set('ultima_limpieza_de_intentos', String(Date.now() - minutos * UN_MINUTO))
+    google.propiedades.valores.set('ultima_limpieza_de_intentos', String(AHORA - minutos * UN_MINUTO))
     google.propiedades.valores.set('intentos_vencido', intentosDeHace(25))
   }
 
@@ -148,7 +146,7 @@ test('ingresarALaApp limpia los intentos vencidos como mucho una vez por hora', 
 
 // Una limpieza reciente: el ingreso no vuelve a limpiar ni a guardar la marca.
 function conLimpiezaReciente(google: ReturnType<typeof googleEnMemoria>) {
-  google.propiedades.valores.set('ultima_limpieza_de_intentos', String(Date.now()))
+  google.propiedades.valores.set('ultima_limpieza_de_intentos', String(AHORA))
   return google
 }
 
