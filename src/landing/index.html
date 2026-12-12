@@ -378,6 +378,23 @@
         list-style: none;
       }
 
+      /* Logo y pie */
+      .logo {
+        display: block;
+        width: auto;
+        height: 2.75rem;
+      }
+      .portada .logo {
+        margin-bottom: 1.5rem;
+      }
+      .pie {
+        padding: 1.5rem var(--margen) 2rem;
+        font-size: 0.875rem;
+        color: #ffffff;
+        background: var(--negro);
+        border-top: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
       #whatsapp {
         position: fixed;
         right: 1rem;
@@ -406,6 +423,13 @@
   </head>
   <body>
     <header class="portada">
+      <img
+        class="logo"
+        src="imagenes/logo-usmp-virtual-blanco.png"
+        alt="USMP, Universidad de San Martín de Porres | USMP Virtual"
+        width="600"
+        height="167"
+      />
       <p class="etiqueta">Para egresados de la Maestría en Solución de Conflictos</p>
       <h1>Taller de Trabajo de Investigación</h1>
       <p class="subtitulo">
@@ -700,6 +724,19 @@
         </ul>
       </section>
     </main>
+    <footer class="pie">
+      <img
+        class="logo"
+        src="imagenes/logo-usmp-virtual-blanco.png"
+        alt="USMP, Universidad de San Martín de Porres | USMP Virtual"
+        width="600"
+        height="167"
+      />
+      <p>
+        Organiza: Oficina de Gestión de la Investigación · Unidad de Virtualización Académica ·
+        Universidad de San Martín de Porres.
+      </p>
+    </footer>
     <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
     <a
       id="whatsapp"

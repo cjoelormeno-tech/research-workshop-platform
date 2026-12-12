@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { JSDOM } from 'jsdom'
@@ -242,6 +242,23 @@ test('el contacto tiene el botón "Más información" al WhatsApp de Ventas y el
   assert.equal(masInformacion?.rel, 'noopener noreferrer')
   assert.equal(correo?.href, 'mailto:formacion_continua@usmpvirtual.edu.pe')
   assert.equal(textoVisible(correo), 'formacion_continua@usmpvirtual.edu.pe')
+})
+
+test('muestra el logo de USMP Virtual con un texto alternativo, arriba y en el pie', () => {
+  const documento = abrirLanding()
+
+  const logos = [...documento.querySelectorAll<HTMLImageElement>('header img, footer img')]
+
+  assert.equal(logos.length, 2)
+  for (const logo of logos) {
+    assert.equal(logo.alt, 'USMP, Universidad de San Martín de Porres | USMP Virtual')
+    const archivo = new URL(logo.getAttribute('src') ?? '', import.meta.url)
+    assert.ok(existsSync(archivo), `falta el archivo del logo: ${logo.getAttribute('src')}`)
+  }
+  assert.match(
+    textoVisible(documento.querySelector('footer')) ?? '',
+    /Organiza: Oficina de Gestión de la Investigación · Unidad de Virtualización Académica/,
+  )
 })
 
 test('la landing no tiene formularios, campos ni programas', () => {
