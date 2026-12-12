@@ -214,3 +214,12 @@ test('deja continuar a un egresado de la MSC sin deuda', () => {
     mensaje: 'Bienvenido(a), Egresada de Prueba',
   })
 })
+
+test('deja continuar a quien figura en BD_Egresados en otra maestría y también en la MSC', () => {
+  const enOtraMaestria = { ...EGRESADOS[0]!, programa: 'Maestría de Prueba' }
+  const enLaMsc = EGRESADOS[0]!
+
+  const resultado = ingresar(DATOS_CORRECTOS, dependenciasCon([enOtraMaestria, enLaMsc]))
+
+  assert.equal(resultado.puedeInscribirse, true)
+})

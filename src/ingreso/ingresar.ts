@@ -4,7 +4,7 @@
 // Cuenta los intentos de cualquier documento, exista o no, para no revelar
 // cuáles están registrados.
 import {
-  buscarEgresado,
+  buscarEgresados,
   normalizarDocumento,
   reconocerEgresado,
   validarSolicitud,
@@ -91,8 +91,10 @@ export function ingresar(
   const resultado = reconocerEgresado(egresados, solicitud)
   if (!resultado.reconocido) return resultado
   intentos.guardar(documento, SIN_INTENTOS_FALLIDOS)
-  const egresado = buscarEgresado(egresados, solicitud)
-  if (egresado && egresado.programa !== PROGRAMA_DEL_PILOTO) {
+  const filasDeLaPersona = buscarEgresados(egresados, solicitud)
+  const [egresado] = filasDeLaPersona
+  const esDelPiloto = filasDeLaPersona.some((fila) => fila.programa === PROGRAMA_DEL_PILOTO)
+  if (egresado && !esDelPiloto) {
     return { reconocido: true, puedeInscribirse: false, mensaje: mensajeDeOtraMaestria(egresado) }
   }
   return { ...resultado, puedeInscribirse: true }

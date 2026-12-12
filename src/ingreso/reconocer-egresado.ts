@@ -36,17 +36,18 @@ export function reconocerEgresado(
   const errorDeFormato = validarSolicitud(solicitud)
   if (errorDeFormato !== null) return { reconocido: false, mensaje: errorDeFormato }
 
-  const egresado = buscarEgresado(egresados, solicitud)
+  const [egresado] = buscarEgresados(egresados, solicitud)
   if (!egresado) return { reconocido: false, mensaje: MENSAJE_NO_ENCONTRADO }
   return { reconocido: true, mensaje: `Bienvenido(a), ${egresado.nombres}` }
 }
 
-export function buscarEgresado(
+// Todas las filas de la persona: quien egresó de dos maestrías figura dos veces.
+export function buscarEgresados(
   egresados: readonly Egresado[],
   solicitud: SolicitudDeIngreso,
-): Egresado | undefined {
+): Egresado[] {
   const documento = normalizarDocumento(solicitud.documento)
-  return egresados.find(
+  return egresados.filter(
     (candidato) =>
       candidato.documento === documento && candidato.fechaNacimiento === solicitud.fechaNacimiento,
   )
