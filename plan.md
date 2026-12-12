@@ -456,7 +456,8 @@ Pruebas:
       inicio y se comprobó que falla si vuelve a aparecer)
 - [x] la modalidad es "Virtual" en la franja y en "¿Qué incluye el taller?"
 - [x] "¿Qué incluye el taller?" lleva el texto de Joel y su lista empieza con mayúscula
-- [ ] el contacto solo da el WhatsApp de Ventas, sin correo
+- [x] el contacto solo da el WhatsApp de Ventas, sin correo (se quitan la prueba del corte
+      del correo y la lista de contacto, que ya no existen)
 - [ ] el pie dice solo "© 2026 Universidad de San Martín de Porres | Todos los derechos
       reservados"
 - [ ] el botón flotante de WhatsApp es solo el logo, con un nombre para lectores de pantalla

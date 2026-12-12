@@ -263,21 +263,20 @@ test('las preguntas frecuentes se abren y se cierran sin programas', () => {
   )
 })
 
-test('el contacto tiene el botón "Más información" al WhatsApp de Ventas y el correo del área', () => {
+test('el contacto solo da el WhatsApp de Ventas, sin correo', () => {
   const documento = abrirLanding()
 
-  const enlaces = [
-    ...(elementoDeSeccion(documento, 'Contáctanos')?.querySelectorAll<HTMLAnchorElement>('a') ??
-      []),
-  ]
+  const contacto = elementoDeSeccion(documento, 'Contáctanos')
+  const enlaces = [...(contacto?.querySelectorAll<HTMLAnchorElement>('a') ?? [])]
   const masInformacion = enlaces.find((enlace) => textoVisible(enlace) === 'Más información')
-  const correo = enlaces.find((enlace) => enlace.protocol === 'mailto:')
 
   assert.match(masInformacion?.href ?? '', /^https:\/\/wa\.me\/51963896895\b/)
   assert.equal(masInformacion?.target, '_blank')
   assert.equal(masInformacion?.rel, 'noopener noreferrer')
-  assert.equal(correo?.href, 'mailto:formacion_continua@usmpvirtual.edu.pe')
-  assert.equal(textoVisible(correo), 'formacion_continua@usmpvirtual.edu.pe')
+  assert.match(textoVisible(contacto) ?? '', /WhatsApp: \+51 963 896 895/)
+  // Decisión de Joel (12/12): el único canal de atención es WhatsApp.
+  assert.doesNotMatch(textoVisible(documento.body) ?? '', /@/)
+  assert.equal(documento.querySelectorAll('a[href^="mailto:"]').length, 0)
 })
 
 test('muestra el logo de USMP Virtual con un texto alternativo, arriba y en el pie', () => {
@@ -335,21 +334,10 @@ test('las listas sin viñetas se siguen anunciando como listas en los lectores d
   const documento = abrirLanding()
 
   // Safari con VoiceOver deja de anunciar como lista una lista sin viñetas, salvo con role="list".
-  const listasSinVinetas = [
-    ...documento.querySelectorAll('.tarjetas, .ruta ol, .pasos, .datos-de-contacto'),
-  ]
+  const listasSinVinetas = [...documento.querySelectorAll('.tarjetas, .ruta ol, .pasos')]
 
-  assert.equal(listasSinVinetas.length, 5)
+  assert.equal(listasSinVinetas.length, 4)
   for (const lista of listasSinVinetas) assert.equal(lista.getAttribute('role'), 'list')
-})
-
-test('el correo de contacto se puede cortar para no salirse de la pantalla en celulares angostos', () => {
-  const documento = abrirLanding()
-
-  const correo = documento.querySelector('a[href^="mailto:"]')
-
-  // Medido con Chromium: a 320 px de ancho, el correo sin cortes llegaba a 356 px.
-  assert.equal(documento.defaultView?.getComputedStyle(correo!).overflowWrap, 'anywhere')
 })
 
 test('el foco del botón flotante de WhatsApp se ve sobre la portada roja', () => {
