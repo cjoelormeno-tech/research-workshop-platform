@@ -416,7 +416,7 @@ test('el WhatsApp abre el chat con un mensaje ya escrito sobre el taller', () =>
   for (const enlace of enlacesAWhatsApp) {
     assert.equal(
       new URL(enlace.href).searchParams.get('text'),
-      'Hola, quiero información sobre el Taller de Trabajo de Investigación',
+      'Hola, solicito más información del Taller de Trabajo de Investigación.',
     )
   }
 })
