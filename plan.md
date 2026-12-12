@@ -349,7 +349,7 @@ Pruebas:
 - [x] muestra la duración (4 meses en 4 etapas), la modalidad virtual y los grupos de 2 a 5
       integrantes
 - [x] muestra las cuatro líneas de investigación de la MSC
-- [ ] el botón "Inscríbete" apunta a la dirección de la app
+- [x] el botón "Inscríbete" apunta a la dirección de la app
 - [ ] no prepara la página para publicar sin una dirección de app de Apps Script
 - [ ] el botón flotante de WhatsApp abre un chat con el número de Ventas
 - [ ] la página está en español y se adapta al ancho del celular

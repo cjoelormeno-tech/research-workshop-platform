@@ -4,10 +4,14 @@ import { test } from 'node:test'
 
 import { JSDOM } from 'jsdom'
 
-const LANDING = readFileSync(new URL('./index.html', import.meta.url), 'utf8')
+import { prepararLanding } from './preparar-landing.ts'
 
-function abrirLanding(): Document {
-  return new JSDOM(LANDING).window.document
+const LANDING = readFileSync(new URL('./index.html', import.meta.url), 'utf8')
+// Ficticia: la dirección real se conoce al publicar la app.
+const DIRECCION_DE_APP_DE_PRUEBA = 'https://script.google.com/macros/s/IdDeImplementacionDePrueba/exec'
+
+function abrirLanding(html = LANDING): Document {
+  return new JSDOM(html).window.document
 }
 
 function textoVisible(elemento: Element | null | undefined): string | undefined {
@@ -90,4 +94,15 @@ test('muestra las cuatro líneas de investigación de la MSC', () => {
     'Políticas Públicas de Protección Social',
     'Políticas Públicas para el Crecimiento',
   ])
+})
+
+test('el botón "Inscríbete" apunta a la dirección de la app', () => {
+  const documento = abrirLanding(prepararLanding(LANDING, DIRECCION_DE_APP_DE_PRUEBA))
+
+  const botones = [...documento.querySelectorAll('a')].filter(
+    (enlace) => textoVisible(enlace) === 'Inscríbete',
+  )
+
+  assert.notEqual(botones.length, 0, 'la landing no tiene un botón "Inscríbete"')
+  for (const boton of botones) assert.equal(boton.href, DIRECCION_DE_APP_DE_PRUEBA)
 })
