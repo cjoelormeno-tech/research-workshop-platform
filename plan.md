@@ -402,7 +402,7 @@ Pruebas:
 - [x] muestra las 4 etapas con sus semanas y las notas sobre la sustentación y el grado
 - [x] la inversión explica el desglose, que es por participante, lo que no incluye y las
       condiciones de la declaración jurada
-- [ ] la sección "Inscríbete en línea" muestra lo que hay que tener a la mano, los pasos,
+- [x] la sección "Inscríbete en línea" muestra lo que hay que tener a la mano, los pasos,
       el plazo de pago y el botón
 - [ ] las preguntas frecuentes se abren y se cierran sin programas
 - [ ] el contacto tiene el botón "Más información" al WhatsApp de Ventas y el correo del área

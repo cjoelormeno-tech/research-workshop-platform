@@ -264,6 +264,56 @@
         font-size: 0.9375rem;
       }
 
+      /* Inscríbete en línea: fechas, pasos numerados y plazo */
+      .inscripciones {
+        margin: 0;
+      }
+      .inscripciones dt {
+        font-weight: 700;
+      }
+      .inscripciones dd {
+        margin: 0;
+      }
+      .pasos {
+        margin-top: 1rem;
+        padding: 0;
+        list-style: none;
+      }
+      .pasos li {
+        position: relative;
+        min-height: 2rem;
+        margin-bottom: 0.75rem;
+        padding-left: 2.75rem;
+      }
+      .pasos li::before {
+        content: counter(list-item);
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 2rem;
+        height: 2rem;
+        font-weight: 700;
+        line-height: 2rem;
+        text-align: center;
+        color: #ffffff;
+        background: var(--rojo);
+        border-radius: 50%;
+      }
+      .plazo {
+        margin-top: 1.25rem;
+        padding: 1rem 1.25rem;
+        color: #ffffff;
+        background: var(--negro);
+        border-radius: 0.75rem;
+      }
+      .plazo p:first-child {
+        margin-top: 0;
+      }
+      .plazo strong {
+        font-size: 1.125rem;
+        color: var(--naranja);
+      }
+
       #whatsapp {
         position: fixed;
         right: 1rem;
@@ -316,10 +366,6 @@
     </header>
     <section class="franja" aria-label="Datos clave">
       <dl>
-        <div>
-          <dt>Inscripciones</dt>
-          <dd>Del lunes 21 de diciembre de 2026 al miércoles 3 de febrero de 2027</dd>
-        </div>
         <div>
           <dt>Duración</dt>
           <dd>4 meses (16 semanas)</dd>
@@ -504,12 +550,35 @@
         </div>
       </section>
       <section class="cierre">
-        <h2>Tu inscripción, en línea</h2>
+        <h2>Inscríbete en línea</h2>
+        <dl class="inscripciones">
+          <dt>Inscripciones</dt>
+          <dd>Del lunes 21 de diciembre de 2026 al miércoles 3 de febrero de 2027</dd>
+        </dl>
         <p>
-          Entra con tu número de documento y tu fecha de nacimiento. Cuando completes tus datos
-          y documentos y confirmes tu preinscripción, el área de pagos te enviará tu recibo por
-          correo. El pago vence el miércoles 3 de febrero de 2027.
+          Ten a la mano tu DNI y una imagen de tu firma (puede ser una foto de tu firma hecha a
+          mano).
         </p>
+        <ol class="pasos">
+          <li>
+            Entra con tu número de documento y tu fecha de nacimiento. La USMP ya tiene tus
+            datos: no llenas ninguna ficha.
+          </li>
+          <li>Revisa y confirma tus datos.</li>
+          <li>Acepta en línea la declaración jurada del taller.</li>
+          <li>Sube tu DNI y la imagen de tu firma.</li>
+          <li>Confirma tu preinscripción.</li>
+        </ol>
+        <div class="plazo">
+          <p>
+            Cuando confirmes tu preinscripción, el área de pagos te enviará tu recibo por correo.
+            Paga y sube tu comprobante en la app.
+          </p>
+          <p>
+            <strong>El pago vence el miércoles 3 de febrero de 2027</strong>; las preinscripciones
+            sin pago se anulan el jueves 4 de febrero de 2027.
+          </p>
+        </div>
         <a class="boton" href="{{DIRECCION_DE_LA_APP}}">Inscríbete</a>
       </section>
     </main>

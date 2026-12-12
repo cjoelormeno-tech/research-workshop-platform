@@ -26,10 +26,14 @@ function datoClave(documento: Document, titulo: string): string | undefined {
 
 // El texto de la sección que lleva ese título.
 function seccion(documento: Document, titulo: string): string | undefined {
+  return textoVisible(elementoDeSeccion(documento, titulo))
+}
+
+function elementoDeSeccion(documento: Document, titulo: string): Element | null | undefined {
   const encabezado = [...documento.querySelectorAll('section > h2')].find(
     (h2) => textoVisible(h2) === titulo,
   )
-  return textoVisible(encabezado?.parentElement)
+  return encabezado?.parentElement
 }
 
 test('el título y el subtítulo nuevos, con el cierre de inscripciones y pagos y el inicio de asesoría', () => {
@@ -170,8 +174,8 @@ test('el botón "Inscríbete" apunta a la dirección de la app', () => {
 test('repite el botón "Inscríbete" al final de la página, para no tener que volver arriba', () => {
   const documento = abrirLanding()
 
-  const ultimaSeccion = documento.querySelector('main > section:last-of-type')
-  const enlaces = [...(ultimaSeccion?.querySelectorAll('a') ?? [])].map(textoVisible)
+  const inscripcion = elementoDeSeccion(documento, 'Inscríbete en línea')
+  const enlaces = [...(inscripcion?.querySelectorAll('a') ?? [])].map(textoVisible)
 
   assert.deepEqual(enlaces, ['Inscríbete'])
 })
@@ -179,11 +183,29 @@ test('repite el botón "Inscríbete" al final de la página, para no tener que v
 test('explica que el recibo llega por correo después de confirmar la preinscripción y que el pago vence el 03/02/2027', () => {
   const documento = abrirLanding()
 
-  const cierre = textoVisible(documento.querySelector('main > section:last-of-type')) ?? ''
+  const inscripcion = seccion(documento, 'Inscríbete en línea') ?? ''
 
   // El recibo lo emite a mano el asistente de pagos después de la preinscripción (H8 y H9).
-  assert.match(cierre, /confirmes tu preinscripción, el área de pagos te enviará tu recibo por correo/)
-  assert.match(cierre, /El pago vence el miércoles 3 de febrero de 2027/)
+  assert.match(inscripcion, /confirmes tu preinscripción, el área de pagos te enviará tu recibo por correo/)
+  assert.match(inscripcion, /El pago vence el miércoles 3 de febrero de 2027/)
+  assert.match(inscripcion, /las preinscripciones sin pago se anulan el jueves 4 de febrero de 2027/)
+})
+
+test('la sección "Inscríbete en línea" muestra lo que hay que tener a la mano y los pasos', () => {
+  const documento = abrirLanding()
+
+  const inscripcion = elementoDeSeccion(documento, 'Inscríbete en línea')
+  const pasos = [...(inscripcion?.querySelectorAll('ol li') ?? [])].map(textoVisible)
+
+  assert.match(textoVisible(inscripcion) ?? '', /Ten a la mano tu DNI y una imagen de tu firma/)
+  assert.deepEqual(pasos, [
+    'Entra con tu número de documento y tu fecha de nacimiento. La USMP ya tiene tus datos: ' +
+      'no llenas ninguna ficha.',
+    'Revisa y confirma tus datos.',
+    'Acepta en línea la declaración jurada del taller.',
+    'Sube tu DNI y la imagen de tu firma.',
+    'Confirma tu preinscripción.',
+  ])
 })
 
 test('la landing no tiene formularios, campos ni programas', () => {
