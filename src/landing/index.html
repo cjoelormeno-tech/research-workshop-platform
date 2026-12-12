@@ -46,9 +46,23 @@
         outline: 3px solid var(--naranja);
         outline-offset: 3px;
       }
-      .portada a:focus-visible,
-      .franja a:focus-visible {
+      .portada a:focus-visible {
         outline-color: #ffffff;
+      }
+      /* Círculo rojo numerado de la ruta de etapas y de los pasos de inscripción */
+      .ruta li::before,
+      .pasos li::before {
+        content: counter(list-item);
+        position: absolute;
+        top: 0;
+        width: 2rem;
+        height: 2rem;
+        font-weight: 700;
+        line-height: 2rem;
+        text-align: center;
+        color: #ffffff;
+        background: var(--rojo);
+        border-radius: 50%;
       }
 
       /* Portada */
@@ -227,18 +241,7 @@
         padding-bottom: 1rem;
       }
       .ruta li::before {
-        content: counter(list-item);
-        position: absolute;
-        top: 0;
         left: calc(-1.75rem - 1px - 1rem);
-        width: 2rem;
-        height: 2rem;
-        font-weight: 700;
-        line-height: 2rem;
-        text-align: center;
-        color: #ffffff;
-        background: var(--rojo);
-        border-radius: 50%;
       }
       .icono {
         display: block;
@@ -303,18 +306,7 @@
         padding-left: 2.75rem;
       }
       .pasos li::before {
-        content: counter(list-item);
-        position: absolute;
-        top: 0;
         left: 0;
-        width: 2rem;
-        height: 2rem;
-        font-weight: 700;
-        line-height: 2rem;
-        text-align: center;
-        color: #ffffff;
-        background: var(--rojo);
-        border-radius: 50%;
       }
       .plazo {
         margin-top: 1.25rem;
