@@ -261,6 +261,31 @@ test('muestra el logo de USMP Virtual con un texto alternativo, arriba y en el p
   )
 })
 
+test('usa Poppins, el logo y el ícono desde la propia página, sin pedir nada a otros sitios', () => {
+  const documento = abrirLanding()
+
+  const estilos = [...documento.querySelectorAll('style')].map((estilo) => estilo.textContent).join('\n')
+  const direccionesEnEstilos = [...estilos.matchAll(/url\(['"]?([^'")]+)['"]?\)/g)].map(
+    ([, direccion]) => direccion ?? '',
+  )
+  const recursos = [
+    ...[...documento.querySelectorAll('img')].map((imagen) => imagen.getAttribute('src') ?? ''),
+    ...[...documento.querySelectorAll('link[href]')].map((enlace) => enlace.getAttribute('href') ?? ''),
+    ...direccionesEnEstilos,
+  ]
+
+  // Así nadie de afuera (por ejemplo, Google Fonts) se entera de quién visita la página.
+  assert.deepEqual(direccionesEnEstilos.sort(), [
+    'fuentes/poppins-latin-400-normal.woff2',
+    'fuentes/poppins-latin-700-normal.woff2',
+  ])
+  assert.match(estilos, /font-family: Poppins/)
+  for (const recurso of recursos) {
+    assert.doesNotMatch(recurso, /^([a-z]+:)?\/\//, `pide un recurso a otro sitio: ${recurso}`)
+    assert.ok(existsSync(new URL(recurso, import.meta.url)), `falta el archivo: ${recurso}`)
+  }
+})
+
 test('la landing no tiene formularios, campos ni programas', () => {
   const documento = abrirLanding()
 

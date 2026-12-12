@@ -408,7 +408,7 @@ Pruebas:
 - [x] el contacto tiene el botón "Más información" al WhatsApp de Ventas y el correo del área
 - [x] el WhatsApp abre el chat con un mensaje ya escrito sobre el taller
 - [x] muestra el logo de USMP Virtual con un texto alternativo, arriba y en el pie
-- [ ] usa Poppins y el logo desde la propia página, sin pedir nada a otros sitios
+- [x] usa Poppins, el logo y el ícono desde la propia página, sin pedir nada a otros sitios
 
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe

@@ -5,6 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Taller de Trabajo de Investigación | USMP Virtual</title>
     <style>
+      /* Poppins (licencia OFL, fuentes/OFL.txt) va junto a la página: no se pide a Google. */
+      @font-face {
+        font-family: Poppins;
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('fuentes/poppins-latin-400-normal.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: Poppins;
+        font-style: normal;
+        font-weight: 700;
+        font-display: swap;
+        src: url('fuentes/poppins-latin-700-normal.woff2') format('woff2');
+      }
       /* Paleta de USMP Virtual (recursos del diseñador, 12/12). Pensada primero para el
          celular; en pantallas anchas el texto no pasa de 44rem. */
       :root {
@@ -226,6 +241,10 @@
         color: #ffffff;
         background: var(--rojo);
         border-radius: 50%;
+      }
+      .icono {
+        display: block;
+        margin-top: 0.5rem;
       }
       .nota {
         margin-top: 1rem;
@@ -587,6 +606,13 @@
               <strong>Etapa IV · Semanas 14 a 16.</strong> Levantamiento de observaciones y
               obtención de la conformidad final de la Oficina de Grados y Títulos de la Unidad de
               Virtualización.
+              <img
+                class="icono"
+                src="imagenes/icono-certificado.svg"
+                alt=""
+                width="48"
+                height="48"
+              />
             </li>
           </ol>
         </div>
