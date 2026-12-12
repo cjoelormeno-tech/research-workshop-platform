@@ -290,9 +290,16 @@ test('muestra el logo de USMP Virtual con un texto alternativo, arriba y en el p
     const archivo = new URL(logo.getAttribute('src') ?? '', import.meta.url)
     assert.ok(existsSync(archivo), `falta el archivo del logo: ${logo.getAttribute('src')}`)
   }
-  assert.match(
-    textoVisible(documento.querySelector('footer')) ?? '',
-    /Organiza: Oficina de Gestión de la Investigación · Unidad de Virtualización Académica/,
+})
+
+test('el pie dice solo "© 2026 Universidad de San Martín de Porres | Todos los derechos reservados"', () => {
+  const documento = abrirLanding()
+
+  const pie = documento.querySelector('footer')
+
+  assert.equal(
+    textoVisible(pie),
+    '© 2026 Universidad de San Martín de Porres | Todos los derechos reservados',
   )
 })
 
