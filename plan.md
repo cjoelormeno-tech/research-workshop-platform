@@ -293,6 +293,13 @@ Decisiones técnicas (en lenguaje llano):
 - [x] con ABRIR_ANTES_PARA_PRUEBAS en "si", deja entrar antes del 21/12, pero no después
       del 03/02
 
+Salieron de la revisión de código y de seguridad de H2:
+- [ ] reconoce la marca "con deuda" aunque tenga mayúsculas o espacios
+- [ ] avisa en el registro cuántas filas de Deudas tienen una marca desconocida, sin datos
+      personales
+- [ ] fuera de fechas, ingresarALaApp responde "inscripciones cerradas" sin abrir las hojas
+- [ ] cuando ABRIR_ANTES_PARA_PRUEBAS abre antes de tiempo, lo anota en el registro
+
 Demostración: en la copia de prueba, entrar con un egresado ficticio de otra maestría, con
 uno marcado "con deuda" y con uno sin deuda, y ver los tres mensajes.
 
