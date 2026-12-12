@@ -209,7 +209,7 @@ Salieron de la revisión de la caducidad:
 - [x] después de limpiar, ingresarALaApp anota la hora, y el ingreso siguiente no vuelve a
       limpiar
 - [x] un registro de intentos ilegible de otro documento no impide entrar a nadie: se borra
-- [ ] un registro sin hora del último fallo (formato anterior) se trata como vencido si no
+- [x] un registro sin hora del último fallo (formato anterior) se trata como vencido si no
       hay un bloqueo vigente
 - [ ] la limpieza se hace con el candado tomado
 

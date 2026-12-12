@@ -74,7 +74,9 @@ export function ingresar(
 }
 
 export function estaVencido(intentos: IntentosFallidos, ahora: Date): boolean {
-  if (intentos.ultimoFallo === null) return false
+  // Sin la hora del último fallo (formato anterior) no se puede contar el plazo:
+  // se olvida en cuanto no haya un bloqueo vigente.
+  if (typeof intentos.ultimoFallo !== 'number') return !sigueBloqueado(intentos, ahora)
   return ahora.getTime() - intentos.ultimoFallo >= HORAS_HASTA_OLVIDAR_LOS_INTENTOS * MILISEGUNDOS_POR_HORA
 }
 
