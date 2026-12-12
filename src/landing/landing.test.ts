@@ -138,6 +138,24 @@ test('muestra las cuatro líneas de investigación de la MSC', () => {
   ])
 })
 
+test('la inversión explica el desglose, que es por participante, lo que no incluye y las condiciones de la declaración jurada', () => {
+  const documento = abrirLanding()
+
+  const inversion = seccion(documento, 'Inversión') ?? ''
+
+  assert.match(inversion, /S\/ 4,600\.00 por participante/)
+  assert.match(
+    inversion,
+    /costo de inscripción \(S\/ 3,000\.00\) y el derecho de asesor \(S\/ 1,600\.00\)/,
+  )
+  assert.match(inversion, /Cada integrante del grupo se inscribe y paga por separado/)
+  assert.match(inversion, /No incluye los costos administrativos para obtener el grado de maestro/)
+  // Condiciones del Anexo 3 (declaración jurada), en lugar de "Aplica TyC".
+  assert.match(inversion, /más del 30 % de inasistencias/)
+  assert.match(inversion, /retiro hasta la primera semana del taller, y sin devolución/)
+  assert.match(inversion, /declaración jurada del taller, que aceptas en línea al inscribirte/)
+})
+
 test('el botón "Inscríbete" apunta a la dirección de la app', () => {
   const documento = abrirLanding(prepararLanding(LANDING, DIRECCION_DE_APP_DE_PRUEBA))
 
