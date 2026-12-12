@@ -13,9 +13,11 @@ export function hojaEnMemoria(filas: unknown[][], zonaHoraria = 'America/Lima'):
 // En marzo de 1990 Lima tenía horario de verano: la medianoche era 04:00 UTC.
 const QUINCE_DE_MARZO_DE_1990_EN_LIMA = new Date('1990-03-15T04:00:00Z')
 
+export const MSC = 'Maestría en Solución de Conflictos'
+
 export const FILAS_DE_PRUEBA_BD_EGRESADOS: unknown[][] = [
-  ['ID', 'Fecha de nacimiento', 'Nombres'],
-  ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba'],
+  ['ID', 'Fecha de nacimiento', 'Nombres', 'Programa'],
+  ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC],
 ]
 
 // alUsarlas se llama con cada lectura, escritura o borrado, para vigilar cuándo se usan.

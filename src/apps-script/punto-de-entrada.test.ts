@@ -7,6 +7,7 @@ import {
   FILAS_DE_PRUEBA_BD_EGRESADOS,
   googleEnMemoria,
   htmlServiceEnMemoria,
+  MSC,
   SECRETO_DE_PRUEBA,
 } from '../test/dobles-de-google.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
@@ -219,8 +220,8 @@ test('ante un error inesperado, ingresarALaApp registra el contexto sin document
 test('ingresarALaApp registra cuántas filas de BD_Egresados no tienen fecha, sin datos personales', async () => {
   const conDosFilasSinFecha = [
     ...FILAS_DE_PRUEBA_BD_EGRESADOS,
-    ['00000001', '', 'Egresado Sin Fecha'],
-    ['00000002', '15/03/1990', 'Egresada Con Fecha En Texto'],
+    ['00000001', '', 'Egresado Sin Fecha', MSC],
+    ['00000002', '15/03/1990', 'Egresada Con Fecha En Texto', MSC],
   ]
   const google = googleEnMemoria(conDosFilasSinFecha)
   const contexto = await cargarPaquete(google.globales)
