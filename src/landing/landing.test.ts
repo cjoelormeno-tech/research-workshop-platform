@@ -49,10 +49,10 @@ test('el título y el subtítulo nuevos, con el cierre de inscripciones y pagos 
   assert.equal(datoClave(documento, 'Inicio de asesoría'), 'Lunes 8 de febrero de 2027')
 })
 
-test('muestra el precio S/ 4,600 y las fechas de inscripción', () => {
+test('muestra la inversión S/ 4,600.00 y las fechas de inscripción', () => {
   const documento = abrirLanding()
 
-  assert.equal(datoClave(documento, 'Precio'), 'S/ 4,600')
+  assert.equal(datoClave(documento, 'Inversión'), 'S/ 4,600.00')
   assert.equal(
     datoClave(documento, 'Inscripciones'),
     'Del lunes 21 de diciembre de 2026 al miércoles 3 de febrero de 2027',

@@ -394,7 +394,7 @@ Decisiones técnicas (en lenguaje llano):
 Pruebas:
 - [x] el título y el subtítulo nuevos, con el cierre de inscripciones y pagos y el inicio
       de asesoría
-- [ ] muestra la inversión S/ 4,600.00 y las fechas de inscripción
+- [x] muestra la inversión S/ 4,600.00 y las fechas de inscripción
 - [ ] la franja de datos clave muestra la duración, la modalidad a distancia, los grupos,
       la dedicación y que no requiere sustentación
 - [ ] explica a quién está dirigido y qué incluye el taller
