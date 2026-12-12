@@ -2,7 +2,8 @@
 // el mismo documento, ese documento queda bloqueado 15 minutos, y desde el
 // décimo, 6 horas, para que nadie pruebe fechas de nacimiento hasta acertar.
 // Cuenta los intentos de cualquier documento, exista o no, para no revelar
-// cuáles están registrados.
+// cuáles están registrados. Después de reconocer al egresado, revisa los
+// requisitos del piloto (requisitos.ts).
 import {
   buscarEgresados,
   normalizarDocumento,
@@ -10,6 +11,11 @@ import {
   validarSolicitud,
 } from './reconocer-egresado.ts'
 import type { Egresado, ResultadoDeIngreso, SolicitudDeIngreso } from './reconocer-egresado.ts'
+import {
+  estanAbiertasLasInscripciones,
+  MENSAJE_INSCRIPCIONES_CERRADAS,
+  motivoParaNoInscribirse,
+} from './requisitos.ts'
 
 export type IntentosFallidos = {
   readonly cantidad: number
@@ -38,17 +44,6 @@ const HORAS_DE_BLOQUEO_LARGO = 6
 const HORAS_HASTA_OLVIDAR_LOS_INTENTOS = 24
 const MILISEGUNDOS_POR_MINUTO = 60_000
 const MILISEGUNDOS_POR_HORA = 60 * MILISEGUNDOS_POR_MINUTO
-
-// Inscripciones del piloto, en hora de Lima (UTC-5 todo el año): desde el
-// 21/12/2026 a las 00:00 hasta el final del 03/02/2027.
-const INICIO_DE_INSCRIPCIONES = new Date('2026-12-21T00:00:00-05:00')
-const CIERRE_DE_INSCRIPCIONES = new Date('2027-02-04T00:00:00-05:00')
-// El piloto es solo para la MSC. Pregunta 13: confirmar con Joel cómo aparece
-// escrita en la columna Programa de BD_Egresados.
-const PROGRAMA_DEL_PILOTO = 'Maestría en Solución de Conflictos'
-const MENSAJE_INSCRIPCIONES_CERRADAS =
-  'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
-  'al miércoles 03/02/2027, hora de Lima.'
 
 const MENSAJE_BLOQUEO = mensajeDeBloqueo(`${MINUTOS_DE_BLOQUEO} minutos`)
 const MENSAJE_BLOQUEO_LARGO = mensajeDeBloqueo(`${HORAS_DE_BLOQUEO_LARGO} horas`)
@@ -91,40 +86,13 @@ export function ingresar(
   // ejemplo, con el almacén lleno), nadie sabe si la fecha era correcta.
   intentos.guardar(documento, sumarFallo(guardados, ahora))
   const resultado = reconocerEgresado(egresados, solicitud)
-  if (!resultado.reconocido) return resultado
+  const [egresado, ...otrasFilas] = buscarEgresados(egresados, solicitud)
+  if (!resultado.reconocido || !egresado) return resultado
   intentos.guardar(documento, SIN_INTENTOS_FALLIDOS)
-  const filasDeLaPersona = buscarEgresados(egresados, solicitud)
-  const [egresado] = filasDeLaPersona
-  const esDelPiloto = filasDeLaPersona.some((fila) => fila.programa === PROGRAMA_DEL_PILOTO)
-  if (egresado && !esDelPiloto) {
-    return { reconocido: true, puedeInscribirse: false, mensaje: mensajeDeOtraMaestria(egresado) }
-  }
-  if (egresado && conDeuda.has(documento)) {
-    return { reconocido: true, puedeInscribirse: false, mensaje: mensajeDeDeuda(egresado) }
-  }
+
+  const motivo = motivoParaNoInscribirse([egresado, ...otrasFilas], conDeuda.has(documento))
+  if (motivo !== null) return { reconocido: true, puedeInscribirse: false, mensaje: motivo }
   return { ...resultado, puedeInscribirse: true }
-}
-
-function mensajeDeDeuda(egresado: Egresado): string {
-  return (
-    `Hola, ${egresado.nombres}. Tienes una deuda pendiente con la USMP, así que por ahora no ` +
-    'puedes inscribirte. Escribe a pagos@usmpvirtual.edu.pe para conocer el concepto, la mora ' +
-    'y otros detalles.'
-  )
-}
-
-function mensajeDeOtraMaestria(egresado: Egresado): string {
-  return (
-    `Hola, ${egresado.nombres}. Por ahora, la inscripción al Taller Trabajo de Investigación ` +
-    `es solo para egresados de la ${PROGRAMA_DEL_PILOTO}. Si tienes dudas, escríbenos por WhatsApp.`
-  )
-}
-
-function estanAbiertasLasInscripciones(ahora: Date): boolean {
-  return (
-    INICIO_DE_INSCRIPCIONES.getTime() <= ahora.getTime() &&
-    ahora.getTime() < CIERRE_DE_INSCRIPCIONES.getTime()
-  )
 }
 
 export function estaVencido(intentos: IntentosFallidos, ahora: Date): boolean {
