@@ -23,10 +23,11 @@ Kent Beck: desarrollo guiado por pruebas, commits pequeños y diseño simple.
 - `npm run empaquetar` deja en `dist/` lo que se sube a Apps Script con clasp.
 - La landing del taller es `src/landing/index.html`, una página estática para GitHub Pages,
   con su tipografía en `src/landing/fuentes/` (Poppins, licencia OFL) y sus imágenes en
-  `src/landing/imagenes/`: se publican juntas y la página no pide nada a otros sitios. Sus
-  botones "Inscríbete" llevan un marcador: `prepararLanding` (en
-  `src/landing/preparar-landing.ts`) pone la dirección de la app web publicada antes de
-  publicar la página.
+  `src/landing/imagenes/`: se publican juntas. Sus botones "Inscríbete" llevan un marcador:
+  `prepararLanding` (en `src/landing/preparar-landing.ts`) pone la dirección de la app web
+  publicada antes de publicar la página. Al abrirse, la página pide a esa app las fechas de
+  la convocatoria vigente (`?datos=calendario`); si no responde, quedan las fechas escritas
+  en la página.
 
 ## Propiedades del script (Apps Script)
 
@@ -38,6 +39,10 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
   app. Tiene la pestaña `Deudas`, con las columnas `ID` (número de documento) y `Deuda`
   (lista desplegable: `con deuda` / `sin deuda`). Protege la pestaña para que solo Pagos
   la edite.
+- `ID_BD_CALENDARIO`: el ID del Google Sheet que tiene la pestaña `BD_Calendario`, con una
+  fila por convocatoria y las columnas de fecha `Inicio de inscripciones y pagos`,
+  `Cierre de inscripciones y pagos`, `Anulación de recibos` e `Inicio del taller`. Puede ser
+  el mismo BD_Inscripciones. La cuenta dueña de la app debe poder leerlo.
 - `SECRETO_INTENTOS`: un valor al azar de 32 bytes o más (por ejemplo, 64 caracteres
   hexadecimales). Firma los documentos que fallan al entrar. Cambiarlo reinicia la cuenta
   de intentos; las entradas viejas que empiezan con `intentos_` se pueden borrar.
