@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+
+import { JSDOM } from 'jsdom'
+
+const PAGINA_DE_INGRESO = readFileSync(new URL('./ingreso.html', import.meta.url), 'utf8')
+
+type Responder = (datos: unknown) => unknown
+
+// Como google.script.run: se encadena con withSuccessHandler y withFailureHandler
+// y luego se llama a la función del servidor. Si responder lanza un error, la
+// llamada falla como cuando no hay conexión.
+function servidorEnMemoria(responder: Responder) {
+  const crearLlamada = (alTenerExito: (r: unknown) => void, alFallar: (e: unknown) => void) => ({
+    withSuccessHandler: (manejador: (r: unknown) => void) => crearLlamada(manejador, alFallar),
+    withFailureHandler: (manejador: (e: unknown) => void) => crearLlamada(alTenerExito, manejador),
+    ingresarALaApp(datos: unknown) {
+      let resultado: unknown
+      try {
+        resultado = responder(datos)
+      } catch (error) {
+        alFallar(error)
+        return
+      }
+      alTenerExito(resultado)
+    },
+  })
+  return crearLlamada(
+    () => {},
+    () => {},
+  )
+}
+
+// Un servidor que todavía no responde: guarda cada llamada para responderla después.
+function servidorQueTarda() {
+  type Manejador = (valor: unknown) => void
+  const llamadas: { datos: unknown; responder: Manejador; fallar: Manejador }[] = []
+  const crearLlamada = (alTenerExito: Manejador, alFallar: Manejador) => ({
+    withSuccessHandler: (manejador: Manejador) => crearLlamada(manejador, alFallar),
+    withFailureHandler: (manejador: Manejador) => crearLlamada(alTenerExito, manejador),
+    ingresarALaApp: (datos: unknown) =>
+      llamadas.push({ datos, responder: alTenerExito, fallar: alFallar }),
+  })
+  return {
+    run: crearLlamada(
+      () => {},
+      () => {},
+    ),
+    llamadas,
+  }
+}
+
+function abrirPaginaDeIngreso(responder: Responder) {
+  return abrirPaginaConServidor(servidorEnMemoria(responder))
+}
+
+function abrirPaginaConServidor(run: unknown) {
+  return new JSDOM(PAGINA_DE_INGRESO, {
+    runScripts: 'dangerously',
+    beforeParse(window) {
+      Object.assign(window, { google: { script: { run } } })
+    },
+  })
+}
+
+function ingresar(dom: JSDOM, documento: string, fechaNacimiento: string): void {
+  const { document } = dom.window
+  document.querySelector<HTMLInputElement>('#documento')!.value = documento
+  document.querySelector<HTMLInputElement>('#fecha-de-nacimiento')!.value = fechaNacimiento
+  document.querySelector('form')!.requestSubmit()
+}
+
+test('la página envía al servidor el documento y la fecha que escribió el egresado', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPaginaDeIngreso((datos) => {
+    recibidos.push(datos)
+    return { reconocido: true, mensaje: 'Bienvenido(a), Egresada de Prueba' }
+  })
+
+  ingresar(dom, '00000000', '15/03/1990')
+
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    { documento: '00000000', fechaNacimiento: '15/03/1990' },
+  ])
+  dom.window.close()
+})
+
+test('la página muestra el mensaje del servidor como texto, sin interpretar HTML', () => {
+  const mensajeConHtml = '<img src="x" onerror="window.atacado = true">Hola'
+  const dom = abrirPaginaDeIngreso(() => ({ reconocido: false, mensaje: mensajeConHtml }))
+
+  ingresar(dom, '00000000', '15/03/1990')
+
+  const { document } = dom.window
+  assert.equal(document.querySelector('#mensaje')?.textContent, mensajeConHtml)
+  assert.equal(document.querySelector('img'), null)
+  dom.window.close()
+})
+
+test('mientras espera la respuesta, la página no vuelve a enviar y avisa que está revisando los datos', () => {
+  const servidor = servidorQueTarda()
+  const dom = abrirPaginaConServidor(servidor.run)
+
+  ingresar(dom, '00000000', '16/03/1990')
+  ingresar(dom, '00000000', '16/03/1990')
+
+  const { document } = dom.window
+  assert.equal(servidor.llamadas.length, 1)
+  assert.equal(document.querySelector('#mensaje')?.textContent, 'Revisando tus datos…')
+  assert.equal(document.querySelector('button')?.disabled, true)
+  dom.window.close()
+})
+
+test('cuando el servidor responde o falla, la página permite volver a intentar', () => {
+  const servidor = servidorQueTarda()
+  const dom = abrirPaginaConServidor(servidor.run)
+
+  ingresar(dom, '00000000', '16/03/1990')
+  servidor.llamadas[0]?.responder({ reconocido: false, mensaje: 'No encontramos tus datos.' })
+  ingresar(dom, '00000000', '15/03/1990')
+  servidor.llamadas[1]?.fallar(new Error('NetworkError: Connection failure due to HTTP 0'))
+  ingresar(dom, '00000000', '15/03/1990')
+
+  assert.equal(servidor.llamadas.length, 3)
+  dom.window.close()
+})
+
+test('si la llamada al servidor falla, la página muestra un mensaje amable', () => {
+  const dom = abrirPaginaDeIngreso(() => {
+    throw new Error('NetworkError: Connection failure due to HTTP 0')
+  })
+
+  ingresar(dom, '00000000', '15/03/1990')
+
+  assert.equal(
+    dom.window.document.querySelector('#mensaje')?.textContent,
+    'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.',
+  )
+  dom.window.close()
+})

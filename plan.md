@@ -54,11 +54,16 @@ En lenguaje llano:
 Para el equipo técnico:
 
 - Las reglas de negocio se escriben en TypeScript, en `src/`, como funciones puras probadas
-  con `node --test` (Node 22.18 o superior ejecuta TypeScript sin compilar).
+  con `node --test` (Node 22.18 o superior ejecuta TypeScript sin compilar; las pruebas de
+  la página usan jsdom, que pide 22.22.2 o superior).
 - Lo que toca Google (SpreadsheetApp, DriveApp, correo, activadores) va en adaptadores
   delgados. En las pruebas se reemplazan por dobles en memoria.
-- Se empaqueta con Rollup y se sube con clasp 3, que ya no compila TypeScript y recomienda
-  un empaquetador.
+- Se empaqueta con esbuild y se sube con clasp 3, que ya no compila TypeScript y recomienda
+  un empaquetador. (Primero se pensó en Rollup, pero su complemento de TypeScript necesita
+  una interfaz que TypeScript 7 ya no ofrece; esbuild entiende TypeScript por sí solo.)
+- Apps Script no tiene módulos: todo el código va en un solo archivo. El paquete encierra
+  el código en una función y solo deja a la vista los puntos de entrada (`doGet` y las
+  funciones que llama la página), para que el navegador no pueda llamar a nada más.
 - `probity.config.ts` ya vigila `src/**` y reconoce `npm test`: no hace falta tocar el
   harness. Antes del primer "go", un commit `[estructural]` amplía el script `test` de
   `package.json` a `src/**/*.test.ts` y actualiza la línea del stack en `CLAUDE.md`.
@@ -147,21 +152,57 @@ saludo.
 ### Pendiente para la demostración de H1: la página y los adaptadores de Apps Script
 
 Las reglas de H1 están listas y probadas en `src/ingreso/`. Para verlas funcionando falta la
-página de ingreso y las piezas que tocan Google, más el empaquetado con Rollup y clasp.
+página de ingreso y las piezas que tocan Google, más el empaquetado con esbuild y clasp.
 La cuenta dueña de la app ya está definida (pregunta 1, respondida).
-Pruebas, en orden (salieron de la revisión de seguridad):
-- [ ] el navegador solo puede llamar a un punto de entrada que usa `ingresar`; nunca a
-      `reconocerEgresado` (se salta el bloqueo) ni a `leerEgresados` (entregaría la hoja)
-- [ ] guarda los intentos en las propiedades del script y no en la caché (la caché borra
-      a las 6 horas o antes), dentro de un `LockService` para que las solicitudes
-      simultáneas no se salten la cuenta
-- [ ] usa como clave de los intentos un HMAC del documento con un secreto guardado en las
-      propiedades del script, nunca el documento
-- [ ] rechaza entradas que no son texto o son demasiado largas; ante cualquier error
-      registra el contexto sin documento ni fecha y muestra un mensaje amable genérico
-- [ ] muestra el saludo escapado (`textContent` o `<?= ?>`), nunca con `innerHTML`
-- [ ] registra cuántas filas de BD_Egresados se omitieron por no tener fecha, sin datos
+Pruebas, en orden (salieron de la revisión de seguridad). Las de Apps Script corren el
+paquete real con dobles en memoria de los servicios de Google:
+- [x] el paquete para Apps Script solo deja al navegador llamar a doGet y a ingresarALaApp
+      (nunca a `reconocerEgresado`, que se salta el bloqueo, ni a `leerEgresados`)
+- [x] doGet muestra la página de ingreso
+- [x] ingresarALaApp reconoce a un egresado de BD_Egresados
+- [x] guarda los intentos en las propiedades del script (no en la caché, que borra a las 6
+      horas o antes) con una clave firmada con HMAC, nunca con el documento
+- [x] si faltan SECRETO_INTENTOS o ID_BD_EGRESADOS en las propiedades del script, no atiende
+      el ingreso (sin el secreto, la firma HMAC no protege nada)
+- [x] un ingreso correcto borra los intentos guardados en lugar de guardar una cuenta en
+      cero, para no llenar las propiedades del script
+- [x] hace cada ingreso dentro del candado del script, para que las solicitudes simultáneas
+      no se salten la cuenta
+- [x] suelta el candado aunque el ingreso falle
+- [x] rechaza datos que no son texto o son demasiado largos con un mensaje amable
+- [x] ante un error inesperado registra el contexto sin documento ni fecha y muestra un
+      mensaje genérico
+- [x] la página muestra el mensaje como texto, sin interpretar HTML
+- [x] la página envía al servidor el documento y la fecha que escribió el egresado
+- [x] si la llamada al servidor falla (por ejemplo, sin conexión), la página muestra un
+      mensaje amable
+- [x] el paquete incluye la página y un manifiesto en hora de Lima, publicado como app web
+      (sin iniciar sesión, porque los egresados entran sin cuenta institucional; corre con
+      la cuenta que la publica, que es la que puede leer BD_Egresados)
+- [x] `npm run empaquetar` escribe el paquete en `dist/`, la carpeta que sube clasp
+- [x] registra cuántas filas de BD_Egresados se omitieron por no tener fecha, sin datos
       personales
+
+Salieron de la revisión de código y de seguridad de la demostración:
+- [x] si no se puede guardar el intento (por ejemplo, con las propiedades del script
+      llenas), ingresarALaApp no revela si la fecha era correcta
+- [x] ingresar cuenta el intento antes de mirar la fecha, y lo borra si la fecha es correcta
+- [x] ingresarALaApp lee BD_Egresados antes de tomar el candado: con el candado solo se leen
+      y guardan los intentos, para no atender de a uno la parte lenta
+- [x] mientras espera la respuesta, la página no vuelve a enviar y avisa que está revisando
+      los datos (un doble clic gastaba dos intentos)
+- [x] cuando el servidor responde o falla, la página permite volver a intentar
+- [x] el aviso de filas sin fecha dice "1 fila" en singular
+
+Antes de publicar la app con la BD_Egresados real (no entra en esta demostración):
+- Hacer que los intentos caduquen. Hoy solo se borran cuando esa persona entra bien, así que
+  el almacén (500 KB) se llena con el tiempo y entonces nadie nuevo puede entrar. Su
+  plazo es una decisión de la universidad (pregunta 12).
+- Declarar en el manifiesto los permisos exactos (oauthScopes) y publicar desde una cuenta
+  que solo vea lo necesario.
+- Registrar los bloqueos y el uso del almacén, sin datos personales, con una alerta.
+- Casos límite: un dato de exactamente 30 caracteres se acepta; una fecha de 31 se rechaza;
+  si el candado no llega, se muestra el mensaje genérico.
 
 Antes de H2: decidir cómo se identifica al egresado después de entrar. Propuesta técnica:
 un código de sesión al azar con vencimiento, guardado en el servidor. Nunca confiar en un
@@ -536,6 +577,10 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 11. (H1) Si alguien bloquea a propósito el documento de otro egresado (hasta 6 horas),
     ¿qué le responde Ventas por WhatsApp? Propuesta: pedirle que espere y, si urge, que el
     equipo técnico quite el bloqueo.
+12. (H1, antes de publicar) ¿Cuánto tiempo se guarda el registro de intentos fallidos de un
+    documento? Se guarda firmado, no el documento, pero sigue siendo un dato personal.
+    Propuesta técnica: borrarlo 24 horas después del último fallo si no hay un bloqueo
+    vigente.
 
 ### Respondidas
 

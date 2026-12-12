@@ -1,0 +1,116 @@
+// Puntos de entrada de la app en Apps Script. Son las únicas funciones que el
+// paquete deja a la vista (ver src/empaquetado/empaquetar.ts).
+
+import { leerEgresados } from '../ingreso/bd-egresados.ts'
+import { ingresar } from '../ingreso/ingresar.ts'
+import type { RegistroDeIntentos } from '../ingreso/ingresar.ts'
+import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
+
+type Propiedades = GoogleAppsScript.Properties.Properties
+
+const PAGINA_DE_INGRESO = 'ingreso'
+const TITULO_DE_LA_PAGINA = 'Inscripción | Taller Trabajo de Investigación'
+const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
+const PROPIEDAD_SECRETO_INTENTOS = 'SECRETO_INTENTOS'
+const PESTANA_BD_EGRESADOS = 'BD_Egresados'
+const PREFIJO_DE_INTENTOS = 'intentos_'
+const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
+const LONGITUD_MAXIMA_DE_UN_DATO = 30
+const MENSAJE_DATOS_ILEGIBLES =
+  'Revisa tus datos: escribe solo tu número de documento y tu fecha de nacimiento.'
+const MENSAJE_ERROR_INESPERADO =
+  'Tuvimos un problema al revisar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
+
+export function doGet(): GoogleAppsScript.HTML.HtmlOutput {
+  return HtmlService.createHtmlOutputFromFile(PAGINA_DE_INGRESO)
+    .setTitle(TITULO_DE_LA_PAGINA)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+}
+
+export function ingresarALaApp(datos: unknown): ResultadoDeIngreso {
+  const solicitud = leerSolicitud(datos)
+  if (!solicitud) return { reconocido: false, mensaje: MENSAJE_DATOS_ILEGIBLES }
+  try {
+    return ingresarConElCandado(solicitud)
+  } catch (error) {
+    // Al registro va solo el error técnico, nunca el documento ni la fecha.
+    console.error('No se pudo atender un ingreso.', String(error))
+    return { reconocido: false, mensaje: MENSAJE_ERROR_INESPERADO }
+  }
+}
+
+// Los intentos se leen y guardan de a un ingreso a la vez: si dos llegan juntos
+// con el mismo documento, el segundo debe ver el intento fallido que guardó el
+// primero. La hoja, que es lo lento, se lee antes, sin el candado.
+function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso {
+  const propiedades = PropertiesService.getScriptProperties()
+  const egresados = leerEgresados(abrirBdEgresados(propiedades), (aviso) => console.warn(aviso))
+  const candado = LockService.getScriptLock()
+  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
+  try {
+    return ingresar(solicitud, {
+      egresados,
+      intentos: registroEnPropiedades(propiedades),
+      ahora: new Date(),
+    })
+  } finally {
+    candado.releaseLock()
+  }
+}
+
+// Lo que llega del navegador puede venir manipulado: solo se aceptan dos textos cortos.
+function leerSolicitud(datos: unknown): SolicitudDeIngreso | null {
+  if (typeof datos !== 'object' || datos === null) return null
+  const { documento, fechaNacimiento } = datos as Record<string, unknown>
+  if (!esTextoCorto(documento) || !esTextoCorto(fechaNacimiento)) return null
+  return { documento, fechaNacimiento }
+}
+
+function esTextoCorto(valor: unknown): valor is string {
+  return typeof valor === 'string' && valor.length <= LONGITUD_MAXIMA_DE_UN_DATO
+}
+
+// Los ID de las hojas y el secreto van en las propiedades del script, nunca en
+// el repositorio. Sin ellos la app no puede atender a nadie con seguridad.
+function propiedadObligatoria(propiedades: Propiedades, nombre: string): string {
+  const valor = propiedades.getProperty(nombre)
+  if (!valor) throw new Error(`Falta la propiedad del script ${nombre}.`)
+  return valor
+}
+
+function abrirBdEgresados(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
+  const id = propiedadObligatoria(propiedades, PROPIEDAD_ID_BD_EGRESADOS)
+  const hoja = SpreadsheetApp.openById(id).getSheetByName(PESTANA_BD_EGRESADOS)
+  if (!hoja) throw new Error(`No se encontró la pestaña ${PESTANA_BD_EGRESADOS}`)
+  return hoja
+}
+
+// Los intentos se guardan bajo una firma HMAC del documento, no bajo el documento:
+// una captura o un registro de las propiedades no muestra qué documentos
+// intentaron entrar. No protege de quien edite el proyecto, porque el secreto
+// está en el mismo almacén: por eso la lista de editores debe ser mínima.
+function registroEnPropiedades(propiedades: Propiedades): RegistroDeIntentos {
+  const secreto = propiedadObligatoria(propiedades, PROPIEDAD_SECRETO_INTENTOS)
+  const claveDe = (documento: string) =>
+    PREFIJO_DE_INTENTOS + enHexadecimal(Utilities.computeHmacSha256Signature(documento, secreto))
+  return {
+    leer(documento) {
+      const guardado = propiedades.getProperty(claveDe(documento))
+      return guardado === null ? undefined : JSON.parse(guardado)
+    },
+    // Una cuenta en cero no se guarda: así las propiedades solo crecen con
+    // documentos que fallaron, y no con cada egresado que entró bien.
+    guardar(documento, intentos) {
+      if (intentos.cantidad === 0) {
+        propiedades.deleteProperty(claveDe(documento))
+        return
+      }
+      propiedades.setProperty(claveDe(documento), JSON.stringify(intentos))
+    },
+  }
+}
+
+// Utilities entrega bytes con signo (de -128 a 127).
+function enHexadecimal(bytes: readonly number[]): string {
+  return bytes.map((byte) => (byte & 0xff).toString(16).padStart(2, '0')).join('')
+}

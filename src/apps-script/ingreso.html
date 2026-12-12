@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <base target="_top" />
+    <meta charset="utf-8" />
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-size: 1rem;
+        line-height: 1.5;
+        color: #1f2937;
+        background: #f3f4f6;
+      }
+      main {
+        max-width: 28rem;
+        margin: 2rem auto;
+        padding: 1.5rem;
+        background: #ffffff;
+        border-radius: 0.75rem;
+      }
+      h1 {
+        font-size: 1.25rem;
+        margin-top: 0;
+      }
+      label {
+        display: block;
+        margin-top: 1rem;
+        font-weight: 600;
+      }
+      input {
+        box-sizing: border-box;
+        width: 100%;
+        margin-top: 0.25rem;
+        padding: 0.75rem;
+        font-size: 1rem;
+        border: 1px solid #9ca3af;
+        border-radius: 0.5rem;
+      }
+      button {
+        width: 100%;
+        margin-top: 1.5rem;
+        padding: 0.75rem;
+        font-size: 1rem;
+        font-weight: 600;
+        color: #ffffff;
+        background: #1d4ed8;
+        border: 0;
+        border-radius: 0.5rem;
+        cursor: pointer;
+      }
+      #mensaje:not(:empty) {
+        margin-top: 1.5rem;
+        padding: 0.75rem;
+        background: #eff6ff;
+        border-radius: 0.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Inscripción al Taller Trabajo de Investigación</h1>
+      <form id="formulario-de-ingreso">
+        <label for="documento">Número de documento (DNI, carné de extranjería o pasaporte)</label>
+        <input id="documento" name="documento" type="text" maxlength="30" autocomplete="off" />
+        <label for="fecha-de-nacimiento">Fecha de nacimiento (dd/mm/aaaa)</label>
+        <input
+          id="fecha-de-nacimiento"
+          name="fechaNacimiento"
+          type="text"
+          maxlength="30"
+          inputmode="numeric"
+          placeholder="dd/mm/aaaa"
+          autocomplete="off"
+        />
+        <button type="submit">Ingresar</button>
+      </form>
+      <p id="mensaje" aria-live="polite"></p>
+    </main>
+    <script>
+      const formulario = document.getElementById('formulario-de-ingreso')
+      const boton = formulario.querySelector('button')
+      const mensaje = document.getElementById('mensaje')
+      const MENSAJE_SIN_CONEXION =
+        'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.'
+
+      formulario.addEventListener('submit', (evento) => {
+        evento.preventDefault()
+        // Un segundo envío mientras se espera gastaría otro intento.
+        if (boton.disabled) return
+        boton.disabled = true
+        mensaje.textContent = 'Revisando tus datos…'
+        google.script.run
+          .withSuccessHandler((resultado) => {
+            // textContent, nunca innerHTML: el mensaje se muestra tal cual, sin interpretar HTML.
+            mensaje.textContent = resultado.mensaje
+            boton.disabled = false
+          })
+          .withFailureHandler(() => {
+            mensaje.textContent = MENSAJE_SIN_CONEXION
+            boton.disabled = false
+          })
+          .ingresarALaApp({
+            documento: formulario.elements.documento.value,
+            fechaNacimiento: formulario.elements.fechaNacimiento.value,
+          })
+      })
+    </script>
+  </body>
+</html>

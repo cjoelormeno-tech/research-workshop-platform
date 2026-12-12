@@ -16,7 +16,8 @@ const TITULOS = {
   nombres: 'Nombres',
 } as const
 
-export function leerEgresados(hoja: Hoja): Egresado[] {
+// avisar recibe un mensaje técnico, sin datos personales, para el registro.
+export function leerEgresados(hoja: Hoja, avisar: (mensaje: string) => void = () => {}): Egresado[] {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
   const documento = columnaConTitulo(titulos, TITULOS.documento)
   const fechaNacimiento = columnaConTitulo(titulos, TITULOS.fechaNacimiento)
@@ -29,7 +30,7 @@ export function leerEgresados(hoja: Hoja): Egresado[] {
     month: '2-digit',
     year: 'numeric',
   })
-  return filas.flatMap((fila) => {
+  const egresados = filas.flatMap((fila) => {
     // Sin una fecha válida no se puede reconocer a nadie. Además, una celda vacía
     // convertida a fecha daría 31/12/1969, y alguien podría entrar con esa fecha.
     const fecha = fila[fechaNacimiento]
@@ -42,6 +43,15 @@ export function leerEgresados(hoja: Hoja): Egresado[] {
       },
     ]
   })
+  const filasSinFecha = filas.length - egresados.length
+  if (filasSinFecha > 0) avisar(avisoDeFilasSinFecha(filasSinFecha))
+  return egresados
+}
+
+function avisoDeFilasSinFecha(cantidad: number): string {
+  const [filas, quienes] =
+    cantidad === 1 ? ['fila', 'esa persona no puede'] : ['filas', 'esas personas no pueden']
+  return `BD_Egresados tiene ${cantidad} ${filas} sin una fecha de nacimiento válida: ${quienes} ingresar.`
 }
 
 function columnaConTitulo(titulos: readonly unknown[], titulo: string): number {

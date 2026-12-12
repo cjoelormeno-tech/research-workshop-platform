@@ -1,17 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { hojaEnMemoria } from '../test/dobles-de-google.ts'
 import { leerEgresados } from './bd-egresados.ts'
-import type { Hoja } from './bd-egresados.ts'
 import { reconocerEgresado } from './reconocer-egresado.ts'
-
-// Doble en memoria de una hoja de Google Sheets: solo lo que el sistema usa.
-function hojaEnMemoria(filas: unknown[][], zonaHoraria = 'America/Lima'): Hoja {
-  return {
-    getDataRange: () => ({ getValues: () => filas }),
-    getParent: () => ({ getSpreadsheetTimeZone: () => zonaHoraria }),
-  }
-}
 
 // Google Sheets entrega las celdas de fecha como Date, a la medianoche de la
 // zona horaria de la hoja. En marzo de 1990 Lima tenía horario de verano (UTC-4).
@@ -87,6 +79,21 @@ test('no falla si una fila de BD_Egresados no tiene fecha de nacimiento', () => 
   ])
 
   assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
+})
+
+test('el aviso de filas sin fecha usa el singular cuando es una sola fila', () => {
+  const hoja = hojaEnMemoria([
+    TITULOS,
+    ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba'],
+    ['00000001', '', 'Egresado Sin Fecha'],
+  ])
+  const avisos: string[] = []
+
+  leerEgresados(hoja, (aviso) => avisos.push(aviso))
+
+  assert.deepEqual(avisos, [
+    'BD_Egresados tiene 1 fila sin una fecha de nacimiento válida: esa persona no puede ingresar.',
+  ])
 })
 
 test('avisa con un error claro si a BD_Egresados le falta una columna', () => {

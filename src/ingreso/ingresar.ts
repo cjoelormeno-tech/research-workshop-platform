@@ -11,8 +11,8 @@ export type IntentosFallidos = {
   readonly bloqueadoHasta: number | null
 }
 
-// Dónde se guardan los intentos entre una visita y otra. En Apps Script será la
-// caché del script; en las pruebas, un registro en memoria.
+// Dónde se guardan los intentos entre una visita y otra. En Apps Script, las
+// propiedades del script (src/apps-script/); en las pruebas, un registro en memoria.
 export type RegistroDeIntentos = {
   leer(documento: string): IntentosFallidos | undefined
   guardar(documento: string, intentos: IntentosFallidos): void
@@ -56,11 +56,11 @@ export function ingresar(
     return { reconocido: false, mensaje }
   }
 
+  // El intento se cuenta antes de mirar la fecha: si no se puede guardar (por
+  // ejemplo, con el almacén lleno), nadie sabe si la fecha era correcta.
+  intentos.guardar(documento, sumarFallo(guardados, ahora))
   const resultado = reconocerEgresado(egresados, solicitud)
-  intentos.guardar(
-    documento,
-    resultado.reconocido ? SIN_INTENTOS_FALLIDOS : sumarFallo(guardados, ahora),
-  )
+  if (resultado.reconocido) intentos.guardar(documento, SIN_INTENTOS_FALLIDOS)
   return resultado
 }
 

@@ -1,0 +1,194 @@
+import assert from 'node:assert/strict'
+import { createHmac } from 'node:crypto'
+import { test } from 'node:test'
+
+import {
+  comoLoRecibeElNavegador,
+  FILAS_DE_PRUEBA_BD_EGRESADOS,
+  googleEnMemoria,
+  htmlServiceEnMemoria,
+  SECRETO_DE_PRUEBA,
+} from '../test/dobles-de-google.ts'
+import { cargarPaquete } from '../test/paquete.ts'
+
+const DATOS_CORRECTOS = { documento: '00000000', fechaNacimiento: '15/03/1990' }
+const FECHA_EQUIVOCADA = { documento: '00000000', fechaNacimiento: '16/03/1990' }
+const ERROR_INESPERADO = {
+  reconocido: false,
+  mensaje:
+    'Tuvimos un problema al revisar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.',
+}
+
+test('doGet muestra la página de ingreso', async () => {
+  const { pagina, HtmlService } = htmlServiceEnMemoria()
+  const contexto = await cargarPaquete({ HtmlService })
+
+  contexto.doGet()
+
+  assert.deepEqual(pagina, {
+    archivo: 'ingreso',
+    titulo: 'Inscripción | Taller Trabajo de Investigación',
+    metaEtiquetas: { viewport: 'width=device-width, initial-scale=1' },
+  })
+})
+
+test('ingresarALaApp reconoce a un egresado de BD_Egresados', async () => {
+  const contexto = await cargarPaquete(googleEnMemoria().globales)
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    reconocido: true,
+    mensaje: 'Bienvenido(a), Egresada de Prueba',
+  })
+})
+
+test('ingresarALaApp cuenta los intentos fallidos en las propiedades del script con una clave HMAC, sin el documento', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(FECHA_EQUIVOCADA)
+  contexto.ingresarALaApp(FECHA_EQUIVOCADA)
+
+  const clave =
+    'intentos_' + createHmac('sha256', SECRETO_DE_PRUEBA).update('00000000').digest('hex')
+  assert.deepEqual(JSON.parse(google.propiedades.getProperty(clave) ?? 'null'), {
+    cantidad: 2,
+    bloqueadoHasta: null,
+  })
+  const loGuardado = JSON.stringify([...google.propiedades.valores])
+  assert.equal(loGuardado.includes('00000000'), false)
+})
+
+test('si no se puede guardar el intento, ingresarALaApp no revela si la fecha era correcta', async () => {
+  const google = googleEnMemoria()
+  google.propiedades.lleno = true
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), ERROR_INESPERADO)
+})
+
+test('un ingreso correcto borra los intentos guardados en lugar de guardar una cuenta en cero', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(FECHA_EQUIVOCADA)
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const clavesDeIntentos = [...google.propiedades.valores.keys()].filter((clave) =>
+    clave.startsWith('intentos_'),
+  )
+  assert.deepEqual(clavesDeIntentos, [])
+})
+
+test('ingresarALaApp rechaza datos que no son texto o son demasiado largos, sin contarlos como intento', async () => {
+  const datosIlegibles = [
+    null,
+    'texto suelto',
+    { documento: 7, fechaNacimiento: '15/03/1990' },
+    { documento: '00000000', fechaNacimiento: { dia: 15 } },
+    { documento: '0'.repeat(31), fechaNacimiento: '15/03/1990' },
+  ]
+  for (const datos of datosIlegibles) {
+    const google = googleEnMemoria()
+    const contexto = await cargarPaquete(google.globales)
+
+    const resultado = contexto.ingresarALaApp(datos)
+
+    assert.deepEqual(
+      comoLoRecibeElNavegador(resultado),
+      {
+        reconocido: false,
+        mensaje:
+          'Revisa tus datos: escribe solo tu número de documento y tu fecha de nacimiento.',
+      },
+      JSON.stringify(datos),
+    )
+    assert.equal(google.propiedades.valores.size, 2, `no cuenta ${JSON.stringify(datos)}`)
+  }
+})
+
+test('ante un error inesperado, ingresarALaApp registra el contexto sin documento ni fecha y muestra un mensaje genérico', async () => {
+  const sinLaColumnaNombres = [
+    ['ID', 'Fecha de nacimiento'],
+    ['00000000', new Date('1990-03-15T05:00:00Z')],
+  ]
+  const google = googleEnMemoria(sinLaColumnaNombres)
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), ERROR_INESPERADO)
+  assert.deepEqual(google.errores, [
+    'No se pudo atender un ingreso. Error: A BD_Egresados le falta la columna "Nombres". Revisa la fila de títulos.',
+  ])
+})
+
+test('ingresarALaApp registra cuántas filas de BD_Egresados no tienen fecha, sin datos personales', async () => {
+  const conDosFilasSinFecha = [
+    ...FILAS_DE_PRUEBA_BD_EGRESADOS,
+    ['00000001', '', 'Egresado Sin Fecha'],
+    ['00000002', '15/03/1990', 'Egresada Con Fecha En Texto'],
+  ]
+  const google = googleEnMemoria(conDosFilasSinFecha)
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(google.avisos, [
+    'BD_Egresados tiene 2 filas sin una fecha de nacimiento válida: esas personas no pueden ingresar.',
+  ])
+})
+
+test('ingresarALaApp lee y guarda los intentos con el candado del script tomado', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(FECHA_EQUIVOCADA)
+
+  assert.deepEqual(google.usosSinCandado, [])
+  assert.equal(google.candado.tomado, false, 'suelta el candado al terminar')
+})
+
+test('ingresarALaApp lee BD_Egresados antes de tomar el candado del script', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    reconocido: true,
+    mensaje: 'Bienvenido(a), Egresada de Prueba',
+  })
+  assert.deepEqual(google.lecturasDeLaHojaConCandado, [])
+})
+
+test('ingresarALaApp suelta el candado del script aunque el ingreso falle', async () => {
+  const google = googleEnMemoria()
+  google.propiedades.lleno = true // falla al guardar el intento, con el candado tomado
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.ingresarALaApp(FECHA_EQUIVOCADA)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), ERROR_INESPERADO)
+  assert.equal(google.candado.tomado, false)
+})
+
+test('ingresarALaApp no atiende el ingreso si falta una propiedad del script obligatoria', async () => {
+  for (const propiedad of ['SECRETO_INTENTOS', 'ID_BD_EGRESADOS']) {
+    const google = googleEnMemoria()
+    google.propiedades.valores.delete(propiedad)
+    const contexto = await cargarPaquete(google.globales)
+
+    const resultado = contexto.ingresarALaApp(FECHA_EQUIVOCADA)
+
+    assert.deepEqual(comoLoRecibeElNavegador(resultado), ERROR_INESPERADO)
+    assert.deepEqual(
+      google.errores,
+      [`No se pudo atender un ingreso. Error: Falta la propiedad del script ${propiedad}.`],
+      `sin ${propiedad}`,
+    )
+  }
+})
