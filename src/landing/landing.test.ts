@@ -126,6 +126,15 @@ test('explica que el recibo llega por correo después de confirmar la preinscrip
   assert.match(cierre, /El pago vence el miércoles 3 de febrero de 2027/)
 })
 
+test('la landing no tiene formularios, campos ni programas', () => {
+  const documento = abrirLanding()
+
+  // Así no puede pedir ni guardar datos personales: los datos se piden solo en la app.
+  const elementos = documento.querySelectorAll('form, input, textarea, select, script, iframe')
+
+  assert.deepEqual([...elementos].map((elemento) => elemento.tagName), [])
+})
+
 test('no prepara la página para publicar sin una dirección de app de Apps Script', () => {
   const direccionesInvalidas = [
     '',
