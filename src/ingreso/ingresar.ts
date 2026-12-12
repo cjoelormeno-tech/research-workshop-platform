@@ -34,8 +34,10 @@ const HORAS_HASTA_OLVIDAR_LOS_INTENTOS = 24
 const MILISEGUNDOS_POR_MINUTO = 60_000
 const MILISEGUNDOS_POR_HORA = 60 * MILISEGUNDOS_POR_MINUTO
 
-// Inscripciones del piloto, en hora de Lima (UTC-5 todo el año).
+// Inscripciones del piloto, en hora de Lima (UTC-5 todo el año): desde el
+// 21/12/2026 a las 00:00 hasta el final del 03/02/2027.
 const INICIO_DE_INSCRIPCIONES = new Date('2026-12-21T00:00:00-05:00')
+const CIERRE_DE_INSCRIPCIONES = new Date('2027-02-04T00:00:00-05:00')
 const MENSAJE_INSCRIPCIONES_CERRADAS =
   'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
   'al miércoles 03/02/2027, hora de Lima.'
@@ -60,7 +62,7 @@ export function ingresar(
 ): ResultadoDeIngreso {
   const { egresados, intentos, ahora } = dependencias
   // Fuera de fechas no se revisa nada: no se gastan intentos ni se revela si los datos eran correctos.
-  if (ahora.getTime() < INICIO_DE_INSCRIPCIONES.getTime()) {
+  if (!estanAbiertasLasInscripciones(ahora)) {
     return { reconocido: false, mensaje: MENSAJE_INSCRIPCIONES_CERRADAS }
   }
   // Un dato mal escrito no prueba ninguna fecha: se corrige sin gastar intentos.
@@ -81,6 +83,13 @@ export function ingresar(
   const resultado = reconocerEgresado(egresados, solicitud)
   if (resultado.reconocido) intentos.guardar(documento, SIN_INTENTOS_FALLIDOS)
   return resultado
+}
+
+function estanAbiertasLasInscripciones(ahora: Date): boolean {
+  return (
+    INICIO_DE_INSCRIPCIONES.getTime() <= ahora.getTime() &&
+    ahora.getTime() < CIERRE_DE_INSCRIPCIONES.getTime()
+  )
 }
 
 export function estaVencido(intentos: IntentosFallidos, ahora: Date): boolean {

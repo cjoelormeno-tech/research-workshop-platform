@@ -169,3 +169,16 @@ test('antes del 21/12/2026 a las 00:00 de Lima muestra "inscripciones cerradas" 
   assert.deepEqual(conFechaEquivocada, INSCRIPCIONES_CERRADAS)
   assert.equal(dependencias.intentos.leer('00000000'), undefined, 'no cuenta intentos')
 })
+
+test('abre el 21/12/2026 a las 00:00, acepta el 03/02/2027 a las 23:59 y cierra el 04/02/2027 a las 00:00, hora de Lima', () => {
+  const ingresarALas = (fechaYHora: string) =>
+    ingresar(DATOS_CORRECTOS, dependenciasALas(new Date(fechaYHora)))
+
+  const alAbrir = ingresarALas('2026-12-21T00:00:00-05:00')
+  const elUltimoMinuto = ingresarALas('2027-02-03T23:59:59-05:00')
+  const alCerrar = ingresarALas('2027-02-04T00:00:00-05:00')
+
+  assert.equal(alAbrir.reconocido, true)
+  assert.equal(elUltimoMinuto.reconocido, true)
+  assert.deepEqual(alCerrar, INSCRIPCIONES_CERRADAS)
+})

@@ -275,7 +275,7 @@ Decisiones técnicas (en lenguaje llano):
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
 - [x] antes del 21/12/2026 a las 00:00 de Lima muestra "inscripciones cerradas" a
       cualquiera, sin revisar sus datos ni contar intentos
-- [ ] abre el 21/12/2026 a las 00:00, acepta el 03/02/2027 a las 23:59 y cierra el
+- [x] abre el 21/12/2026 a las 00:00, acepta el 03/02/2027 a las 23:59 y cierra el
       04/02/2027 a las 00:00, hora de Lima
 - [ ] no deja continuar a un egresado de otra maestría y le explica que el piloto es solo para la MSC
 - [ ] deja continuar a un egresado de la MSC sin deuda
