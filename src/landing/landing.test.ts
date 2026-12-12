@@ -112,7 +112,11 @@ test('si la app no responde, o falta una fecha, la página deja todas sus fechas
     'la app no responde': async () => {
       throw new TypeError('Failed to fetch')
     },
-    'la app responde con un error': async () => ({ ok: false, json: async () => ({}) }),
+    // Aunque el cuerpo traiga fechas: una respuesta con error no se usa.
+    'la app responde con un error': async () => ({
+      ok: false,
+      json: async () => FECHAS_DE_OTRA_CONVOCATORIA,
+    }),
     'la respuesta no es JSON': async () => ({
       ok: true,
       json: async () => {
