@@ -52,7 +52,8 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
   try {
     const ahora = new Date()
     borrarIntentosVencidos(propiedades, ahora)
-    return ingresar(solicitud, { egresados, intentos: registroEnPropiedades(propiedades), ahora })
+    const intentos = registroEnPropiedades(propiedades)
+    return ingresar(solicitud, { egresados, intentos, ahora, conDeuda: new Set() })
   } finally {
     candado.releaseLock()
   }

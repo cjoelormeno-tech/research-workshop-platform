@@ -281,7 +281,7 @@ Decisiones técnicas (en lenguaje llano):
 - [x] no deja continuar a un egresado de otra maestría y le explica que el piloto es solo para la MSC
 - [x] deja continuar a un egresado de la MSC sin deuda
 - [x] deja continuar a quien figura en BD_Egresados en otra maestría y también en la MSC
-- [ ] no deja continuar a un egresado marcado con deuda y le muestra el correo pagos@usmpvirtual.edu.pe
+- [x] no deja continuar a un egresado marcado con deuda y le muestra el correo pagos@usmpvirtual.edu.pe
 - [ ] lee los documentos marcados "con deuda" desde la pestaña Deudas (hoja en memoria)
 - [ ] una fila marcada "sin deuda" o sin marca no cuenta como deuda
 - [ ] reconoce la marca aunque el documento en Deudas tenga espacios o minúsculas, o haya

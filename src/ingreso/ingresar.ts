@@ -66,9 +66,11 @@ export function ingresar(
     readonly egresados: readonly Egresado[]
     readonly intentos: RegistroDeIntentos
     readonly ahora: Date
+    // Documentos (normalizados) que el asistente de pagos marcó "con deuda".
+    readonly conDeuda: ReadonlySet<string>
   },
 ): ResultadoDeIngreso {
-  const { egresados, intentos, ahora } = dependencias
+  const { egresados, intentos, ahora, conDeuda } = dependencias
   // Fuera de fechas no se revisa nada: no se gastan intentos ni se revela si los datos eran correctos.
   if (!estanAbiertasLasInscripciones(ahora)) {
     return { reconocido: false, mensaje: MENSAJE_INSCRIPCIONES_CERRADAS }
@@ -97,7 +99,18 @@ export function ingresar(
   if (egresado && !esDelPiloto) {
     return { reconocido: true, puedeInscribirse: false, mensaje: mensajeDeOtraMaestria(egresado) }
   }
+  if (egresado && conDeuda.has(documento)) {
+    return { reconocido: true, puedeInscribirse: false, mensaje: mensajeDeDeuda(egresado) }
+  }
   return { ...resultado, puedeInscribirse: true }
+}
+
+function mensajeDeDeuda(egresado: Egresado): string {
+  return (
+    `Hola, ${egresado.nombres}. Tienes una deuda pendiente con la USMP, así que por ahora no ` +
+    'puedes inscribirte. Escribe a pagos@usmpvirtual.edu.pe para conocer el concepto, la mora ' +
+    'y otros detalles.'
+  )
 }
 
 function mensajeDeOtraMaestria(egresado: Egresado): string {

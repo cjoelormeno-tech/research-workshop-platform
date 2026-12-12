@@ -30,7 +30,7 @@ function registroEnMemoria(): RegistroDeIntentos {
 type Dependencias = Parameters<typeof ingresar>[1]
 
 function dependenciasALas(ahora: Date): Dependencias {
-  return { egresados: EGRESADOS, intentos: registroEnMemoria(), ahora }
+  return { egresados: EGRESADOS, intentos: registroEnMemoria(), ahora, conDeuda: new Set() }
 }
 
 function minutosDespues(dependencias: Dependencias, minutos: number): Dependencias {
@@ -50,9 +50,8 @@ test('cuenta el intento antes de mirar la fecha: si no puede guardarlo, no respo
     },
   }
   const dependencias = {
-    egresados: EGRESADOS,
+    ...dependenciasALas(new Date('2026-12-21T15:00:00Z')),
     intentos: sinEspacioParaFallos,
-    ahora: new Date('2026-12-21T15:00:00Z'),
   }
 
   assert.throws(() => ingresar(DATOS_CORRECTOS, dependencias), { message: 'almacén lleno' })
@@ -222,4 +221,19 @@ test('deja continuar a quien figura en BD_Egresados en otra maestría y también
   const resultado = ingresar(DATOS_CORRECTOS, dependenciasCon([enOtraMaestria, enLaMsc]))
 
   assert.equal(resultado.puedeInscribirse, true)
+})
+
+test('no deja continuar a un egresado marcado con deuda y le muestra el correo pagos@usmpvirtual.edu.pe', () => {
+  const dependencias = { ...dependenciasCon(EGRESADOS), conDeuda: new Set(['00000000']) }
+
+  const resultado = ingresar(DATOS_CORRECTOS, dependencias)
+
+  assert.deepEqual(resultado, {
+    reconocido: true,
+    puedeInscribirse: false,
+    mensaje:
+      'Hola, Egresada de Prueba. Tienes una deuda pendiente con la USMP, así que por ahora no ' +
+      'puedes inscribirte. Escribe a pagos@usmpvirtual.edu.pe para conocer el concepto, la mora ' +
+      'y otros detalles.',
+  })
 })
