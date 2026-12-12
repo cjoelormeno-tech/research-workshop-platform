@@ -57,9 +57,11 @@ function fechasDeLaConvocatoriaVigente(): GoogleAppsScript.Content.TextOutput {
   const hoja = abrirPestana(propiedades, PROPIEDAD_ID_BD_CALENDARIO, PESTANA_BD_CALENDARIO)
   const zonaHoraria = hoja.getParent().getSpreadsheetTimeZone()
   const convocatoria = convocatoriaVigente(leerConvocatorias(hoja), new Date())
-  return ContentService.createTextOutput(
-    JSON.stringify(enPalabras(convocatoria as Convocatoria, zonaHoraria)),
-  ).setMimeType(ContentService.MimeType.JSON)
+  // Sin convocatoria vigente no hay fechas que dar: la landing deja las suyas.
+  const fechas = convocatoria ? enPalabras(convocatoria, zonaHoraria) : {}
+  return ContentService.createTextOutput(JSON.stringify(fechas)).setMimeType(
+    ContentService.MimeType.JSON,
+  )
 }
 
 function enPalabras(

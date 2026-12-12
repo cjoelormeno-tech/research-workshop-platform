@@ -63,6 +63,20 @@ test('doGet entrega a la landing, en JSON, las fechas de la convocatoria vigente
   })
 })
 
+test('sin convocatoria vigente en BD_Calendario, doGet responde sin fechas', async () => {
+  const { respuestas, ContentService } = contentServiceEnMemoria()
+  const contexto = await cargarPaquete(
+    { ...googleEnMemoria().globales, ContentService },
+    new Date('2027-06-01T15:00:00Z'),
+  )
+
+  contexto.doGet({ parameter: { datos: 'calendario' } })
+
+  // Después del cierre de abril no queda ninguna: la landing deja sus propias fechas.
+  assert.equal(respuestas[0]?.tipo, 'JSON')
+  assert.deepEqual(JSON.parse(respuestas[0]?.texto ?? ''), {})
+})
+
 test('ingresarALaApp reconoce a un egresado de BD_Egresados', async () => {
   const contexto = await cargarPaquete(googleEnMemoria().globales)
 
