@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { ingresar } from './ingresar.ts'
+import { estaVencido, ingresar } from './ingresar.ts'
 import type { IntentosFallidos, RegistroDeIntentos } from './ingresar.ts'
 
 const EGRESADOS = [
@@ -113,6 +113,28 @@ test('pasado el bloqueo, el documento vuelve a tener 5 intentos', () => {
   const resultado = ingresar(DATOS_CORRECTOS, despues)
 
   assert.equal(resultado.reconocido, true)
+})
+
+test('olvida la cuenta de intentos 24 horas después del último fallo', () => {
+  const primerDia = dependenciasALas(new Date('2026-12-21T15:00:00Z'))
+  const unDiaDespues = minutosDespues(primerDia, 24 * 60)
+  fallarConLaFecha(4, primerDia)
+  fallarConLaFecha(1, unDiaDespues)
+
+  const resultado = ingresar(DATOS_CORRECTOS, unDiaDespues)
+
+  assert.equal(resultado.reconocido, true)
+})
+
+test('un registro sin hora del último fallo se trata como vencido si no hay un bloqueo vigente', () => {
+  const ahora = new Date('2026-12-21T15:00:00Z')
+  const enDiezMinutos = ahora.getTime() + 10 * 60_000
+  // Formato anterior: sin ultimoFallo.
+  const sinBloqueo = { cantidad: 4, bloqueadoHasta: null } as unknown as IntentosFallidos
+  const bloqueado = { cantidad: 5, bloqueadoHasta: enDiezMinutos } as unknown as IntentosFallidos
+
+  assert.equal(estaVencido(sinBloqueo, ahora), true)
+  assert.equal(estaVencido(bloqueado, ahora), false)
 })
 
 test('tras 10 fallos seguidos sin un ingreso correcto, bloquea el documento 6 horas', () => {

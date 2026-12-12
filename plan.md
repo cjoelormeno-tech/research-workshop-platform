@@ -194,13 +194,39 @@ Salieron de la revisión de código y de seguridad de la demostración:
 - [x] cuando el servidor responde o falla, la página permite volver a intentar
 - [x] el aviso de filas sin fecha dice "1 fila" en singular
 
+Caducidad de los intentos (pregunta 12, Joel 12/12: se borran 24 horas después del último
+fallo). Antes solo se borraban cuando esa persona entraba bien, así que el almacén (500 KB)
+se llenaba con el tiempo y entonces nadie nuevo podía entrar. El bloqueo más largo (6
+horas) empieza con el último fallo, así que a las 24 horas nunca queda un bloqueo vigente.
+La caducidad no debilita el bloqueo: quien espera 24 horas para recuperar intentos prueba
+menos fechas por día que quien insiste:
+- [x] la cuenta de intentos se olvida 24 horas después del último fallo (tras 4 fallos y
+      24 horas, un fallo más no bloquea)
+- [x] ingresarALaApp borra del almacén los intentos de cualquier documento con 24 horas o
+      más desde su último fallo
+- [x] la limpieza del almacén se hace como mucho una vez por hora, para no leerlo entero en
+      cada ingreso
+
+Salieron de la revisión de la caducidad:
+- [x] después de limpiar, ingresarALaApp anota la hora, y el ingreso siguiente no vuelve a
+      limpiar
+- [x] un registro de intentos ilegible de otro documento no impide entrar a nadie: se borra
+- [x] un registro sin hora del último fallo (formato anterior) se trata como vencido si no
+      hay un bloqueo vigente
+- [x] la limpieza se hace con el candado tomado
+
 Antes de publicar la app con la BD_Egresados real (no entra en esta demostración):
-- Hacer que los intentos caduquen. Hoy solo se borran cuando esa persona entra bien, así que
-  el almacén (500 KB) se llena con el tiempo y entonces nadie nuevo puede entrar. Su
-  plazo es una decisión de la universidad (pregunta 12).
 - Declarar en el manifiesto los permisos exactos (oauthScopes) y publicar desde una cuenta
   que solo vea lo necesario.
 - Registrar los bloqueos y el uso del almacén, sin datos personales, con una alerta.
+- Llenado deliberado del almacén: la caducidad libera el espacio a las 24 horas, pero unas
+  3.500 solicitudes anónimas con documentos inventados lo vuelven a llenar, y mientras tanto
+  nadie nuevo puede entrar (la app falla cerrada, sin filtrar datos). Opciones: un tope de
+  documentos nuevos fallidos por hora con alerta, o guardar los intentos en una hoja oculta
+  en lugar de las propiedades del script.
+- Una limpieza con miles de registros vencidos los borra de a uno con el candado tomado, y
+  los demás ingresos esperan. Limitarla a unos cientos por pasada o pasarla a un activador
+  horario inofensivo.
 - Casos límite: un dato de exactamente 30 caracteres se acepta; una fecha de 31 se rechaza;
   si el candado no llega, se muestra el mensaje genérico.
 
@@ -577,12 +603,13 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 11. (H1) Si alguien bloquea a propósito el documento de otro egresado (hasta 6 horas),
     ¿qué le responde Ventas por WhatsApp? Propuesta: pedirle que espere y, si urge, que el
     equipo técnico quite el bloqueo.
-12. (H1, antes de publicar) ¿Cuánto tiempo se guarda el registro de intentos fallidos de un
-    documento? Se guarda firmado, no el documento, pero sigue siendo un dato personal.
-    Propuesta técnica: borrarlo 24 horas después del último fallo si no hay un bloqueo
-    vigente.
+12. (Respondida el 12/12: ver abajo.)
 
 ### Respondidas
+
+- (H1, 12/12) El registro de intentos fallidos de un documento se borra 24 horas después
+  del último fallo, salvo que haya un bloqueo vigente (con un bloqueo de 6 horas como
+  máximo, nunca lo hay a las 24 horas).
 
 - (H1, 11/12) Joel confirmó la fila de títulos de BD_Egresados, que es una pestaña del
   archivo "Egresados | USMP Virtual". El número de documento es la columna "ID". La app

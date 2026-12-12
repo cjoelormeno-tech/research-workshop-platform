@@ -46,23 +46,115 @@ test('ingresarALaApp reconoce a un egresado de BD_Egresados', async () => {
 test('ingresarALaApp cuenta los intentos fallidos en las propiedades del script con una clave HMAC, sin el documento', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
+  const antes = Date.now()
 
   contexto.ingresarALaApp(FECHA_EQUIVOCADA)
   contexto.ingresarALaApp(FECHA_EQUIVOCADA)
 
+  const despues = Date.now()
   const clave =
     'intentos_' + createHmac('sha256', SECRETO_DE_PRUEBA).update('00000000').digest('hex')
-  assert.deepEqual(JSON.parse(google.propiedades.getProperty(clave) ?? 'null'), {
-    cantidad: 2,
-    bloqueadoHasta: null,
-  })
+  const { ultimoFallo, ...cuenta } = JSON.parse(google.propiedades.getProperty(clave) ?? '{}')
+  assert.deepEqual(cuenta, { cantidad: 2, bloqueadoHasta: null })
+  assert.ok(antes <= ultimoFallo && ultimoFallo <= despues, 'guarda la hora del último fallo')
   const loGuardado = JSON.stringify([...google.propiedades.valores])
   assert.equal(loGuardado.includes('00000000'), false)
 })
 
-test('si no se puede guardar el intento, ingresarALaApp no revela si la fecha era correcta', async () => {
+const UN_MINUTO = 60 * 1000
+const UNA_HORA = 60 * UN_MINUTO
+
+function intentosDeHace(horas: number): string {
+  return JSON.stringify({
+    cantidad: 3,
+    bloqueadoHasta: null,
+    ultimoFallo: Date.now() - horas * UNA_HORA,
+  })
+}
+
+test('ingresarALaApp borra los intentos de cualquier documento con 24 horas o más desde su último fallo', async () => {
   const google = googleEnMemoria()
-  google.propiedades.lleno = true
+  google.propiedades.valores.set('intentos_de-otro-documento-hace-25-horas', intentosDeHace(25))
+  google.propiedades.valores.set('intentos_de-otro-documento-hace-1-hora', intentosDeHace(1))
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const clavesDeIntentos = [...google.propiedades.valores.keys()].filter((clave) =>
+    clave.startsWith('intentos_'),
+  )
+  assert.deepEqual(clavesDeIntentos, ['intentos_de-otro-documento-hace-1-hora'])
+})
+
+test('un registro de intentos ilegible de otro documento no impide entrar: se borra', async () => {
+  const google = googleEnMemoria()
+  for (const [i, ilegible] of ['{dañado', 'null', ''].entries()) {
+    google.propiedades.valores.set(`intentos_ilegible-${i}`, ilegible)
+  }
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    reconocido: true,
+    mensaje: 'Bienvenido(a), Egresada de Prueba',
+  })
+  const clavesDeIntentos = [...google.propiedades.valores.keys()].filter((clave) =>
+    clave.startsWith('intentos_'),
+  )
+  assert.deepEqual(clavesDeIntentos, [])
+})
+
+test('ingresarALaApp limpia los intentos vencidos con el candado del script tomado', async () => {
+  const google = googleEnMemoria()
+  google.propiedades.valores.set('intentos_vencido', intentosDeHace(25))
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.equal(google.propiedades.valores.has('intentos_vencido'), false)
+  assert.deepEqual(google.usosSinCandado, [])
+})
+
+test('después de limpiar, ingresarALaApp anota la hora y el ingreso siguiente no vuelve a limpiar', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+  google.propiedades.valores.set('intentos_vencido', intentosDeHace(25))
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.equal(google.propiedades.valores.has('intentos_vencido'), true)
+})
+
+test('ingresarALaApp limpia los intentos vencidos como mucho una vez por hora', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const limpiarHace = (minutos: number) => {
+    google.propiedades.valores.set('ultima_limpieza_de_intentos', String(Date.now() - minutos * UN_MINUTO))
+    google.propiedades.valores.set('intentos_vencido', intentosDeHace(25))
+  }
+
+  limpiarHace(59)
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+  const quedaAntesDeUnaHora = google.propiedades.valores.has('intentos_vencido')
+  limpiarHace(60)
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+  const quedaAlCumplirUnaHora = google.propiedades.valores.has('intentos_vencido')
+
+  assert.equal(quedaAntesDeUnaHora, true)
+  assert.equal(quedaAlCumplirUnaHora, false)
+})
+
+// Una limpieza reciente: el ingreso no vuelve a limpiar ni a guardar la marca.
+function conLimpiezaReciente(google: ReturnType<typeof googleEnMemoria>) {
+  google.propiedades.valores.set('ultima_limpieza_de_intentos', String(Date.now()))
+  return google
+}
+
+test('si no se puede guardar el intento, ingresarALaApp no revela si la fecha era correcta', async () => {
+  const google = conLimpiezaReciente(googleEnMemoria())
+  google.propiedades.lleno = true // falla al guardar el intento
   const contexto = await cargarPaquete(google.globales)
 
   const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
@@ -166,7 +258,7 @@ test('ingresarALaApp lee BD_Egresados antes de tomar el candado del script', asy
 })
 
 test('ingresarALaApp suelta el candado del script aunque el ingreso falle', async () => {
-  const google = googleEnMemoria()
+  const google = conLimpiezaReciente(googleEnMemoria())
   google.propiedades.lleno = true // falla al guardar el intento, con el candado tomado
   const contexto = await cargarPaquete(google.globales)
 

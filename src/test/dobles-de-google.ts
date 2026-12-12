@@ -32,6 +32,10 @@ export function propiedadesEnMemoria(
       alUsarlas('leer una propiedad', clave)
       return valores.get(clave) ?? null
     },
+    getProperties() {
+      for (const clave of valores.keys()) alUsarlas('leer todas las propiedades', clave)
+      return Object.fromEntries(valores)
+    },
     setProperty(clave: string, valor: string) {
       alUsarlas('guardar una propiedad', clave)
       if (propiedades.lleno) throw new Error('Se superó el tamaño máximo de las propiedades.')

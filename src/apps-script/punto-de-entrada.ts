@@ -2,8 +2,8 @@
 // paquete deja a la vista (ver src/empaquetado/empaquetar.ts).
 
 import { leerEgresados } from '../ingreso/bd-egresados.ts'
-import { ingresar } from '../ingreso/ingresar.ts'
-import type { RegistroDeIntentos } from '../ingreso/ingresar.ts'
+import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
+import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.ts'
 import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
 
 type Propiedades = GoogleAppsScript.Properties.Properties
@@ -14,6 +14,8 @@ const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
 const PROPIEDAD_SECRETO_INTENTOS = 'SECRETO_INTENTOS'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PREFIJO_DE_INTENTOS = 'intentos_'
+const PROPIEDAD_ULTIMA_LIMPIEZA = 'ultima_limpieza_de_intentos'
+const MILISEGUNDOS_ENTRE_LIMPIEZAS = 60 * 60 * 1000
 const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
 const LONGITUD_MAXIMA_DE_UN_DATO = 30
 const MENSAJE_DATOS_ILEGIBLES =
@@ -48,13 +50,37 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
   const candado = LockService.getScriptLock()
   candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
   try {
-    return ingresar(solicitud, {
-      egresados,
-      intentos: registroEnPropiedades(propiedades),
-      ahora: new Date(),
-    })
+    const ahora = new Date()
+    borrarIntentosVencidos(propiedades, ahora)
+    return ingresar(solicitud, { egresados, intentos: registroEnPropiedades(propiedades), ahora })
   } finally {
     candado.releaseLock()
+  }
+}
+
+// Decisión de Joel (12/12): los intentos de un documento se borran 24 horas
+// después de su último fallo, aunque esa persona no vuelva a intentar. Revisar
+// todo el almacén cuesta, así que se hace como mucho una vez por hora.
+function borrarIntentosVencidos(propiedades: Propiedades, ahora: Date): void {
+  const ultimaLimpieza = Number(propiedades.getProperty(PROPIEDAD_ULTIMA_LIMPIEZA))
+  if (ahora.getTime() - ultimaLimpieza < MILISEGUNDOS_ENTRE_LIMPIEZAS) return
+  for (const [clave, valor] of Object.entries(propiedades.getProperties())) {
+    if (clave.startsWith(PREFIJO_DE_INTENTOS) && sePuedeBorrar(valor, ahora)) {
+      propiedades.deleteProperty(clave)
+    }
+  }
+  propiedades.setProperty(PROPIEDAD_ULTIMA_LIMPIEZA, String(ahora.getTime()))
+}
+
+// Un registro que no se puede leer (dañado o editado a mano) se borra como uno
+// vencido: si no, haría fallar la limpieza y nadie podría entrar.
+function sePuedeBorrar(valor: string, ahora: Date): boolean {
+  try {
+    const intentos: unknown = JSON.parse(valor)
+    if (typeof intentos !== 'object' || intentos === null) return true
+    return estaVencido(intentos as IntentosFallidos, ahora)
+  } catch {
+    return true
   }
 }
 
