@@ -309,7 +309,7 @@ Salieron de la revisión de código y de seguridad de H2:
 - [x] cuando ABRIR_ANTES_PARA_PRUEBAS abre antes de tiempo, lo anota en el registro
 
 Con las respuestas de Joel (12/12):
-- [ ] reconoce la MSC como aparece en BD_Egresados: "MAESTRÍA EN SOLUCIÓN DE CONFLICTOS
+- [x] reconoce la MSC como aparece en BD_Egresados: "MAESTRÍA EN SOLUCIÓN DE CONFLICTOS
       (A DISTANCIA)"
 - [ ] la página de ingreso muestra un botón de WhatsApp que abre un chat con Ventas
 

@@ -7,9 +7,10 @@ import type { Egresado } from './reconocer-egresado.ts'
 // 21/12/2026 a las 00:00 hasta el final del 03/02/2027.
 const INICIO_DE_INSCRIPCIONES = new Date('2026-12-21T00:00:00-05:00')
 const CIERRE_DE_INSCRIPCIONES = new Date('2027-02-04T00:00:00-05:00')
-// El piloto es solo para la MSC. Pregunta 13: confirmar con Joel cómo aparece
-// escrita en la columna Programa de BD_Egresados.
-const PROGRAMA_DEL_PILOTO = 'Maestría en Solución de Conflictos'
+// El piloto es solo para la MSC. Así aparece en la columna Programa de
+// BD_Egresados (Joel, 12/12); al egresado se le muestra con su nombre corto.
+const PROGRAMA_DEL_PILOTO = 'MAESTRÍA EN SOLUCIÓN DE CONFLICTOS (A DISTANCIA)'
+const NOMBRE_DEL_PROGRAMA_DEL_PILOTO = 'Maestría en Solución de Conflictos'
 
 export const MENSAJE_INSCRIPCIONES_CERRADAS =
   'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
@@ -39,7 +40,8 @@ export function motivoParaNoInscribirse(
 function mensajeDeOtraMaestria(egresado: Egresado): string {
   return (
     `Hola, ${egresado.nombres}. Por ahora, la inscripción al Taller Trabajo de Investigación ` +
-    `es solo para egresados de la ${PROGRAMA_DEL_PILOTO}. Si tienes dudas, escríbenos por WhatsApp.`
+    `es solo para egresados de la ${NOMBRE_DEL_PROGRAMA_DEL_PILOTO}. ` +
+    'Si tienes dudas, escríbenos por WhatsApp.'
   )
 }
 
