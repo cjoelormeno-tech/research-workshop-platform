@@ -3,7 +3,12 @@
 // décimo, 6 horas, para que nadie pruebe fechas de nacimiento hasta acertar.
 // Cuenta los intentos de cualquier documento, exista o no, para no revelar
 // cuáles están registrados.
-import { normalizarDocumento, reconocerEgresado, validarSolicitud } from './reconocer-egresado.ts'
+import {
+  buscarEgresado,
+  normalizarDocumento,
+  reconocerEgresado,
+  validarSolicitud,
+} from './reconocer-egresado.ts'
 import type { Egresado, ResultadoDeIngreso, SolicitudDeIngreso } from './reconocer-egresado.ts'
 
 export type IntentosFallidos = {
@@ -86,10 +91,7 @@ export function ingresar(
   const resultado = reconocerEgresado(egresados, solicitud)
   if (!resultado.reconocido) return resultado
   intentos.guardar(documento, SIN_INTENTOS_FALLIDOS)
-  const egresado = egresados.find(
-    (candidato) =>
-      candidato.documento === documento && candidato.fechaNacimiento === solicitud.fechaNacimiento,
-  )
+  const egresado = buscarEgresado(egresados, solicitud)
   if (egresado && egresado.programa !== PROGRAMA_DEL_PILOTO) {
     return { reconocido: true, puedeInscribirse: false, mensaje: mensajeDeOtraMaestria(egresado) }
   }

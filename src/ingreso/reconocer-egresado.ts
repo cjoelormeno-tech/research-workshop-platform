@@ -36,13 +36,20 @@ export function reconocerEgresado(
   const errorDeFormato = validarSolicitud(solicitud)
   if (errorDeFormato !== null) return { reconocido: false, mensaje: errorDeFormato }
 
+  const egresado = buscarEgresado(egresados, solicitud)
+  if (!egresado) return { reconocido: false, mensaje: MENSAJE_NO_ENCONTRADO }
+  return { reconocido: true, mensaje: `Bienvenido(a), ${egresado.nombres}` }
+}
+
+export function buscarEgresado(
+  egresados: readonly Egresado[],
+  solicitud: SolicitudDeIngreso,
+): Egresado | undefined {
   const documento = normalizarDocumento(solicitud.documento)
-  const egresado = egresados.find(
+  return egresados.find(
     (candidato) =>
       candidato.documento === documento && candidato.fechaNacimiento === solicitud.fechaNacimiento,
   )
-  if (!egresado) return { reconocido: false, mensaje: MENSAJE_NO_ENCONTRADO }
-  return { reconocido: true, mensaje: `Bienvenido(a), ${egresado.nombres}` }
 }
 
 // Devuelve el mensaje que explica qué corregir, o null si el formato está bien.
