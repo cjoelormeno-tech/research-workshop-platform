@@ -105,6 +105,17 @@ test('un registro de intentos ilegible de otro documento no impide entrar: se bo
   assert.deepEqual(clavesDeIntentos, [])
 })
 
+test('ingresarALaApp limpia los intentos vencidos con el candado del script tomado', async () => {
+  const google = googleEnMemoria()
+  google.propiedades.valores.set('intentos_vencido', intentosDeHace(25))
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.equal(google.propiedades.valores.has('intentos_vencido'), false)
+  assert.deepEqual(google.usosSinCandado, [])
+})
+
 test('después de limpiar, ingresarALaApp anota la hora y el ingreso siguiente no vuelve a limpiar', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

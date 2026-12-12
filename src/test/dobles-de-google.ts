@@ -33,7 +33,7 @@ export function propiedadesEnMemoria(
       return valores.get(clave) ?? null
     },
     getProperties() {
-      alUsarlas('leer todas las propiedades', '')
+      for (const clave of valores.keys()) alUsarlas('leer todas las propiedades', clave)
       return Object.fromEntries(valores)
     },
     setProperty(clave: string, valor: string) {

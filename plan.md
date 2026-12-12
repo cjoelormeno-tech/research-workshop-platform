@@ -211,7 +211,7 @@ Salieron de la revisión de la caducidad:
 - [x] un registro de intentos ilegible de otro documento no impide entrar a nadie: se borra
 - [x] un registro sin hora del último fallo (formato anterior) se trata como vencido si no
       hay un bloqueo vigente
-- [ ] la limpieza se hace con el candado tomado
+- [x] la limpieza se hace con el candado tomado
 
 Antes de publicar la app con la BD_Egresados real (no entra en esta demostración):
 - Declarar en el manifiesto los permisos exactos (oauthScopes) y publicar desde una cuenta
