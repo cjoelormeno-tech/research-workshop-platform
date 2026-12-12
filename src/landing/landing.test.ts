@@ -107,6 +107,15 @@ test('el botón "Inscríbete" apunta a la dirección de la app', () => {
   for (const boton of botones) assert.equal(boton.href, DIRECCION_DE_APP_DE_PRUEBA)
 })
 
+test('repite el botón "Inscríbete" al final de la página, para no tener que volver arriba', () => {
+  const documento = abrirLanding()
+
+  const ultimaSeccion = documento.querySelector('main > section:last-of-type')
+  const enlaces = [...(ultimaSeccion?.querySelectorAll('a') ?? [])].map(textoVisible)
+
+  assert.deepEqual(enlaces, ['Inscríbete'])
+})
+
 test('no prepara la página para publicar sin una dirección de app de Apps Script', () => {
   const direccionesInvalidas = [
     '',

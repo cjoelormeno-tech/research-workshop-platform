@@ -354,6 +354,9 @@ Pruebas:
 - [x] el botón flotante de WhatsApp abre un chat con el número de Ventas
 - [x] la página está en español y se adapta al ancho del celular
 
+Salió de ver la página en el celular (mide casi tres pantallas):
+- [x] repite el botón "Inscríbete" al final de la página, para no tener que volver arriba
+
 Demostración: capturas de la página en un celular y en una computadora, con una dirección
 de app ficticia. Publicarla en GitHub Pages requiere la aprobación de Joel y la dirección de
 la app ya publicada.
