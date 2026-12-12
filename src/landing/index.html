@@ -767,7 +767,11 @@
       // Fechas de la convocatoria vigente: la app las lee de BD_Calendario (Joel, 12/12) y
       // la página las pone en cada lugar marcado con data-fecha. Si la app no responde, o
       // falta una fecha, quedan todas las de la página: así no se mezclan convocatorias.
-      fetch('{{DIRECCION_DE_LA_APP}}?datos=calendario')
+      // Sin cookies ni la dirección de origen: el pedido lleva solo lo indispensable.
+      fetch('{{DIRECCION_DE_LA_APP}}?datos=calendario', {
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+      })
         .then(function (respuesta) {
           if (!respuesta.ok) throw new Error('La app no entregó las fechas.')
           return respuesta.json()

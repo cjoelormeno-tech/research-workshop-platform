@@ -447,6 +447,8 @@ Decisiones técnicas (en lenguaje llano):
   quedan las fechas de la página (pregunta abierta 19).
 - La página de ingreso (H1 y H2) todavía abre y cierra con las fechas fijas del piloto. Que
   también lea BD_Calendario es E5; con estas pruebas, E5 se achica.
+- Al pedir las fechas, Google (donde corre la app) se entera de la visita, como ya ocurre al
+  entrar a la app. El pedido va sin cookies y sin la dirección de origen.
 
 Pruebas:
 - [x] la nota de la portada dice "Inscripción en línea 24/7, ingresando con tu número de
@@ -478,6 +480,17 @@ Pruebas:
 - [x] la app entrega las fechas de la convocatoria vigente cuando la landing se las pide
 - [x] sin convocatoria vigente, la app responde sin fechas (la landing deja las suyas)
 - [x] si BD_Calendario no se puede leer, la app responde sin fechas y registra el error
+
+Salieron de la revisión de código y de seguridad de las mejoras:
+- [x] la landing no usa una respuesta con error aunque traiga fechas (la prueba pasaba
+      aunque se quitara esa comprobación)
+- [x] al pedir las fechas, la página no envía a Google sus cookies ni la dirección desde la
+      que viene
+- [ ] doGet escribe las fechas en la zona horaria de BD_Calendario (vigila que no se fije
+      la de Lima en el código); el README pide la hoja en "(GMT-05:00) Lima", porque el
+      cierre cuenta hasta la medianoche de la zona de la hoja
+- [ ] avisa en el registro de cada fila de BD_Calendario que tiene alguna fecha pero no
+      las cuatro (por ejemplo, una fecha escrita como texto), sin avisar de filas vacías
 
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe

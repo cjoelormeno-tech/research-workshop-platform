@@ -46,18 +46,21 @@ const FECHAS_DE_OTRA_CONVOCATORIA = {
 
 type RespuestaDeLaApp = { ok: boolean; json(): Promise<unknown> }
 
+type PedidoALaApp = { direccion: string; opciones: unknown }
+
 // Abre la página preparada y con su programa en marcha. La app se reemplaza por
-// responder, y pedidos anota las direcciones que la página le pidió.
+// responder, y pedidos anota lo que la página le pidió.
 async function abrirLandingConLaApp(
   responder: () => Promise<RespuestaDeLaApp>,
-  pedidos: string[] = [],
+  pedidos: PedidoALaApp[] = [],
 ): Promise<Document> {
   const { window } = new JSDOM(prepararLanding(LANDING, DIRECCION_DE_APP_DE_PRUEBA), {
     runScripts: 'dangerously',
     beforeParse(ventana) {
       Object.assign(ventana, {
-        fetch: (direccion: string) => {
-          pedidos.push(direccion)
+        fetch: (direccion: string, opciones?: unknown) => {
+          // Las opciones vienen de la página: se copian para compararlas aquí.
+          pedidos.push({ direccion, opciones: JSON.parse(JSON.stringify(opciones ?? null)) })
           return responder()
         },
       })
@@ -69,14 +72,15 @@ async function abrirLandingConLaApp(
 }
 
 test('al abrirse, la página pone en todos sus lugares las fechas que entrega la app', async () => {
-  const pedidos: string[] = []
+  const pedidos: PedidoALaApp[] = []
 
   const documento = await abrirLandingConLaApp(
     async () => ({ ok: true, json: async () => FECHAS_DE_OTRA_CONVOCATORIA }),
     pedidos,
   )
 
-  assert.deepEqual(pedidos, [`${DIRECCION_DE_APP_DE_PRUEBA}?datos=calendario`])
+  assert.equal(pedidos.length, 1)
+  assert.equal(pedidos[0]?.direccion, `${DIRECCION_DE_APP_DE_PRUEBA}?datos=calendario`)
   assert.equal(datoClave(documento, 'Cierre de inscripciones y pagos'), 'viernes 30 de abril de 2027')
   assert.equal(datoClave(documento, 'Inicio de asesoría'), 'lunes 10 de mayo de 2027')
   assert.equal(
@@ -102,6 +106,18 @@ test('al abrirse, la página pone en todos sus lugares las fechas que entrega la
       'selectorText' in regla && regla.selectorText === '.fechas dd::first-letter',
   )
   assert.equal(mayusculaInicial?.style.textTransform, 'uppercase')
+})
+
+test('al pedir las fechas, la página no envía a Google sus cookies ni la dirección desde la que viene', async () => {
+  const pedidos: PedidoALaApp[] = []
+
+  await abrirLandingConLaApp(
+    async () => ({ ok: true, json: async () => FECHAS_DE_OTRA_CONVOCATORIA }),
+    pedidos,
+  )
+
+  // Salió de la revisión de seguridad: el pedido lleva solo lo indispensable.
+  assert.deepEqual(pedidos[0]?.opciones, { credentials: 'omit', referrerPolicy: 'no-referrer' })
 })
 
 test('si la app no responde, o falta una fecha, la página deja todas sus fechas', async () => {
