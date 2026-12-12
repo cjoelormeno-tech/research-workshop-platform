@@ -57,10 +57,15 @@ function avisoDeFilasSinFecha(cantidad: number): string {
   return `BD_Egresados tiene ${cantidad} ${filas} sin una fecha de nacimiento válida: ${quienes} ingresar.`
 }
 
-function columnaConTitulo(titulos: readonly unknown[], titulo: string): number {
+// nombreDeLaHoja completa la frase "A ... le falta la columna".
+export function columnaConTitulo(
+  titulos: readonly unknown[],
+  titulo: string,
+  nombreDeLaHoja = 'BD_Egresados',
+): number {
   const columna = titulos.indexOf(titulo)
   if (columna === -1) {
-    throw new Error(`A BD_Egresados le falta la columna "${titulo}". Revisa la fila de títulos.`)
+    throw new Error(`A ${nombreDeLaHoja} le falta la columna "${titulo}". Revisa la fila de títulos.`)
   }
   return columna
 }
