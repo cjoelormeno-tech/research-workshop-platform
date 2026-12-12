@@ -274,12 +274,29 @@ test('el botón flotante de WhatsApp abre un chat con el número de Ventas', () 
 
   const boton = documento.querySelector<HTMLAnchorElement>('a#whatsapp')
 
-  assert.equal(boton?.href, 'https://wa.me/51963896895')
+  assert.equal(`${boton?.origin}${boton?.pathname}`, 'https://wa.me/51963896895')
   assert.equal(textoVisible(boton), 'Escríbenos por WhatsApp')
   assert.equal(boton?.target, '_blank')
   assert.equal(boton?.rel, 'noopener noreferrer')
   // Flotante: queda fijo en la pantalla mientras se recorre la página.
   assert.equal(documento.defaultView?.getComputedStyle(boton!).position, 'fixed')
+})
+
+test('el WhatsApp abre el chat con un mensaje ya escrito sobre el taller', () => {
+  const documento = abrirLanding()
+
+  const enlacesAWhatsApp = [...documento.querySelectorAll<HTMLAnchorElement>('a')].filter(
+    (enlace) => enlace.hostname === 'wa.me',
+  )
+
+  // Ventas sabe de dónde viene el contacto. El mensaje no lleva datos personales.
+  assert.equal(enlacesAWhatsApp.length, 2)
+  for (const enlace of enlacesAWhatsApp) {
+    assert.equal(
+      new URL(enlace.href).searchParams.get('text'),
+      'Hola, quiero información sobre el Taller de Trabajo de Investigación',
+    )
+  }
 })
 
 test('la página está en español y se adapta al ancho del celular', () => {

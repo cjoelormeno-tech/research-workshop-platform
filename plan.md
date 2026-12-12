@@ -406,7 +406,7 @@ Pruebas:
       el plazo de pago y el botón
 - [x] las preguntas frecuentes se abren y se cierran sin programas
 - [x] el contacto tiene el botón "Más información" al WhatsApp de Ventas y el correo del área
-- [ ] el WhatsApp abre el chat con un mensaje ya escrito sobre el taller
+- [x] el WhatsApp abre el chat con un mensaje ya escrito sobre el taller
 - [ ] muestra el logo de USMP Virtual con un texto alternativo
 - [ ] usa Poppins y el logo desde la propia página, sin pedir nada a otros sitios
 
