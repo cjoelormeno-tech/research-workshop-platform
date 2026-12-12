@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Taller Trabajo de Investigación | USMP Virtual</title>
+    <style>
+      /* Pensada primero para el celular; en pantallas anchas el texto no pasa de 40rem. */
+      body {
+        margin: 0;
+        /* Espacio para que el botón de WhatsApp no tape el final de la página. */
+        padding-bottom: 5rem;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-size: 1rem;
+        line-height: 1.6;
+        color: #1f2937;
+        background: #f3f4f6;
+      }
+      header,
+      main {
+        padding: 2rem max(1.25rem, calc((100% - 40rem) / 2));
+      }
+      header {
+        color: #ffffff;
+        background: #1e3a8a;
+      }
+      h1 {
+        margin: 0 0 1.5rem;
+        font-size: 2rem;
+        line-height: 1.2;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.5rem 1rem;
+        margin: 0 0 1.5rem;
+      }
+      dt {
+        font-weight: 700;
+      }
+      dd {
+        margin: 0;
+      }
+      .boton {
+        display: block;
+        max-width: 20rem;
+        padding: 0.875rem;
+        font-size: 1.125rem;
+        font-weight: 700;
+        text-align: center;
+        text-decoration: none;
+        color: #1e3a8a;
+        background: #ffffff;
+        border-radius: 0.5rem;
+      }
+      .cierre .boton {
+        margin-top: 1.25rem;
+        color: #ffffff;
+        background: #1e3a8a;
+      }
+      section {
+        margin-bottom: 1rem;
+        padding: 1.25rem;
+        background: #ffffff;
+        border-radius: 0.75rem;
+      }
+      h2 {
+        margin: 0 0 0.75rem;
+        font-size: 1.25rem;
+        color: #1e3a8a;
+      }
+      p,
+      ul,
+      ol {
+        margin: 0.5rem 0 0;
+      }
+      ul,
+      ol {
+        padding-left: 1.25rem;
+      }
+      #whatsapp {
+        position: fixed;
+        right: 1rem;
+        bottom: 1rem;
+        padding: 0.75rem 1.25rem;
+        font-weight: 600;
+        text-decoration: none;
+        color: #ffffff;
+        background: #15803d;
+        border-radius: 999px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Taller Trabajo de Investigación</h1>
+      <dl>
+        <dt>Inicio</dt>
+        <dd>Lunes 8 de febrero de 2027</dd>
+        <dt>Inscripciones</dt>
+        <dd>Del lunes 21 de diciembre de 2026 al miércoles 3 de febrero de 2027</dd>
+        <dt>Precio</dt>
+        <dd>S/ 4,600</dd>
+        <dt>Duración</dt>
+        <dd>4 meses, en 4 etapas</dd>
+        <dt>Modalidad</dt>
+        <dd>Virtual</dd>
+      </dl>
+      <!-- La dirección se pone al preparar la página para publicarla (preparar-landing.ts). -->
+      <a class="boton" href="{{DIRECCION_DE_LA_APP}}">Inscríbete</a>
+    </header>
+    <main>
+      <section>
+        <h2>¿Qué es el taller?</h2>
+        <p>
+          Es un acompañamiento metodológico y académico de USMP Virtual para que elabores,
+          desarrolles y culmines tu trabajo de investigación, uno de los requisitos para
+          obtener el grado de maestro.
+        </p>
+      </section>
+      <section>
+        <h2>¿A quién va dirigido?</h2>
+        <p>
+          Esta primera edición es para egresados de la Maestría en Solución de Conflictos de
+          USMP Virtual, sin deudas pendientes con la USMP. Para inscribirte necesitas tu DNI,
+          una imagen de tu firma y aceptar en línea la declaración jurada del taller.
+        </p>
+      </section>
+      <section>
+        <h2>¿Cómo se trabaja?</h2>
+        <ul>
+          <li>En grupos de 2 a 5 integrantes, con un asesor que acompaña a tu grupo.</li>
+          <li>
+            Sesiones en vivo y actividades a tu ritmo en la Plataforma Educativa Virtual de la
+            USMP, con dos asesorías por semana.
+          </li>
+          <li>Dedicación de 16 horas por semana.</li>
+          <li>
+            El trabajo de investigación no requiere sustentación: lo califica un jurado
+            designado por la USMP.
+          </li>
+        </ul>
+      </section>
+      <section>
+        <h2>Las 4 etapas</h2>
+        <ol id="etapas">
+          <li>Formulación y aprobación del plan de trabajo de investigación.</li>
+          <li>Desarrollo y aprobación del trabajo de investigación.</li>
+          <li>Evaluación por un jurado designado por la Oficina de Grados y Títulos.</li>
+          <li>Levantamiento de observaciones y conformidad final.</li>
+        </ol>
+      </section>
+      <section>
+        <h2>Líneas de investigación</h2>
+        <p>Tu trabajo de investigación se enmarca en una de las líneas de la maestría:</p>
+        <ul id="lineas-de-investigacion">
+          <li>Administración y regulación</li>
+          <li>Institucionalidad - Organización del Estado</li>
+          <li>Políticas Públicas de Protección Social</li>
+          <li>Políticas Públicas para el Crecimiento</li>
+        </ul>
+      </section>
+      <section class="cierre">
+        <h2>Tu inscripción, en línea</h2>
+        <p>
+          Entra con tu número de documento y tu fecha de nacimiento. Cuando completes tus datos
+          y documentos y confirmes tu preinscripción, el área de pagos te enviará tu recibo por
+          correo. El pago vence el miércoles 3 de febrero de 2027.
+        </p>
+        <a class="boton" href="{{DIRECCION_DE_LA_APP}}">Inscríbete</a>
+      </section>
+    </main>
+    <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
+    <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
+      Escríbenos por WhatsApp
+    </a>
+  </body>
+</html>

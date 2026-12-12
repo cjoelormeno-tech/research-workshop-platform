@@ -21,6 +21,10 @@ Kent Beck: desarrollo guiado por pruebas, commits pequeños y diseño simple.
 - Node.js 22.22.2 o superior (lo pide jsdom, que simula el navegador en las pruebas).
 - `npm ci` instala las herramientas; `npm test` ejecuta las pruebas.
 - `npm run empaquetar` deja en `dist/` lo que se sube a Apps Script con clasp.
+- La landing del taller es `src/landing/index.html`, una página estática para GitHub Pages.
+  Sus botones "Inscríbete" llevan un marcador: `prepararLanding` (en
+  `src/landing/preparar-landing.ts`) pone la dirección de la app web publicada antes de
+  publicar la página.
 
 ## Propiedades del script (Apps Script)
 

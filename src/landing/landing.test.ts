@@ -1,0 +1,175 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+
+import { JSDOM } from 'jsdom'
+
+import { prepararLanding } from './preparar-landing.ts'
+
+const LANDING = readFileSync(new URL('./index.html', import.meta.url), 'utf8')
+// Ficticia: la dirección real se conoce al publicar la app.
+const DIRECCION_DE_APP_DE_PRUEBA = 'https://script.google.com/macros/s/IdDeImplementacionDePrueba/exec'
+
+function abrirLanding(html = LANDING): Document {
+  return new JSDOM(html).window.document
+}
+
+function textoVisible(elemento: Element | null | undefined): string | undefined {
+  return elemento?.textContent?.replace(/\s+/g, ' ').trim()
+}
+
+// Los datos clave van en pares "título: valor" (por ejemplo, "Inicio: lunes 8 de...").
+function datoClave(documento: Document, titulo: string): string | undefined {
+  const termino = [...documento.querySelectorAll('dt')].find((dt) => textoVisible(dt) === titulo)
+  return textoVisible(termino?.nextElementSibling)
+}
+
+// El texto de la sección que lleva ese título.
+function seccion(documento: Document, titulo: string): string | undefined {
+  const encabezado = [...documento.querySelectorAll('section > h2')].find(
+    (h2) => textoVisible(h2) === titulo,
+  )
+  return textoVisible(encabezado?.parentElement)
+}
+
+test('muestra el nombre del taller y el inicio el 08/02/2027', () => {
+  const documento = abrirLanding()
+
+  assert.equal(textoVisible(documento.querySelector('h1')), 'Taller Trabajo de Investigación')
+  assert.equal(datoClave(documento, 'Inicio'), 'Lunes 8 de febrero de 2027')
+})
+
+test('muestra el precio S/ 4,600 y las fechas de inscripción', () => {
+  const documento = abrirLanding()
+
+  assert.equal(datoClave(documento, 'Precio'), 'S/ 4,600')
+  assert.equal(
+    datoClave(documento, 'Inscripciones'),
+    'Del lunes 21 de diciembre de 2026 al miércoles 3 de febrero de 2027',
+  )
+})
+
+test('explica qué es el taller y que el piloto es para egresados de la MSC', () => {
+  const documento = abrirLanding()
+
+  const queEs = seccion(documento, '¿Qué es el taller?') ?? ''
+  assert.match(queEs, /acompañamiento metodológico y académico/)
+  assert.match(queEs, /trabajo de investigación/)
+  assert.match(queEs, /grado de maestro/)
+  const dirigidoA = seccion(documento, '¿A quién va dirigido?') ?? ''
+  assert.match(dirigidoA, /egresados de la Maestría en Solución de Conflictos/)
+  assert.match(dirigidoA, /sin deudas pendientes con la USMP/)
+  assert.match(dirigidoA, /tu DNI/)
+  assert.match(dirigidoA, /tu firma/)
+  assert.match(dirigidoA, /declaración jurada/)
+})
+
+test('muestra la duración (4 meses en 4 etapas), la modalidad virtual y los grupos de 2 a 5 integrantes', () => {
+  const documento = abrirLanding()
+
+  assert.equal(datoClave(documento, 'Duración'), '4 meses, en 4 etapas')
+  assert.equal(datoClave(documento, 'Modalidad'), 'Virtual')
+  const etapas = [...documento.querySelectorAll('#etapas li')].map(textoVisible)
+  assert.deepEqual(etapas, [
+    'Formulación y aprobación del plan de trabajo de investigación.',
+    'Desarrollo y aprobación del trabajo de investigación.',
+    'Evaluación por un jurado designado por la Oficina de Grados y Títulos.',
+    'Levantamiento de observaciones y conformidad final.',
+  ])
+  const comoSeTrabaja = seccion(documento, '¿Cómo se trabaja?') ?? ''
+  assert.match(comoSeTrabaja, /grupos de 2 a 5 integrantes/)
+  assert.match(comoSeTrabaja, /16 horas por semana/)
+  assert.match(comoSeTrabaja, /no requiere sustentación/)
+})
+
+test('muestra las cuatro líneas de investigación de la MSC', () => {
+  const documento = abrirLanding()
+
+  const lineas = [...documento.querySelectorAll('#lineas-de-investigacion li')].map(textoVisible)
+
+  // Anexo 1 del documento del taller, Maestría en Solución de Conflictos.
+  assert.deepEqual(lineas, [
+    'Administración y regulación',
+    'Institucionalidad - Organización del Estado',
+    'Políticas Públicas de Protección Social',
+    'Políticas Públicas para el Crecimiento',
+  ])
+})
+
+test('el botón "Inscríbete" apunta a la dirección de la app', () => {
+  const documento = abrirLanding(prepararLanding(LANDING, DIRECCION_DE_APP_DE_PRUEBA))
+
+  const botones = [...documento.querySelectorAll('a')].filter(
+    (enlace) => textoVisible(enlace) === 'Inscríbete',
+  )
+
+  assert.notEqual(botones.length, 0, 'la landing no tiene un botón "Inscríbete"')
+  for (const boton of botones) assert.equal(boton.href, DIRECCION_DE_APP_DE_PRUEBA)
+})
+
+test('repite el botón "Inscríbete" al final de la página, para no tener que volver arriba', () => {
+  const documento = abrirLanding()
+
+  const ultimaSeccion = documento.querySelector('main > section:last-of-type')
+  const enlaces = [...(ultimaSeccion?.querySelectorAll('a') ?? [])].map(textoVisible)
+
+  assert.deepEqual(enlaces, ['Inscríbete'])
+})
+
+test('explica que el recibo llega por correo después de confirmar la preinscripción y que el pago vence el 03/02/2027', () => {
+  const documento = abrirLanding()
+
+  const cierre = textoVisible(documento.querySelector('main > section:last-of-type')) ?? ''
+
+  // El recibo lo emite a mano el asistente de pagos después de la preinscripción (H8 y H9).
+  assert.match(cierre, /confirmes tu preinscripción, el área de pagos te enviará tu recibo por correo/)
+  assert.match(cierre, /El pago vence el miércoles 3 de febrero de 2027/)
+})
+
+test('la landing no tiene formularios, campos ni programas', () => {
+  const documento = abrirLanding()
+
+  // Así no puede pedir ni guardar datos personales: los datos se piden solo en la app.
+  const elementos = documento.querySelectorAll('form, input, textarea, select, script, iframe')
+
+  assert.deepEqual([...elementos].map((elemento) => elemento.tagName), [])
+})
+
+test('no prepara la página para publicar sin una dirección de app de Apps Script', () => {
+  const direccionesInvalidas = [
+    '',
+    'https://example.com/inscripcion',
+    'http://script.google.com/macros/s/IdDeImplementacionDePrueba/exec',
+    // La forma con el dominio de la universidad puede pedir iniciar sesión con una cuenta
+    // institucional, y los egresados entran sin ella: se usa la forma general.
+    'https://script.google.com/a/macros/example.com/s/IdDeImplementacionDePrueba/exec',
+    `${DIRECCION_DE_APP_DE_PRUEBA}" onclick="alert(1)`,
+  ]
+
+  for (const direccion of direccionesInvalidas) {
+    assert.throws(() => prepararLanding(LANDING, direccion), /dirección de la app/, direccion)
+  }
+})
+
+test('el botón flotante de WhatsApp abre un chat con el número de Ventas', () => {
+  const documento = abrirLanding()
+
+  const boton = documento.querySelector<HTMLAnchorElement>('a#whatsapp')
+
+  assert.equal(boton?.href, 'https://wa.me/51963896895')
+  assert.equal(textoVisible(boton), 'Escríbenos por WhatsApp')
+  assert.equal(boton?.target, '_blank')
+  assert.equal(boton?.rel, 'noopener noreferrer')
+  // Flotante: queda fijo en la pantalla mientras se recorre la página.
+  assert.equal(documento.defaultView?.getComputedStyle(boton!).position, 'fixed')
+})
+
+test('la página está en español y se adapta al ancho del celular', () => {
+  const documento = abrirLanding()
+
+  assert.equal(documento.documentElement.lang, 'es')
+  assert.equal(
+    documento.querySelector('meta[name="viewport"]')?.getAttribute('content'),
+    'width=device-width, initial-scale=1',
+  )
+})
