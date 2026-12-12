@@ -18,6 +18,9 @@ const PROPIEDAD_SECRETO_INTENTOS = 'SECRETO_INTENTOS'
 // Solo en la copia de prueba, con "si": abre las inscripciones antes del 21/12
 // para la demostración con datos ficticios. Nunca en la app con datos reales.
 const PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS = 'ABRIR_ANTES_PARA_PRUEBAS'
+const AVISO_APERTURA_ANTICIPADA =
+  'Inscripciones abiertas antes del 21/12/2026 por ABRIR_ANTES_PARA_PRUEBAS: ' +
+  'úsala solo en la copia de prueba, nunca con datos reales.'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DEUDAS = 'Deudas'
 const PREFIJO_DE_INTENTOS = 'intentos_'
@@ -56,9 +59,12 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
   const abrirAntesParaPruebas = propiedades.getProperty(PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS) === 'si'
   // Fuera de fechas no hace falta abrir las hojas: se ahorra tiempo y cuota, y una
   // hoja mal configurada no cambia el mensaje de "inscripciones cerradas".
-  if (!estanAbiertasLasInscripciones(new Date(), abrirAntesParaPruebas)) {
+  const alLlegar = new Date()
+  if (!estanAbiertasLasInscripciones(alLlegar, abrirAntesParaPruebas)) {
     return { reconocido: false, mensaje: MENSAJE_INSCRIPCIONES_CERRADAS }
   }
+  // Si la propiedad quedara puesta en la app con datos reales, el registro lo delata.
+  if (!estanAbiertasLasInscripciones(alLlegar)) console.warn(AVISO_APERTURA_ANTICIPADA)
   const egresados = leerEgresados(
     abrirPestana(propiedades, PROPIEDAD_ID_BD_EGRESADOS, PESTANA_BD_EGRESADOS),
     (aviso) => console.warn(aviso),

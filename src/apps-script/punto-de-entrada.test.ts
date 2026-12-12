@@ -324,6 +324,28 @@ test('con ABRIR_ANTES_PARA_PRUEBAS en "si", ingresarALaApp deja entrar antes del
   assert.deepEqual(comoLoRecibeElNavegador(resultadoAlCerrar), INSCRIPCIONES_CERRADAS)
 })
 
+test('cuando ABRIR_ANTES_PARA_PRUEBAS abre antes de tiempo, ingresarALaApp lo anota en el registro', async () => {
+  const antesDeAbrir = googleEnMemoria()
+  const yaAbierto = googleEnMemoria()
+  for (const google of [antesDeAbrir, yaAbierto]) {
+    google.propiedades.valores.set('ABRIR_ANTES_PARA_PRUEBAS', 'si')
+  }
+  const contextoAntesDeAbrir = await cargarPaquete(
+    antesDeAbrir.globales,
+    new Date('2026-12-20T10:00:00-05:00'),
+  )
+  const contextoYaAbierto = await cargarPaquete(yaAbierto.globales, AHORA_DE_PRUEBA)
+
+  contextoAntesDeAbrir.ingresarALaApp(DATOS_CORRECTOS)
+  contextoYaAbierto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(antesDeAbrir.avisos, [
+    'Inscripciones abiertas antes del 21/12/2026 por ABRIR_ANTES_PARA_PRUEBAS: ' +
+      'úsala solo en la copia de prueba, nunca con datos reales.',
+  ])
+  assert.deepEqual(yaAbierto.avisos, [], 'desde el 21/12 la propiedad no cambia nada')
+})
+
 test('sin ABRIR_ANTES_PARA_PRUEBAS, ingresarALaApp muestra "inscripciones cerradas" antes del 21/12', async () => {
   const contexto = await cargarPaquete(
     googleEnMemoria().globales,

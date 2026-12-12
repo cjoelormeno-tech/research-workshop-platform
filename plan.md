@@ -299,7 +299,7 @@ Salieron de la revisión de código y de seguridad de H2:
       personales
 - [x] ingresarALaApp lleva ese aviso al registro de ejecuciones
 - [x] fuera de fechas, ingresarALaApp responde "inscripciones cerradas" sin abrir las hojas
-- [ ] cuando ABRIR_ANTES_PARA_PRUEBAS abre antes de tiempo, lo anota en el registro
+- [x] cuando ABRIR_ANTES_PARA_PRUEBAS abre antes de tiempo, lo anota en el registro
 
 Demostración: en la copia de prueba, entrar con un egresado ficticio de otra maestría, con
 uno marcado "con deuda" y con uno sin deuda, y ver los tres mensajes.
