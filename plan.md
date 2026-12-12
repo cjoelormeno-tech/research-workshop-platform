@@ -294,7 +294,7 @@ Decisiones técnicas (en lenguaje llano):
       del 03/02
 
 Salieron de la revisión de código y de seguridad de H2:
-- [ ] reconoce la marca "con deuda" aunque tenga mayúsculas o espacios
+- [x] reconoce la marca "con deuda" aunque tenga mayúsculas o espacios
 - [ ] avisa en el registro cuántas filas de Deudas tienen una marca desconocida, sin datos
       personales
 - [ ] fuera de fechas, ingresarALaApp responde "inscripciones cerradas" sin abrir las hojas

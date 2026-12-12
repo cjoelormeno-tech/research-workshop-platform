@@ -32,6 +32,12 @@ test('reconoce la marca aunque el documento en Deudas tenga espacios o minúscul
   assert.deepEqual(leerDocumentosConDeuda(hoja), new Set(['XX000000', '00000007']))
 })
 
+test('reconoce la marca "con deuda" aunque tenga mayúsculas o espacios', () => {
+  const hoja = hojaEnMemoria([TITULOS, ['00000001', 'Con Deuda'], ['00000002', ' con deuda ']])
+
+  assert.deepEqual(leerDocumentosConDeuda(hoja), new Set(['00000001', '00000002']))
+})
+
 test('avisa con un error claro si a la pestaña Deudas le falta una columna', () => {
   const sinLaColumnaDeuda = hojaEnMemoria([['ID', 'Estado'], ['00000001', 'con deuda']])
 

@@ -16,6 +16,13 @@ export function leerDocumentosConDeuda(hoja: Hoja): Set<string> {
   const documento = columnaConTitulo(titulos, TITULOS.documento, NOMBRE_DE_LA_HOJA)
   const deuda = columnaConTitulo(titulos, TITULOS.deuda, NOMBRE_DE_LA_HOJA)
   return new Set(
-    filas.filter((fila) => fila[deuda] === CON_DEUDA).map((fila) => documentoDeLaCelda(fila[documento])),
+    filas
+      .filter((fila) => marcaDeLaCelda(fila[deuda]) === CON_DEUDA)
+      .map((fila) => documentoDeLaCelda(fila[documento])),
   )
+}
+
+// Una marca escrita a mano ("Con deuda", "con deuda ") vale igual que la de la lista.
+function marcaDeLaCelda(celda: unknown): string {
+  return String(celda).trim().toLowerCase()
 }
