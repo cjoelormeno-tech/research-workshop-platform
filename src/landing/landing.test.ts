@@ -87,12 +87,26 @@ test('explica a quién está dirigido y qué incluye el taller', () => {
   assert.match(dirigidoA, /grupos de 2 a 5 integrantes/)
   assert.match(dirigidoA, /no tener deudas pendientes con la USMP/)
   const incluye = seccion(documento, '¿Qué incluye el taller?') ?? ''
-  assert.match(incluye, /acompañamiento metodológico y académico/)
-  assert.match(incluye, /grado de maestro/)
+  assert.match(
+    incluye,
+    /Incluye acompañamiento metodológico y académico para que desarrolles y culmines tu Trabajo de Investigación, uno de los requisitos para obtener el grado de maestro\./,
+  )
   assert.match(incluye, /Modalidad: Virtual, con actividades sincrónicas/)
   assert.match(incluye, /asesor temático/)
-  assert.match(incluye, /dos sesiones semanales de asesoría y seguimiento/)
   assert.match(incluye, /Corrección de estilo y asesoría estadística/)
+})
+
+test('lo que incluye la asesoría del asesor temático empieza con mayúscula', () => {
+  const documento = abrirLanding()
+
+  const incluye = elementoDeSeccion(documento, '¿Qué incluye el taller?')
+  const asesoria = [...(incluye?.querySelectorAll('ul ul li') ?? [])].map(textoVisible)
+
+  assert.deepEqual(asesoria, [
+    'Sesiones teóricas sincrónicas, según la programación.',
+    'Dos sesiones semanales de asesoría y seguimiento.',
+    'Fichas de asesoría y retroalimentación personalizada.',
+  ])
 })
 
 test('la franja de datos clave muestra la duración, la modalidad virtual, los grupos, la dedicación y que no requiere sustentación', () => {
