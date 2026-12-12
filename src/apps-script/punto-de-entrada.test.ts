@@ -77,6 +77,20 @@ test('sin convocatoria vigente en BD_Calendario, doGet responde sin fechas', asy
   assert.deepEqual(JSON.parse(respuestas[0]?.texto ?? ''), {})
 })
 
+test('si BD_Calendario no se puede leer, doGet responde sin fechas y registra el error', async () => {
+  const sinAnulacion = [['Inicio de inscripciones y pagos', 'Cierre de inscripciones y pagos', 'Inicio del taller']]
+  const google = googleEnMemoria(undefined, undefined, sinAnulacion)
+  const { respuestas, ContentService } = contentServiceEnMemoria()
+  const contexto = await cargarPaquete({ ...google.globales, ContentService })
+
+  contexto.doGet({ parameter: { datos: 'calendario' } })
+
+  assert.equal(respuestas[0]?.tipo, 'JSON')
+  assert.deepEqual(JSON.parse(respuestas[0]?.texto ?? ''), {})
+  assert.equal(google.errores.length, 1)
+  assert.match(google.errores[0] ?? '', /A BD_Calendario le falta la columna "Anulación de recibos"/)
+})
+
 test('ingresarALaApp reconoce a un egresado de BD_Egresados', async () => {
   const contexto = await cargarPaquete(googleEnMemoria().globales)
 

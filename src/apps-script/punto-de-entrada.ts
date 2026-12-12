@@ -51,17 +51,25 @@ export function doGet(
 }
 
 // Las fechas que muestra la landing, ya escritas en palabras. Son datos públicos: no
-// lleva nada de los egresados.
+// lleva nada de los egresados. Sin fechas que dar, la landing deja las suyas.
 function fechasDeLaConvocatoriaVigente(): GoogleAppsScript.Content.TextOutput {
-  const propiedades = PropertiesService.getScriptProperties()
-  const hoja = abrirPestana(propiedades, PROPIEDAD_ID_BD_CALENDARIO, PESTANA_BD_CALENDARIO)
-  const zonaHoraria = hoja.getParent().getSpreadsheetTimeZone()
-  const convocatoria = convocatoriaVigente(leerConvocatorias(hoja), new Date())
-  // Sin convocatoria vigente no hay fechas que dar: la landing deja las suyas.
-  const fechas = convocatoria ? enPalabras(convocatoria, zonaHoraria) : {}
-  return ContentService.createTextOutput(JSON.stringify(fechas)).setMimeType(
+  return ContentService.createTextOutput(JSON.stringify(leerFechasParaLaLanding())).setMimeType(
     ContentService.MimeType.JSON,
   )
+}
+
+function leerFechasParaLaLanding(): Partial<Record<keyof Convocatoria, string>> {
+  try {
+    const propiedades = PropertiesService.getScriptProperties()
+    const hoja = abrirPestana(propiedades, PROPIEDAD_ID_BD_CALENDARIO, PESTANA_BD_CALENDARIO)
+    const zonaHoraria = hoja.getParent().getSpreadsheetTimeZone()
+    const convocatoria = convocatoriaVigente(leerConvocatorias(hoja), new Date())
+    return convocatoria ? enPalabras(convocatoria, zonaHoraria) : {}
+  } catch (error) {
+    // Por ejemplo, falta la propiedad ID_BD_CALENDARIO o una columna de la hoja.
+    console.error('No se pudieron leer las fechas de BD_Calendario.', String(error))
+    return {}
+  }
 }
 
 function enPalabras(

@@ -477,7 +477,7 @@ Pruebas:
       "Inicio del taller" (estructura que Joel aprobó el 12/12: una fila por convocatoria)
 - [x] la app entrega las fechas de la convocatoria vigente cuando la landing se las pide
 - [x] sin convocatoria vigente, la app responde sin fechas (la landing deja las suyas)
-- [ ] si BD_Calendario no se puede leer, la app responde sin fechas y registra el error
+- [x] si BD_Calendario no se puede leer, la app responde sin fechas y registra el error
 
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
