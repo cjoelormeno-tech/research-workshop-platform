@@ -471,7 +471,7 @@ Pruebas:
 - [x] si la app no responde, o falta una fecha, la página deja todas sus fechas
 - [x] escribe una fecha de BD_Calendario en palabras ("miércoles 3 de febrero de 2027"),
       en la zona horaria de la hoja
-- [ ] elige la convocatoria más próxima cuyo cierre aún no pasó
+- [x] elige la convocatoria más próxima cuyo cierre aún no pasó
 - [ ] lee las convocatorias de BD_Calendario por los títulos de sus columnas: "Inicio de
       inscripciones y pagos", "Cierre de inscripciones y pagos", "Anulación de recibos" e
       "Inicio del taller" (estructura que Joel aprobó el 12/12: una fila por convocatoria)
