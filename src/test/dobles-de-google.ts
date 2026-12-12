@@ -124,6 +124,7 @@ export function googleEnMemoria(
   filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADOS,
   filasDeDeudas: unknown[][] = [['ID', 'Deuda']],
   filasDeCalendario: unknown[][] = FILAS_DE_PRUEBA_BD_CALENDARIO,
+  zonaHorariaDelCalendario = 'America/Lima',
 ) {
   const ID_DE_BD_EGRESADOS = 'id-de-prueba-de-bd-egresados'
   const ID_DE_BD_INSCRIPCIONES = 'id-de-prueba-de-bd-inscripciones'
@@ -145,8 +146,12 @@ export function googleEnMemoria(
       if (clave.startsWith('intentos_') && !candado.tomado) usosSinCandado.push(uso)
     },
   )
-  const hojaVigilada = (nombre: string, filasDeLaHoja: unknown[][]): Hoja => {
-    const hojaSinVigilar = hojaEnMemoria(filasDeLaHoja)
+  const hojaVigilada = (
+    nombre: string,
+    filasDeLaHoja: unknown[][],
+    zonaHoraria = 'America/Lima',
+  ): Hoja => {
+    const hojaSinVigilar = hojaEnMemoria(filasDeLaHoja, zonaHoraria)
     return {
       ...hojaSinVigilar,
       getDataRange() {
@@ -158,7 +163,11 @@ export function googleEnMemoria(
   const hojas: Record<string, Hoja> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: hojaVigilada('Deudas', filasDeDeudas),
-    [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada('BD_Calendario', filasDeCalendario),
+    [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
+      'BD_Calendario',
+      filasDeCalendario,
+      zonaHorariaDelCalendario,
+    ),
   }
   const globales = {
     console: {

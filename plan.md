@@ -486,7 +486,7 @@ Salieron de la revisión de código y de seguridad de las mejoras:
       aunque se quitara esa comprobación)
 - [x] al pedir las fechas, la página no envía a Google sus cookies ni la dirección desde la
       que viene
-- [ ] doGet escribe las fechas en la zona horaria de BD_Calendario (vigila que no se fije
+- [x] doGet escribe las fechas en la zona horaria de BD_Calendario (vigila que no se fije
       la de Lima en el código); el README pide la hoja en "(GMT-05:00) Lima", porque el
       cierre cuenta hasta la medianoche de la zona de la hoja
 - [ ] avisa en el registro de cada fila de BD_Calendario que tiene alguna fecha pero no

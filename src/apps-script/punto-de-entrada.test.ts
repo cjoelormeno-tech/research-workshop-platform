@@ -63,6 +63,33 @@ test('doGet entrega a la landing, en JSON, las fechas de la convocatoria vigente
   })
 })
 
+test('doGet escribe las fechas en la zona horaria de BD_Calendario', async () => {
+  // Una hoja en Tokio: Sheets entrega cada fecha a la medianoche de Tokio, que en Lima
+  // todavía es el día anterior.
+  const enTokio = (dia: string) => new Date(`${dia}T00:00:00+09:00`)
+  const calendarioEnTokio = [
+    [
+      'Inicio de inscripciones y pagos',
+      'Cierre de inscripciones y pagos',
+      'Anulación de recibos',
+      'Inicio del taller',
+    ],
+    [enTokio('2026-12-21'), enTokio('2027-02-03'), enTokio('2027-02-04'), enTokio('2027-02-08')],
+  ]
+  const google = googleEnMemoria(undefined, undefined, calendarioEnTokio, 'Asia/Tokyo')
+  const { respuestas, ContentService } = contentServiceEnMemoria()
+  const contexto = await cargarPaquete({ ...google.globales, ContentService })
+
+  contexto.doGet({ parameter: { datos: 'calendario' } })
+
+  assert.deepEqual(JSON.parse(respuestas[0]?.texto ?? ''), {
+    inicioDeInscripciones: 'lunes 21 de diciembre de 2026',
+    cierreDeInscripciones: 'miércoles 3 de febrero de 2027',
+    anulacionDeRecibos: 'jueves 4 de febrero de 2027',
+    inicioDelTaller: 'lunes 8 de febrero de 2027',
+  })
+})
+
 test('sin convocatoria vigente en BD_Calendario, doGet responde sin fechas', async () => {
   const { respuestas, ContentService } = contentServiceEnMemoria()
   const contexto = await cargarPaquete(
