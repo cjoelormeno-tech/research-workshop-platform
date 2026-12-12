@@ -116,10 +116,10 @@ test('muestra las 4 etapas con sus semanas y las notas sobre la sustentación y 
     'Etapa I · Semanas 1 a 4. Formulación y aprobación del Plan de Trabajo de Investigación.',
     'Etapa II · Semanas 5 a 12. Desarrollo y aprobación del Trabajo de Investigación.',
     'Etapa III · Semana 13. Presentación del Trabajo de Investigación ante la Oficina de ' +
-      'Grados y Títulos de la Unidad de Virtualización, para su evaluación conforme a la ' +
-      'normativa institucional vigente.',
+      'Grados y Títulos de la Unidad de Virtualización Académica, para su evaluación conforme ' +
+      'a la normativa institucional vigente.',
     'Etapa IV · Semanas 14 a 16. Levantamiento de observaciones y obtención de la conformidad ' +
-      'final de la Oficina de Grados y Títulos de la Unidad de Virtualización.',
+      'final de la Oficina de Grados y Títulos de la Unidad de Virtualización Académica.',
   ])
   const metodologia = seccion(documento, 'Metodología: tu ruta en 4 etapas') ?? ''
   assert.match(metodologia, /diseño de revisión sistemática/)
@@ -224,6 +224,11 @@ test('las preguntas frecuentes se abren y se cierran sin programas', () => {
   assert.match(
     textoVisible(preguntas) ?? '',
     /El informe aprobado de tu asesor te habilita para pasar a la evaluación del jurado/,
+  )
+  // Las mismas fechas que la sección "Inscríbete en línea", para que no se contradigan.
+  assert.match(
+    textoVisible(preguntas) ?? '',
+    /El pago vence el miércoles 3 de febrero de 2027\. Las preinscripciones sin pago se anulan el jueves 4 de febrero de 2027\./,
   )
 })
 
