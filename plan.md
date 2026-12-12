@@ -404,7 +404,7 @@ Pruebas:
       condiciones de la declaración jurada
 - [x] la sección "Inscríbete en línea" muestra lo que hay que tener a la mano, los pasos,
       el plazo de pago y el botón
-- [ ] las preguntas frecuentes se abren y se cierran sin programas
+- [x] las preguntas frecuentes se abren y se cierran sin programas
 - [ ] el contacto tiene el botón "Más información" al WhatsApp de Ventas y el correo del área
 - [ ] el WhatsApp abre el chat con un mensaje ya escrito sobre el taller
 - [ ] muestra el logo de USMP Virtual con un texto alternativo

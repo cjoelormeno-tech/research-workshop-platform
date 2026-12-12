@@ -314,6 +314,41 @@
         color: var(--naranja);
       }
 
+      /* Preguntas frecuentes plegables (details y summary, sin programas) */
+      details {
+        border-bottom: 1px solid #e5e0de;
+      }
+      summary {
+        position: relative;
+        padding: 1rem 2rem 1rem 0;
+        font-size: 1.0625rem;
+        font-weight: 700;
+        list-style: none;
+        cursor: pointer;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary::after {
+        content: '+';
+        position: absolute;
+        top: 0.75rem;
+        right: 0.25rem;
+        font-size: 1.5rem;
+        line-height: 1;
+        color: var(--rojo);
+      }
+      details[open] summary::after {
+        content: '−';
+      }
+      summary:focus-visible {
+        outline: 3px solid var(--naranja);
+        outline-offset: 3px;
+      }
+      details p {
+        margin: 0 0 1rem;
+      }
+
       #whatsapp {
         position: fixed;
         right: 1rem;
@@ -580,6 +615,40 @@
           </p>
         </div>
         <a class="boton" href="{{DIRECCION_DE_LA_APP}}">Inscríbete</a>
+      </section>
+      <section class="preguntas">
+        <h2>Preguntas frecuentes</h2>
+        <details>
+          <summary>¿Tengo que sustentar mi Trabajo de Investigación?</summary>
+          <p>
+            No. El Trabajo de Investigación no requiere ser sustentado. Lo evalúa y califica un
+            jurado designado por la Oficina de Grados y Títulos de la Unidad de Virtualización
+            Académica.
+          </p>
+        </details>
+        <details>
+          <summary>¿Aprobar el taller me da el grado de maestro?</summary>
+          <p>
+            No automáticamente. El informe aprobado de tu asesor te habilita para pasar a la
+            evaluación del jurado. Para el grado también debes cumplir los demás requisitos del
+            Reglamento de Grados y Títulos, como contar con el grado de bachiller, acreditar el
+            dominio de un idioma extranjero o lengua nativa y pagar el derecho de grado.
+          </p>
+        </details>
+        <details>
+          <summary>¿En qué horarios son las asesorías?</summary>
+          <p>
+            Las dos asesorías semanales se programan en días y horarios coordinados con tu asesor
+            y tu grupo. Las sesiones teóricas siguen la programación del taller.
+          </p>
+        </details>
+        <details>
+          <summary>¿Qué pasa si no pago a tiempo?</summary>
+          <p>
+            El pago vence el miércoles 3 de febrero de 2027. Las preinscripciones sin pago se
+            anulan el jueves 4 de febrero de 2027.
+          </p>
+        </details>
       </section>
     </main>
     <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->

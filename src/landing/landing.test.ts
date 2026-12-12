@@ -208,6 +208,25 @@ test('la sección "Inscríbete en línea" muestra lo que hay que tener a la mano
   ])
 })
 
+test('las preguntas frecuentes se abren y se cierran sin programas', () => {
+  const documento = abrirLanding()
+
+  const preguntas = elementoDeSeccion(documento, 'Preguntas frecuentes')
+  // details y summary: el navegador las abre y las cierra por sí solo.
+  const titulos = [...(preguntas?.querySelectorAll('details > summary') ?? [])].map(textoVisible)
+
+  assert.deepEqual(titulos, [
+    '¿Tengo que sustentar mi Trabajo de Investigación?',
+    '¿Aprobar el taller me da el grado de maestro?',
+    '¿En qué horarios son las asesorías?',
+    '¿Qué pasa si no pago a tiempo?',
+  ])
+  assert.match(
+    textoVisible(preguntas) ?? '',
+    /El informe aprobado de tu asesor te habilita para pasar a la evaluación del jurado/,
+  )
+})
+
 test('la landing no tiene formularios, campos ni programas', () => {
   const documento = abrirLanding()
 
