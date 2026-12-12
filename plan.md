@@ -229,6 +229,12 @@ Antes de publicar la app con la BD_Egresados real (no entra en esta demostració
   horario inofensivo.
 - Casos límite: un dato de exactamente 30 caracteres se acepta; una fecha de 31 se rechaza;
   si el candado no llega, se muestra el mensaje genérico.
+- (H2) Confirmar que la app con datos reales no tiene la propiedad ABRIR_ANTES_PARA_PRUEBAS
+  y que la copia de prueba no apunta a la BD_Egresados real.
+- (H2) Compartir BD_Inscripciones solo con la cuenta dueña de la app y con cuentas
+  personales de Pagos (sin enlace público ni cuentas compartidas, para que el historial
+  diga quién marcó cada deuda). Proteger la pestaña Deudas y configurar su lista
+  desplegable con "Rechazar la entrada".
 
 Antes de H4: decidir cómo se identifica al egresado después de entrar. Propuesta técnica:
 un código de sesión al azar con vencimiento, guardado en el servidor. Nunca confiar en un
@@ -615,6 +621,10 @@ sistema, para usar mi firma digital. Se planifica si Joel la prioriza.
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - `npm run tipos` revisa solo `src/`: `harness/reglas/` tiene errores de tipos propios.
   Corregirlos es cambiar el harness y requiere la aprobación de Joel.
+- (H2, revisión) `ingresar` busca al egresado dos veces: `reconocerEgresado` y luego
+  `buscarEgresados`. Buscar una sola vez y armar el resultado desde esas filas.
+- (H2, revisión) `ResultadoDeIngreso.puedeInscribirse` es opcional y admite estados
+  incoherentes. Pasarlo a una unión discriminada cuando la página lo use (H4).
 
 ## Preguntas abiertas para el cliente
 
@@ -643,6 +653,12 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 12. (Respondida el 12/12: ver abajo.)
 13. (H2) ¿Cómo aparece escrita la maestría en la columna "Programa" de BD_Egresados?
     Mientras tanto, el código usa "Maestría en Solución de Conflictos".
+14. (H2) La pantalla de quien tiene deuda, ¿dice "tienes una deuda pendiente" o un mensaje
+    neutro ("por ahora no puedes inscribirte; escribe a pagos@usmpvirtual.edu.pe para
+    conocer el motivo")? El DNI y la fecha de nacimiento los conocen familiares y
+    conocidos. Propuesta: neutro.
+15. (H2, para la universidad) ¿Cuánto tiempo se conserva la pestaña Deudas después del
+    piloto? ¿Se borra después del 03/02/2027?
 
 ### Respondidas
 
