@@ -335,6 +335,26 @@ test('sin ABRIR_ANTES_PARA_PRUEBAS, ingresarALaApp muestra "inscripciones cerrad
   assert.deepEqual(comoLoRecibeElNavegador(resultado), INSCRIPCIONES_CERRADAS)
 })
 
+test('fuera de fechas, ingresarALaApp responde "inscripciones cerradas" sin abrir las hojas', async () => {
+  const google = googleEnMemoria()
+  const hojasAbiertas: string[] = []
+  const globales = {
+    ...google.globales,
+    SpreadsheetApp: {
+      openById(id: string) {
+        hojasAbiertas.push(id)
+        return google.globales.SpreadsheetApp.openById(id)
+      },
+    },
+  }
+  const contexto = await cargarPaquete(globales, new Date('2026-12-20T10:00:00-05:00'))
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), INSCRIPCIONES_CERRADAS)
+  assert.deepEqual(hojasAbiertas, [])
+})
+
 test('ingresarALaApp no atiende el ingreso si falta una propiedad del script obligatoria', async () => {
   for (const propiedad of ['SECRETO_INTENTOS', 'ID_BD_EGRESADOS', 'ID_BD_INSCRIPCIONES']) {
     const google = googleEnMemoria()

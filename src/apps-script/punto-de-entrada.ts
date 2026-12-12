@@ -6,6 +6,7 @@ import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
 import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.ts'
 import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
+import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
 
 type Propiedades = GoogleAppsScript.Properties.Properties
 
@@ -52,6 +53,12 @@ export function ingresarALaApp(datos: unknown): ResultadoDeIngreso {
 // primero. Las hojas, que es lo lento, se leen antes, sin el candado.
 function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso {
   const propiedades = PropertiesService.getScriptProperties()
+  const abrirAntesParaPruebas = propiedades.getProperty(PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS) === 'si'
+  // Fuera de fechas no hace falta abrir las hojas: se ahorra tiempo y cuota, y una
+  // hoja mal configurada no cambia el mensaje de "inscripciones cerradas".
+  if (!estanAbiertasLasInscripciones(new Date(), abrirAntesParaPruebas)) {
+    return { reconocido: false, mensaje: MENSAJE_INSCRIPCIONES_CERRADAS }
+  }
   const egresados = leerEgresados(
     abrirPestana(propiedades, PROPIEDAD_ID_BD_EGRESADOS, PESTANA_BD_EGRESADOS),
     (aviso) => console.warn(aviso),
@@ -66,7 +73,6 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
     const ahora = new Date()
     borrarIntentosVencidos(propiedades, ahora)
     const intentos = registroEnPropiedades(propiedades)
-    const abrirAntesParaPruebas = propiedades.getProperty(PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS) === 'si'
     return ingresar(solicitud, { egresados, intentos, ahora, conDeuda, abrirAntesParaPruebas })
   } finally {
     candado.releaseLock()
