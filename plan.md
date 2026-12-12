@@ -339,8 +339,13 @@ Decisiones técnicas (en lenguaje llano):
   prepara: así nunca se publica un botón roto.
 - Las fechas se escriben con palabras ("lunes 8 de febrero de 2027") para que nadie confunda
   el día con el mes.
-- Los textos salen del documento del taller. Joel puede cambiarlos sin tocar las pruebas,
-  salvo los datos que estas vigilan (nombre, fechas, precio, líneas y botones).
+- Los textos salen del documento del taller. Joel puede cambiarlos, pero las pruebas vigilan
+  los datos clave (nombre, fechas, precio, duración, modalidad), los títulos de las
+  secciones, las 4 etapas, las 4 líneas, los requisitos, las frases de grupos, horas,
+  sustentación, recibo y pago, y los botones. Cambiar uno de esos textos es cambiar también
+  su prueba, en el mismo commit.
+- El número de WhatsApp de Ventas está en dos páginas: la de ingreso y la landing. Si
+  cambia, hay que cambiarlo en las dos y en sus pruebas.
 
 Pruebas:
 - [x] muestra el nombre del taller y el inicio el 08/02/2027
@@ -367,6 +372,14 @@ Salieron de la revisión de código de H3:
 Demostración: capturas de la página en un celular y en una computadora, con una dirección
 de app ficticia. Publicarla en GitHub Pages requiere la aprobación de Joel y la dirección de
 la app ya publicada.
+
+Antes de publicar la landing (con la aprobación de Joel, junto con la app):
+- [ ] deja la landing preparada en una carpeta propia (no en `dist/`, que sube clasp) con
+      la dirección de la app, y falla si la dirección falta o no es válida
+- Publicar esa carpeta en GitHub Pages y comprobar en un celular que los dos botones
+  "Inscríbete" abren la app y que el de WhatsApp abre el chat de Ventas.
+- Opcional, si Joel lo pide: logo de la USMP y la vista previa que muestra WhatsApp al
+  compartir el enlace (título, descripción e imagen).
 
 ## Próximas historias (por prioridad)
 
