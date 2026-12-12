@@ -410,6 +410,10 @@ Pruebas:
 - [x] muestra el logo de USMP Virtual con un texto alternativo, arriba y en el pie
 - [x] usa Poppins, el logo y el ícono desde la propia página, sin pedir nada a otros sitios
 
+Salió de ver la página nueva en el celular:
+- [x] el pie deja espacio para que el botón flotante de WhatsApp no tape su texto (antes
+      quedaba una franja blanca bajo el pie; de paso, el logo se agrandó para leerse mejor)
+
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
   y la app en esa misma dirección, terminada en /inscripcion. Los registros los configura

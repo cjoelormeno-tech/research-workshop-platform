@@ -286,6 +286,15 @@ test('usa Poppins, el logo y el ícono desde la propia página, sin pedir nada a
   }
 })
 
+test('el pie deja espacio para que el botón flotante de WhatsApp no tape su texto', () => {
+  const documento = abrirLanding()
+
+  const pie = documento.querySelector('footer')
+
+  // El botón mide unos 3 rem y flota a 1 rem del borde inferior: el pie deja 6 rem (96 px).
+  assert.equal(documento.defaultView?.getComputedStyle(pie!).paddingBottom, '96px')
+})
+
 test('la landing no tiene formularios, campos ni programas', () => {
   const documento = abrirLanding()
 
