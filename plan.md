@@ -200,7 +200,7 @@ llena con el tiempo y entonces nadie nuevo puede entrar. El bloqueo más largo (
 empieza con el último fallo, así que a las 24 horas nunca queda un bloqueo vigente:
 - [x] la cuenta de intentos se olvida 24 horas después del último fallo (tras 4 fallos y
       24 horas, un fallo más no bloquea)
-- [ ] ingresarALaApp borra del almacén los intentos de cualquier documento con 24 horas o
+- [x] ingresarALaApp borra del almacén los intentos de cualquier documento con 24 horas o
       más desde su último fallo
 - [ ] la limpieza del almacén se hace como mucho una vez por hora, para no leerlo entero en
       cada ingreso

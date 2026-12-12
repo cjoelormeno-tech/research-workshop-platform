@@ -73,7 +73,7 @@ export function ingresar(
   return resultado
 }
 
-function estaVencido(intentos: IntentosFallidos, ahora: Date): boolean {
+export function estaVencido(intentos: IntentosFallidos, ahora: Date): boolean {
   if (intentos.ultimoFallo === null) return false
   return ahora.getTime() - intentos.ultimoFallo >= HORAS_HASTA_OLVIDAR_LOS_INTENTOS * MILISEGUNDOS_POR_HORA
 }

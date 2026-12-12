@@ -61,6 +61,23 @@ test('ingresarALaApp cuenta los intentos fallidos en las propiedades del script 
   assert.equal(loGuardado.includes('00000000'), false)
 })
 
+test('ingresarALaApp borra los intentos de cualquier documento con 24 horas o más desde su último fallo', async () => {
+  const UNA_HORA = 60 * 60 * 1000
+  const google = googleEnMemoria()
+  const intentosDeHace = (horas: number) =>
+    JSON.stringify({ cantidad: 3, bloqueadoHasta: null, ultimoFallo: Date.now() - horas * UNA_HORA })
+  google.propiedades.valores.set('intentos_de-otro-documento-hace-25-horas', intentosDeHace(25))
+  google.propiedades.valores.set('intentos_de-otro-documento-hace-1-hora', intentosDeHace(1))
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const clavesDeIntentos = [...google.propiedades.valores.keys()].filter((clave) =>
+    clave.startsWith('intentos_'),
+  )
+  assert.deepEqual(clavesDeIntentos, ['intentos_de-otro-documento-hace-1-hora'])
+})
+
 test('si no se puede guardar el intento, ingresarALaApp no revela si la fecha era correcta', async () => {
   const google = googleEnMemoria()
   google.propiedades.lleno = true

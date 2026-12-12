@@ -2,7 +2,7 @@
 // paquete deja a la vista (ver src/empaquetado/empaquetar.ts).
 
 import { leerEgresados } from '../ingreso/bd-egresados.ts'
-import { ingresar } from '../ingreso/ingresar.ts'
+import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
 import type { RegistroDeIntentos } from '../ingreso/ingresar.ts'
 import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
 
@@ -48,13 +48,21 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
   const candado = LockService.getScriptLock()
   candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
   try {
-    return ingresar(solicitud, {
-      egresados,
-      intentos: registroEnPropiedades(propiedades),
-      ahora: new Date(),
-    })
+    const ahora = new Date()
+    borrarIntentosVencidos(propiedades, ahora)
+    return ingresar(solicitud, { egresados, intentos: registroEnPropiedades(propiedades), ahora })
   } finally {
     candado.releaseLock()
+  }
+}
+
+// Decisión de Joel (12/12): los intentos de un documento se borran 24 horas
+// después de su último fallo, aunque esa persona no vuelva a intentar.
+function borrarIntentosVencidos(propiedades: Propiedades, ahora: Date): void {
+  for (const [clave, valor] of Object.entries(propiedades.getProperties())) {
+    if (clave.startsWith(PREFIJO_DE_INTENTOS) && estaVencido(JSON.parse(valor), ahora)) {
+      propiedades.deleteProperty(clave)
+    }
   }
 }
 
