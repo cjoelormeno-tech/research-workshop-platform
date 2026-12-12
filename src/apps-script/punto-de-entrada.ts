@@ -63,7 +63,8 @@ function leerFechasParaLaLanding(): Partial<FechasEnPalabras> {
     const propiedades = PropertiesService.getScriptProperties()
     const hoja = abrirPestana(propiedades, PROPIEDAD_ID_BD_CALENDARIO, PESTANA_BD_CALENDARIO)
     const zonaHoraria = hoja.getParent().getSpreadsheetTimeZone()
-    const convocatoria = convocatoriaVigente(leerConvocatorias(hoja), new Date())
+    const convocatorias = leerConvocatorias(hoja, (aviso) => console.warn(aviso))
+    const convocatoria = convocatoriaVigente(convocatorias, new Date())
     return convocatoria ? convocatoriaEnPalabras(convocatoria, zonaHoraria) : {}
   } catch (error) {
     // Por ejemplo, falta la propiedad ID_BD_CALENDARIO o una columna de la hoja.

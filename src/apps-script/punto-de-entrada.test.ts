@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import {
   comoLoRecibeElNavegador,
   contentServiceEnMemoria,
+  FILAS_DE_PRUEBA_BD_CALENDARIO,
   FILAS_DE_PRUEBA_BD_EGRESADOS,
   googleEnMemoria,
   htmlServiceEnMemoria,
@@ -88,6 +89,20 @@ test('doGet escribe las fechas en la zona horaria de BD_Calendario', async () =>
     anulacionDeRecibos: 'jueves 4 de febrero de 2027',
     inicioDelTaller: 'lunes 8 de febrero de 2027',
   })
+})
+
+test('doGet lleva al registro el aviso de filas de BD_Calendario con fechas a medias', async () => {
+  const conUnaFilaAMedias = [...FILAS_DE_PRUEBA_BD_CALENDARIO, ['De junio', '01/06/2027', '', '', '']]
+  const google = googleEnMemoria(undefined, undefined, conUnaFilaAMedias)
+  const { ContentService } = contentServiceEnMemoria()
+  const contexto = await cargarPaquete({ ...google.globales, ContentService })
+
+  contexto.doGet({ parameter: { datos: 'calendario' } })
+
+  assert.deepEqual(google.avisos, [
+    'Filas de BD_Calendario con fechas incompletas o escritas como texto: 1. La landing no ' +
+      'las muestra; revisa que sus cuatro fechas sean fechas.',
+  ])
 })
 
 test('sin convocatoria vigente en BD_Calendario, doGet responde sin fechas', async () => {

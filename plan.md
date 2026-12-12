@@ -489,7 +489,7 @@ Salieron de la revisión de código y de seguridad de las mejoras:
 - [x] doGet escribe las fechas en la zona horaria de BD_Calendario (vigila que no se fije
       la de Lima en el código); el README pide la hoja en "(GMT-05:00) Lima", porque el
       cierre cuenta hasta la medianoche de la zona de la hoja
-- [ ] avisa en el registro de cada fila de BD_Calendario que tiene alguna fecha pero no
+- [x] avisa en el registro de cada fila de BD_Calendario que tiene alguna fecha pero no
       las cuatro (por ejemplo, una fecha escrita como texto), sin avisar de filas vacías
 
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
@@ -501,6 +501,12 @@ Antes de publicar la landing (con la aprobación de Joel, junto con la app):
   etapas y qué decir entre convocatorias) y se ajustan los textos de la landing.
 - Comprobar en la copia de prueba que la página, abierta desde GitHub Pages, recibe las
   fechas de la app (Apps Script responde desde otra dirección y el navegador debe aceptarlo).
+- [ ] antes de difundir la landing de forma masiva: la app guarda las fechas un rato (por
+      ejemplo, 30 minutos) para no abrir BD_Calendario en cada visita, que comparte la cuota
+      de Apps Script con el ingreso; la respuesta vacía por error no se guarda (revisión de
+      seguridad)
+- Opcional (revisión de seguridad): una política de seguridad de contenido en la página
+  que solo permita su propio programa y pedir a Apps Script.
 - [ ] deja la landing preparada en una carpeta propia (no en `dist/`, que sube clasp) con
       la dirección de la app, y copia también `fuentes/` (con `OFL.txt`) e `imagenes/`;
       falla si la dirección falta o no es válida
@@ -798,6 +804,9 @@ sistema, para usar mi firma digital. Se planifica si Joel la prioriza.
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (H3) `src/ingreso/hoja.ts` (la forma de la hoja y la búsqueda de columnas por título) ya
   lo usa también `src/calendario/`: moverlo a una carpeta común cuando lo use una tercera.
+- (H3, revisión) Las cuatro fechas de una convocatoria se nombran a mano varias veces en
+  `bd-calendario.ts` y en `convocatoriaEnPalabras`. Recorrerlas sin perder la revisión de
+  tipos (que hoy da cada `instanceof Date`).
 - `npm run tipos` revisa solo `src/`: `harness/reglas/` tiene errores de tipos propios.
   Corregirlos es cambiar el harness y requiere la aprobación de Joel.
 - (H2, revisión) `ingresar` busca al egresado dos veces: `reconocerEgresado` y luego
