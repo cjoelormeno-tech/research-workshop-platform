@@ -351,7 +351,7 @@ Pruebas:
 - [x] muestra las cuatro líneas de investigación de la MSC
 - [x] el botón "Inscríbete" apunta a la dirección de la app
 - [x] no prepara la página para publicar sin una dirección de app de Apps Script
-- [ ] el botón flotante de WhatsApp abre un chat con el número de Ventas
+- [x] el botón flotante de WhatsApp abre un chat con el número de Ventas
 - [ ] la página está en español y se adapta al ancho del celular
 
 Demostración: capturas de la página en un celular y en una computadora, con una dirección

@@ -122,3 +122,16 @@ test('no prepara la página para publicar sin una dirección de app de Apps Scri
     assert.throws(() => prepararLanding(LANDING, direccion), /dirección de la app/, direccion)
   }
 })
+
+test('el botón flotante de WhatsApp abre un chat con el número de Ventas', () => {
+  const documento = abrirLanding()
+
+  const boton = documento.querySelector<HTMLAnchorElement>('a#whatsapp')
+
+  assert.equal(boton?.href, 'https://wa.me/51963896895')
+  assert.equal(textoVisible(boton), 'Escríbenos por WhatsApp')
+  assert.equal(boton?.target, '_blank')
+  assert.equal(boton?.rel, 'noopener noreferrer')
+  // Flotante: queda fijo en la pantalla mientras se recorre la página.
+  assert.equal(documento.defaultView?.getComputedStyle(boton!).position, 'fixed')
+})
