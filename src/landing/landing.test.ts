@@ -59,3 +59,21 @@ test('explica qué es el taller y que el piloto es para egresados de la MSC', ()
   assert.match(dirigidoA, /tu firma/)
   assert.match(dirigidoA, /declaración jurada/)
 })
+
+test('muestra la duración (4 meses en 4 etapas), la modalidad virtual y los grupos de 2 a 5 integrantes', () => {
+  const documento = abrirLanding()
+
+  assert.equal(datoClave(documento, 'Duración'), '4 meses, en 4 etapas')
+  assert.equal(datoClave(documento, 'Modalidad'), 'Virtual')
+  const etapas = [...documento.querySelectorAll('#etapas li')].map(textoVisible)
+  assert.deepEqual(etapas, [
+    'Formulación y aprobación del plan de trabajo de investigación.',
+    'Desarrollo y aprobación del trabajo de investigación.',
+    'Evaluación por un jurado designado por la Oficina de Grados y Títulos.',
+    'Levantamiento de observaciones y conformidad final.',
+  ])
+  const comoSeTrabaja = seccion(documento, '¿Cómo se trabaja?') ?? ''
+  assert.match(comoSeTrabaja, /grupos de 2 a 5 integrantes/)
+  assert.match(comoSeTrabaja, /16 horas por semana/)
+  assert.match(comoSeTrabaja, /no requiere sustentación/)
+})
