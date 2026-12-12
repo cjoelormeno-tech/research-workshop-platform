@@ -10,9 +10,18 @@ const CON_DEUDA = 'con deuda'
 
 export function leerDocumentosConDeuda(hoja: Hoja): Set<string> {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
-  const documento = titulos.indexOf(TITULOS.documento)
-  const deuda = titulos.indexOf(TITULOS.deuda)
+  const documento = columnaConTitulo(titulos, TITULOS.documento)
+  const deuda = columnaConTitulo(titulos, TITULOS.deuda)
   return new Set(
     filas.filter((fila) => fila[deuda] === CON_DEUDA).map((fila) => documentoDeLaCelda(fila[documento])),
   )
+}
+
+// Sin una columna, nadie quedaría marcado y las deudas se ignorarían sin aviso.
+function columnaConTitulo(titulos: readonly unknown[], titulo: string): number {
+  const columna = titulos.indexOf(titulo)
+  if (columna === -1) {
+    throw new Error(`A la pestaña Deudas le falta la columna "${titulo}". Revisa la fila de títulos.`)
+  }
+  return columna
 }

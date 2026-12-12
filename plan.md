@@ -286,6 +286,8 @@ Decisiones técnicas (en lenguaje llano):
 - [x] una fila marcada "sin deuda" o sin marca no cuenta como deuda
 - [x] reconoce la marca aunque el documento en Deudas tenga espacios o minúsculas, o haya
       perdido los ceros iniciales
+- [x] avisa con un error claro si a la pestaña Deudas le falta una columna (sin la columna
+      "Deuda", nadie quedaría marcado y las deudas se ignorarían sin aviso)
 - [ ] ingresarALaApp no deja continuar a un egresado marcado con deuda en BD_Inscripciones
       (y no atiende si falta ID_BD_INSCRIPCIONES)
 - [ ] con ABRIR_ANTES_PARA_PRUEBAS en "si", deja entrar antes del 21/12, pero no después
