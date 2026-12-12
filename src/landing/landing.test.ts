@@ -59,19 +59,19 @@ test('muestra la inversión S/ 4,600.00 y las fechas de inscripción', () => {
   )
 })
 
-test('explica qué es el taller y que el piloto es para egresados de la MSC', () => {
+test('explica a quién está dirigido y qué incluye el taller', () => {
   const documento = abrirLanding()
 
-  const queEs = seccion(documento, '¿Qué es el taller?') ?? ''
-  assert.match(queEs, /acompañamiento metodológico y académico/)
-  assert.match(queEs, /trabajo de investigación/)
-  assert.match(queEs, /grado de maestro/)
-  const dirigidoA = seccion(documento, '¿A quién va dirigido?') ?? ''
-  assert.match(dirigidoA, /egresados de la Maestría en Solución de Conflictos/)
-  assert.match(dirigidoA, /sin deudas pendientes con la USMP/)
-  assert.match(dirigidoA, /tu DNI/)
-  assert.match(dirigidoA, /tu firma/)
-  assert.match(dirigidoA, /declaración jurada/)
+  const dirigidoA = seccion(documento, '¿A quién está dirigido este taller?') ?? ''
+  assert.match(dirigidoA, /egresados de la Maestría en Solución de Conflictos de USMP Virtual/)
+  assert.match(dirigidoA, /grupos de 2 a 5 integrantes/)
+  assert.match(dirigidoA, /no tener deudas pendientes con la USMP/)
+  const incluye = seccion(documento, '¿Qué incluye el taller?') ?? ''
+  assert.match(incluye, /acompañamiento metodológico y académico/)
+  assert.match(incluye, /grado de maestro/)
+  assert.match(incluye, /asesor temático/)
+  assert.match(incluye, /dos sesiones semanales de asesoría y seguimiento/)
+  assert.match(incluye, /Corrección de estilo y asesoría estadística/)
 })
 
 test('la franja de datos clave muestra la duración, la modalidad a distancia, los grupos, la dedicación y que no requiere sustentación', () => {
@@ -94,10 +94,6 @@ test('muestra las 4 etapas', () => {
     'Evaluación por un jurado designado por la Oficina de Grados y Títulos.',
     'Levantamiento de observaciones y conformidad final.',
   ])
-  const comoSeTrabaja = seccion(documento, '¿Cómo se trabaja?') ?? ''
-  assert.match(comoSeTrabaja, /grupos de 2 a 5 integrantes/)
-  assert.match(comoSeTrabaja, /16 horas por semana/)
-  assert.match(comoSeTrabaja, /no requiere sustentación/)
 })
 
 test('muestra las cuatro líneas de investigación de la MSC', () => {
