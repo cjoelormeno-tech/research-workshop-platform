@@ -379,20 +379,21 @@ test('la página envía a aceptarDeclaracion solo el código de sesión y si mar
       confirmarDatos: () => CONFIRMACION_CON_DJ,
       aceptarDeclaracion: (datos) => {
         recibidos.push(datos)
-        return { aceptado: true, mensaje: 'Gracias. Registramos que aceptaste la declaración jurada.' }
+        // Como el servidor: sin "Acepto" no acepta, y la casilla sigue a la vista.
+        return { aceptado: (datos as { acepto: boolean }).acepto, mensaje: 'Respuesta ficticia.' }
       },
     }),
   )
   ingresar(dom, '00000000', '15/03/1990')
   confirmar(dom)
 
-  aceptar(dom, true)
   aceptar(dom, false)
+  aceptar(dom, true)
 
   // La "Dirección" del Anexo 3 es el correo, que ya se confirmó: no hay campo de dirección.
   assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
-    { sesion: 'sesion-ficticia-1', acepto: true },
     { sesion: 'sesion-ficticia-1', acepto: false },
+    { sesion: 'sesion-ficticia-1', acepto: true },
   ])
   assert.equal(dom.window.document.querySelector('#direccion'), null)
   dom.window.close()
@@ -490,7 +491,7 @@ test('si la sesión venció al aceptar la DJ, la página vuelve a mostrar el ing
 test('al mostrar la DJ, la página empieza con la casilla sin marcar y sin mensaje', () => {
   // En una computadora compartida, quien llega después no encuentra la aceptación de otro.
   const respuestas = [
-    { aceptado: true, mensaje: 'Gracias. Registramos que aceptaste la declaración jurada.' },
+    { aceptado: false, mensaje: 'Tuvimos un problema al registrar tu aceptación.' },
     { aceptado: false, sesionVencida: true, mensaje: 'Tu sesión venció.' },
   ]
   const dom = abrirPaginaConServidor(
@@ -512,6 +513,31 @@ test('al mostrar la DJ, la página empieza con la casilla sin marcar y sin mensa
   assert.equal(document.querySelector<HTMLElement>('#declaracion-jurada')?.hidden, false)
   assert.equal(document.querySelector<HTMLInputElement>('#acepto')?.checked, false)
   assert.equal(textoDe(dom, 'mensaje-de-declaracion'), '')
+  dom.window.close()
+})
+
+test('tras aceptar la DJ, la página oculta la casilla y el botón y no deja volver a enviarla', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => CONFIRMACION_CON_DJ,
+      aceptarDeclaracion: (datos) => {
+        recibidos.push(datos)
+        return { aceptado: true, mensaje: 'Gracias. Registramos que aceptaste la declaración jurada.' }
+      },
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+
+  aceptar(dom, true)
+  aceptar(dom, true)
+
+  const { document } = dom.window
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-declaracion')?.hidden, true)
+  assert.equal(textoDe(dom, 'mensaje-de-declaracion'), 'Gracias. Registramos que aceptaste la declaración jurada.')
+  assert.equal(recibidos.length, 1)
   dom.window.close()
 })
 

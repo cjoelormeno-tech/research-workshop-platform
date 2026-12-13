@@ -354,7 +354,12 @@
       formularioDeDeclaracion.addEventListener('submit', (evento) => {
         evento.preventDefault()
         const datos = { sesion, acepto: formularioDeDeclaracion.elements.acepto.checked }
-        enviarPaso(botonDeDeclaracion, mensajeDeDeclaracion, 'aceptarDeclaracion', datos, () => {})
+        enviarPaso(botonDeDeclaracion, mensajeDeDeclaracion, 'aceptarDeclaracion', datos, (respuesta) => {
+          if (!respuesta.aceptado) return
+          // Ya aceptó: sin casilla ni botón, y sin un segundo envío.
+          formularioDeDeclaracion.hidden = true
+          botonDeDeclaracion.disabled = true
+        })
       })
     </script>
   </body>
