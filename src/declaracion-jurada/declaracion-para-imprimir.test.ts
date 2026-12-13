@@ -1,11 +1,40 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { lugarYFecha } from './declaracion-para-imprimir.ts'
+import { JSDOM } from 'jsdom'
+
+import type { Egresado } from '../ingreso/reconocer-egresado.ts'
+import { declaracionParaImprimir, lugarYFecha } from './declaracion-para-imprimir.ts'
+
+const EGRESADA: Egresado = {
+  documento: '00000789',
+  fechaNacimiento: '15/03/1990',
+  nombres: 'Egresada de Prueba',
+  programa: 'MAESTRÍA EN SOLUCIÓN DE CONFLICTOS (A DISTANCIA)',
+  apellidoPaterno: 'Ficticia',
+  apellidoMaterno: 'Inventada',
+  celular: '900000123',
+  correoPersonal: 'egresada@example.com',
+}
+
+// El texto de la DJ como se lee, con los espacios y los saltos de línea juntados.
+function textoDe(html: string): string {
+  return (new JSDOM(html).window.document.body.textContent ?? '').replace(/\s+/g, ' ')
+}
 
 test('escribe la fecha en palabras: "San Isidro, 21 de diciembre de 2026", en hora de Lima', () => {
   // Las 23:30 del lunes 21/12/2026 en Lima ya son el 22/12 en hora universal.
   const fecha = new Date('2026-12-22T04:30:00Z')
 
   assert.equal(lugarYFecha(fecha), 'San Isidro, 21 de diciembre de 2026')
+})
+
+test('la DJ para imprimir lleva el nombre, el documento, la maestría, el correo y el celular completos', () => {
+  const html = declaracionParaImprimir({ egresado: EGRESADA })
+
+  // En pantalla se ven en parte ocultos; el PDF los lleva completos.
+  assert.match(
+    textoDe(html),
+    /Yo, Egresada de Prueba Ficticia Inventada, identificado\(a\) con documento N\.º 00000789, egresado\(a\) de la Maestría en Solución de Conflictos, con correo electrónico egresada@example\.com y teléfono 900000123\./,
+  )
 })

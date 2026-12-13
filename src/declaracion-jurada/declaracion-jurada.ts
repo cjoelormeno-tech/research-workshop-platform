@@ -31,7 +31,7 @@ export function datosDeLaDeclaracion(egresado: Egresado): DatosDeLaDeclaracion {
 }
 
 // Sin espacios de más, aunque falte el apellido materno o la hoja traiga espacios.
-function nombreCompleto(egresado: Egresado): string {
+export function nombreCompleto(egresado: Egresado): string {
   return [egresado.nombres, egresado.apellidoPaterno, egresado.apellidoMaterno]
     .map((parte) => parte.trim())
     .filter((parte) => parte !== '')
