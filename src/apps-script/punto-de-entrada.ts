@@ -56,6 +56,10 @@ const PESTANA_DEUDAS = 'Deudas'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
 const PESTANA_DECLARACIONES_JURADAS = 'Declaraciones juradas'
 const MENSAJE_DECLARACION_ACEPTADA = 'Gracias. Registramos que aceptaste la declaración jurada.'
+// En la caché, por sesión: la DJ que confirmarDatos mostró (H5).
+const PREFIJO_DE_DECLARACION = 'declaracion_'
+const DECLARACION_MOSTRADA = 'mostrada'
+const MENSAJE_DECLARACION_NO_MOSTRADA = 'Primero confirma tus datos para ver la declaración jurada.'
 const MENSAJE_ERROR_AL_ACEPTAR =
   'Tuvimos un problema al registrar tu aceptación. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 const PREFIJO_DE_INTENTOS = 'intentos_'
@@ -241,6 +245,12 @@ function confirmarConLaSesion(solicitud: SolicitudDeConfirmacion): RespuestaDeCo
       filaDeDatosActualizados(titulos, documento, new Date(), revision.cambios),
     )
   }
+  // Solo se puede aceptar la DJ que el servidor mostró en esta sesión.
+  CacheService.getScriptCache().put(
+    PREFIJO_DE_DECLARACION + sesion,
+    DECLARACION_MOSTRADA,
+    SEGUNDOS_DE_SESION,
+  )
   return {
     confirmado: true,
     mensaje: MENSAJE_DATOS_CONFIRMADOS,
@@ -273,6 +283,9 @@ function aceptarConLaSesion(leida: SolicitudDeAceptacionConSesion): RespuestaDeA
   const documento = documentoDeLaSesion(sesion)
   if (documento === null) {
     return { aceptado: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
+  }
+  if (CacheService.getScriptCache().get(PREFIJO_DE_DECLARACION + sesion) === null) {
+    return { aceptado: false, mensaje: MENSAJE_DECLARACION_NO_MOSTRADA }
   }
   const revision = revisarAceptacion(solicitud)
   if (!revision.valido) return { aceptado: false, mensaje: revision.mensaje }

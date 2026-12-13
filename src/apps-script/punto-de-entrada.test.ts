@@ -267,11 +267,18 @@ const SIN_ACEPTAR = {
   mensaje: 'Para continuar, lee la declaración jurada y marca "Acepto".',
 }
 
+// Como en la página: entra, confirma sus datos y así ve la DJ. Devuelve el código de sesión.
+function verLaDeclaracion(contexto: Awaited<ReturnType<typeof cargarPaquete>>): string {
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS })
+  return sesion
+}
+
 test('aceptarDeclaracion guarda en "Declaraciones juradas" solo el documento y la fecha y la hora de la aceptación, sin dirección', async () => {
   // Joel (13/12): la "Dirección" del Anexo 3 es el correo, que ya está en los datos confirmados.
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
-  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  const sesion = verLaDeclaracion(contexto)
 
   const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true })
 
@@ -283,10 +290,25 @@ test('aceptarDeclaracion guarda en "Declaraciones juradas" solo el documento y l
   ])
 })
 
+test('aceptarDeclaracion no escribe si en esa sesión no se confirmaron los datos, porque la DJ no se mostró', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  // Sin pasar por confirmarDatos, como quien llama a la función desde la consola del navegador.
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    aceptado: false,
+    mensaje: 'Primero confirma tus datos para ver la declaración jurada.',
+  })
+  assert.deepEqual(google.filasDeDeclaraciones, [TITULOS_DE_DECLARACIONES_JURADAS])
+})
+
 test('aceptarDeclaracion sin "Acepto" responde el mensaje amable y no escribe', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
-  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  const sesion = verLaDeclaracion(contexto)
 
   const resultado = contexto.aceptarDeclaracion({ sesion, acepto: false })
 
@@ -311,7 +333,7 @@ test('aceptarDeclaracion con un código vencido o inventado pide volver a ingres
 test('aceptarDeclaracion rechaza datos que no son del tipo esperado o son demasiado largos', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
-  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  const sesion = verLaDeclaracion(contexto)
   const ilegibles = [
     null,
     'texto suelto',
@@ -335,7 +357,7 @@ test('ante un error inesperado, aceptarDeclaracion registra el contexto sin dato
   const google = googleEnMemoria()
   google.filasDeDeclaraciones[0] = ['ID', 'Fecha']
   const contexto = await cargarPaquete(google.globales)
-  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  const sesion = verLaDeclaracion(contexto)
 
   const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true })
 
