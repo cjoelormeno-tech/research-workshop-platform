@@ -42,11 +42,12 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
   la edite.
 - `ID_BD_CALENDARIO`: el ID del Google Sheet que tiene la pestaña `BD_Calendario`, con una
   fila por convocatoria y las columnas de fecha `Inicio de inscripciones y pagos`,
-  `Cierre de inscripciones y pagos`, `Anulación de recibos` e `Inicio del taller`. Usa un
-  archivo solo para el calendario, no BD_Inscripciones: quien edite las fechas no necesita
-  ver la pestaña `Deudas`. Configura el archivo en la zona horaria "(GMT-05:00) Lima"
-  (Archivo > Configuración): el cierre cuenta hasta la medianoche de esa zona. La cuenta
-  dueña de la app debe poder leerlo.
+  `Cierre de inscripciones y pagos`, `Anulación de recibos` e `Inicio del taller`. Desde el
+  13/12/2026 la pestaña está en el mismo Google Sheet que BD_Egresados (decisión de Joel),
+  así que lleva el mismo ID que `ID_BD_EGRESADOS`. No la pongas en BD_Inscripciones: quien
+  edite las fechas no necesita ver la pestaña `Deudas`. Configura el archivo en la zona
+  horaria "(GMT-05:00) Lima" (Archivo > Configuración): el cierre cuenta hasta la
+  medianoche de esa zona. La cuenta dueña de la app debe poder leerlo.
 - `SECRETO_INTENTOS`: un valor al azar de 32 bytes o más (por ejemplo, 64 caracteres
   hexadecimales). Firma los documentos que fallan al entrar. Cambiarlo reinicia la cuenta
   de intentos; las entradas viejas que empiezan con `intentos_` se pueden borrar.
