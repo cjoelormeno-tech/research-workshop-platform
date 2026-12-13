@@ -675,6 +675,29 @@ test('la página envía a subirDocumento el código de sesión, cuál documento 
   dom.window.close()
 })
 
+test('sin un archivo elegido, la página lo pide y no llama al servidor', async () => {
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return { subido: true, mensaje: 'Respuesta ficticia.' }
+    }),
+  )
+  llegarALosDocumentos(dom)
+
+  subir(dom, 'identidad')
+  subir(dom, 'firma')
+  // Por si la página intentara leer un archivo: leer toma un momento.
+  await new Promise((resolver) => setTimeout(resolver, 50))
+
+  assert.equal(llamadas, 0)
+  assert.deepEqual(
+    [textoDe(dom, 'mensaje-de-identidad'), textoDe(dom, 'mensaje-de-firma')],
+    ['Elige un archivo antes de subirlo.', 'Elige un archivo antes de subirlo.'],
+  )
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')

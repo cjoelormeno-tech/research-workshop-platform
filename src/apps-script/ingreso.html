@@ -415,6 +415,10 @@
       // H6: cada archivo se sube por separado, así se puede reemplazar uno sin tocar el otro.
       function subirArchivo(formularioDelArchivo, mensajeDelArchivo, cual) {
         const archivo = formularioDelArchivo.elements.archivo.files[0]
+        if (!archivo) {
+          mensajeDelArchivo.textContent = 'Elige un archivo antes de subirlo.'
+          return
+        }
         const lector = new FileReader()
         lector.addEventListener('load', () => {
           // lector.result es "data:<tipo>;base64,<contenido>". Solo va el contenido: el

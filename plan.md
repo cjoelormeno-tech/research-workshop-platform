@@ -938,7 +938,7 @@ Página:
 - [x] cada selector de archivos ofrece solo los formatos permitidos
 - [x] la página envía a subirDocumento el código de sesión, cuál documento es y el
       contenido del archivo, sin su nombre
-- [ ] sin un archivo elegido, la página lo pide y no llama al servidor
+- [x] sin un archivo elegido, la página lo pide y no llama al servidor
 - [ ] un archivo de más de 10 MB se rechaza en la página, sin enviarlo
 - [ ] la página muestra la respuesta de subirDocumento como texto
 - [ ] si la llamada a subirDocumento falla, muestra un mensaje amable y permite volver a
