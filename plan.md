@@ -677,10 +677,20 @@ Página:
 
 Antes de publicar (no entra en esta historia):
 - BD_Egresados tiene unas 100.000 filas con fórmulas y la app las lee todas en cada
-  ingreso. Medir en la copia de prueba cuánto tarda y, si hace falta, leer solo las
-  columnas necesarias o guardar la lectura un rato.
-- Dar formato de texto sin formato a las columnas ID y Teléfono de "Datos actualizados",
-  para que Sheets no quite ceros ni el signo "+".
+  ingreso y en cada confirmación de datos. Medir en la copia de prueba cuánto tarda y, si
+  hace falta, leer solo las columnas necesarias o guardar la lectura un rato.
+- Dar formato de texto sin formato a todas las columnas de datos de "Datos actualizados"
+  (ID, Nombres, apellidos, Correo personal y Teléfono). Sin él, Sheets convierte un carné
+  como 001234567 en el número 1234567: sus correcciones se aplicarían a otra persona.
+  Agregar una protección en el código que no escriba si esas columnas no tienen formato de
+  texto, y probarlo en la copia con un carné ficticio con ceros a la izquierda (hallazgo de
+  revisor-seguridad).
+- Limitar cuántas veces se pueden confirmar datos en una misma sesión (por ejemplo, 5),
+  para que nadie llene la pestaña ni vuelva lenta la app (revisor-seguridad).
+- Proteger la pestaña "Datos actualizados" para que solo la edite la cuenta dueña de la
+  app: el dato vigente depende del orden de las filas (revisor-seguridad).
+- Considerar una sesión más corta que se renueve con el uso y un botón "Salir"
+  (revisor-seguridad; puede ir en una historia posterior).
 - Decisión de Joel (13/12): ajustar las fórmulas de BD_Egresados para que muestren el dato
   corregido. Como "Datos actualizados" está en otro archivo y guarda solo lo que cambió,
   conviene una pestaña auxiliar en el archivo de egresados que traiga esa pestaña con
@@ -1124,6 +1134,12 @@ Pruebas:
   Corregirlos es cambiar el harness y requiere la aprobación de Joel.
 - (Hecho en H4) `ingresar` buscaba al egresado dos veces y `ResultadoDeIngreso` admitía
   estados incoherentes: ahora busca una sola vez y el resultado es una unión discriminada.
+- (H4, revisión) `reconocerEgresado` y el tipo `Reconocimiento` quedaron sin uso fuera de
+  las pruebas desde que `ingresar` busca una sola vez. Quitarlos obliga a reescribir esas
+  pruebas sobre `ingresar` o `buscarEgresados`: avisar a Joel antes.
+- (H4, revisión) Datos de prueba repetidos: los títulos de "Datos actualizados",
+  `SIN_CAMBIOS` y la egresada base están en varios archivos de prueba. Llevarlos a
+  `src/test/dobles-de-google.ts`.
 
 ## Preguntas abiertas para el cliente
 
@@ -1142,10 +1158,12 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
    el mismo paso y un resumen diario a las 8 de la mañana.
 9. (H15) ¿Se respetan los comprobantes subidos hasta el 03/02 aunque se validen el 04/02?
    Propuesta: sí.
-10. (H1, antes de H4) El documento y la fecha de nacimiento los conocen familiares y
-    compañeros. Cuando la app muestre dirección, celular, firma y deuda, ¿se pide además un
-    código enviado al correo que ya figura en BD_Egresados antes de cambiar el correo o el
-    celular, o de descargar la DJ?
+10. (H1; urgente desde H4, antes de publicar) El documento y la fecha de nacimiento los
+    conocen familiares y compañeros, y con ellos H4 ya permite cambiar el correo y el
+    celular. ¿Se pide además un código enviado al correo que ya figura en BD_Egresados
+    antes de cambiar el correo o el celular, o de descargar la DJ? Otras opciones: avisar
+    al correo anterior cuando cambia, o no usar un correo recién cambiado para avisos de
+    pago hasta verificarlo.
 11. (H1) Si alguien bloquea a propósito el documento de otro egresado (hasta 6 horas),
     ¿qué le responde Ventas por WhatsApp? Propuesta: pedirle que espere y, si urge, que el
     equipo técnico quite el bloqueo.
@@ -1174,6 +1192,11 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 23. (IA2) ¿Quiénes reciben el informe de los lunes? Sus correos van en las propiedades del
     script, no en el repositorio.
 24. (IA3) El texto del mensaje de rescate de cada paso.
+25. (H4, para la universidad) ¿Cuánto tiempo se conserva el historial de la pestaña
+    "Datos actualizados"? ¿Quiénes pueden ver BD_Inscripciones, que ahora guarda los datos
+    de contacto corregidos?
+26. (H4, para la universidad) ¿Hace falta un aviso de privacidad (deber de información de
+    la Ley N.° 29733) junto al formulario donde el egresado escribe sus datos nuevos?
 
 ### Respondidas
 
