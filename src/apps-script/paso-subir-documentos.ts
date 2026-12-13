@@ -5,6 +5,7 @@ import {
   nombreDelArchivo,
   subidasDesde,
 } from '../subir-documentos/documentos-subidos.ts'
+import type { DocumentoGuardado } from '../subir-documentos/documentos-subidos.ts'
 import { BYTES_MAXIMOS_POR_ARCHIVO, revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import type { CualDocumento, Formato } from '../subir-documentos/revisar-archivo.ts'
 import {
@@ -99,9 +100,10 @@ const MENSAJE_LIMITE_DE_SUBIDAS =
 
 // Guarda el archivo en la carpeta privada, lo anota en "Documentos subidos" y manda
 // a la papelera el que reemplaza. false si el egresado ya llegó al tope de subidas.
-function guardarEnLugarDelAnterior(
+// También guarda el PDF de la DJ (H7).
+export function guardarEnLugarDelAnterior(
   documento: string,
-  cual: CualDocumento,
+  cual: DocumentoGuardado,
   bytes: GoogleAppsScript.Byte[],
   formato: Formato,
 ): boolean {

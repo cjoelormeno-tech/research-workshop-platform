@@ -74,7 +74,11 @@ export function subidasDesde(hoja: Hoja, documento: string, desde: Date): number
 // El ID en Drive del archivo que vale hoy: el de la última fila de ese egresado y
 // ese tipo (las filas están en el orden en que se subieron). undefined si aún no
 // subió ninguno.
-export function archivoVigente(hoja: Hoja, documento: string, cual: CualDocumento): string | undefined {
+export function archivoVigente(
+  hoja: Hoja,
+  documento: string,
+  cual: DocumentoGuardado,
+): string | undefined {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
   const columnaDelDocumento = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)
   const columnaDeCual = columnaConTitulo(titulos, TITULO_DE_CUAL, NOMBRE_DE_LA_HOJA)

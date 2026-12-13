@@ -1055,7 +1055,7 @@ Reglas (`src/declaracion-jurada/`):
 
 Apps Script:
 - [x] el paquete deja al navegador llamar también a descargarDeclaracion
-- [ ] descargarDeclaracion guarda el PDF en la carpeta privada y lo anota en "Documentos
+- [x] descargarDeclaracion guarda el PDF en la carpeta privada y lo anota en "Documentos
       subidos"
 - [ ] descargarDeclaracion entrega el PDF a la página para descargarlo
 - [ ] descargarDeclaracion arma la DJ con la firma vigente y los datos que el egresado
