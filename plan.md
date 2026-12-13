@@ -1057,7 +1057,7 @@ Apps Script:
 - [x] el paquete deja al navegador llamar también a descargarDeclaracion
 - [x] descargarDeclaracion guarda el PDF en la carpeta privada y lo anota en "Documentos
       subidos"
-- [ ] descargarDeclaracion entrega el PDF a la página para descargarlo
+- [x] descargarDeclaracion entrega el PDF a la página para descargarlo
 - [ ] descargarDeclaracion arma la DJ con la firma vigente y los datos que el egresado
       confirmó en la sesión
 - [ ] volver a descargar manda a la papelera el PDF anterior

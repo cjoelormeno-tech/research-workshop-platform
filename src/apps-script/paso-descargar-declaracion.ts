@@ -12,12 +12,20 @@ import { documentoDeLaSesion } from './sesion.ts'
 
 const PESTANA_DOCUMENTOS_SUBIDOS = 'Documentos subidos'
 const TIPO_PDF = 'application/pdf'
+const MENSAJE_DECLARACION_LISTA = 'Tu declaración jurada está lista.'
 
 type SolicitudDeDescarga = { readonly sesion: string }
 
-// Arma la DJ con los datos del egresado y su firma vigente, la convierte en PDF y la
-// guarda en la carpeta privada, en lugar de la anterior.
-export function descargarDeclaracion(datos: unknown): void {
+// El PDF va en base64: la página lo descarga sin que el egresado necesite acceso a Drive.
+type RespuestaDeDescarga = {
+  readonly descargado: true
+  readonly mensaje: string
+  readonly contenido: string
+}
+
+// Arma la DJ con los datos del egresado y su firma vigente, la convierte en PDF, la
+// guarda en la carpeta privada, en lugar de la anterior, y la entrega a la página.
+export function descargarDeclaracion(datos: unknown): RespuestaDeDescarga | undefined {
   const { sesion } = datos as SolicitudDeDescarga
   const documento = documentoDeLaSesion(sesion)
   if (documento === null) return
@@ -35,6 +43,11 @@ export function descargarDeclaracion(datos: unknown): void {
     fecha: new Date(),
     firma: { tipo: firma.getContentType() ?? '', base64: Utilities.base64Encode(firma.getBytes()) },
   })
-  const pdf = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF)
-  guardarEnLugarDelAnterior(documento, 'declaracionJurada', pdf.getBytes(), 'pdf')
+  const pdf = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
+  guardarEnLugarDelAnterior(documento, 'declaracionJurada', pdf, 'pdf')
+  return {
+    descargado: true,
+    mensaje: MENSAJE_DECLARACION_LISTA,
+    contenido: Utilities.base64Encode(pdf),
+  }
 }

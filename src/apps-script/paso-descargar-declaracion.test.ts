@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { googleEnMemoria, TITULOS_DE_DOCUMENTOS_SUBIDOS } from '../test/dobles-de-google.ts'
+import {
+  comoLoRecibeElNavegador,
+  googleEnMemoria,
+  TITULOS_DE_DOCUMENTOS_SUBIDOS,
+} from '../test/dobles-de-google.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
 type Contexto = Awaited<ReturnType<typeof cargarPaquete>>
@@ -56,4 +60,19 @@ test('descargarDeclaracion guarda el PDF en la carpeta privada y lo anota en "Do
     ['00000000', 'Firma', 'archivo-ficticio-2', AHORA_DE_PRUEBA],
     ['00000000', 'Declaración jurada', 'archivo-ficticio-3', AHORA_DE_PRUEBA],
   ])
+})
+
+test('descargarDeclaracion entrega el PDF a la página para descargarlo', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = subirLosDocumentos(contexto)
+
+  const resultado = contexto.descargarDeclaracion({ sesion })
+
+  // El mismo PDF que quedó en la carpeta, en base64: la página no necesita acceso a Drive.
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    descargado: true,
+    mensaje: 'Tu declaración jurada está lista.',
+    contenido: enBase64(google.archivosEnDrive[2]?.bytes ?? []),
+  })
 })
