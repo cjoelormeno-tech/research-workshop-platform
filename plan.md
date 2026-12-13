@@ -739,7 +739,7 @@ Decisiones técnicas (en lenguaje llano):
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
 
 Reglas (`src/declaracion-jurada/`):
-- [ ] la DJ lleva el nombre completo del egresado y la Maestría en Solución de Conflictos
+- [x] la DJ lleva el nombre completo del egresado y la Maestría en Solución de Conflictos
 - [ ] la DJ muestra el documento y el celular en parte ocultos
 - [ ] el nombre completo de quien no tiene apellido materno no lleva espacios de más
 - [ ] no deja continuar sin marcar "Acepto"

@@ -10,7 +10,7 @@ const CIERRE_DE_INSCRIPCIONES = new Date('2027-02-04T00:00:00-05:00')
 // El piloto es solo para la MSC. Así aparece en la columna Programa de
 // BD_Egresados (Joel, 12/12); al egresado se le muestra con su nombre corto.
 const PROGRAMA_DEL_PILOTO = 'MAESTRÍA EN SOLUCIÓN DE CONFLICTOS (A DISTANCIA)'
-const NOMBRE_DEL_PROGRAMA_DEL_PILOTO = 'Maestría en Solución de Conflictos'
+export const NOMBRE_DEL_PROGRAMA_DEL_PILOTO = 'Maestría en Solución de Conflictos'
 
 export const MENSAJE_INSCRIPCIONES_CERRADAS =
   'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
