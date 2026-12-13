@@ -15,6 +15,7 @@ Kent Beck: desarrollo guiado por pruebas, commits pequeños y diseño simple.
 - `CLAUDE.md` y `.claude/`: las instrucciones, reglas, agentes y skills que guían a Claude.
 - `probity.config.ts`: el hook que bloquea código sin prueba previa y otras trampas.
 - `docs/harness.md`: qué hay en el harness, de dónde salió y cómo comprobarlo.
+- `docs/ia.md`: cómo y con qué límites usa IA generativa el sistema.
 
 ## Requisitos para desarrollar
 
