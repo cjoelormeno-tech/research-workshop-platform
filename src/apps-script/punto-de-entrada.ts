@@ -12,6 +12,16 @@ import {
 } from '../confirmar-datos/datos-actualizados.ts'
 import { revisarCambios } from '../confirmar-datos/datos-de-contacto.ts'
 import type { DatosDeContacto } from '../confirmar-datos/datos-de-contacto.ts'
+import {
+  datosDeLaDeclaracion,
+  MENSAJE_SIN_ACEPTAR,
+  revisarAceptacion,
+} from '../declaracion-jurada/declaracion-jurada.ts'
+import type {
+  DatosDeLaDeclaracion,
+  SolicitudDeAceptacion,
+} from '../declaracion-jurada/declaracion-jurada.ts'
+import { filaDeLaDeclaracion } from '../declaracion-jurada/declaraciones-juradas.ts'
 import { leerEgresados } from '../ingreso/bd-egresados.ts'
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
@@ -44,6 +54,16 @@ const AVISO_APERTURA_ANTICIPADA =
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DEUDAS = 'Deudas'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
+const PESTANA_DECLARACIONES_JURADAS = 'Declaraciones juradas'
+const MENSAJE_DECLARACION_ACEPTADA = 'Gracias. Registramos que aceptaste la declaración jurada.'
+// En la caché, por sesión: la DJ que confirmarDatos mostró (H5).
+const PREFIJO_DE_DECLARACION = 'declaracion_'
+const DECLARACION_MOSTRADA = 'mostrada'
+const DECLARACION_ACEPTADA = 'aceptada'
+const ZONA_HORARIA_DE_LIMA = 'America/Lima'
+const MENSAJE_DECLARACION_NO_MOSTRADA = 'Primero confirma tus datos para ver la declaración jurada.'
+const MENSAJE_ERROR_AL_ACEPTAR =
+  'Tuvimos un problema al registrar tu aceptación. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 const PREFIJO_DE_INTENTOS = 'intentos_'
 const PREFIJO_DE_SESION = 'sesion_'
 const SEGUNDOS_DE_SESION = 60 * 60
@@ -170,15 +190,27 @@ function abrirSesion(resultado: ResultadoDeIngreso, documento: string): Respuest
   return { ...resultado, sesion }
 }
 
+// Quien confirma sus datos sigue a la DJ (H5): recibe los datos que ella lleva.
 type RespuestaDeConfirmacion =
-  | { readonly confirmado: true; readonly mensaje: string }
+  | {
+      readonly confirmado: true
+      readonly mensaje: string
+      readonly declaracion: DatosDeLaDeclaracion
+    }
   | { readonly confirmado: false; readonly mensaje: string; readonly sesionVencida?: true }
 
 // Un código vencido (la caché lo borra a la hora, o antes) y uno inventado se tratan igual.
-const SESION_VENCIDA: RespuestaDeConfirmacion = {
+const MENSAJE_SESION_VENCIDA =
+  'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.'
+const SESION_VENCIDA = {
   confirmado: false,
   sesionVencida: true,
-  mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+  mensaje: MENSAJE_SESION_VENCIDA,
+} as const
+
+// El documento del egresado que abrió la sesión, o null si el código venció o es inventado.
+function documentoDeLaSesion(sesion: string): string | null {
+  return CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)
 }
 
 type SolicitudDeConfirmacion = DatosDeContacto & { readonly sesion: string }
@@ -200,7 +232,7 @@ export function confirmarDatos(datos: unknown): RespuestaDeConfirmacion {
 
 function confirmarConLaSesion(solicitud: SolicitudDeConfirmacion): RespuestaDeConfirmacion {
   const { sesion, ...propuestos } = solicitud
-  const documento = CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)
+  const documento = documentoDeLaSesion(sesion)
   if (documento === null) return SESION_VENCIDA
   const propiedades = PropertiesService.getScriptProperties()
   const pestanaDeDatosActualizados = abrirDatosActualizados(propiedades)
@@ -215,7 +247,77 @@ function confirmarConLaSesion(solicitud: SolicitudDeConfirmacion): RespuestaDeCo
       filaDeDatosActualizados(titulos, documento, new Date(), revision.cambios),
     )
   }
-  return { confirmado: true, mensaje: MENSAJE_DATOS_CONFIRMADOS }
+  // Solo se puede aceptar la DJ que el servidor mostró en esta sesión.
+  CacheService.getScriptCache().put(
+    PREFIJO_DE_DECLARACION + sesion,
+    DECLARACION_MOSTRADA,
+    SEGUNDOS_DE_SESION,
+  )
+  return {
+    confirmado: true,
+    mensaje: MENSAJE_DATOS_CONFIRMADOS,
+    declaracion: datosDeLaDeclaracion({ ...egresado, ...revision.cambios }),
+  }
+}
+
+type RespuestaDeAceptacion =
+  | { readonly aceptado: true; readonly mensaje: string }
+  | { readonly aceptado: false; readonly mensaje: string; readonly sesionVencida?: true }
+
+type SolicitudDeAceptacionConSesion = SolicitudDeAceptacion & { readonly sesion: string }
+
+// H5: el egresado lee la declaración jurada (Anexo 3) y marca "Acepto". Cada
+// aceptación agrega una fila a "Declaraciones juradas" (BD_Inscripciones).
+export function aceptarDeclaracion(datos: unknown): RespuestaDeAceptacion {
+  const leida = leerAceptacion(datos)
+  if (!leida) return { aceptado: false, mensaje: MENSAJE_SIN_ACEPTAR }
+  try {
+    return aceptarConLaSesion(leida)
+  } catch (error) {
+    // Al registro va solo el error técnico, nunca el documento.
+    console.error('No se pudo registrar la aceptación de la declaración jurada.', String(error))
+    return { aceptado: false, mensaje: MENSAJE_ERROR_AL_ACEPTAR }
+  }
+}
+
+function aceptarConLaSesion(leida: SolicitudDeAceptacionConSesion): RespuestaDeAceptacion {
+  const { sesion, ...solicitud } = leida
+  const documento = documentoDeLaSesion(sesion)
+  if (documento === null) {
+    return { aceptado: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
+  }
+  const cache = CacheService.getScriptCache()
+  const estadoDeLaDeclaracion = cache.get(PREFIJO_DE_DECLARACION + sesion)
+  if (estadoDeLaDeclaracion === null) {
+    return { aceptado: false, mensaje: MENSAJE_DECLARACION_NO_MOSTRADA }
+  }
+  const revision = revisarAceptacion(solicitud)
+  if (!revision.valido) return { aceptado: false, mensaje: revision.mensaje }
+  if (estadoDeLaDeclaracion === DECLARACION_ACEPTADA) {
+    return { aceptado: true, mensaje: MENSAJE_DECLARACION_ACEPTADA }
+  }
+  const pestana = abrirPestana(
+    PropertiesService.getScriptProperties(),
+    PROPIEDAD_ID_BD_INSCRIPCIONES,
+    PESTANA_DECLARACIONES_JURADAS,
+  )
+  exigirHoraDeLima(pestana)
+  const [titulos = []] = pestana.getDataRange().getValues()
+  pestana.appendRow(filaDeLaDeclaracion(titulos, documento, new Date()))
+  cache.put(PREFIJO_DE_DECLARACION + sesion, DECLARACION_ACEPTADA, SEGUNDOS_DE_SESION)
+  return { aceptado: true, mensaje: MENSAJE_DECLARACION_ACEPTADA }
+}
+
+// Sheets guarda la fecha y la hora en la zona del archivo: fuera de Lima, la
+// hora de aceptación de la DJ quedaría corrida.
+function exigirHoraDeLima(pestana: GoogleAppsScript.Spreadsheet.Sheet): void {
+  const zonaHoraria = pestana.getParent().getSpreadsheetTimeZone()
+  if (zonaHoraria !== ZONA_HORARIA_DE_LIMA) {
+    throw new Error(
+      `BD_Inscripciones está en la zona horaria ${zonaHoraria} y debe estar en ` +
+        `${ZONA_HORARIA_DE_LIMA}. Cámbiala en Archivo > Configuración.`,
+    )
+  }
 }
 
 // Decisión de Joel (12/12): los intentos de un documento se borran 24 horas
@@ -277,6 +379,16 @@ function leerConfirmacion(datos: unknown): SolicitudDeConfirmacion | null {
   return Object.fromEntries(
     CAMPOS_DE_LA_CONFIRMACION.map((campo) => [campo, recibidos[campo]]),
   ) as SolicitudDeConfirmacion
+}
+
+// Lo que llega del navegador puede venir manipulado: solo un código de sesión y un
+// sí o un no.
+function leerAceptacion(datos: unknown): SolicitudDeAceptacionConSesion | null {
+  if (typeof datos !== 'object' || datos === null) return null
+  const { sesion, acepto } = datos as Record<string, unknown>
+  if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)) return null
+  if (typeof acepto !== 'boolean') return null
+  return { sesion, acepto }
 }
 
 // Los ID de las hojas y el secreto van en las propiedades del script, nunca en
