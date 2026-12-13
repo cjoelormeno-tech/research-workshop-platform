@@ -540,6 +540,36 @@ test('subirDocumento no guarda si en esa sesión no se aceptó la DJ', async () 
   assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
 })
 
+test('subirDocumento rechaza datos que no son del tipo esperado o son demasiado largos, sin leer el archivo', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  const firma = enBase64(PNG_FICTICIO)
+  // Más largo que 10 MB en base64. Si se leyera, el mensaje sería el del tamaño.
+  const demasiadoLargo = 'A'.repeat(4 * Math.ceil((10 * 1024 * 1024) / 3) + 4)
+  const ilegibles = [
+    null,
+    'texto suelto',
+    { sesion: 123, cual: 'firma', contenido: firma },
+    { sesion: 'A'.repeat(101), cual: 'firma', contenido: firma },
+    { sesion, cual: 'huella', contenido: firma },
+    { sesion, cual: 'firma', contenido: 123 },
+    { sesion, cual: 'firma', contenido: '<no es base64>' },
+    { sesion, cual: 'firma', contenido: demasiadoLargo },
+    { sesion, cual: 'firma' },
+  ]
+
+  for (const datos of ilegibles) {
+    assert.deepEqual(
+      comoLoRecibeElNavegador(contexto.subirDocumento(datos)),
+      { subido: false, mensaje: 'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.' },
+      JSON.stringify(datos)?.slice(0, 80),
+    )
+  }
+  assert.deepEqual(google.archivosEnDrive, [])
+  assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
+})
+
 test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
   // La caché borra el código a la hora (o antes): un código vencido ya no está, como uno inventado.
   const google = googleEnMemoria()

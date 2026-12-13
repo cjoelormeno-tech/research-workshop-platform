@@ -29,7 +29,7 @@ const MENSAJES_DE_FORMATO: Readonly<Record<CualDocumento, string>> = {
 }
 
 // 10 MB como los muestran la mayoría de las computadoras: 10 × 1024 × 1024 bytes.
-const BYTES_MAXIMOS_POR_ARCHIVO = 10 * 1024 * 1024
+export const BYTES_MAXIMOS_POR_ARCHIVO = 10 * 1024 * 1024
 
 const MENSAJE_ARCHIVO_VACIO = 'El archivo está vacío. Elige otro archivo.'
 const MENSAJE_ARCHIVO_PESADO =

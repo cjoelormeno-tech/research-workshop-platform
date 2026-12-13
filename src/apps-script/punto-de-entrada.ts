@@ -38,7 +38,7 @@ import {
   filaDelDocumentoSubido,
   nombreDelArchivo,
 } from '../subir-documentos/documentos-subidos.ts'
-import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
+import { BYTES_MAXIMOS_POR_ARCHIVO, revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import type { CualDocumento, Formato } from '../subir-documentos/revisar-archivo.ts'
 
 type Propiedades = GoogleAppsScript.Properties.Properties
@@ -79,6 +79,8 @@ const TIPOS_MIME: Readonly<Record<Formato, string>> = {
   png: 'image/png',
   jpg: 'image/jpeg',
 }
+const MENSAJE_ARCHIVO_ILEGIBLE =
+  'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.'
 const MENSAJE_DECLARACION_SIN_ACEPTAR =
   'Primero acepta la declaración jurada para subir tus documentos.'
 const MENSAJES_DE_ARCHIVO_RECIBIDO: Readonly<Record<CualDocumento, string>> = {
@@ -343,7 +345,9 @@ type SolicitudDeSubida = {
 // H6: el egresado sube su documento de identidad o su firma. El archivo va a la
 // carpeta privada de Drive con un nombre sin datos personales.
 export function subirDocumento(datos: unknown): RespuestaDeSubida {
-  const { sesion, cual, contenido } = datos as SolicitudDeSubida
+  const solicitud = leerSubida(datos)
+  if (!solicitud) return { subido: false, mensaje: MENSAJE_ARCHIVO_ILEGIBLE }
+  const { sesion, cual, contenido } = solicitud
   const documento = documentoDeLaSesion(sesion)
   if (documento === null) {
     return { subido: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
@@ -453,6 +457,24 @@ function leerAceptacion(datos: unknown): SolicitudDeAceptacionConSesion | null {
   if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)) return null
   if (typeof acepto !== 'boolean') return null
   return { sesion, acepto }
+}
+
+const DOCUMENTOS_QUE_SE_SUBEN: readonly unknown[] = ['documentoDeIdentidad', 'firma']
+// Un archivo de 10 MB ocupa en base64 4 caracteres por cada 3 bytes. Lo que pasa
+// de ahí no se lee: así nadie hace trabajar al servidor con un texto enorme.
+const LONGITUD_MAXIMA_DEL_CONTENIDO = 4 * Math.ceil(BYTES_MAXIMOS_POR_ARCHIVO / 3)
+const SOLO_BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
+
+// Lo que llega del navegador puede venir manipulado: un código de sesión, cuál de
+// los dos documentos es y el archivo en base64, de largo razonable.
+function leerSubida(datos: unknown): SolicitudDeSubida | null {
+  if (typeof datos !== 'object' || datos === null) return null
+  const { sesion, cual, contenido } = datos as Record<string, unknown>
+  if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)) return null
+  if (!DOCUMENTOS_QUE_SE_SUBEN.includes(cual)) return null
+  if (!esTextoCorto(contenido, LONGITUD_MAXIMA_DEL_CONTENIDO)) return null
+  if (!SOLO_BASE64.test(contenido)) return null
+  return { sesion, cual: cual as CualDocumento, contenido }
 }
 
 // Los ID de las hojas y el secreto van en las propiedades del script, nunca en
