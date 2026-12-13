@@ -817,6 +817,10 @@ Pendientes que dejaron las revisiones (13/12), para historias siguientes:
 - (revisor-seguridad) Tras aceptar, la DJ sigue a la vista con los datos en parte ocultos.
   Cuando llegue H6, la página pasa a "Sube tu DNI y tu firma" y la DJ se borra de la
   pantalla, pensando en las computadoras compartidas.
+- Una sola aceptación por sesión se cuida desde la página y desde el servidor, pero quien
+  llame a la app desde la consola del navegador aún podría sumar una fila más (dos
+  llamadas a la vez, o confirmar sus datos de nuevo después de aceptar). Con H8, cuando la
+  app sepa en qué paso está cada egresado, revisar que una segunda aceptación no escriba.
 - (revisores) Para leer los títulos de "Declaraciones juradas" y "Datos actualizados" la
   app lee toda la pestaña. Con unas 100 filas al año no pesa; si crecen, leer solo la
   primera fila.
