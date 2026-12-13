@@ -711,7 +711,7 @@ Antes de publicar (no entra en esta historia):
 Demostración: en la copia de prueba, entrar con un egresado ficticio, cambiar su correo, ver
 la fila nueva en "Datos actualizados" y, al volver a entrar, el correo nuevo oculto.
 
-## Historia actual: H5 Aceptar la declaración jurada
+## Historia terminada: H5 Aceptar la declaración jurada
 
 Como egresado, quiero leer la declaración jurada y marcar "Acepto", para cumplir el
 requisito sin imprimir nada.
@@ -850,32 +850,106 @@ Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar
 leer la DJ, intentar seguir sin marcar "Acepto", marcarlo y ver la fila nueva en
 "Declaraciones juradas".
 
-## Próximas historias (por prioridad)
-
-### Para el lanzamiento del 21/12
-
-#### H6 Subir mi DNI y mi firma
+## Historia actual: H6 Subir mi DNI y mi firma
 
 Como egresado, quiero subir mi DNI y la imagen de mi firma, para completar mis documentos
 en línea.
 
 Criterios de aceptación:
-- DNI en PDF, PNG o JPG. Firma en PNG o JPG (hecha a mano y fotografiada, o digital).
+- Dado que aceptó la DJ, entonces la DJ deja de verse y aparece "Sube tu documento de
+  identidad y tu firma".
+- El documento de identidad va en PDF, PNG o JPG. La firma, en PNG o JPG (hecha a mano y
+  fotografiada, o digital).
 - Cada archivo pesa como máximo 10 MB. Otros formatos o archivos vacíos se rechazan con un
   mensaje claro.
 - Los archivos se guardan en la carpeta privada con un nombre interno, sin datos
   personales en el nombre.
 - Puedo reemplazar un archivo mientras no confirme la preinscripción.
 
-Pruebas:
-- [ ] acepta el DNI en PDF, PNG o JPG
-- [ ] rechaza el DNI en otro formato con un mensaje amable
+Decisiones técnicas (en lenguaje llano):
+- La historia dice "DNI", pero también se inscriben personas con carné de extranjería o
+  pasaporte: la página dice "documento de identidad (DNI, carné de extranjería o
+  pasaporte)", como la DJ en línea dice "documento N.º". Joel puede cambiar el texto.
+- El formato se reconoce por el contenido del archivo (sus primeros bytes), no por su
+  nombre: un archivo de Word renombrado a ".pdf" no pasa. El nombre del archivo, que puede
+  traer el nombre del egresado, no se envía al servidor.
+- 10 MB son 10 × 1024 × 1024 bytes (10 485 760), lo que las computadoras suelen mostrar
+  como "10 MB". La página revisa el tamaño antes de enviar, para no hacer esperar a quien
+  sube un archivo que se va a rechazar; el servidor lo revisa todo de nuevo.
+- Cada archivo va a una carpeta de Drive de la cuenta dueña de la app (propiedad del
+  script `ID_CARPETA_DOCUMENTOS`), con un nombre como `firma-<código al azar>.png`. La app
+  no guarda nada si la carpeta no es privada (por ejemplo, si se compartió con
+  "cualquier persona con el enlace").
+- La pestaña "Documentos subidos" de BD_Inscripciones anota cada archivo: ID, Documento
+  ("Documento de identidad" o "Firma"), ID del archivo (en Drive) y Fecha de subida.
+- Reemplazar: subir otro archivo del mismo tipo agrega una fila (la más reciente es la que
+  vale) y manda el anterior a la papelera de Drive, que lo borra a los 30 días. Así no
+  quedan copias de más del documento de identidad. Mientras no exista la preinscripción
+  confirmada (H8), siempre se puede reemplazar; H8 agrega el límite.
+- Solo sube archivos quien aceptó la DJ en esa misma sesión, como la DJ exige haber
+  confirmado los datos (pregunta 31).
+- Para enviarlo, la página lee el archivo y lo manda como texto (base64). Apps Script
+  acepta hasta unos 50 MB por llamada; un archivo de 10 MB ocupa unos 14 MB así.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+
+Reglas (`src/subir-documentos/`):
+- [ ] acepta el documento de identidad en PDF, PNG o JPG, reconociéndolo por su contenido
+- [ ] rechaza el documento de identidad en otro formato con un mensaje amable
 - [ ] acepta la firma en PNG o JPG y la rechaza en PDF
-- [ ] rechaza archivos vacíos o de más de 10 MB
-- [ ] reconoce el tipo por el contenido del archivo y no solo por la extensión
-- [ ] guarda cada archivo en la carpeta privada con un nombre sin datos personales
-- [ ] subir un archivo de nuevo reemplaza el anterior
-- [ ] registra en BD_Inscripciones que el DNI y la firma están subidos
+- [ ] reconoce el formato con los bytes con signo que entrega Apps Script (-1 en vez de 255)
+- [ ] rechaza un archivo vacío
+- [ ] rechaza un archivo de más de 10 MB y acepta uno de 10 MB justos
+- [ ] nombra cada archivo sin datos personales, con lo que es y su formato
+- [ ] arma la fila de "Documentos subidos" con el documento, cuál es, el archivo y la fecha,
+      cada uno bajo su título
+- [ ] encuentra el archivo vigente de un egresado: la última fila de ese documento y ese
+      tipo
+
+Apps Script:
+- [ ] el paquete deja al navegador llamar también a subirDocumento
+- [ ] subirDocumento guarda el archivo en la carpeta privada con un nombre sin datos
+      personales
+- [ ] subirDocumento registra en "Documentos subidos" el documento, cuál es, el archivo y la
+      fecha y la hora
+- [ ] subirDocumento con un archivo inválido responde el mensaje amable y no guarda nada
+- [ ] subir otro archivo del mismo tipo manda el anterior a la papelera y deja el nuevo
+- [ ] subirDocumento con un código vencido o inventado pide volver a ingresar y no guarda
+- [ ] subirDocumento no guarda si en esa sesión no se aceptó la DJ
+- [ ] subirDocumento rechaza datos que no son del tipo esperado o son demasiado largos, sin
+      leer el archivo
+- [ ] ante un error inesperado, subirDocumento registra el contexto sin datos personales y
+      muestra un mensaje genérico
+- [ ] subirDocumento no guarda si BD_Inscripciones no está en hora de Lima
+- [ ] subirDocumento no guarda si la carpeta no es privada, y lo registra
+
+Página:
+- [ ] tras aceptar la DJ, la página deja de mostrar la DJ y muestra "Sube tu documento de
+      identidad y tu firma"
+- [ ] cada selector de archivos ofrece solo los formatos permitidos
+- [ ] la página envía a subirDocumento el código de sesión, cuál documento es y el
+      contenido del archivo, sin su nombre
+- [ ] sin un archivo elegido, la página lo pide y no llama al servidor
+- [ ] un archivo de más de 10 MB se rechaza en la página, sin enviarlo
+- [ ] la página muestra la respuesta de subirDocumento como texto
+- [ ] si la llamada a subirDocumento falla, muestra un mensaje amable y permite volver a
+      intentar
+- [ ] mientras espera la respuesta de subirDocumento, la página no vuelve a enviar y avisa
+      que está subiendo el archivo
+- [ ] si la sesión venció, la página vuelve a mostrar el ingreso
+- [ ] al mostrar "Sube tu documento de identidad y tu firma", la página empieza sin archivos
+      elegidos ni mensajes
+- [ ] tras aceptar la DJ y volver al ingreso, la siguiente persona ve la casilla y el botón
+      de la DJ (pendiente de la revisión de H5)
+
+Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar sus datos,
+aceptar la DJ, subir una imagen ficticia como documento de identidad y otra como firma,
+intentar subir un archivo de Word, reemplazar la firma y ver en Drive y en "Documentos
+subidos" los archivos con nombres sin datos personales y el anterior en la papelera.
+
+## Próximas historias (por prioridad)
+
+### Para el lanzamiento del 21/12
 
 #### H7 Descargar mi DJ en PDF con mi firma (holgura)
 
@@ -918,6 +992,8 @@ Pruebas:
 - [ ] avisa al asistente de pagos que hay un recibo por emitir
 - [ ] confirmar dos veces no repite los correos
 - [ ] al volver a entrar, el egresado ve que su preinscripción está confirmada
+- [ ] después de confirmar la preinscripción, ya no deja reemplazar el documento de
+      identidad ni la firma (criterio de H6)
 
 #### H9 Emitir el recibo desde el panel de pagos
 
@@ -1335,6 +1411,10 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 31. (H5 y H6) La declaración 1 del Anexo 3 dice que el egresado adjunta la copia de su DNI,
     pero en la app acepta la DJ antes de subir el DNI (H6). ¿Está bien ese orden?
     Propuesta: sí, porque el PDF de la DJ (H7) se arma cuando el DNI ya está subido.
+    (Preguntada a Joel el 13/12, al empezar H6.)
+32. (H6) ¿Se pide el DNI por ambas caras o solo la cara de adelante? Propuesta: ambas
+    caras en un solo archivo (un PDF con las dos caras o una foto de la copia), como la
+    copia de DNI que la USMP suele pedir. (Preguntada a Joel el 13/12.)
 
 ### Respondidas
 
