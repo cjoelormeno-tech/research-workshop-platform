@@ -722,6 +722,22 @@ test('un archivo de más de 10 MB se rechaza en la página, sin enviarlo', async
   dom.window.close()
 })
 
+test('la página muestra la respuesta de subirDocumento como texto, sin interpretar HTML', async () => {
+  const mensajeConHtml = '<img src="x" onerror="window.atacado = true">Recibimos tu firma.'
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => ({ subido: true, mensaje: mensajeConHtml })),
+  )
+  llegarALosDocumentos(dom)
+
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+  subir(dom, 'firma')
+  await esperarHasta(() => textoDe(dom, 'mensaje-de-firma') !== '')
+
+  assert.equal(textoDe(dom, 'mensaje-de-firma'), mensajeConHtml)
+  assert.equal(dom.window.document.querySelector('img'), null)
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')
