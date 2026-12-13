@@ -39,6 +39,14 @@ test('arma la fila de "Documentos subidos" con el documento, cuál es, el archiv
   ])
 })
 
+test('nombra el PDF de la DJ sin datos personales y lo anota en "Documentos subidos" como "Declaración jurada"', () => {
+  const nombre = nombreDelArchivo('declaracionJurada', 'pdf', 'codigo-ficticio-3')
+  const fila = filaDelDocumentoSubido(TITULOS, '00000000', 'declaracionJurada', 'archivo-ficticio-3', FECHA)
+
+  assert.equal(nombre, 'declaracion-jurada-codigo-ficticio-3.pdf')
+  assert.deepEqual(fila, ['00000000', 'Declaración jurada', 'archivo-ficticio-3', FECHA])
+})
+
 test('encuentra el archivo vigente de un egresado: la última fila de ese documento y ese tipo', () => {
   const hoja = hojaEnMemoria([
     TITULOS,

@@ -1050,7 +1050,7 @@ Reglas (`src/declaracion-jurada/`):
       como texto
 - [x] la DJ nombra el Taller Trabajo de Investigación y su precio, S/ 4,600 (Joel,
       pregunta 29; en `anexo-3.ts`, para la página y el PDF)
-- [ ] nombra el PDF sin datos personales y lo anota en "Documentos subidos" como
+- [x] nombra el PDF sin datos personales y lo anota en "Documentos subidos" como
       "Declaración jurada"
 
 Apps Script:
