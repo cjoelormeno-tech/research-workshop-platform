@@ -639,6 +639,7 @@ Apps Script:
 - [x] tras un ingreso correcto, ingresarALaApp entrega un código de sesión y los datos para
       confirmar, sin el documento ni la fecha
 - [x] guarda el código en la caché del script por 1 hora, con el documento
+- [x] el paquete deja al navegador llamar también a confirmarDatos
 - [ ] confirmarDatos sin cambios no escribe en las hojas
 - [ ] confirmarDatos guarda en "Datos actualizados" solo los datos que cambiaron, con el
       documento y la fecha
@@ -648,7 +649,6 @@ Apps Script:
 - [ ] confirmarDatos rechaza datos que no son texto o son demasiado largos
 - [ ] ante un error inesperado, confirmarDatos registra el contexto sin datos personales y
       muestra un mensaje genérico
-- [ ] el paquete deja al navegador llamar también a confirmarDatos
 
 Página:
 - [ ] tras ingresar, la página muestra "Confirma tus datos" con los nombres y apellidos para

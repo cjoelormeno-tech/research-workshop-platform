@@ -136,6 +136,9 @@ function abrirSesion(resultado: ResultadoDeIngreso, documento: string): Respuest
   return { ...resultado, sesion }
 }
 
+// H4: el egresado confirma o corrige sus datos de contacto.
+export function confirmarDatos(_datos: unknown): void {}
+
 // Decisión de Joel (12/12): los intentos de un documento se borran 24 horas
 // después de su último fallo, aunque esa persona no vuelva a intentar. Revisar
 // todo el almacén cuesta, así que se hace como mucho una vez por hora.
