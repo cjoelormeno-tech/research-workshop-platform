@@ -710,6 +710,8 @@ requisito sin imprimir nada.
 Criterios de aceptación:
 - Dado que confirmó sus datos, entonces ve el texto del Anexo 3 con su nombre completo, su
   documento, su maestría, su correo electrónico y su celular.
+- Dado que BD_Egresados no tiene su correo o su celular, cuando confirma sus datos sin
+  escribirlos, entonces ve un mensaje amable que se los pide y no pasa a la DJ (Joel, 13/12).
 - Dado que no marca "Acepto", cuando quiere seguir, entonces ve un mensaje amable y no se
   guarda nada.
 - Dado que marca "Acepto", entonces BD_Inscripciones guarda la fecha y la hora de la
@@ -750,6 +752,9 @@ Reglas (`src/declaracion-jurada/`):
       dirección), cada uno bajo su título
 - [x] la DJ muestra el correo electrónico en parte oculto (Joel, pregunta 27; en
       confirmarDatos, el correo recién actualizado)
+- [x] "Confirma tus datos" pide escribir el correo a quien no tiene uno registrado (Joel,
+      13/12: correo y celular obligatorios; en `src/confirmar-datos/`)
+- [ ] "Confirma tus datos" pide escribir el celular a quien no tiene uno registrado
 
 Apps Script:
 - [x] el paquete deja al navegador llamar también a aceptarDeclaracion
@@ -794,6 +799,7 @@ Página:
 - [x] tras aceptar la DJ, la página oculta la casilla y el botón y no deja volver a enviarla
       (hallazgo de ambos revisores; las dos pruebas que enviaban después de aceptar ahora
       envían antes sin "Acepto" o reciben un error)
+- [ ] sin correo o celular registrado, "Confirma tus datos" dice "ninguno" y pide escribirlo
 
 Antes de publicar (no entra en esta historia):
 - Crear en BD_Inscripciones la pestaña "Declaraciones juradas" (ID, Fecha de aceptación),

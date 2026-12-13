@@ -82,6 +82,16 @@ test('rechaza un correo con formato inválido con un mensaje amable', () => {
   }
 })
 
+test('pide escribir el correo a quien no tiene uno registrado', () => {
+  // Joel (13/12): la DJ siempre lleva el correo y el celular.
+  const sinCorreo = { ...EGRESADA, correoPersonal: '' }
+
+  assert.deepEqual(revisarCambios(sinCorreo, SIN_CAMBIOS), {
+    valido: false,
+    mensaje: 'Escribe tu correo personal: lo necesitamos para tu declaración jurada.',
+  })
+})
+
 test('rechaza nombres o apellidos vacíos', () => {
   const vacios = [
     { ...SIN_CAMBIOS, nombres: '' },

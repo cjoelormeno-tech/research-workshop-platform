@@ -52,6 +52,7 @@ const MENSAJE_NOMBRE_CON_SIMBOLOS =
 // como fórmula), tiene una sola @ y un dominio con punto.
 const FORMATO_DE_CORREO = /^[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/
 const MENSAJE_CORREO_INVALIDO = 'Revisa tu correo personal: debe tener la forma nombre@dominio.com.'
+const MENSAJE_CORREO_FALTANTE = 'Escribe tu correo personal: lo necesitamos para tu declaración jurada.'
 // 9 dígitos de un celular de Perú, o "+" con el código del país y el número (hasta
 // 15 dígitos en total, como permite la numeración internacional).
 const FORMATO_DE_CELULAR = /^(\d{9}|\+\d{8,15})$/
@@ -81,6 +82,10 @@ export function revisarCambios(actuales: DatosDeContacto, escritos: DatosDeConta
   const nombresCambiados = NOMBRES_Y_APELLIDOS.flatMap((campo) => cambios[campo] ?? [])
   if (nombresCambiados.some((nombre) => !FORMATO_DE_NOMBRE.test(nombre))) {
     return { valido: false, mensaje: MENSAJE_NOMBRE_CON_SIMBOLOS }
+  }
+  // Joel (13/12): la DJ siempre lleva el correo, así que quien no tiene uno lo escribe.
+  if (actuales.correoPersonal.trim() === '' && propuestos.correoPersonal === '') {
+    return { valido: false, mensaje: MENSAJE_CORREO_FALTANTE }
   }
   if (cambios.correoPersonal !== undefined && !FORMATO_DE_CORREO.test(cambios.correoPersonal)) {
     return { valido: false, mensaje: MENSAJE_CORREO_INVALIDO }
