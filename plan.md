@@ -624,9 +624,11 @@ Reglas (`src/confirmar-datos/`):
 - [x] rechaza un correo con formato inválido con un mensaje amable
 - [x] rechaza un celular que no tiene 9 dígitos ni código de país
 - [x] acepta el celular con espacios, guiones o paréntesis y lo guarda sin ellos
-- [ ] acepta nombres con tildes, ñ y apóstrofos
-- [ ] rechaza nombres o apellidos vacíos
+- [x] rechaza nombres o apellidos vacíos
+- [x] quien no tiene apellido materno en BD_Egresados puede confirmar sin él (vigila una
+      decisión: pasa desde el inicio y falla si se rechaza todo apellido vacío)
 - [ ] rechaza nombres o apellidos con números o símbolos (por ejemplo, "=")
+- [ ] acepta nombres con tildes, ñ y apóstrofos
 - [ ] lee de la pestaña "Datos actualizados" el dato más reciente de cada egresado
 - [ ] usa los datos actualizados en lugar de los de BD_Egresados
 

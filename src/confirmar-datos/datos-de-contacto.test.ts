@@ -82,6 +82,30 @@ test('rechaza un correo con formato inválido con un mensaje amable', () => {
   }
 })
 
+test('rechaza nombres o apellidos vacíos', () => {
+  const vacios = [
+    { ...SIN_CAMBIOS, nombres: '' },
+    { ...SIN_CAMBIOS, apellidoPaterno: '   ' },
+    { ...SIN_CAMBIOS, apellidoMaterno: '' },
+  ]
+
+  for (const propuestos of vacios) {
+    assert.deepEqual(revisarCambios(EGRESADA, propuestos), {
+      valido: false,
+      mensaje: 'Escribe tus nombres y tus apellidos: no pueden quedar vacíos.',
+    })
+  }
+})
+
+test('quien no tiene apellido materno en BD_Egresados puede confirmar sin él', () => {
+  const sinApellidoMaterno = { ...EGRESADA, apellidoMaterno: '' }
+
+  assert.deepEqual(revisarCambios(sinApellidoMaterno, { ...SIN_CAMBIOS, apellidoMaterno: '' }), {
+    valido: true,
+    cambios: {},
+  })
+})
+
 test('acepta el celular con espacios, guiones o paréntesis y lo guarda sin ellos', () => {
   const escritos = [
     ['900 000 123', '900000123'],

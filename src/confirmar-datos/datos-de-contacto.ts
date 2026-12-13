@@ -39,6 +39,8 @@ const CAMPOS: readonly Campo[] = [
 ]
 // El egresado solo los vio ocultos, así que los escribe de nuevo: vacíos, no cambian.
 const SE_ESCRIBEN_DE_NUEVO: readonly Campo[] = ['correoPersonal', 'celular']
+const NOMBRES_Y_APELLIDOS: readonly Campo[] = ['nombres', 'apellidoPaterno', 'apellidoMaterno']
+const MENSAJE_NOMBRE_VACIO = 'Escribe tus nombres y tus apellidos: no pueden quedar vacíos.'
 
 // Empieza con una letra o un número (así nunca empieza con "=", que Sheets tomaría
 // como fórmula), tiene una sola @ y un dominio con punto.
@@ -54,11 +56,22 @@ const MENSAJE_CELULAR_INVALIDO =
 // Compara lo que manda la página con los datos actuales y da solo los que cambiaron.
 // Solo revisa el formato de los datos que cambian.
 export function revisarCambios(actuales: DatosDeContacto, escritos: DatosDeContacto): RevisionDeCambios {
-  const propuestos = { ...escritos, celular: sinSeparadores(escritos.celular) }
+  const propuestos = {
+    nombres: escritos.nombres.trim(),
+    apellidoPaterno: escritos.apellidoPaterno.trim(),
+    apellidoMaterno: escritos.apellidoMaterno.trim(),
+    correoPersonal: escritos.correoPersonal,
+    celular: sinSeparadores(escritos.celular),
+  }
   const cambiados = CAMPOS.filter((campo) => cambio(campo, actuales[campo], propuestos[campo]))
   const cambios: Partial<DatosDeContacto> = Object.fromEntries(
     cambiados.map((campo) => [campo, propuestos[campo]]),
   )
+  // Un nombre o un apellido que cambia no puede quedar vacío. Quien ya no tenía
+  // apellido materno en BD_Egresados puede seguir sin él: no es un cambio.
+  if (NOMBRES_Y_APELLIDOS.some((campo) => cambios[campo] === '')) {
+    return { valido: false, mensaje: MENSAJE_NOMBRE_VACIO }
+  }
   if (cambios.correoPersonal !== undefined && !FORMATO_DE_CORREO.test(cambios.correoPersonal)) {
     return { valido: false, mensaje: MENSAJE_CORREO_INVALIDO }
   }
