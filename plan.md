@@ -499,8 +499,9 @@ especialista (documento de prompts del 12/12).
 Decisiones técnicas (en lenguaje llano):
 - La foto va al final de "¿A quién está dirigido este taller?", antes de "Tus beneficios",
   en dos recortes de la misma imagen: el celular descarga el de 700×525 (máximo 60 KB) y la
-  computadora el de 1408×792 (máximo 120 KB), en formato WebP. Se descarga solo cuando el
-  egresado baja por la página, para que la portada aparezca igual de rápido.
+  computadora el de 1408×792 (máximo 120 KB), en formato WebP. Lleva carga diferida: el
+  navegador la pide después de armar la portada, y si la foto queda lejos de la pantalla,
+  recién cuando el egresado se acerca a ella.
 - La vista previa (1200×630, máximo 300 KB) lleva el fondo de Joel con el logo y el nombre
   del taller, sin fechas ni precio, para que sirva en todas las convocatorias. WhatsApp
   pide la imagen con su dirección completa, así que se usa la dirección que Joel eligió para

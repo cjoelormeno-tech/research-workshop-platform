@@ -246,7 +246,7 @@ test('"¿A quién está dirigido este taller?" termina con la foto de asesoría 
     enCelular?.getAttribute('alt'),
     'Profesional avanza su trabajo de investigación en una asesoría virtual desde su laptop.',
   )
-  // Se descarga cuando el egresado baja por la página: la portada no espera a la foto.
+  // Carga diferida: el navegador arma primero la portada y pide la foto después.
   assert.equal(enCelular?.getAttribute('loading'), 'lazy')
   // Pesos acordados con el especialista, para que cargue rápido con datos móviles.
   assert.ok(pesoEnKB('imagenes/asesoria-virtual-1408x792.webp') <= 120)
