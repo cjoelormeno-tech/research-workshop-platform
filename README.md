@@ -16,6 +16,8 @@ Kent Beck: desarrollo guiado por pruebas, commits pequeños y diseño simple.
 - `probity.config.ts`: el hook que bloquea código sin prueba previa y otras trampas.
 - `docs/harness.md`: qué hay en el harness, de dónde salió y cómo comprobarlo.
 - `docs/ia.md`: cómo y con qué límites usa IA generativa el sistema.
+- `docs/bd-egresados-datos-actualizados.md`: cómo BD_Egresados muestra los datos que
+  corrige el egresado.
 
 ## Requisitos para desarrollar
 
@@ -45,7 +47,8 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
   solo lo que cambió (lo demás queda vacío) y la app usa el dato más reciente de cada
   egresado. Da formato de texto sin formato a las columnas `ID` y `Teléfono`, para que
   Sheets no quite ceros a la izquierda ni el signo `+`. Nadie escribe a mano en esta
-  pestaña.
+  pestaña. BD_Egresados muestra también estos datos corregidos con las fórmulas de
+  `docs/bd-egresados-datos-actualizados.md`.
 - `ID_BD_CALENDARIO`: el ID del Google Sheet que tiene la pestaña `BD_Calendario`, con una
   fila por convocatoria y las columnas de fecha `Inicio de inscripciones y pagos`,
   `Cierre de inscripciones y pagos`, `Anulación de recibos` e `Inicio del taller`. Desde el
