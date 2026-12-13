@@ -649,7 +649,7 @@ Apps Script:
       desde el inicio: esa conexión se escribió con la prueba de guardar los cambios; sin
       ella, la prueba falla)
 - [x] confirmarDatos rechaza datos que no son texto o son demasiado largos
-- [ ] ante un error inesperado, confirmarDatos registra el contexto sin datos personales y
+- [x] ante un error inesperado, confirmarDatos registra el contexto sin datos personales y
       muestra un mensaje genérico
 
 Página:

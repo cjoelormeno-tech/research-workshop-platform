@@ -54,6 +54,8 @@ const LONGITUD_MAXIMA_DE_UN_DATO = 30
 const MENSAJE_DATOS_ILEGIBLES =
   'Revisa tus datos: escribe solo tu número de documento y tu fecha de nacimiento.'
 const MENSAJE_DATOS_CONFIRMADOS = 'Gracias. Tus datos están confirmados.'
+const MENSAJE_ERROR_AL_CONFIRMAR =
+  'Tuvimos un problema al guardar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 // Alcanza para nombres compuestos y correos largos; el código de sesión mide 36.
 const LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO = 100
 const MENSAJE_DATOS_DE_CONTACTO_ILEGIBLES =
@@ -187,6 +189,16 @@ type SolicitudDeConfirmacion = DatosDeContacto & { readonly sesion: string }
 export function confirmarDatos(datos: unknown): RespuestaDeConfirmacion {
   const solicitud = leerConfirmacion(datos)
   if (!solicitud) return { confirmado: false, mensaje: MENSAJE_DATOS_DE_CONTACTO_ILEGIBLES }
+  try {
+    return confirmarConLaSesion(solicitud)
+  } catch (error) {
+    // Al registro va solo el error técnico, nunca los datos del egresado.
+    console.error('No se pudieron confirmar los datos.', String(error))
+    return { confirmado: false, mensaje: MENSAJE_ERROR_AL_CONFIRMAR }
+  }
+}
+
+function confirmarConLaSesion(solicitud: SolicitudDeConfirmacion): RespuestaDeConfirmacion {
   const { sesion, ...propuestos } = solicitud
   const documento = CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)
   if (documento === null) return SESION_VENCIDA

@@ -277,6 +277,29 @@ test('confirmarDatos rechaza datos que no son texto o son demasiado largos', asy
   assert.deepEqual(google.filasDeDatosActualizados, [TITULOS_DE_DATOS_ACTUALIZADOS])
 })
 
+test('ante un error inesperado, confirmarDatos registra el contexto sin datos personales y muestra un mensaje genérico', async () => {
+  const [titulos = [], fila = []] = FILAS_DE_PRUEBA_BD_EGRESADOS
+  const sinCorreo = titulos.map((titulo) => (titulo === 'Correo personal' ? 'Otro título' : titulo))
+  const google = googleEnMemoria([sinCorreo, fila])
+  google.cache.put('sesion_codigo-valido', '00000000', 3600)
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.confirmarDatos({
+    sesion: 'codigo-valido',
+    ...SIN_CAMBIOS,
+    correoPersonal: 'nuevo@example.com',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    confirmado: false,
+    mensaje:
+      'Tuvimos un problema al guardar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.',
+  })
+  assert.deepEqual(google.errores, [
+    'No se pudieron confirmar los datos. Error: A BD_Egresados le falta la columna "Correo personal". Revisa la fila de títulos.',
+  ])
+})
+
 test('al volver a entrar, el egresado ve sus datos actualizados', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
