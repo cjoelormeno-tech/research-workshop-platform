@@ -511,6 +511,17 @@ test('usa Poppins, el logo y el ícono desde la propia página, sin pedir nada a
   }
 })
 
+test('la foto de asesoría virtual ocupa el ancho del texto, para no salirse de la pantalla del celular', () => {
+  const documento = abrirLanding()
+
+  const foto = documento.querySelector('picture img')
+  const estilo = documento.defaultView?.getComputedStyle(foto!)
+
+  // Sin esto, el navegador la muestra a sus 700 px y la página se mueve de lado.
+  assert.equal(estilo?.width, '100%')
+  assert.equal(estilo?.height, 'auto')
+})
+
 test('el pie deja espacio para que el botón flotante de WhatsApp no tape su texto', () => {
   const documento = abrirLanding()
 

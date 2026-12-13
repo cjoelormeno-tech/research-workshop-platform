@@ -516,8 +516,8 @@ Pruebas:
 Salieron de la revisión de código de las imágenes:
 - [x] los pesos se miden en kB de 1000 bytes, como los muestran las computadoras, y la
       prueba dice cuánto pesa la imagen que se pasa (la foto de computadora pesaba 122,7 kB)
-- [ ] la foto ocupa el ancho del texto, para que en el celular no se salga de la pantalla
-      (vigila una decisión: pasa desde el inicio y se comprueba que falla sin esa regla)
+- [x] la foto ocupa el ancho del texto, para que en el celular no se salga de la pantalla
+      (vigila una decisión: pasa desde el inicio y se comprobó que falla sin esa regla)
 
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
@@ -540,8 +540,11 @@ Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Publicar esa carpeta en GitHub Pages y comprobar en un celular que los dos botones
   "Inscríbete" abren la app y que los de WhatsApp abren el chat de Ventas.
 - Ya publicada en su dirección, compartir el enlace por WhatsApp y comprobar que aparece la
-  vista previa (título, descripción e imagen). Si la landing se publica antes en otra
-  dirección, la vista previa saldrá sin imagen hasta que se cambie su dirección en la página.
+  vista previa (título, descripción e imagen). WhatsApp y Facebook guardan la primera vista
+  previa que arman: no compartir el enlace antes de que la dirección responda, y si se
+  compartió, renovarla con el depurador de Facebook (Sharing Debugger). Si la landing se
+  publica antes en otra dirección, cambiar a la vez og:url y og:image en la página; si no,
+  la vista previa puede fallar entera.
 
 ## Próximas historias (por prioridad)
 
