@@ -625,6 +625,27 @@ test('subirDocumento no guarda si BD_Inscripciones no está en hora de Lima, y l
   ])
 })
 
+test('subirDocumento no guarda si la carpeta no es privada, y lo registra', async () => {
+  // Compartida con un enlace o con todo el dominio, cualquiera vería los documentos de identidad.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  const resultados = ['ANYONE_WITH_LINK', 'DOMAIN'].map((acceso) => {
+    google.carpetaDeDocumentos.acceso = acceso
+    return contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultados), [ERROR_AL_SUBIR, ERROR_AL_SUBIR])
+  assert.deepEqual(google.archivosEnDrive, [])
+  assert.deepEqual(google.errores, [
+    'No se pudo guardar un archivo subido. Error: La carpeta de documentos está compartida ' +
+      '(ANYONE_WITH_LINK) y debe ser privada. Deja su acceso general en "Restringido".',
+    'No se pudo guardar un archivo subido. Error: La carpeta de documentos está compartida ' +
+      '(DOMAIN) y debe ser privada. Deja su acceso general en "Restringido".',
+  ])
+})
+
 test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
   // La caché borra el código a la hora (o antes): un código vencido ya no está, como uno inventado.
   const google = googleEnMemoria()

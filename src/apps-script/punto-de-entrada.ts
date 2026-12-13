@@ -376,6 +376,7 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   const carpeta = DriveApp.getFolderById(
     propiedadObligatoria(propiedades, PROPIEDAD_ID_CARPETA_DOCUMENTOS),
   )
+  exigirCarpetaPrivada(carpeta)
   const pestana = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DOCUMENTOS_SUBIDOS)
   exigirHoraDeLima(pestana)
   const anterior = archivoVigente(pestana, documento, cual)
@@ -393,6 +394,19 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   // no quedan copias de más del documento de identidad.
   if (anterior !== undefined) DriveApp.getFileById(anterior).setTrashed(true)
   return { subido: true, mensaje: MENSAJES_DE_ARCHIVO_RECIBIDO[cual] }
+}
+
+// Los archivos heredan el acceso de la carpeta: compartida con un enlace o con todo
+// el dominio, cualquiera vería los documentos de identidad. Los enumerados de
+// Apps Script se comparan por su nombre.
+function exigirCarpetaPrivada(carpeta: GoogleAppsScript.Drive.Folder): void {
+  const acceso = String(carpeta.getSharingAccess())
+  if (acceso !== String(DriveApp.Access.PRIVATE)) {
+    throw new Error(
+      `La carpeta de documentos está compartida (${acceso}) y debe ser privada. ` +
+        'Deja su acceso general en "Restringido".',
+    )
+  }
 }
 
 // Sheets guarda la fecha y la hora en la zona del archivo: fuera de Lima, la hora

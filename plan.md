@@ -878,8 +878,10 @@ Decisiones técnicas (en lenguaje llano):
   sube un archivo que se va a rechazar; el servidor lo revisa todo de nuevo.
 - Cada archivo va a una carpeta de Drive de la cuenta dueña de la app (propiedad del
   script `ID_CARPETA_DOCUMENTOS`), con un nombre como `firma-<código al azar>.png`. La app
-  no guarda nada si la carpeta no es privada (por ejemplo, si se compartió con
-  "cualquier persona con el enlace").
+  no guarda nada si la carpeta no es privada: si se compartió con "cualquier persona con el
+  enlace" o con todo el dominio de USMP Virtual (a diferencia del archivo de egresados,
+  pregunta 27), porque los archivos heredan ese acceso. Las personas agregadas una por una
+  sí pueden verla.
 - La pestaña "Documentos subidos" de BD_Inscripciones anota cada archivo: ID, Documento
   ("Documento de identidad" o "Firma"), ID del archivo (en Drive) y Fecha de subida.
 - Reemplazar: subir otro archivo del mismo tipo agrega una fila (la más reciente es la que
@@ -927,7 +929,7 @@ Apps Script:
 - [x] si no se puede registrar el archivo en "Documentos subidos", lo manda a la papelera
       para no dejar en la carpeta un archivo que nadie sabe de quién es
 - [x] subirDocumento no guarda si BD_Inscripciones no está en hora de Lima
-- [ ] subirDocumento no guarda si la carpeta no es privada, y lo registra
+- [x] subirDocumento no guarda si la carpeta no es privada, y lo registra
 
 Página:
 - [ ] tras aceptar la DJ, la página deja de mostrar la DJ y muestra "Sube tu documento de

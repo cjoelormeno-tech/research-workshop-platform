@@ -199,8 +199,10 @@ export type ArchivoEnDrive = {
 }
 
 // Como DriveApp, con una sola carpeta: la carpeta privada de los documentos (H6).
+// carpeta.acceso es quién más puede abrirla (DriveApp.Access): una prueba puede cambiarlo.
 export function driveEnMemoria(idDeLaCarpeta: string) {
   const archivos: ArchivoEnDrive[] = []
+  const carpeta = { acceso: 'PRIVATE' }
   // Los ID de los archivos que la app mandó a la papelera.
   const enLaPapelera: string[] = []
   // Como un File de Drive: solo lo que la app usa.
@@ -211,6 +213,13 @@ export function driveEnMemoria(idDeLaCarpeta: string) {
     },
   })
   const DriveApp = {
+    Access: {
+      ANYONE: 'ANYONE',
+      ANYONE_WITH_LINK: 'ANYONE_WITH_LINK',
+      DOMAIN: 'DOMAIN',
+      DOMAIN_WITH_LINK: 'DOMAIN_WITH_LINK',
+      PRIVATE: 'PRIVATE',
+    },
     getFileById(id: string) {
       if (!archivos.some((archivo) => archivo.id === id)) throw new Error('No se encontró el archivo.')
       return archivoDeDrive(id)
@@ -218,6 +227,7 @@ export function driveEnMemoria(idDeLaCarpeta: string) {
     getFolderById(id: string) {
       if (id !== idDeLaCarpeta) throw new Error('No se encontró la carpeta.')
       return {
+        getSharingAccess: () => carpeta.acceso,
         createFile(blob: BlobEnMemoria) {
           const archivo = {
             id: `archivo-ficticio-${archivos.length + 1}`,
@@ -232,7 +242,7 @@ export function driveEnMemoria(idDeLaCarpeta: string) {
       }
     },
   }
-  return { archivos, enLaPapelera, DriveApp }
+  return { archivos, enLaPapelera, carpeta, DriveApp }
 }
 
 // Los servicios de Google que usa ingresarALaApp, con BD_Egresados en memoria.
@@ -344,6 +354,7 @@ export function googleEnMemoria(
     cache,
     archivosEnDrive: drive.archivos,
     archivosEnLaPapelera: drive.enLaPapelera,
+    carpetaDeDocumentos: drive.carpeta,
     filasDeDatosActualizados,
     filasDeDeclaraciones,
     filasDeDocumentosSubidos,
