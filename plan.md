@@ -698,6 +698,15 @@ Antes de publicar (no entra en esta historia):
   cada fila de BD_Egresados lo buscan ahí primero y, si no hay, en BD_Admisión. Las
   fórmulas fila por fila sobre la pestaña completa harían lenta la hoja (unas 100.000
   filas). Probar en la copia y avisar a Joel antes de cambiar la hoja real.
+  (13/12: fórmulas diseñadas y probadas en dos archivos con datos ficticios, y aplicadas
+  en la hoja real con aprobación de Joel, sin conectar: BD_Egresados se ve igual que
+  antes. Las fórmulas, la prueba, los pasos y cómo deshacerlo están en
+  `docs/bd-egresados-datos-actualizados.md`. Falta conectarla cuando exista la
+  BD_Inscripciones de la app publicada: pasos 5 a 7 de ese documento.)
+- Comprobar en la copia que un celular con código de país (+51...) se guarda con el signo
+  "+" en "Datos actualizados". Al escribir "+51..." con la API de Sheets en una columna con
+  formato de texto, Sheets lo tomó como una fórmula y mostró el número sin el "+" (13/12).
+  Si `appendRow` hace lo mismo, guardar ese dato de forma que quede como texto.
 
 Demostración: en la copia de prueba, entrar con un egresado ficticio, cambiar su correo, ver
 la fila nueva en "Datos actualizados" y, al volver a entrar, el correo nuevo oculto.
@@ -1317,7 +1326,7 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     de contacto corregidos?
 26. (H4, para la universidad) ¿Hace falta un aviso de privacidad (deber de información de
     la Ley N.° 29733) junto al formulario donde el egresado escribe sus datos nuevos?
-27. (Número usado en el PR de BD_Egresados: quién puede ver el archivo de egresados.)
+27. (Respondida el 13/12: ver abajo.)
 28. (Respondida el 13/12: ver abajo.)
 29. (H5) La DJ en línea copia el Anexo 3 tal cual, que habla de "taller de tesis" y de
     "S/. 4600". ¿Se deja así o se cambia por "Taller Trabajo de Investigación" y
@@ -1335,6 +1344,11 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 - (Pregunta 28, H5, 13/12) En la DJ del Anexo 3, "Dirección" se refiere a la dirección de
   correo electrónico. La DJ en línea dice "Correo electrónico" y lleva el correo que el
   egresado confirmó o actualizó; el PDF de H7 se completa con ese correo.
+
+- (Pregunta 27, 13/12) Quiénes pueden ver el archivo de egresados, que tiene el documento
+  y la fecha de nacimiento con los que se entra a la app: Joel decidió que lo sigan viendo
+  los colaboradores con cuenta institucional de USMP Virtual, porque son de confianza. El
+  bloqueo por intentos fallidos (H1) sigue protegiendo el ingreso.
 
 - (Pregunta 10, H4, 13/12) No se pide un código enviado al correo ya registrado antes de
   cambiar el correo o el celular: Joel considera que agrega complejidad a la experiencia
