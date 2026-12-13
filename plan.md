@@ -1045,8 +1045,7 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 19. (H3) Cuando ya cerró una convocatoria y BD_Calendario aún no tiene la siguiente, ¿qué
     dice la landing? Propuesta: "Pronto anunciaremos las nuevas fechas" y el WhatsApp de
     Ventas, sin botón "Inscríbete".
-20. (IA) ¿Cuánto se puede gastar al mes como máximo en la API de Claude? (Quién tiene la
-    cuenta ya está respondido: ver abajo.)
+20. (Respondida el 13/12: ver abajo.)
 21. (IA1) ¿Qué preguntas frecuentes aprobadas usa el asistente, además del documento del
     taller? Propuesta: las de la landing. ¿Quién revisa cada semana una muestra de sus
     respuestas durante el piloto?
@@ -1061,9 +1060,11 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 - (IA, 13/12) La cuenta de la API de Claude ya existe: la creó el equipo de Sistemas con
   una cuenta institucional de administrador y se puede usar desde enero de 2027. Su correo
   no va en este repositorio. Decisión técnica: Sistemas crea en esa cuenta un espacio de
-  trabajo (workspace) solo para el sistema de inscripción, con su propia clave y su tope de
-  gasto mensual (pregunta 20). La clave se guarda únicamente en la propiedad
-  `CLAVE_API_CLAUDE` del script; nunca se envía por correo, chat ni se sube al repositorio.
+  trabajo (workspace) solo para el sistema de inscripción, con su propia clave y un tope de
+  gasto de US$ 20 al mes (Joel, 13/12). El uso esperado ronda los US$ 10 al mes; si se
+  llega al tope, el asistente ofrece el WhatsApp de Ventas. La clave se guarda únicamente
+  en la propiedad `CLAVE_API_CLAUDE` del script; nunca se envía por correo, chat ni se sube
+  al repositorio.
 
 - (H3, 12/12) Los egresados deben conformar grupos de trabajo de mínimo dos integrantes: el
   Trabajo de Investigación se desarrolla en grupo, por la complejidad y profundidad del
