@@ -755,6 +755,29 @@ test('la página muestra la respuesta de subirDocumento como texto, sin interpre
   dom.window.close()
 })
 
+test('tras subir un archivo, la página vacía su selector y deja el otro como estaba', async () => {
+  // En una computadora compartida, el nombre del archivo elegido puede decir de quién es.
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return { subido: true, mensaje: 'Recibimos tu firma.' }
+    }),
+  )
+  llegarALosDocumentos(dom)
+  elegirArchivo(dom, 'archivo-de-identidad', PDF_FICTICIO, 'dni.pdf', 'application/pdf')
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+
+  subir(dom, 'firma')
+  await esperarHasta(() => llamadas === 1)
+
+  const elegidos = (id: string) => dom.window.document.querySelector<HTMLInputElement>(`#${id}`)?.files?.length
+  assert.equal(elegidos('archivo-de-firma'), 0)
+  assert.equal(elegidos('archivo-de-identidad'), 1)
+  assert.equal(textoDe(dom, 'mensaje-de-firma'), 'Recibimos tu firma.')
+  dom.window.close()
+})
+
 test('si la llamada a subirDocumento falla, la página muestra un mensaje amable y permite volver a intentar', async () => {
   let llamadas = 0
   const dom = abrirPaginaConServidor(

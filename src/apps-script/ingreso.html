@@ -448,7 +448,10 @@
           // reconoce el servidor.
           const contenido = String(lector.result).split(',')[1] || ''
           const boton = formularioDelArchivo.querySelector('button')
-          enviarPaso(boton, mensajeDelArchivo, 'subirDocumento', { sesion, cual, contenido }, () => {})
+          enviarPaso(boton, mensajeDelArchivo, 'subirDocumento', { sesion, cual, contenido }, (respuesta) => {
+            // Ya subido, no queda a la vista el nombre del archivo (computadora compartida).
+            if (respuesta.subido) formularioDelArchivo.elements.archivo.value = ''
+          })
         })
         lector.readAsDataURL(archivo)
       }
