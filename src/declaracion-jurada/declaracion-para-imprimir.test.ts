@@ -6,6 +6,7 @@ import { JSDOM } from 'jsdom'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 import { DECLARACIONES_DEL_ANEXO_3 } from './anexo-3.ts'
 import { declaracionParaImprimir, lugarYFecha } from './declaracion-para-imprimir.ts'
+import type { DeclaracionParaImprimir } from './declaracion-para-imprimir.ts'
 
 const EGRESADA: Egresado = {
   documento: '00000789',
@@ -16,6 +17,14 @@ const EGRESADA: Egresado = {
   apellidoMaterno: 'Inventada',
   celular: '900000123',
   correoPersonal: 'egresada@example.com',
+}
+
+// El lunes 21/12/2026 a las 10:00 de Lima.
+const FECHA = new Date('2026-12-21T15:00:00Z')
+
+// La DJ de la egresada de prueba, con lo que cambie cada prueba.
+function imprimir(cambios: Partial<DeclaracionParaImprimir> = {}): string {
+  return declaracionParaImprimir({ egresado: EGRESADA, fecha: FECHA, ...cambios })
 }
 
 // El texto de la DJ como se lee, con los espacios y los saltos de línea juntados.
@@ -31,7 +40,7 @@ test('escribe la fecha en palabras: "San Isidro, 21 de diciembre de 2026", en ho
 })
 
 test('la DJ para imprimir lleva el nombre, el documento, la maestría, el correo y el celular completos', () => {
-  const html = declaracionParaImprimir({ egresado: EGRESADA })
+  const html = imprimir()
 
   // En pantalla se ven en parte ocultos; el PDF los lleva completos.
   assert.match(
@@ -41,7 +50,7 @@ test('la DJ para imprimir lleva el nombre, el documento, la maestría, el correo
 })
 
 test('la DJ para imprimir lleva el título y las once declaraciones del Anexo 3, las mismas de la página', () => {
-  const html = declaracionParaImprimir({ egresado: EGRESADA })
+  const html = imprimir()
 
   const { document } = new JSDOM(html).window
   assert.equal(
@@ -50,4 +59,13 @@ test('la DJ para imprimir lleva el título y las once declaraciones del Anexo 3,
   )
   assert.equal(document.querySelectorAll('#dj-declaraciones > li').length, 11)
   assert.ok(html.includes(DECLARACIONES_DEL_ANEXO_3))
+})
+
+test('la DJ para imprimir termina con "Atentamente," y la fecha "San Isidro, ..."', () => {
+  const html = imprimir({ fecha: new Date('2026-12-22T04:30:00Z') })
+
+  assert.match(
+    textoDe(html),
+    /de él se deriven\. Atentamente, San Isidro, 21 de diciembre de 2026/,
+  )
 })

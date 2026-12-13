@@ -13,11 +13,13 @@ const ZONA_HORARIA_DE_LIMA = 'America/Lima'
 export type DeclaracionParaImprimir = {
   // Con lo que corrigió en "Confirma tus datos" (H4).
   readonly egresado: Egresado
+  // Cuando se arma el PDF, que es cuando la firma queda puesta en la DJ.
+  readonly fecha: Date
 }
 
 // Una página web que Apps Script convierte en PDF. A diferencia de la pantalla, lleva
 // el documento, el correo y el celular completos.
-export function declaracionParaImprimir({ egresado }: DeclaracionParaImprimir): string {
+export function declaracionParaImprimir({ egresado, fecha }: DeclaracionParaImprimir): string {
   return `<!DOCTYPE html>
 <html lang="es">
   <head>
@@ -32,6 +34,8 @@ export function declaracionParaImprimir({ egresado }: DeclaracionParaImprimir): 
       ${egresado.correoPersonal} y teléfono ${egresado.celular}.
     </p>
     ${DECLARACIONES_DEL_ANEXO_3}
+    <p>Atentamente,</p>
+    <p>${lugarYFecha(fecha)}</p>
   </body>
 </html>`
 }

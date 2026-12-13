@@ -1045,7 +1045,7 @@ Reglas (`src/declaracion-jurada/`):
       completos
 - [x] la DJ para imprimir lleva el título y las once declaraciones del Anexo 3, las mismas de
       la página
-- [ ] la DJ para imprimir lleva la fecha "San Isidro, ..."
+- [x] la DJ para imprimir termina con "Atentamente," y la fecha "San Isidro, ..."
 - [ ] coloca la firma en el lugar de la firma, como imagen dentro del documento
 - [ ] los datos del egresado no cambian el documento: "<", "&" y las comillas se escriben
       como texto
