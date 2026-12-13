@@ -21,3 +21,11 @@ test('la DJ lleva el nombre completo del egresado y la Maestría en Solución de
   assert.equal(datos.nombreCompleto, 'Egresada de Prueba Ficticia Inventada')
   assert.equal(datos.maestria, 'Maestría en Solución de Conflictos')
 })
+
+test('la DJ muestra el documento y el celular en parte ocultos', () => {
+  const datos = datosDeLaDeclaracion({ ...EGRESADA, documento: '00000789' })
+
+  // Como en "Confirma tus datos": la pantalla nunca muestra el documento ni el celular completos.
+  assert.equal(datos.documento, '*****789')
+  assert.equal(datos.celular, '******123')
+})

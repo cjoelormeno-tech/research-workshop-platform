@@ -110,7 +110,7 @@ function ocultarCorreo(correo: string): string {
 }
 
 // ******123: las tres últimas cifras. Sin celular, nada que ocultar.
-function ocultarCelular(celular: string): string {
+export function ocultarCelular(celular: string): string {
   if (celular === '') return ''
   return ASTERISCOS_DEL_CELULAR + celular.slice(-CIFRAS_VISIBLES_DEL_CELULAR)
 }
