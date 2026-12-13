@@ -155,6 +155,9 @@
       // Quien puede inscribirse recibe sus datos: el correo y el celular ya vienen ocultos.
       function mostrarDatosParaConfirmar(datos) {
         formulario.hidden = true
+        // Sin restos de quien usó la página antes: su correo, su celular o su mensaje.
+        formularioDeDatos.reset()
+        mensajeDeDatos.textContent = ''
         formularioDeDatos.elements.nombres.value = datos.nombres
         formularioDeDatos.elements.apellidoPaterno.value = datos.apellidoPaterno
         formularioDeDatos.elements.apellidoMaterno.value = datos.apellidoMaterno

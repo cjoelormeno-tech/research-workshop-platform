@@ -667,7 +667,7 @@ Página:
 - [x] tras un ingreso correcto, la página borra el documento y la fecha del formulario de
       ingreso (en una computadora compartida, quien llegue después no los ve; hallazgo de
       revisor-seguridad)
-- [ ] al mostrar "Confirma tus datos", la página empieza con el correo, el celular y el
+- [x] al mostrar "Confirma tus datos", la página empieza con el correo, el celular y el
       mensaje vacíos (no quedan los que escribió otra persona antes)
 - [ ] acepta el correo con espacios alrededor y lo guarda sin ellos (hallazgo de
       revisor-codigo)

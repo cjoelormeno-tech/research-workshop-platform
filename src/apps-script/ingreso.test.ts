@@ -249,6 +249,31 @@ test('si la sesión venció, la página vuelve a mostrar el ingreso con el mensa
   dom.window.close()
 })
 
+test('al mostrar "Confirma tus datos", la página empieza con el correo, el celular y el mensaje vacíos', () => {
+  const respuestas = [
+    { confirmado: true, mensaje: 'Gracias. Tus datos están confirmados.' },
+    { confirmado: false, sesionVencida: true, mensaje: 'Tu sesión venció.' },
+  ]
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({ ingresarALaApp: () => BIENVENIDA, confirmarDatos: () => respuestas.shift() }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom, { 'correo-personal': 'nuevo@example.com', celular: '900000001' })
+  confirmar(dom)
+
+  ingresar(dom, '00000001', '16/03/1990')
+
+  assert.deepEqual(
+    [
+      valorDe(dom, 'correo-personal'),
+      valorDe(dom, 'celular'),
+      dom.window.document.querySelector('#mensaje-de-datos')?.textContent,
+    ],
+    ['', '', ''],
+  )
+  dom.window.close()
+})
+
 test('tras un ingreso correcto, la página borra el documento y la fecha del formulario de ingreso', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
 
