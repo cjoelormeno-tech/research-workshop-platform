@@ -281,6 +281,10 @@
       const mensajeDeIdentidad = document.getElementById('mensaje-de-identidad')
       const formularioDeFirma = document.getElementById('formulario-de-firma')
       const mensajeDeFirma = document.getElementById('mensaje-de-firma')
+      // Como en src/subir-documentos/revisar-archivo.ts: 10 MB son 10 × 1024 × 1024 bytes.
+      const BYTES_MAXIMOS_POR_ARCHIVO = 10 * 1024 * 1024
+      const MENSAJE_ARCHIVO_PESADO =
+        'El archivo pesa más de 10 MB. Elige uno más liviano, por ejemplo una foto con menos resolución.'
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -417,6 +421,12 @@
         const archivo = formularioDelArchivo.elements.archivo.files[0]
         if (!archivo) {
           mensajeDelArchivo.textContent = 'Elige un archivo antes de subirlo.'
+          return
+        }
+        // El servidor revisa lo mismo; aquí evita esperar a que suba un archivo que se va a
+        // rechazar.
+        if (archivo.size > BYTES_MAXIMOS_POR_ARCHIVO) {
+          mensajeDelArchivo.textContent = MENSAJE_ARCHIVO_PESADO
           return
         }
         const lector = new FileReader()

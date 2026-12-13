@@ -698,6 +698,30 @@ test('sin un archivo elegido, la página lo pide y no llama al servidor', async 
   dom.window.close()
 })
 
+test('un archivo de más de 10 MB se rechaza en la página, sin enviarlo', async () => {
+  // Así no espera a que suba por datos móviles un archivo que el servidor va a rechazar.
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return { subido: true, mensaje: 'Respuesta ficticia.' }
+    }),
+  )
+  llegarALosDocumentos(dom)
+  const pesado = [...PNG_FICTICIO, ...new Array<number>(10 * 1024 * 1024).fill(0)]
+
+  elegirArchivo(dom, 'archivo-de-firma', pesado, 'firma.png', 'image/png')
+  subir(dom, 'firma')
+  await new Promise((resolver) => setTimeout(resolver, 50))
+
+  assert.equal(llamadas, 0)
+  assert.equal(
+    textoDe(dom, 'mensaje-de-firma'),
+    'El archivo pesa más de 10 MB. Elige uno más liviano, por ejemplo una foto con menos resolución.',
+  )
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')
