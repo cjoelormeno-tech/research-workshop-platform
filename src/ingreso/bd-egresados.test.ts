@@ -9,8 +9,19 @@ import { reconocerEgresado } from './reconocer-egresado.ts'
 // zona horaria de la hoja. En marzo de 1990 Lima tenía horario de verano (UTC-4).
 const QUINCE_DE_MARZO_DE_1990_EN_LIMA = new Date('1990-03-15T04:00:00Z')
 
-// Títulos reales de BD_Egresados (11/12/2026): el número de documento está en "ID".
-const TITULOS = ['ID', 'Fecha de nacimiento', 'Nombres', 'Programa']
+// Títulos reales de BD_Egresados (11/12/2026) que usa la app: el número de
+// documento está en "ID". Los datos de contacto van al final de cada fila.
+const TITULOS = [
+  'ID',
+  'Fecha de nacimiento',
+  'Nombres',
+  'Programa',
+  'Apellido Paterno',
+  'Apellido Materno',
+  'Teléfono',
+  'Correo personal',
+]
+const CONTACTO = ['Ficticia', 'Inventada', '900000000', 'egresada@example.com']
 const EGRESADA_LEIDA = {
   documento: '00000000',
   fechaNacimiento: '15/03/1990',
@@ -21,7 +32,7 @@ const EGRESADA_LEIDA = {
 test('lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en memoria)', () => {
   const hoja = hojaEnMemoria([
     TITULOS,
-    ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC],
+    ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC, ...CONTACTO],
   ])
 
   assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
@@ -30,8 +41,8 @@ test('lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en mem
 test('lee el programa de cada egresado desde la columna Programa de BD_Egresados', () => {
   const hoja = hojaEnMemoria([
     TITULOS,
-    ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC],
-    ['00000001', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresado de Prueba', 'Maestría de Prueba'],
+    ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC, ...CONTACTO],
+    ['00000001', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresado de Prueba', 'Maestría de Prueba', ...CONTACTO],
   ])
 
   const programas = leerEgresados(hoja).map((egresado) => egresado.programa)
@@ -41,8 +52,26 @@ test('lee el programa de cada egresado desde la columna Programa de BD_Egresados
 
 test('encuentra las columnas de BD_Egresados por su título aunque cambien de lugar', () => {
   const hoja = hojaEnMemoria([
-    ['Programa', 'Nombres', 'Apellido Paterno', 'Fecha de nacimiento', 'ID'],
-    [MSC, 'Egresada de Prueba', 'Apellido Ficticio', QUINCE_DE_MARZO_DE_1990_EN_LIMA, '00000000'],
+    [
+      'Correo personal',
+      'Programa',
+      'Teléfono',
+      'Nombres',
+      'Apellido Materno',
+      'Apellido Paterno',
+      'Fecha de nacimiento',
+      'ID',
+    ],
+    [
+      'egresada@example.com',
+      MSC,
+      '900000000',
+      'Egresada de Prueba',
+      'Inventada',
+      'Ficticia',
+      QUINCE_DE_MARZO_DE_1990_EN_LIMA,
+      '00000000',
+    ],
   ])
 
   assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
@@ -52,7 +81,7 @@ test('reconoce un DNI que empieza con cero aunque BD_Egresados lo guarde como n�
   // Si la columna tiene formato de número, Google Sheets guarda 00000007 como 7.
   const hoja = hojaEnMemoria([
     TITULOS,
-    [7, QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC],
+    [7, QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC, ...CONTACTO],
   ])
 
   const resultado = reconocerEgresado(leerEgresados(hoja), {
@@ -66,7 +95,7 @@ test('reconoce un DNI que empieza con cero aunque BD_Egresados lo guarde como n�
 test('reconoce un documento guardado en BD_Egresados con espacios o en minúsculas', () => {
   const hoja = hojaEnMemoria([
     TITULOS,
-    ['xx000000 ', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC],
+    ['xx000000 ', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC, ...CONTACTO],
   ])
 
   const resultado = reconocerEgresado(leerEgresados(hoja), {
@@ -80,7 +109,7 @@ test('reconoce un documento guardado en BD_Egresados con espacios o en minúscul
 test('lee la fecha de nacimiento en la zona horaria de la hoja', () => {
   const medianocheDelQuinceDeMarzoEnUtc = new Date('1990-03-15T00:00:00Z')
   const hoja = hojaEnMemoria(
-    [TITULOS, ['00000000', medianocheDelQuinceDeMarzoEnUtc, 'Egresada de Prueba', MSC]],
+    [TITULOS, ['00000000', medianocheDelQuinceDeMarzoEnUtc, 'Egresada de Prueba', MSC, ...CONTACTO]],
     'Etc/UTC',
   )
 
@@ -89,7 +118,10 @@ test('lee la fecha de nacimiento en la zona horaria de la hoja', () => {
 
 test('lee la fecha de nacimiento escrita como texto dd/mm/aaaa', () => {
   // Así llega en la hoja real: BD_Admisión la convierte en texto con TEXT(...;"dd/mm/yyyy").
-  const hoja = hojaEnMemoria([TITULOS, ['00000000', '15/03/1990', 'Egresada de Prueba', MSC]])
+  const hoja = hojaEnMemoria([
+    TITULOS,
+    ['00000000', '15/03/1990', 'Egresada de Prueba', MSC, ...CONTACTO],
+  ])
 
   assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
 })
@@ -97,8 +129,8 @@ test('lee la fecha de nacimiento escrita como texto dd/mm/aaaa', () => {
 test('una fecha escrita como texto con otro formato cuenta como fila sin fecha válida', () => {
   const hoja = hojaEnMemoria([
     TITULOS,
-    ['00000001', '1990-03-15', 'Egresado Con Otro Formato', MSC],
-    ['00000000', '15/03/1990', 'Egresada de Prueba', MSC],
+    ['00000001', '1990-03-15', 'Egresado Con Otro Formato', MSC, ...CONTACTO],
+    ['00000000', '15/03/1990', 'Egresada de Prueba', MSC, ...CONTACTO],
   ])
   const avisos: string[] = []
 
@@ -113,8 +145,8 @@ test('una fecha escrita como texto con otro formato cuenta como fila sin fecha v
 test('no falla si una fila de BD_Egresados no tiene fecha de nacimiento', () => {
   const hoja = hojaEnMemoria([
     TITULOS,
-    ['00000001', '', 'Egresado Sin Fecha', MSC],
-    ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC],
+    ['00000001', '', 'Egresado Sin Fecha', MSC, ...CONTACTO],
+    ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC, ...CONTACTO],
   ])
 
   assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
@@ -123,8 +155,8 @@ test('no falla si una fila de BD_Egresados no tiene fecha de nacimiento', () => 
 test('el aviso de filas sin fecha usa el singular cuando es una sola fila', () => {
   const hoja = hojaEnMemoria([
     TITULOS,
-    ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC],
-    ['00000001', '', 'Egresado Sin Fecha', MSC],
+    ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC, ...CONTACTO],
+    ['00000001', '', 'Egresado Sin Fecha', MSC, ...CONTACTO],
   ])
   const avisos: string[] = []
 

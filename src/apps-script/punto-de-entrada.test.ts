@@ -4,6 +4,7 @@ import { test } from 'node:test'
 
 import {
   comoLoRecibeElNavegador,
+  CONTACTO_EN_LA_HOJA,
   contentServiceEnMemoria,
   FILAS_DE_PRUEBA_BD_CALENDARIO,
   FILAS_DE_PRUEBA_BD_EGRESADOS,
@@ -330,9 +331,9 @@ test('ante un error inesperado, ingresarALaApp registra el contexto sin document
 test('ingresarALaApp registra cuántas filas de BD_Egresados no tienen fecha, sin datos personales', async () => {
   const conDosFilasSinFecha = [
     ...FILAS_DE_PRUEBA_BD_EGRESADOS,
-    ['00000001', '', 'Egresado Sin Fecha', MSC],
+    ['00000001', '', 'Egresado Sin Fecha', MSC, ...CONTACTO_EN_LA_HOJA],
     // El texto dd/mm/aaaa sí vale (así llega de BD_Admisión); otro formato, no.
-    ['00000002', '1990-03-15', 'Egresada Con Fecha En Otro Formato', MSC],
+    ['00000002', '1990-03-15', 'Egresada Con Fecha En Otro Formato', MSC, ...CONTACTO_EN_LA_HOJA],
   ]
   const google = googleEnMemoria(conDosFilasSinFecha)
   const contexto = await cargarPaquete(google.globales)

@@ -16,9 +16,21 @@ const QUINCE_DE_MARZO_DE_1990_EN_LIMA = new Date('1990-03-15T04:00:00Z')
 // Como aparece la maestría en la columna Programa de BD_Egresados (Joel, 12/12).
 export const MSC = 'MAESTRÍA EN SOLUCIÓN DE CONFLICTOS (A DISTANCIA)'
 
+// Datos de contacto ficticios, en el orden de las últimas columnas de FILAS_DE_PRUEBA_BD_EGRESADOS.
+export const CONTACTO_EN_LA_HOJA = ['Ficticia', 'Inventada', '900000000', 'egresada@example.com']
+
 export const FILAS_DE_PRUEBA_BD_EGRESADOS: unknown[][] = [
-  ['ID', 'Fecha de nacimiento', 'Nombres', 'Programa'],
-  ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC],
+  [
+    'ID',
+    'Fecha de nacimiento',
+    'Nombres',
+    'Programa',
+    'Apellido Paterno',
+    'Apellido Materno',
+    'Teléfono',
+    'Correo personal',
+  ],
+  ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC, ...CONTACTO_EN_LA_HOJA],
 ]
 
 // Medianoche en Lima, como entrega Sheets las fechas de una hoja en America/Lima.
