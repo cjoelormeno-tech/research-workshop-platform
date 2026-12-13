@@ -952,6 +952,20 @@ Página:
 - [x] al mostrar "Sube tu documento de identidad y tu firma", la página empieza sin archivos
       elegidos ni mensajes
 
+De la revisión de código y de seguridad (13/12):
+- [ ] si no se puede mandar a la papelera el archivo anterior, la subida igual responde que
+      se recibió y lo registra sin datos personales
+- [ ] si la caché perdió la marca de la DJ aceptada, subirDocumento devuelve al ingreso (en
+      la página la DJ ya no se ve y no habría cómo volver a ella)
+- [ ] subirDocumento rechaza como ilegible un contenido cuyo largo no es múltiplo de 4
+- [ ] cuenta las subidas de un egresado en las últimas 24 horas (regla)
+- [ ] subirDocumento no guarda más de 10 archivos de un egresado en 24 horas, para que
+      nadie llene el Drive de la cuenta dueña, y lo registra sin datos personales
+- [ ] subirDocumento guarda y reemplaza con el candado del script: dos subidas a la vez no
+      dejan un archivo fuera de la papelera
+- [ ] tras subir un archivo, la página vacía su selector (computadora compartida)
+- [ ] si no se puede leer el archivo elegido, la página pide elegir otro
+
 Antes de publicar (no entra en esta historia):
 - Crear la carpeta privada en el Drive de la cuenta dueña de la app, con el acceso general
   en "Restringido", y poner su ID en la propiedad `ID_CARPETA_DOCUMENTOS`. Al agregar
@@ -963,6 +977,22 @@ Antes de publicar (no entra en esta historia):
   medir cuánto tarda; si pasa de un minuto, avisar a Joel.
 - Comprobar en un iPhone que una foto tomada con la cámara (HEIC) llega como JPG y se
   acepta. Si llega como HEIC, decidir con Joel si se acepta ese formato.
+- (Revisión de seguridad, 13/12) Las fotos del celular pueden traer la ubicación GPS
+  (EXIF), que puede ser el domicilio. Antes de usar datos reales, quitar esos datos de las
+  fotos JPG y PNG al guardarlas (regla pura sobre los bytes, con su prueba).
+- (Revisión de seguridad) Quien atienda los archivos los abre en el visor de Drive, sin
+  descargarlos a un lector de PDF de escritorio: un PDF válido puede traer código.
+- (Revisión de seguridad) Revisar de vez en cuando que la carpeta siga privada: la app solo
+  lo revisa al subir, y si alguien la comparte quedan expuestos los archivos que ya tiene.
+- (Revisión de seguridad) Antes de mandar a la papelera el archivo anterior, comprobar que
+  está en la carpeta de documentos (hoy confía en la pestaña, que solo edita la cuenta
+  dueña).
+- (H8) Un botón "Terminar" que cierre la sesión en el servidor, para que en una computadora
+  compartida nadie reemplace el DNI o la firma de quien se fue sin cerrar la pestaña.
+- (Para la universidad) Plazo de conservación de los DNI, las firmas y las filas de
+  "Documentos subidos"; si basta la papelera de 30 días o se borran del todo; quién tiene
+  acceso a la carpeta; si se avisa al egresado por correo cuando se reemplaza un archivo
+  (enviar correos requiere la aprobación de Joel).
 
 Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar sus datos,
 aceptar la DJ, subir una imagen ficticia como documento de identidad y otra como firma,
