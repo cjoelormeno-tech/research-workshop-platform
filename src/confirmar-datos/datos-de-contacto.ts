@@ -41,6 +41,9 @@ const CAMPOS: readonly Campo[] = [
 const SE_ESCRIBEN_DE_NUEVO: readonly Campo[] = ['correoPersonal', 'celular']
 const NOMBRES_Y_APELLIDOS: readonly Campo[] = ['nombres', 'apellidoPaterno', 'apellidoMaterno']
 const MENSAJE_NOMBRE_VACIO = 'Escribe tus nombres y tus apellidos: no pueden quedar vacíos.'
+const FORMATO_DE_NOMBRE = /^[A-Za-z ]+$/
+const MENSAJE_NOMBRE_CON_SIMBOLOS =
+  'Revisa tus nombres y tus apellidos: usa solo letras, espacios, apóstrofos o guiones.'
 
 // Empieza con una letra o un número (así nunca empieza con "=", que Sheets tomaría
 // como fórmula), tiene una sola @ y un dominio con punto.
@@ -71,6 +74,10 @@ export function revisarCambios(actuales: DatosDeContacto, escritos: DatosDeConta
   // apellido materno en BD_Egresados puede seguir sin él: no es un cambio.
   if (NOMBRES_Y_APELLIDOS.some((campo) => cambios[campo] === '')) {
     return { valido: false, mensaje: MENSAJE_NOMBRE_VACIO }
+  }
+  const nombresCambiados = NOMBRES_Y_APELLIDOS.flatMap((campo) => cambios[campo] ?? [])
+  if (nombresCambiados.some((nombre) => !FORMATO_DE_NOMBRE.test(nombre))) {
+    return { valido: false, mensaje: MENSAJE_NOMBRE_CON_SIMBOLOS }
   }
   if (cambios.correoPersonal !== undefined && !FORMATO_DE_CORREO.test(cambios.correoPersonal)) {
     return { valido: false, mensaje: MENSAJE_CORREO_INVALIDO }

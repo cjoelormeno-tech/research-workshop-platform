@@ -97,6 +97,22 @@ test('rechaza nombres o apellidos vacíos', () => {
   }
 })
 
+test('rechaza nombres o apellidos con números o símbolos (por ejemplo, "=")', () => {
+  const conSimbolos = [
+    { ...SIN_CAMBIOS, nombres: 'Egresada 2' },
+    // Sheets tomaría como fórmula un dato que empieza con "=".
+    { ...SIN_CAMBIOS, apellidoPaterno: '=HYPERLINK("https://example.com")' },
+    { ...SIN_CAMBIOS, apellidoMaterno: 'Inventada@' },
+  ]
+
+  for (const propuestos of conSimbolos) {
+    assert.deepEqual(revisarCambios(EGRESADA, propuestos), {
+      valido: false,
+      mensaje: 'Revisa tus nombres y tus apellidos: usa solo letras, espacios, apóstrofos o guiones.',
+    })
+  }
+})
+
 test('quien no tiene apellido materno en BD_Egresados puede confirmar sin él', () => {
   const sinApellidoMaterno = { ...EGRESADA, apellidoMaterno: '' }
 
