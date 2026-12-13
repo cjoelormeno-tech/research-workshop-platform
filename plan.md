@@ -850,7 +850,7 @@ Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar
 leer la DJ, intentar seguir sin marcar "Acepto", marcarlo y ver la fila nueva en
 "Declaraciones juradas".
 
-## Historia actual: H6 Subir mi DNI y mi firma
+## Historia terminada: H6 Subir mi DNI y mi firma
 
 Como egresado, quiero subir mi DNI y la imagen de mi firma, para completar mis documentos
 en línea.
@@ -999,27 +999,101 @@ aceptar la DJ, subir una imagen ficticia como documento de identidad y otra como
 intentar subir un archivo de Word, reemplazar la firma y ver en Drive y en "Documentos
 subidos" los archivos con nombres sin datos personales y el anterior en la papelera.
 
-## Próximas historias (por prioridad)
-
-### Para el lanzamiento del 21/12
-
-#### H7 Descargar mi DJ en PDF con mi firma (holgura)
+## Historia actual: H7 Descargar mi DJ en PDF con mi firma (holgura)
 
 Como egresado, quiero descargar mi declaración jurada en PDF, completa y con mi firma, para
 tener mi copia y que la USMP tenga el documento firmado.
 
 Criterios de aceptación:
-- El PDF tiene el texto del Anexo 3, mis datos, la fecha ("San Isidro, 21 de diciembre de
-  2026") y mi firma en el lugar de la firma.
-- Se guarda en la carpeta privada y queda enlazado en BD_Inscripciones.
+- El PDF tiene el texto del Anexo 3, mis datos completos (nombre, documento, maestría,
+  correo y celular), la fecha ("San Isidro, 21 de diciembre de 2026") y mi firma en el lugar
+  de la firma.
+- Se guarda en la carpeta privada y queda anotado en BD_Inscripciones.
 - Si vuelvo a entrar, puedo descargarlo otra vez.
 
-Pruebas:
-- [ ] escribe la fecha en palabras: "San Isidro, 21 de diciembre de 2026"
-- [ ] completa la plantilla de la DJ con los datos del egresado
-- [ ] coloca la firma en el lugar de la firma (documento en memoria)
-- [ ] guarda el PDF en la carpeta privada y su enlace en BD_Inscripciones
-- [ ] el egresado puede descargar su DJ al volver a entrar
+Decisiones técnicas (en lenguaje llano):
+- El PDF se arma cuando el egresado pulsa "Descargar mi declaración jurada", en el paso de
+  subir sus documentos, y solo si ya subió su documento de identidad y su firma (pregunta
+  31). Cada vez que lo pulsa se arma de nuevo con la firma vigente: si reemplazó la firma,
+  el PDF lleva la nueva, y el PDF anterior va a la papelera, como un archivo reemplazado.
+- La app escribe la DJ como una página web y Apps Script la convierte en PDF
+  (`getAs('application/pdf')`), sin servicios externos ni documentos de Google intermedios.
+  La firma va dentro del PDF como imagen.
+- Los datos van completos (en pantalla se ven en parte ocultos). Salen de BD_Egresados con
+  lo que el egresado corrigió en "Confirma tus datos" en esa misma sesión, justo antes de
+  aceptar la DJ: son los datos que tenía al aceptar (pendiente de la revisión de H5).
+- La fecha es el día en que se arma el PDF, en hora de Lima: es cuando la firma queda puesta
+  en la DJ. La ciudad es San Isidro, como en el Anexo 3.
+- Bajo la firma dice "Firma" y no "Firma Digital" como en el Anexo 3: la imagen de una firma
+  no es una firma digital con certificado. Joel puede cambiar el texto.
+- El texto del Anexo 3 queda en un solo lugar (`src/declaracion-jurada/anexo-3.ts`) para la
+  página y el PDF: si cambia (pregunta 29), cambia en los dos.
+- El PDF se guarda en la carpeta privada con un nombre sin datos personales
+  (`declaracion-jurada-<código al azar>.pdf`) y se anota en "Documentos subidos" con
+  Documento "Declaración jurada". Cuenta para el tope de 10 archivos en 24 horas de H6.
+- La página descarga el PDF sin pasar por Drive: el servidor lo envía y el navegador lo
+  guarda como `declaracion-jurada.pdf`. Los egresados no necesitan acceso a la carpeta.
+- Preguntas 6 (la huella) y 29 (los textos "taller de tesis" y "S/. 4600") hechas a Joel el
+  13/12. Mientras responde, el PDF va sin recuadro de huella, que es lo recomendado: la
+  huella es un dato biométrico, sensible según la Ley N.° 29733.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+
+Reglas (`src/declaracion-jurada/`):
+- [ ] escribe la fecha en palabras: "San Isidro, 21 de diciembre de 2026", en hora de Lima
+- [ ] la DJ para imprimir lleva el nombre, el documento, la maestría, el correo y el celular
+      completos
+- [ ] la DJ para imprimir lleva las once declaraciones del Anexo 3, las mismas de la página
+- [ ] la DJ para imprimir lleva la fecha "San Isidro, ..."
+- [ ] coloca la firma en el lugar de la firma, como imagen dentro del documento
+- [ ] los datos del egresado no cambian el documento: "<", "&" y las comillas se escriben
+      como texto
+- [ ] nombra el PDF sin datos personales y lo anota en "Documentos subidos" como
+      "Declaración jurada"
+
+Apps Script:
+- [ ] el paquete deja al navegador llamar también a descargarDeclaracion
+- [ ] descargarDeclaracion guarda el PDF en la carpeta privada y lo anota en "Documentos
+      subidos"
+- [ ] descargarDeclaracion entrega el PDF a la página para descargarlo
+- [ ] descargarDeclaracion arma la DJ con la firma vigente y los datos que el egresado
+      confirmó en la sesión
+- [ ] volver a descargar manda a la papelera el PDF anterior
+- [ ] sin documento de identidad o sin firma subidos, pide subirlos y no arma nada
+- [ ] descargarDeclaracion con un código vencido o inventado pide volver a ingresar
+- [ ] descargarDeclaracion no arma la DJ si en esa sesión no se aceptó la DJ
+- [ ] descargarDeclaracion rechaza datos que no son del tipo esperado
+- [ ] ante un error inesperado, descargarDeclaracion registra el contexto sin datos
+      personales y muestra un mensaje genérico
+- [ ] descargarDeclaracion no guarda si la carpeta no es privada, si BD_Inscripciones no
+      está en hora de Lima o si el egresado llegó al tope de 10 archivos en 24 horas
+- [ ] al volver a entrar, el egresado descarga su DJ con los archivos que ya había subido
+
+Página:
+- [ ] en el paso de documentos hay un botón "Descargar mi declaración jurada"
+- [ ] la página pide la DJ a descargarDeclaracion con el código de sesión
+- [ ] la página descarga el PDF que recibe, como declaracion-jurada.pdf
+- [ ] la página muestra el mensaje de descargarDeclaracion cuando no hay PDF
+- [ ] si la llamada a descargarDeclaracion falla, muestra un mensaje amable y permite volver
+      a intentar
+- [ ] mientras espera, la página no vuelve a pedir la DJ y avisa que la está armando
+- [ ] si la sesión venció, la página vuelve a mostrar el ingreso
+
+Antes de publicar (no entra en esta historia):
+- En la copia de prueba, descargar la DJ con una firma PNG y otra JPG de varios MB y revisar
+  que el PDF se vea bien: Apps Script convierte HTML en PDF con pocos estilos.
+- La página de la landing que muestra la app (/inscripcion) no debe impedir descargas: si
+  su iframe usa `sandbox`, debe incluir `allow-downloads`.
+
+Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar sus datos,
+aceptar la DJ, intentar descargarla antes de subir la firma, subir un documento y una firma
+ficticios, descargar la DJ y ver el PDF con los datos y la firma, y en Drive y en
+"Documentos subidos" la DJ guardada con un nombre sin datos personales. Volver a entrar y
+descargarla otra vez.
+
+## Próximas historias (por prioridad)
+
+### Para el lanzamiento del 21/12
 
 #### H8 Confirmar mi preinscripción
 
