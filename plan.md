@@ -644,7 +644,7 @@ Apps Script:
 - [x] confirmarDatos guarda en "Datos actualizados" solo los datos que cambiaron, con el
       documento y la fecha
 - [x] al volver a entrar, el egresado ve sus datos actualizados
-- [ ] confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe
+- [x] confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe
 - [ ] confirmarDatos con un dato inválido responde el mensaje amable y no escribe
 - [ ] confirmarDatos rechaza datos que no son texto o son demasiado largos
 - [ ] ante un error inesperado, confirmarDatos registra el contexto sin datos personales y

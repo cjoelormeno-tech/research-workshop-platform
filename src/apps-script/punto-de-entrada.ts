@@ -164,7 +164,16 @@ function abrirSesion(resultado: ResultadoDeIngreso, documento: string): Respuest
   return { ...resultado, sesion }
 }
 
-type RespuestaDeConfirmacion = { readonly confirmado: boolean; readonly mensaje: string }
+type RespuestaDeConfirmacion =
+  | { readonly confirmado: true; readonly mensaje: string }
+  | { readonly confirmado: false; readonly mensaje: string; readonly sesionVencida?: true }
+
+// Un código vencido (la caché lo borra a la hora, o antes) y uno inventado se tratan igual.
+const SESION_VENCIDA: RespuestaDeConfirmacion = {
+  confirmado: false,
+  sesionVencida: true,
+  mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+}
 
 type SolicitudDeConfirmacion = DatosDeContacto & { readonly sesion: string }
 
@@ -174,11 +183,12 @@ type SolicitudDeConfirmacion = DatosDeContacto & { readonly sesion: string }
 export function confirmarDatos(datos: unknown): RespuestaDeConfirmacion {
   const { sesion, ...propuestos } = datos as SolicitudDeConfirmacion
   const documento = CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)
+  if (documento === null) return SESION_VENCIDA
   const propiedades = PropertiesService.getScriptProperties()
   const pestanaDeDatosActualizados = abrirDatosActualizados(propiedades)
   const egresados = leerEgresadosAlDia(propiedades, pestanaDeDatosActualizados)
   const egresado = egresados.find((candidato) => candidato.documento === documento)
-  if (!egresado || documento === null) throw new Error('Sin egresado para la sesión.')
+  if (!egresado) return SESION_VENCIDA
   const revision = revisarCambios(egresado, propuestos)
   if (!revision.valido) return { confirmado: false, mensaje: revision.mensaje }
   if (Object.keys(revision.cambios).length > 0) {

@@ -216,6 +216,25 @@ test('confirmarDatos guarda en "Datos actualizados" solo los datos que cambiaron
   ])
 })
 
+test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
+  // La caché borra el código a la hora (o antes): un código vencido ya no está, como uno inventado.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.confirmarDatos({
+    sesion: 'codigo-inventado',
+    ...SIN_CAMBIOS,
+    correoPersonal: 'nuevo@example.com',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    confirmado: false,
+    sesionVencida: true,
+    mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+  })
+  assert.deepEqual(google.filasDeDatosActualizados, [TITULOS_DE_DATOS_ACTUALIZADOS])
+})
+
 test('al volver a entrar, el egresado ve sus datos actualizados', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
