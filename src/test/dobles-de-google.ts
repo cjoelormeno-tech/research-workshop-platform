@@ -124,6 +124,30 @@ export function candadoEnMemoria() {
   return candado
 }
 
+// Como la caché del script de Apps Script: guarda textos con un vencimiento en
+// segundos, que aquí solo se anota.
+export function cacheEnMemoria() {
+  const valores = new Map<string, { valor: string; segundos: number }>()
+  return {
+    valores,
+    put(clave: string, valor: string, segundos: number) {
+      valores.set(clave, { valor, segundos })
+    },
+    get(clave: string) {
+      return valores.get(clave)?.valor ?? null
+    },
+    remove(clave: string) {
+      valores.delete(clave)
+    },
+  }
+}
+
+// Como Utilities.getUuid: un código distinto en cada llamada (aquí, predecible).
+function codigosFicticios(): () => string {
+  let siguiente = 1
+  return () => `sesion-ficticia-${siguiente++}`
+}
+
 export const SECRETO_DE_PRUEBA = 'secreto-ficticio-solo-para-pruebas'
 
 // Como Utilities.computeHmacSha256Signature: bytes con signo (de -128 a 127).
@@ -149,6 +173,7 @@ export function googleEnMemoria(
   const ID_DE_BD_INSCRIPCIONES = 'id-de-prueba-de-bd-inscripciones'
   const ID_DE_BD_CALENDARIO = 'id-de-prueba-de-bd-calendario'
   const candado = candadoEnMemoria()
+  const cache = cacheEnMemoria()
   const usosSinCandado: string[] = []
   const lecturasDeLaHojaConCandado: string[] = []
   const errores: string[] = []
@@ -193,6 +218,7 @@ export function googleEnMemoria(
       error: (...partes: unknown[]) => errores.push(unirPartes(partes)),
       warn: (...partes: unknown[]) => avisos.push(unirPartes(partes)),
     },
+    CacheService: { getScriptCache: () => cache },
     LockService: { getScriptLock: () => candado },
     PropertiesService: { getScriptProperties: () => propiedades },
     SpreadsheetApp: {
@@ -200,10 +226,11 @@ export function googleEnMemoria(
         getSheetByName: (nombre: string) => hojas[`${id}/${nombre}`] ?? null,
       }),
     },
-    Utilities: { computeHmacSha256Signature: firmaHmacSha256 },
+    Utilities: { computeHmacSha256Signature: firmaHmacSha256, getUuid: codigosFicticios() },
   }
   return {
     propiedades,
+    cache,
     candado,
     usosSinCandado,
     lecturasDeLaHojaConCandado,

@@ -29,6 +29,8 @@ const BIENVENIDA = {
     correoPersonal: 'e*****@example.com',
     celular: '******000',
   },
+  // El primer código que da el doble de Utilities.getUuid.
+  sesion: 'sesion-ficticia-1',
 }
 const INSCRIPCIONES_CERRADAS = {
   reconocido: false,
@@ -147,6 +149,18 @@ test('ingresarALaApp reconoce a un egresado de BD_Egresados', async () => {
   const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
 
   assert.deepEqual(comoLoRecibeElNavegador(resultado), BIENVENIDA)
+})
+
+test('tras un ingreso correcto, ingresarALaApp entrega un código de sesión y los datos para confirmar, sin el documento ni la fecha', async () => {
+  const contexto = await cargarPaquete(googleEnMemoria().globales)
+
+  const resultado = comoLoRecibeElNavegador(contexto.ingresarALaApp(DATOS_CORRECTOS))
+
+  assert.deepEqual(resultado, BIENVENIDA)
+  const loQueRecibeElNavegador = JSON.stringify(resultado)
+  assert.equal(loQueRecibeElNavegador.includes('00000000'), false, 'sin el documento')
+  assert.equal(loQueRecibeElNavegador.includes('15/03/1990'), false, 'sin la fecha de nacimiento')
+  assert.equal(loQueRecibeElNavegador.includes('egresada@'), false, 'sin el correo completo')
 })
 
 test('ingresarALaApp reconoce a un egresado cuya fecha de nacimiento llega como texto dd/mm/aaaa, como la entrega BD_Admisión', async () => {

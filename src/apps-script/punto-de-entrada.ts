@@ -73,11 +73,14 @@ function leerFechasParaLaLanding(): Partial<FechasEnPalabras> {
   }
 }
 
-export function ingresarALaApp(datos: unknown): ResultadoDeIngreso {
+// Quien puede inscribirse recibe además un código de sesión para los pasos siguientes.
+type RespuestaDeIngreso = ResultadoDeIngreso | (ResultadoDeIngreso & { readonly sesion: string })
+
+export function ingresarALaApp(datos: unknown): RespuestaDeIngreso {
   const solicitud = leerSolicitud(datos)
   if (!solicitud) return { reconocido: false, mensaje: MENSAJE_DATOS_ILEGIBLES }
   try {
-    return ingresarConElCandado(solicitud)
+    return abrirSesion(ingresarConElCandado(solicitud))
   } catch (error) {
     // Al registro va solo el error técnico, nunca el documento ni la fecha.
     console.error('No se pudo atender un ingreso.', String(error))
@@ -117,6 +120,13 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
   } finally {
     candado.releaseLock()
   }
+}
+
+// Los pasos siguientes (H4 en adelante) mandan este código y nunca el documento:
+// así nadie puede actuar sobre los datos de otra persona escribiendo su documento.
+function abrirSesion(resultado: ResultadoDeIngreso): RespuestaDeIngreso {
+  if (!resultado.reconocido || !resultado.puedeInscribirse) return resultado
+  return { ...resultado, sesion: Utilities.getUuid() }
 }
 
 // Decisión de Joel (12/12): los intentos de un documento se borran 24 horas

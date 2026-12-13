@@ -636,7 +636,7 @@ Reglas (`src/confirmar-datos/`):
 Apps Script:
 - [x] ingresar entrega a quien puede inscribirse sus datos para confirmar, con el correo y
       el celular ocultos
-- [ ] tras un ingreso correcto, ingresarALaApp entrega un código de sesión y los datos para
+- [x] tras un ingreso correcto, ingresarALaApp entrega un código de sesión y los datos para
       confirmar, sin el documento ni la fecha
 - [ ] guarda el código en la caché del script por 1 hora, con el documento
 - [ ] confirmarDatos sin cambios no escribe en las hojas
