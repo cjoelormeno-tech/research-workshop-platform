@@ -747,7 +747,7 @@ Reglas (`src/declaracion-jurada/`):
 - [x] rechaza una dirección que empieza con un signo (por ejemplo, "=")
 - [x] acepta una dirección con tildes, ñ, números y signos como N.º, #, / y comas, y la
       guarda sin espacios alrededor
-- [ ] arma la fila de "Declaraciones juradas" con el documento, la fecha y la dirección,
+- [x] arma la fila de "Declaraciones juradas" con el documento, la fecha y la dirección,
       cada uno bajo su título
 
 Apps Script:
