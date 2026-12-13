@@ -548,7 +548,7 @@ Antes de publicar la landing (con la aprobación de Joel, junto con la app):
   publica antes en otra dirección, cambiar a la vez og:url y og:image en la página; si no,
   la vista previa puede fallar entera.
 
-## Historia actual: H4 Confirmar o actualizar mis datos de contacto
+## Historia terminada: H4 Confirmar o actualizar mis datos de contacto
 
 Como egresado reconocido, quiero confirmar o corregir mis nombres, apellidos, correo
 personal y celular, para que la USMP me escriba al lugar correcto.
@@ -702,25 +702,87 @@ Antes de publicar (no entra en esta historia):
 Demostración: en la copia de prueba, entrar con un egresado ficticio, cambiar su correo, ver
 la fila nueva en "Datos actualizados" y, al volver a entrar, el correo nuevo oculto.
 
-## Próximas historias (por prioridad)
-
-### Para el lanzamiento del 21/12
-
-#### H5 Aceptar la declaración jurada
+## Historia actual: H5 Aceptar la declaración jurada
 
 Como egresado, quiero leer la declaración jurada y marcar "Acepto", para cumplir el
 requisito sin imprimir nada.
 
 Criterios de aceptación:
-- Muestra el texto del Anexo 3 con mi nombre, mi documento, mi maestría, mi dirección y mi
-  celular.
-- No puedo seguir sin marcar "Acepto".
-- Se guardan la fecha y la hora de la aceptación.
+- Dado que confirmó sus datos, entonces ve el texto del Anexo 3 con su nombre completo, su
+  documento, su maestría, su dirección y su celular.
+- Dado que no marca "Acepto", cuando quiere seguir, entonces ve un mensaje amable y no se
+  guarda nada.
+- Dado que marca "Acepto", entonces BD_Inscripciones guarda la fecha y la hora de la
+  aceptación, en hora de Lima.
 
-Pruebas:
-- [ ] el texto de la DJ incluye el nombre, el documento y la maestría del egresado
+Decisiones técnicas (en lenguaje llano):
+- La DJ en pantalla copia el texto del Anexo 3 del documento del taller. Los datos del
+  egresado salen de BD_Egresados con lo que corrigió en H4.
+- Como en H4, el documento y el celular se ven en parte ocultos (`*****000`): la pantalla
+  nunca muestra completos el documento, el correo ni el celular. El PDF de H7 los llevará
+  completos.
+- El Anexo 3 dice "Identificado con DNI Nº", pero también se inscriben personas con carné de
+  extranjería o pasaporte: la versión en línea dice "identificado(a) con documento N.º". Y
+  "Egresado de la Maestría con mención en" pasa a "egresado(a) de la Maestría en Solución
+  de Conflictos", porque el piloto es solo para la MSC. Joel puede cambiar estos textos.
+- La dirección no está en BD_Egresados (pregunta 27). Mientras Joel decide, se sigue la
+  opción recomendada: el egresado la escribe en la DJ antes de marcar "Acepto". Debe empezar
+  con una letra o un número (nunca con "=", que Sheets tomaría como fórmula) y mide como
+  máximo 150 caracteres.
+- La aceptación se guarda en la pestaña "Declaraciones juradas" de BD_Inscripciones, con
+  las columnas ID, Fecha de aceptación y Dirección. Cada aceptación agrega una fila. La fecha
+  se guarda como fecha y hora de Sheets: el archivo BD_Inscripciones debe estar en la zona
+  horaria de Lima (README).
+- Al volver a entrar, el egresado vuelve a pasar por sus datos y por la DJ. Saltar los
+  pasos ya hechos llega con H8, cuando la app sepa en qué paso está cada egresado.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+
+Reglas (`src/declaracion-jurada/`):
+- [ ] la DJ lleva el nombre completo del egresado y la Maestría en Solución de Conflictos
+- [ ] la DJ muestra el documento y el celular en parte ocultos
+- [ ] el nombre completo de quien no tiene apellido materno no lleva espacios de más
 - [ ] no deja continuar sin marcar "Acepto"
-- [ ] guarda la fecha y la hora de la aceptación, en hora de Lima
+- [ ] pide escribir la dirección cuando llega vacía
+- [ ] rechaza una dirección que empieza con un signo (por ejemplo, "=")
+- [ ] acepta una dirección con tildes, ñ, números y signos como N.º, #, / y comas, y la
+      guarda sin espacios alrededor
+- [ ] arma la fila de "Declaraciones juradas" con el documento, la fecha y la dirección,
+      cada uno bajo su título
+
+Apps Script:
+- [ ] el paquete deja al navegador llamar también a aceptarDeclaracion
+- [ ] confirmarDatos entrega los datos de la DJ, con los nombres ya corregidos
+- [ ] aceptarDeclaracion guarda en "Declaraciones juradas" el documento, la fecha y la hora
+      de la aceptación y la dirección
+- [ ] aceptarDeclaracion sin "Acepto" responde el mensaje amable y no escribe
+- [ ] aceptarDeclaracion con un código vencido o inventado pide volver a ingresar y no
+      escribe
+- [ ] aceptarDeclaracion rechaza datos que no son del tipo esperado o son demasiado largos
+- [ ] ante un error inesperado, aceptarDeclaracion registra el contexto sin datos
+      personales y muestra un mensaje genérico
+
+Página:
+- [ ] tras confirmar sus datos, la página muestra la DJ con el nombre, la maestría y el
+      documento y el celular ocultos
+- [ ] la DJ de la página tiene las once declaraciones del Anexo 3 y el párrafo final
+- [ ] la página envía a aceptarDeclaracion el código de sesión, si marcó "Acepto" y la
+      dirección
+- [ ] la página muestra la respuesta de aceptarDeclaracion como texto
+- [ ] si la llamada a aceptarDeclaracion falla, muestra un mensaje amable y permite volver
+      a intentar
+- [ ] mientras espera la respuesta de aceptarDeclaracion, la página no vuelve a enviar
+- [ ] si la sesión venció, la página vuelve a mostrar el ingreso
+- [ ] al mostrar la DJ, la página empieza con la casilla sin marcar, la dirección vacía y
+      sin mensaje
+
+Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar sus datos,
+leer la DJ, intentar seguir sin marcar "Acepto", marcarlo y ver la fila nueva en
+"Declaraciones juradas".
+
+## Próximas historias (por prioridad)
+
+### Para el lanzamiento del 21/12
 
 #### H6 Subir mi DNI y mi firma
 
@@ -1192,6 +1254,12 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     de contacto corregidos?
 26. (H4, para la universidad) ¿Hace falta un aviso de privacidad (deber de información de
     la Ley N.° 29733) junto al formulario donde el egresado escribe sus datos nuevos?
+27. (H5) La DJ pide la dirección y BD_Egresados no la tiene. ¿El egresado la escribe en la
+    DJ, se quita de la versión en línea o se trae de Admisión? Propuesta: la escribe en la
+    DJ.
+28. (H5) La DJ en línea copia el Anexo 3 tal cual, que habla de "taller de tesis" y de
+    "S/. 4600". ¿Se deja así o se cambia por "Taller Trabajo de Investigación" y
+    "S/ 4,600"?
 
 ### Respondidas
 
