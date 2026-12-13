@@ -630,10 +630,23 @@ function llegarALosDocumentos(dom: JSDOM): void {
 }
 
 // Como si el egresado eligiera un archivo de su computadora en el selector con ese id.
+// jsdom no deja elegir archivos: el selector los guarda aquí y, como en el navegador,
+// los suelta cuando la página le pone el valor vacío.
 function elegirArchivo(dom: JSDOM, id: string, bytes: number[], nombre: string, tipo: string): void {
   const archivo = new dom.window.File([new Uint8Array(bytes)], nombre, { type: tipo })
   const selector = dom.window.document.querySelector<HTMLInputElement>(`#${id}`)!
-  Object.defineProperty(selector, 'files', { value: [archivo], configurable: true })
+  let elegidos = [archivo]
+  Object.defineProperty(selector, 'files', { get: () => elegidos, configurable: true })
+  Object.defineProperty(selector, 'value', {
+    get: () => {
+      const [primero] = elegidos
+      return primero ? `C:\\fakepath\\${primero.name}` : ''
+    },
+    set: (valor: string) => {
+      if (valor === '') elegidos = []
+    },
+    configurable: true,
+  })
 }
 
 function subir(dom: JSDOM, formulario: 'identidad' | 'firma'): void {
