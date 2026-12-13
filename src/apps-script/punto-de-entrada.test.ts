@@ -306,6 +306,33 @@ test('aceptarDeclaracion con un código vencido o inventado pide volver a ingres
   assert.deepEqual(google.filasDeDeclaraciones, [TITULOS_DE_DECLARACIONES_JURADAS])
 })
 
+test('aceptarDeclaracion rechaza datos que no son del tipo esperado o son demasiado largos', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  const ilegibles = [
+    null,
+    'texto suelto',
+    { sesion: 123, acepto: true, direccion: DIRECCION },
+    { sesion, acepto: 'si', direccion: DIRECCION },
+    { sesion, acepto: true },
+    { sesion, acepto: true, direccion: ['Av. Ficticia'] },
+    { sesion, acepto: true, direccion: 'A'.repeat(151) },
+  ]
+
+  for (const datos of ilegibles) {
+    assert.deepEqual(
+      comoLoRecibeElNavegador(contexto.aceptarDeclaracion(datos)),
+      {
+        aceptado: false,
+        mensaje: 'Revisa tus datos: escribe tu dirección (hasta 150 caracteres) y marca "Acepto".',
+      },
+      JSON.stringify(datos),
+    )
+  }
+  assert.deepEqual(google.filasDeDeclaraciones, [TITULOS_DE_DECLARACIONES_JURADAS])
+})
+
 test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
   // La caché borra el código a la hora (o antes): un código vencido ya no está, como uno inventado.
   const google = googleEnMemoria()

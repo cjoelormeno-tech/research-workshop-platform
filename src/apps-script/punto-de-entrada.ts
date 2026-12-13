@@ -52,6 +52,9 @@ const PESTANA_DEUDAS = 'Deudas'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
 const PESTANA_DECLARACIONES_JURADAS = 'Declaraciones juradas'
 const MENSAJE_DECLARACION_ACEPTADA = 'Gracias. Registramos que aceptaste la declaración jurada.'
+const LONGITUD_MAXIMA_DE_LA_DIRECCION = 150
+const MENSAJE_ACEPTACION_ILEGIBLE =
+  'Revisa tus datos: escribe tu dirección (hasta 150 caracteres) y marca "Acepto".'
 const PREFIJO_DE_INTENTOS = 'intentos_'
 const PREFIJO_DE_SESION = 'sesion_'
 const SEGUNDOS_DE_SESION = 60 * 60
@@ -244,7 +247,9 @@ type SolicitudDeAceptacionConSesion = SolicitudDeAceptacion & { readonly sesion:
 // H5: el egresado lee la declaración jurada (Anexo 3), escribe su dirección y marca
 // "Acepto". Cada aceptación agrega una fila a "Declaraciones juradas" (BD_Inscripciones).
 export function aceptarDeclaracion(datos: unknown): RespuestaDeAceptacion {
-  const { sesion, ...solicitud } = datos as SolicitudDeAceptacionConSesion
+  const leida = leerAceptacion(datos)
+  if (!leida) return { aceptado: false, mensaje: MENSAJE_ACEPTACION_ILEGIBLE }
+  const { sesion, ...solicitud } = leida
   const documento = CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)
   if (documento === null) {
     return { aceptado: false, sesionVencida: true, mensaje: SESION_VENCIDA.mensaje }
@@ -320,6 +325,17 @@ function leerConfirmacion(datos: unknown): SolicitudDeConfirmacion | null {
   return Object.fromEntries(
     CAMPOS_DE_LA_CONFIRMACION.map((campo) => [campo, recibidos[campo]]),
   ) as SolicitudDeConfirmacion
+}
+
+// Lo que llega del navegador puede venir manipulado: un código de sesión, un sí o
+// un no y una dirección de largo razonable.
+function leerAceptacion(datos: unknown): SolicitudDeAceptacionConSesion | null {
+  if (typeof datos !== 'object' || datos === null) return null
+  const { sesion, acepto, direccion } = datos as Record<string, unknown>
+  if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)) return null
+  if (typeof acepto !== 'boolean') return null
+  if (!esTextoCorto(direccion, LONGITUD_MAXIMA_DE_LA_DIRECCION)) return null
+  return { sesion, acepto, direccion }
 }
 
 // Los ID de las hojas y el secreto van en las propiedades del script, nunca en
