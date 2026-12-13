@@ -24,6 +24,16 @@ export function datosParaConfirmar(egresado: Egresado): DatosDeContacto {
   }
 }
 
+export type RevisionDeCambios =
+  | { readonly valido: true; readonly cambios: Partial<DatosDeContacto> }
+  | { readonly valido: false; readonly mensaje: string }
+
+// Compara lo que manda la página con los datos actuales. El correo y el celular
+// llegan vacíos cuando no cambian, porque el egresado solo los vio ocultos.
+export function revisarCambios(_actuales: DatosDeContacto, _propuestos: DatosDeContacto): RevisionDeCambios {
+  return { valido: true, cambios: {} }
+}
+
 // e*****@example.com: la primera letra y el dominio. Sin correo, nada que ocultar.
 function ocultarCorreo(correo: string): string {
   if (correo === '') return ''

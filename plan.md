@@ -619,7 +619,7 @@ Reglas (`src/confirmar-datos/`):
 - [x] lee de BD_Egresados los apellidos, el teléfono y el correo personal de cada egresado
 - [x] oculta en parte el correo y el celular al mostrarlos
 - [x] si BD_Egresados no tiene su correo o su celular, los muestra vacíos, sin asteriscos
-- [ ] confirmar sin cambios no da ningún dato para guardar
+- [x] confirmar sin cambios no da ningún dato para guardar
 - [ ] da solo los datos que cambiaron
 - [ ] rechaza un correo con formato inválido con un mensaje amable
 - [ ] rechaza un celular que no tiene 9 dígitos ni código de país

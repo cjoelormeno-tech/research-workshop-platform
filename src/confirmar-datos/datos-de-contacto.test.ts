@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { CONTACTO_DE_PRUEBA, MSC } from '../test/dobles-de-google.ts'
-import { datosParaConfirmar } from './datos-de-contacto.ts'
+import { datosParaConfirmar, revisarCambios } from './datos-de-contacto.ts'
 
 const EGRESADA = {
   documento: '00000000',
@@ -30,4 +30,18 @@ test('si BD_Egresados no tiene su correo o su celular, los muestra vacíos, sin 
   const { correoPersonal, celular } = datosParaConfirmar(egresada)
 
   assert.deepEqual({ correoPersonal, celular }, { correoPersonal: '', celular: '' })
+})
+
+// Lo que manda la página cuando el egresado confirma sin tocar nada: los nombres y
+// apellidos como se los mostró, y el correo y el celular vacíos ("no cambian").
+const SIN_CAMBIOS = {
+  nombres: 'Egresada de Prueba',
+  apellidoPaterno: 'Ficticia',
+  apellidoMaterno: 'Inventada',
+  correoPersonal: '',
+  celular: '',
+}
+
+test('confirmar sin cambios no da ningún dato para guardar', () => {
+  assert.deepEqual(revisarCambios(EGRESADA, SIN_CAMBIOS), { valido: true, cambios: {} })
 })
