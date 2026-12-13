@@ -305,6 +305,21 @@ test('aceptarDeclaracion no escribe si en esa sesión no se confirmaron los dato
   assert.deepEqual(google.filasDeDeclaraciones, [TITULOS_DE_DECLARACIONES_JURADAS])
 })
 
+test('aceptar dos veces la DJ en la misma sesión guarda una sola fila', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = verLaDeclaracion(contexto)
+  contexto.aceptarDeclaracion({ sesion, acepto: true })
+
+  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), DECLARACION_ACEPTADA)
+  assert.deepEqual(google.filasDeDeclaraciones, [
+    TITULOS_DE_DECLARACIONES_JURADAS,
+    ['00000000', AHORA_DE_PRUEBA],
+  ])
+})
+
 test('aceptarDeclaracion sin "Acepto" responde el mensaje amable y no escribe', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

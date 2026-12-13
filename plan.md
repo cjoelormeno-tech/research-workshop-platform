@@ -770,7 +770,7 @@ Apps Script:
 - [x] aceptarDeclaracion no escribe si en esa sesión no se confirmaron los datos, porque la
       DJ no se mostró (hallazgo de revisor-seguridad; las pruebas anteriores ahora confirman
       los datos antes de aceptar, como hace la página)
-- [ ] aceptar dos veces la DJ en la misma sesión guarda una sola fila (hallazgo de ambos
+- [x] aceptar dos veces la DJ en la misma sesión guarda una sola fila (hallazgo de ambos
       revisores)
 - [ ] aceptarDeclaracion no escribe si BD_Inscripciones no está en hora de Lima, y lo
       registra (hallazgo de revisor-seguridad)
