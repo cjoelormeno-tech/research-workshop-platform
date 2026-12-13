@@ -657,7 +657,7 @@ Página:
       corregir y el correo y el celular ocultos
 - [x] la página envía a confirmarDatos el código de sesión y los datos del formulario
 - [x] la página muestra la respuesta de confirmarDatos como texto
-- [ ] si la llamada a confirmarDatos falla (por ejemplo, sin conexión), muestra un mensaje
+- [x] si la llamada a confirmarDatos falla (por ejemplo, sin conexión), muestra un mensaje
       amable y permite volver a intentar
 - [ ] mientras espera la respuesta de confirmarDatos, la página no vuelve a enviar
 - [ ] si la sesión venció, la página vuelve a mostrar el ingreso

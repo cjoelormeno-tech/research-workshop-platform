@@ -174,6 +174,30 @@ test('la página muestra la respuesta de confirmarDatos como texto, sin interpre
   dom.window.close()
 })
 
+test('si la llamada a confirmarDatos falla, la página muestra un mensaje amable y permite volver a intentar', () => {
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => {
+        llamadas += 1
+        throw new Error('NetworkError: Connection failure due to HTTP 0')
+      },
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+
+  confirmar(dom)
+  confirmar(dom)
+
+  assert.equal(
+    dom.window.document.querySelector('#mensaje-de-datos')?.textContent,
+    'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.',
+  )
+  assert.equal(llamadas, 2)
+  dom.window.close()
+})
+
 test('la página envía al servidor el documento y la fecha que escribió el egresado', () => {
   const recibidos: unknown[] = []
   const dom = abrirPaginaDeIngreso((datos) => {
