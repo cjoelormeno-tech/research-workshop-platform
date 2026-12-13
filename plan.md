@@ -615,6 +615,9 @@ Defecto de H1: la fecha de nacimiento llega como texto.
 - [x] una fecha escrita como texto con otro formato cuenta como fila sin fecha válida
       (la prueba de H1 que contaba filas sin fecha usaba "15/03/1990" en texto como fecha
       inválida; ahora usa "1990-03-15")
+- [x] ingresarALaApp no deja entrar con 30/12/1899, que es como TEXT escribe una fecha de
+      nacimiento vacía (hallazgo de revisor-codigo)
+- [x] una fecha 30/12/1899 cuenta como fila sin fecha válida
 
 Reglas (`src/confirmar-datos/`):
 - [x] lee de BD_Egresados los apellidos, el teléfono y el correo personal de cada egresado

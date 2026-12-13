@@ -333,6 +333,22 @@ test('ingresarALaApp reconoce a un egresado cuya fecha de nacimiento llega como 
   assert.deepEqual(comoLoRecibeElNavegador(resultado), BIENVENIDA)
 })
 
+test('ingresarALaApp no deja entrar con 30/12/1899, que es como TEXT escribe una fecha de nacimiento vacía', async () => {
+  // TEXT(celda vacía;"dd/mm/yyyy") da "30/12/1899": quien conociera solo el documento
+  // de alguien sin fecha registrada podría entrar con esa fecha.
+  const [titulos = [], fila = []] = FILAS_DE_PRUEBA_BD_EGRESADOS
+  const fechaVaciaConvertida = fila.map((celda) => (celda instanceof Date ? '30/12/1899' : celda))
+  const contexto = await cargarPaquete(googleEnMemoria([titulos, fechaVaciaConvertida]).globales)
+
+  const resultado = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: '30/12/1899' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    reconocido: false,
+    mensaje:
+      'No encontramos tus datos. Revisa tu documento y tu fecha de nacimiento, o escríbenos por WhatsApp',
+  })
+})
+
 test('ingresarALaApp cuenta los intentos fallidos en las propiedades del script con una clave HMAC, sin el documento', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

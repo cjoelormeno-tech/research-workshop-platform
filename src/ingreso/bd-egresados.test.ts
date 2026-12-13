@@ -171,6 +171,22 @@ test('una fecha escrita como texto con otro formato cuenta como fila sin fecha v
   ])
 })
 
+test('una fecha 30/12/1899, que es como TEXT escribe una celda vacía, cuenta como fila sin fecha válida', () => {
+  const hoja = hojaEnMemoria([
+    TITULOS,
+    ['00000001', '30/12/1899', 'Egresado Sin Fecha En Admisión', MSC, ...CONTACTO],
+    ['00000000', '15/03/1990', 'Egresada de Prueba', MSC, ...CONTACTO],
+  ])
+  const avisos: string[] = []
+
+  const egresados = leerEgresados(hoja, (aviso) => avisos.push(aviso))
+
+  assert.deepEqual(egresados, [EGRESADA_LEIDA])
+  assert.deepEqual(avisos, [
+    'BD_Egresados tiene 1 fila sin una fecha de nacimiento válida: esa persona no puede ingresar.',
+  ])
+})
+
 test('no falla si una fila de BD_Egresados no tiene fecha de nacimiento', () => {
   const hoja = hojaEnMemoria([
     TITULOS,

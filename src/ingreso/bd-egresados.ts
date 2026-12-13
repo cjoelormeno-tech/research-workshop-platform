@@ -63,13 +63,17 @@ export function leerEgresados(hoja: Hoja, avisar: (mensaje: string) => void = ()
   return egresados
 }
 
+// TEXT(celda vacía;"dd/mm/yyyy") no da vacío: da el día cero de Sheets.
+const FECHA_VACIA_CONVERTIDA_A_TEXTO = '30/12/1899'
+
 // En la hoja real la fecha llega como texto dd/mm/aaaa: BD_Admisión la convierte
 // con TEXT y BD_Egresados la trae con XLOOKUP. Una celda con formato de fecha
 // llega como Date. Devuelve null si no hay fecha.
 function fechaDeLaCelda(celda: unknown, fechaComoEnLaHoja: Intl.DateTimeFormat): string | null {
   if (celda instanceof Date) return fechaComoEnLaHoja.format(celda)
-  if (typeof celda === 'string' && FORMATO_DE_FECHA.test(celda)) return celda
-  return null
+  if (typeof celda !== 'string' || !FORMATO_DE_FECHA.test(celda)) return null
+  if (celda === FECHA_VACIA_CONVERTIDA_A_TEXTO) return null
+  return celda
 }
 
 function avisoDeFilasSinFecha(cantidad: number): string {
