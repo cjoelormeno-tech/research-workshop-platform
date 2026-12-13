@@ -136,7 +136,6 @@
       <!-- H5: después de confirmar sus datos, el egresado lee la DJ (Anexo 3) y la acepta. -->
       <section id="declaracion-jurada" hidden>
         <h2>Declaración jurada de participación del taller de investigación</h2>
-        <form id="formulario-de-declaracion">
         <p>
           Yo, <strong id="dj-nombre"></strong>, identificado(a) con documento N.º
           <span id="dj-documento"></span>, egresado(a) de la <span id="dj-maestria"></span>, con
@@ -207,8 +206,9 @@
           de probidad detectada en ella o en el expediente que presento determinará la invalidez de
           este proceso de inscripción y de los derechos que de él se deriven.
         </p>
-        <label class="casilla"><input id="acepto" name="acepto" type="checkbox" /> Acepto</label>
-        <button type="submit">Aceptar y continuar</button>
+        <form id="formulario-de-declaracion">
+          <label class="casilla"><input id="acepto" name="acepto" type="checkbox" /> Acepto</label>
+          <button type="submit">Aceptar y continuar</button>
         </form>
       </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
