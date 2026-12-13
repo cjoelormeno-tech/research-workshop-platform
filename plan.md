@@ -926,7 +926,7 @@ Apps Script:
       muestra un mensaje genérico
 - [x] si no se puede registrar el archivo en "Documentos subidos", lo manda a la papelera
       para no dejar en la carpeta un archivo que nadie sabe de quién es
-- [ ] subirDocumento no guarda si BD_Inscripciones no está en hora de Lima
+- [x] subirDocumento no guarda si BD_Inscripciones no está en hora de Lima
 - [ ] subirDocumento no guarda si la carpeta no es privada, y lo registra
 
 Página:

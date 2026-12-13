@@ -377,6 +377,7 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
     propiedadObligatoria(propiedades, PROPIEDAD_ID_CARPETA_DOCUMENTOS),
   )
   const pestana = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DOCUMENTOS_SUBIDOS)
+  exigirHoraDeLima(pestana)
   const anterior = archivoVigente(pestana, documento, cual)
   const [titulos = []] = pestana.getDataRange().getValues()
   const nombre = nombreDelArchivo(cual, revision.formato, Utilities.getUuid())
@@ -394,8 +395,8 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   return { subido: true, mensaje: MENSAJES_DE_ARCHIVO_RECIBIDO[cual] }
 }
 
-// Sheets guarda la fecha y la hora en la zona del archivo: fuera de Lima, la
-// hora de aceptación de la DJ quedaría corrida.
+// Sheets guarda la fecha y la hora en la zona del archivo: fuera de Lima, la hora
+// de aceptación de la DJ o de subida de un archivo quedaría corrida.
 function exigirHoraDeLima(pestana: GoogleAppsScript.Spreadsheet.Sheet): void {
   const zonaHoraria = pestana.getParent().getSpreadsheetTimeZone()
   if (zonaHoraria !== ZONA_HORARIA_DE_LIMA) {

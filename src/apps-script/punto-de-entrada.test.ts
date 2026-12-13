@@ -607,6 +607,24 @@ test('si no se puede registrar el archivo en "Documentos subidos", lo manda a la
   assert.deepEqual(google.archivosEnLaPapelera, ['archivo-ficticio-1'])
 })
 
+test('subirDocumento no guarda si BD_Inscripciones no está en hora de Lima, y lo registra', async () => {
+  // Sheets guarda la fecha en la zona del archivo: fuera de Lima, la hora de subida saldría corrida.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  google.bdInscripciones.zonaHoraria = 'America/Indianapolis'
+
+  const resultado = contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), ERROR_AL_SUBIR)
+  assert.deepEqual(google.archivosEnDrive, [])
+  assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
+  assert.deepEqual(google.errores, [
+    'No se pudo guardar un archivo subido. Error: BD_Inscripciones está en la zona horaria ' +
+      'America/Indianapolis y debe estar en America/Lima. Cámbiala en Archivo > Configuración.',
+  ])
+})
+
 test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
   // La caché borra el código a la hora (o antes): un código vencido ya no está, como uno inventado.
   const google = googleEnMemoria()
