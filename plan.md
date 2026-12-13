@@ -720,7 +720,7 @@ Criterios de aceptación:
 Decisiones técnicas (en lenguaje llano):
 - La DJ en pantalla copia el texto del Anexo 3 del documento del taller. Los datos del
   egresado salen de BD_Egresados con lo que corrigió en H4.
-- Joel aclaró (13/12, pregunta 27) que la "Dirección" del Anexo 3 es la dirección de correo
+- Joel aclaró (13/12, pregunta 28) que la "Dirección" del Anexo 3 es la dirección de correo
   electrónico: la DJ dice "Correo electrónico" y lleva el correo que el egresado confirmó o
   actualizó en "Confirma tus datos". El PDF de H7 se completa con ese correo. No se pide
   una dirección postal.
@@ -750,7 +750,7 @@ Reglas (`src/declaracion-jurada/`):
       quita: la dirección es el correo)
 - [x] arma la fila de "Declaraciones juradas" con el documento y la fecha (antes también la
       dirección), cada uno bajo su título
-- [x] la DJ muestra el correo electrónico en parte oculto (Joel, pregunta 27; en
+- [x] la DJ muestra el correo electrónico en parte oculto (Joel, pregunta 28; en
       confirmarDatos, el correo recién actualizado)
 - [x] "Confirma tus datos" pide escribir el correo a quien no tiene uno registrado (Joel,
       13/12: correo y celular obligatorios; en `src/confirmar-datos/`)
@@ -808,6 +808,18 @@ Antes de publicar (no entra en esta historia):
 - Poner BD_Inscripciones en la zona horaria de Lima (README) y comprobar en la copia que la
   fecha de aceptación se ve en hora de Lima. Si no lo está, la app no guarda la aceptación
   y lo anota en el registro de ejecuciones.
+
+Pendientes que dejaron las revisiones (13/12), para historias siguientes:
+- (revisor-seguridad) Si el texto de la DJ cambia (pregunta 29), guardar con cada
+  aceptación qué versión aceptó el egresado, por ejemplo una columna "Versión de la DJ".
+- (revisor-seguridad) H7 debe armar el PDF con los datos que el egresado tenía al aceptar,
+  no con los que tenga después.
+- (revisor-seguridad) Tras aceptar, la DJ sigue a la vista con los datos en parte ocultos.
+  Cuando llegue H6, la página pasa a "Sube tu DNI y tu firma" y la DJ se borra de la
+  pantalla, pensando en las computadoras compartidas.
+- (revisores) Para leer los títulos de "Declaraciones juradas" y "Datos actualizados" la
+  app lee toda la pestaña. Con unas 100 filas al año no pesa; si crecen, leer solo la
+  primera fila.
 
 Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar sus datos,
 leer la DJ, intentar seguir sin marcar "Acepto", marcarlo y ver la fila nueva en
@@ -1289,14 +1301,22 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     de contacto corregidos?
 26. (H4, para la universidad) ¿Hace falta un aviso de privacidad (deber de información de
     la Ley N.° 29733) junto al formulario donde el egresado escribe sus datos nuevos?
-27. (Respondida el 13/12: ver abajo.)
-28. (H5) La DJ en línea copia el Anexo 3 tal cual, que habla de "taller de tesis" y de
+27. (Número usado en el PR de BD_Egresados: quién puede ver el archivo de egresados.)
+28. (Respondida el 13/12: ver abajo.)
+29. (H5) La DJ en línea copia el Anexo 3 tal cual, que habla de "taller de tesis" y de
     "S/. 4600". ¿Se deja así o se cambia por "Taller Trabajo de Investigación" y
     "S/ 4,600"?
+30. (Respondida el 13/12: ver abajo.)
+31. (H5 y H6) La declaración 1 del Anexo 3 dice que el egresado adjunta la copia de su DNI,
+    pero en la app acepta la DJ antes de subir el DNI (H6). ¿Está bien ese orden?
+    Propuesta: sí, porque el PDF de la DJ (H7) se arma cuando el DNI ya está subido.
 
 ### Respondidas
 
-- (Pregunta 27, H5, 13/12) En la DJ del Anexo 3, "Dirección" se refiere a la dirección de
+- (Pregunta 30, H5, 13/12) Quien no tiene correo o celular registrado en BD_Egresados debe
+  escribirlos en "Confirma tus datos" para seguir a la DJ: la DJ siempre lleva los dos.
+
+- (Pregunta 28, H5, 13/12) En la DJ del Anexo 3, "Dirección" se refiere a la dirección de
   correo electrónico. La DJ en línea dice "Correo electrónico" y lleva el correo que el
   egresado confirmó o actualizó; el PDF de H7 se completa con ese correo.
 
