@@ -79,6 +79,8 @@ const TIPOS_MIME: Readonly<Record<Formato, string>> = {
   png: 'image/png',
   jpg: 'image/jpeg',
 }
+const MENSAJE_DECLARACION_SIN_ACEPTAR =
+  'Primero acepta la declaración jurada para subir tus documentos.'
 const MENSAJES_DE_ARCHIVO_RECIBIDO: Readonly<Record<CualDocumento, string>> = {
   documentoDeIdentidad: 'Recibimos tu documento de identidad.',
   firma: 'Recibimos tu firma.',
@@ -345,6 +347,11 @@ export function subirDocumento(datos: unknown): RespuestaDeSubida {
   const documento = documentoDeLaSesion(sesion)
   if (documento === null) {
     return { subido: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
+  }
+  // Joel (13/12, pregunta 31): primero la DJ y después el documento y la firma.
+  const estadoDeLaDeclaracion = CacheService.getScriptCache().get(PREFIJO_DE_DECLARACION + sesion)
+  if (estadoDeLaDeclaracion !== DECLARACION_ACEPTADA) {
+    return { subido: false, mensaje: MENSAJE_DECLARACION_SIN_ACEPTAR }
   }
   const bytes = Utilities.base64Decode(contenido)
   const revision = revisarArchivo(cual, bytes)

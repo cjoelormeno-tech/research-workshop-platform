@@ -518,6 +518,28 @@ test('subirDocumento con un código vencido o inventado pide volver a ingresar y
   assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
 })
 
+test('subirDocumento no guarda si en esa sesión no se aceptó la DJ', async () => {
+  // Joel (13/12, pregunta 31): primero la DJ y después el documento y la firma.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  // Como quien llama a la función desde la consola del navegador: una sesión solo
+  // entra y otra ve la DJ sin aceptarla.
+  const { sesion: sinDeclaracion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  const sinAceptar = verLaDeclaracion(contexto)
+
+  const resultados = [sinDeclaracion, sinAceptar].map((sesion) =>
+    contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) }),
+  )
+
+  const primeroLaDeclaracion = {
+    subido: false,
+    mensaje: 'Primero acepta la declaración jurada para subir tus documentos.',
+  }
+  assert.deepEqual(comoLoRecibeElNavegador(resultados), [primeroLaDeclaracion, primeroLaDeclaracion])
+  assert.deepEqual(google.archivosEnDrive, [])
+  assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
+})
+
 test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
   // La caché borra el código a la hora (o antes): un código vencido ya no está, como uno inventado.
   const google = googleEnMemoria()

@@ -919,7 +919,7 @@ Apps Script:
       sin ella, la prueba falla)
 - [x] subir otro archivo del mismo tipo manda el anterior a la papelera y deja el nuevo
 - [x] subirDocumento con un código vencido o inventado pide volver a ingresar y no guarda
-- [ ] subirDocumento no guarda si en esa sesión no se aceptó la DJ
+- [x] subirDocumento no guarda si en esa sesión no se aceptó la DJ
 - [ ] subirDocumento rechaza datos que no son del tipo esperado o son demasiado largos, sin
       leer el archivo
 - [ ] ante un error inesperado, subirDocumento registra el contexto sin datos personales y
