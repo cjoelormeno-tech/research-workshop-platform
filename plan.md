@@ -1054,7 +1054,7 @@ Reglas (`src/declaracion-jurada/`):
       "Declaración jurada"
 
 Apps Script:
-- [ ] el paquete deja al navegador llamar también a descargarDeclaracion
+- [x] el paquete deja al navegador llamar también a descargarDeclaracion
 - [ ] descargarDeclaracion guarda el PDF en la carpeta privada y lo anota en "Documentos
       subidos"
 - [ ] descargarDeclaracion entrega el PDF a la página para descargarlo

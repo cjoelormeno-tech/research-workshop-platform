@@ -11,6 +11,7 @@ import { abrirPestana } from './compartido.ts'
 
 export { confirmarDatos } from './paso-confirmar-datos.ts'
 export { aceptarDeclaracion } from './paso-declaracion-jurada.ts'
+export { descargarDeclaracion } from './paso-descargar-declaracion.ts'
 export { ingresarALaApp } from './paso-ingreso.ts'
 export { subirDocumento } from './paso-subir-documentos.ts'
 
