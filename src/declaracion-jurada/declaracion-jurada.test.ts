@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
-import { datosDeLaDeclaracion } from './declaracion-jurada.ts'
+import { datosDeLaDeclaracion, revisarAceptacion } from './declaracion-jurada.ts'
 
 const EGRESADA: Egresado = {
   documento: '00000000',
@@ -39,4 +39,15 @@ test('el nombre completo de quien no tiene apellido materno no lleva espacios de
   })
 
   assert.equal(datos.nombreCompleto, 'Egresada de Prueba Ficticia')
+})
+
+const DIRECCION = 'Av. Ficticia 123, San Isidro, Lima'
+
+test('no deja continuar sin marcar "Acepto"', () => {
+  const revision = revisarAceptacion({ acepto: false, direccion: DIRECCION })
+
+  assert.deepEqual(revision, {
+    valido: false,
+    mensaje: 'Para continuar, lee la declaración jurada y marca "Acepto".',
+  })
 })

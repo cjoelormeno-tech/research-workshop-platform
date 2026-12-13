@@ -35,6 +35,22 @@ function nombreCompleto(egresado: Egresado): string {
     .join(' ')
 }
 
+export type SolicitudDeAceptacion = {
+  readonly acepto: boolean
+  readonly direccion: string
+}
+
+export type RevisionDeAceptacion =
+  | { readonly valido: true; readonly direccion: string }
+  | { readonly valido: false; readonly mensaje: string }
+
+const MENSAJE_SIN_ACEPTAR = 'Para continuar, lee la declaración jurada y marca "Acepto".'
+
+export function revisarAceptacion(solicitud: SolicitudDeAceptacion): RevisionDeAceptacion {
+  if (!solicitud.acepto) return { valido: false, mensaje: MENSAJE_SIN_ACEPTAR }
+  return { valido: true, direccion: solicitud.direccion }
+}
+
 // *****789: las tres últimas cifras o letras.
 function ocultarDocumento(documento: string): string {
   return ASTERISCOS_DEL_DOCUMENTO + documento.slice(-CIFRAS_VISIBLES_DEL_DOCUMENTO)
