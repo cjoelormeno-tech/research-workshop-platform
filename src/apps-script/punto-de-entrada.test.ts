@@ -235,6 +235,22 @@ test('confirmarDatos con un código vencido o inventado pide volver a ingresar y
   assert.deepEqual(google.filasDeDatosActualizados, [TITULOS_DE_DATOS_ACTUALIZADOS])
 })
 
+test('confirmarDatos con un dato inválido responde el mensaje amable y no escribe', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const resultado = contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS, celular: '12345' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    confirmado: false,
+    mensaje:
+      'Revisa tu celular: escribe sus 9 dígitos o, si es de otro país, el número con "+" ' +
+      'y el código del país.',
+  })
+  assert.deepEqual(google.filasDeDatosActualizados, [TITULOS_DE_DATOS_ACTUALIZADOS])
+})
+
 test('al volver a entrar, el egresado ve sus datos actualizados', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
