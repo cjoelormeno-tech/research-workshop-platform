@@ -698,13 +698,11 @@ Antes de publicar (no entra en esta historia):
   cada fila de BD_Egresados lo buscan ahí primero y, si no hay, en BD_Admisión. Las
   fórmulas fila por fila sobre la pestaña completa harían lenta la hoja (unas 100.000
   filas). Probar en la copia y avisar a Joel antes de cambiar la hoja real.
-  (13/12: fórmulas diseñadas y probadas en dos archivos con datos ficticios. Las
-  fórmulas, la prueba, los pasos para la hoja real y cómo deshacerlo están en
-  `docs/bd-egresados-datos-actualizados.md`. La conexión con BD_Inscripciones espera a que
-  exista la de la app publicada y a la respuesta de la pregunta 27.)
-- Revisar quiénes pueden ver el archivo de egresados: tiene el documento y la fecha de
-  nacimiento de cada egresado, que es lo que pide la app para entrar. Dejar el acceso solo
-  a quienes lo necesitan (pregunta 27).
+  (13/12: fórmulas diseñadas y probadas en dos archivos con datos ficticios, y aplicadas
+  en la hoja real con aprobación de Joel, sin conectar: BD_Egresados se ve igual que
+  antes. Las fórmulas, la prueba, los pasos y cómo deshacerlo están en
+  `docs/bd-egresados-datos-actualizados.md`. Falta conectarla cuando exista la
+  BD_Inscripciones de la app publicada: pasos 5 a 7 de ese documento.)
 - Comprobar en la copia que un celular con código de país (+51...) se guarda con el signo
   "+" en "Datos actualizados". Al escribir "+51..." con la API de Sheets en una columna con
   formato de texto, Sheets lo tomó como una fórmula y mostró el número sin el "+" (13/12).
@@ -1203,11 +1201,14 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     de contacto corregidos?
 26. (H4, para la universidad) ¿Hace falta un aviso de privacidad (deber de información de
     la Ley N.° 29733) junto al formulario donde el egresado escribe sus datos nuevos?
-27. (13/12) El archivo de egresados tiene el documento y la fecha de nacimiento con los
-    que se entra a la app. ¿Quiénes necesitan verlo? Propuesta: solo las personas de las
-    áreas que usan el sistema, revisado antes de publicar la app.
+27. (Respondida el 13/12: ver abajo.)
 
 ### Respondidas
+
+- (Pregunta 27, 13/12) Quiénes pueden ver el archivo de egresados, que tiene el documento
+  y la fecha de nacimiento con los que se entra a la app: Joel decidió que lo sigan viendo
+  los colaboradores con cuenta institucional de USMP Virtual, porque son de confianza. El
+  bloqueo por intentos fallidos (H1) sigue protegiendo el ingreso.
 
 - (Pregunta 10, H4, 13/12) No se pide un código enviado al correo ya registrado antes de
   cambiar el correo o el celular: Joel considera que agrega complejidad a la experiencia

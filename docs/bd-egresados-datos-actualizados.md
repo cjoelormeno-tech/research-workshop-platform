@@ -163,9 +163,20 @@ persona pulse "Permitir acceso" una vez. Para la prueba se copiaron los valores 
 
 ## Cómo aplicarlo en la hoja real
 
-Requiere la aprobación de Joel. Los pasos 1 a 4 no cambian lo que se ve; los pasos 5 y 6
-esperan a que exista la BD_Inscripciones de la app publicada y a que se decida quién puede
-ver el archivo de egresados (pregunta 27 de `plan.md`).
+Los pasos 1 a 4 no cambian lo que se ve. Se hicieron el 13/12/2026, hacia las 3:10 p. m.
+de Lima, con la aprobación de Joel:
+
+- todas las celdas de BD_Egresados E2:I tenían la fórmula de siempre (revisado en filas del
+  principio, el medio y el final, sin leer datos);
+- tras el cambio, los resultados de E2:I coinciden celda por celda con los de la fórmula
+  anterior (comparados con fórmulas que cuentan diferencias, sin leer datos): 0
+  diferencias;
+- BD_Egresados tiene tantos documentos distintos antes como después de normalizarlos:
+  ninguno junta a dos personas.
+
+Los pasos 5 a 7 esperan a que exista la BD_Inscripciones de la app publicada. Joel decidió
+(pregunta 27 de `plan.md`) que el archivo de egresados lo sigan viendo los colaboradores
+con cuenta institucional.
 
 1. Revisar que nadie esté editando la hoja y anotar la hora, para volver atrás con el
    historial de versiones si hace falta.
