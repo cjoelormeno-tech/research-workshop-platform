@@ -233,6 +233,22 @@
             hecho con el escáner del celular), o la página de datos de tu pasaporte. En PDF, PNG o
             JPG, de hasta 10 MB.
           </p>
+          <!-- Con estos tipos, el iPhone convierte sus fotos HEIC a JPG al elegirlas. -->
+          <input
+            id="archivo-de-identidad"
+            name="archivo"
+            type="file"
+            accept="application/pdf,image/png,image/jpeg"
+          />
+        </form>
+        <!-- La firma va dentro del PDF de la DJ (H7): solo imágenes. -->
+        <form id="formulario-de-firma">
+          <label for="archivo-de-firma">Firma</label>
+          <p class="ayuda">
+            Una foto de tu firma hecha a mano sobre una hoja blanca, o tu firma digital. En PNG o
+            JPG, de hasta 10 MB.
+          </p>
+          <input id="archivo-de-firma" name="archivo" type="file" accept="image/png,image/jpeg" />
         </form>
       </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->

@@ -599,6 +599,24 @@ test('la página pide el documento de identidad por ambas caras en un solo archi
   dom.window.close()
 })
 
+test('cada selector de archivos ofrece solo los formatos permitidos', () => {
+  const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
+  const { document } = dom.window
+  const selector = (id: string) => document.querySelector<HTMLInputElement>(`#${id}`)
+
+  const selectores = ['archivo-de-identidad', 'archivo-de-firma'].map((id) => ({
+    tipo: selector(id)?.type,
+    acepta: selector(id)?.accept,
+  }))
+
+  // La firma va dentro del PDF de la DJ (H7): solo imágenes.
+  assert.deepEqual(selectores, [
+    { tipo: 'file', acepta: 'application/pdf,image/png,image/jpeg' },
+    { tipo: 'file', acepta: 'image/png,image/jpeg' },
+  ])
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')
