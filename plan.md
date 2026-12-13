@@ -778,7 +778,7 @@ Página:
 - [x] la página envía a aceptarDeclaracion solo el código de sesión y si marcó "Acepto"
       (quita el campo de la dirección)
 - [x] la página muestra la respuesta de aceptarDeclaracion como texto
-- [ ] si la llamada a aceptarDeclaracion falla, muestra un mensaje amable y permite volver
+- [x] si la llamada a aceptarDeclaracion falla, muestra un mensaje amable y permite volver
       a intentar
 - [ ] mientras espera la respuesta de aceptarDeclaracion, la página no vuelve a enviar
 - [ ] si la sesión venció, la página vuelve a mostrar el ingreso

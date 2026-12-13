@@ -334,6 +334,9 @@
             // textContent, nunca innerHTML, como en el ingreso.
             mensajeDeDeclaracion.textContent = respuesta.mensaje
           })
+          .withFailureHandler(() => {
+            mensajeDeDeclaracion.textContent = MENSAJE_SIN_CONEXION
+          })
           .aceptarDeclaracion({
             sesion,
             acepto: formularioDeDeclaracion.elements.acepto.checked,

@@ -417,6 +417,32 @@ test('la página muestra la respuesta de aceptarDeclaracion como texto, sin inte
   dom.window.close()
 })
 
+test('si la llamada a aceptarDeclaracion falla, la página muestra un mensaje amable y permite volver a intentar', () => {
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => CONFIRMACION_CON_DJ,
+      aceptarDeclaracion: () => {
+        llamadas += 1
+        throw new Error('NetworkError: Connection failure due to HTTP 0')
+      },
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+
+  aceptar(dom, true)
+  aceptar(dom, true)
+
+  assert.equal(
+    textoDe(dom, 'mensaje-de-declaracion'),
+    'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.',
+  )
+  assert.equal(llamadas, 2)
+  dom.window.close()
+})
+
 test('tras un ingreso correcto, la página borra el documento y la fecha del formulario de ingreso', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
 
