@@ -264,6 +264,7 @@
       // Sin sesión vigente, el egresado vuelve a ingresar con su documento y su fecha.
       function volverAlIngreso(mensajeDelServidor) {
         seccionDeDatos.hidden = true
+        seccionDeDeclaracion.hidden = true
         formulario.hidden = false
         mensaje.textContent = mensajeDelServidor
       }
@@ -336,6 +337,10 @@
         google.script.run
           .withSuccessHandler((respuesta) => {
             botonDeDeclaracion.disabled = false
+            if (respuesta.sesionVencida) {
+              volverAlIngreso(respuesta.mensaje)
+              return
+            }
             // textContent, nunca innerHTML, como en el ingreso.
             mensajeDeDeclaracion.textContent = respuesta.mensaje
           })
