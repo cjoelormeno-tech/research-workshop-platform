@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { DECLARACIONES_DEL_ANEXO_3 } from '../declaracion-jurada/anexo-3.ts'
 import { cargarPaquete } from '../test/paquete.ts'
 import { empaquetar, escribirPaquete } from './empaquetar.ts'
 
@@ -24,11 +25,14 @@ test('el paquete para Apps Script solo deja al navegador llamar a doGet, ingresa
   ])
 })
 
-test('el paquete incluye la página de ingreso y un manifiesto de app web en hora de Lima', async () => {
+test('el paquete incluye la página de ingreso, con el texto del Anexo 3 en la DJ, y un manifiesto de app web en hora de Lima', async () => {
   const archivos = await empaquetar()
 
   const pagina = readFileSync(new URL('../apps-script/ingreso.html', import.meta.url), 'utf8')
-  assert.equal(archivos['ingreso.html'], pagina)
+  assert.equal(
+    archivos['ingreso.html'],
+    pagina.replace('<!-- ANEXO_3 -->', () => DECLARACIONES_DEL_ANEXO_3),
+  )
   assert.deepEqual(JSON.parse(archivos['appsscript.json'] ?? 'null'), {
     timeZone: 'America/Lima',
     runtimeVersion: 'V8',

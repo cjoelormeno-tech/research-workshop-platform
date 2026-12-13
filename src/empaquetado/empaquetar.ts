@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url'
 
 import { build } from 'esbuild'
 
+import { DECLARACIONES_DEL_ANEXO_3 } from '../declaracion-jurada/anexo-3.ts'
+
 const PUNTOS_DE_ENTRADA = [
   'doGet',
   'ingresarALaApp',
@@ -17,8 +19,11 @@ const PUNTOS_DE_ENTRADA = [
 ] as const
 // Una variable (no una función): el navegador no la puede llamar.
 const NOMBRE_DEL_PAQUETE = 'App_'
-// Se copian tal cual: la página y el manifiesto de Apps Script.
-const ARCHIVOS_TAL_CUAL = ['ingreso.html', 'appsscript.json'] as const
+// Se copia tal cual: el manifiesto de Apps Script.
+const ARCHIVOS_TAL_CUAL = ['appsscript.json'] as const
+const PAGINA_DE_INGRESO = 'ingreso.html'
+// La marca de la página donde va el texto del Anexo 3.
+const MARCA_DEL_ANEXO_3 = '<!-- ANEXO_3 -->'
 
 const CARPETA_APPS_SCRIPT = new URL('../apps-script/', import.meta.url)
 const ENTRADA = fileURLToPath(new URL('punto-de-entrada.ts', CARPETA_APPS_SCRIPT))
@@ -30,7 +35,17 @@ export async function empaquetar(): Promise<Record<string, string>> {
       await readFile(new URL(nombre, CARPETA_APPS_SCRIPT), 'utf8'),
     ]),
   )
-  return { 'Codigo.js': await empaquetarElCodigo(), ...Object.fromEntries(copias) }
+  return {
+    'Codigo.js': await empaquetarElCodigo(),
+    [PAGINA_DE_INGRESO]: await paginaDeIngreso(),
+    ...Object.fromEntries(copias),
+  }
+}
+
+// La página de ingreso con el texto del Anexo 3 en la DJ: el mismo del PDF (H7).
+export async function paginaDeIngreso(): Promise<string> {
+  const pagina = await readFile(new URL(PAGINA_DE_INGRESO, CARPETA_APPS_SCRIPT), 'utf8')
+  return pagina.replace(MARCA_DEL_ANEXO_3, () => DECLARACIONES_DEL_ANEXO_3)
 }
 
 // clasp sube todo lo que hay en la carpeta: se vacía antes, para no subir restos

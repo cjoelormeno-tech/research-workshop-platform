@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { JSDOM } from 'jsdom'
 
-const PAGINA_DE_INGRESO = readFileSync(new URL('./ingreso.html', import.meta.url), 'utf8')
+import { paginaDeIngreso } from '../empaquetado/empaquetar.ts'
+
+// La página tal como se sube a Apps Script, con el texto del Anexo 3 en la DJ.
+const PAGINA_DE_INGRESO = await paginaDeIngreso()
 
 type Responder = (datos: unknown) => unknown
 
