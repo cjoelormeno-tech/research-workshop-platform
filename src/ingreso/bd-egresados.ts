@@ -2,6 +2,7 @@
 // en memoria) y devuelve los egresados como los usa el ingreso.
 import { columnaConTitulo, documentoDeLaCelda } from './hoja.ts'
 import type { Hoja } from './hoja.ts'
+import { FORMATO_DE_FECHA } from './reconocer-egresado.ts'
 import type { Egresado } from './reconocer-egresado.ts'
 
 const NOMBRE_DE_LA_HOJA = 'BD_Egresados'
@@ -33,12 +34,12 @@ export function leerEgresados(hoja: Hoja, avisar: (mensaje: string) => void = ()
   const egresados = filas.flatMap((fila) => {
     // Sin una fecha válida no se puede reconocer a nadie. Además, una celda vacía
     // convertida a fecha daría 31/12/1969, y alguien podría entrar con esa fecha.
-    const fecha = fila[fechaNacimiento]
-    if (!(fecha instanceof Date)) return []
+    const fecha = fechaDeLaCelda(fila[fechaNacimiento], fechaComoEnLaHoja)
+    if (fecha === null) return []
     return [
       {
         documento: documentoDeLaCelda(fila[documento]),
-        fechaNacimiento: fechaComoEnLaHoja.format(fecha),
+        fechaNacimiento: fecha,
         nombres: String(fila[nombres]),
         programa: String(fila[programa]),
       },
@@ -47,6 +48,15 @@ export function leerEgresados(hoja: Hoja, avisar: (mensaje: string) => void = ()
   const filasSinFecha = filas.length - egresados.length
   if (filasSinFecha > 0) avisar(avisoDeFilasSinFecha(filasSinFecha))
   return egresados
+}
+
+// En la hoja real la fecha llega como texto dd/mm/aaaa: BD_Admisión la convierte
+// con TEXT y BD_Egresados la trae con XLOOKUP. Una celda con formato de fecha
+// llega como Date. Devuelve null si no hay fecha.
+function fechaDeLaCelda(celda: unknown, fechaComoEnLaHoja: Intl.DateTimeFormat): string | null {
+  if (celda instanceof Date) return fechaComoEnLaHoja.format(celda)
+  if (typeof celda === 'string' && FORMATO_DE_FECHA.test(celda)) return celda
+  return null
 }
 
 function avisoDeFilasSinFecha(cantidad: number): string {

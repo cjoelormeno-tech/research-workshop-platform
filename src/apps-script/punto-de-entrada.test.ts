@@ -141,6 +141,18 @@ test('ingresarALaApp reconoce a un egresado de BD_Egresados', async () => {
   assert.deepEqual(comoLoRecibeElNavegador(resultado), BIENVENIDA)
 })
 
+test('ingresarALaApp reconoce a un egresado cuya fecha de nacimiento llega como texto dd/mm/aaaa, como la entrega BD_Admisión', async () => {
+  // En la hoja real, BD_Admisión convierte la fecha con TEXT(...;"dd/mm/yyyy") y
+  // BD_Egresados la trae con XLOOKUP: Sheets la entrega como texto, no como fecha.
+  const [titulos = [], fila = []] = FILAS_DE_PRUEBA_BD_EGRESADOS
+  const fechaComoTexto = fila.map((celda) => (celda instanceof Date ? '15/03/1990' : celda))
+  const contexto = await cargarPaquete(googleEnMemoria([titulos, fechaComoTexto]).globales)
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), BIENVENIDA)
+})
+
 test('ingresarALaApp cuenta los intentos fallidos en las propiedades del script con una clave HMAC, sin el documento', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
@@ -319,7 +331,8 @@ test('ingresarALaApp registra cuántas filas de BD_Egresados no tienen fecha, si
   const conDosFilasSinFecha = [
     ...FILAS_DE_PRUEBA_BD_EGRESADOS,
     ['00000001', '', 'Egresado Sin Fecha', MSC],
-    ['00000002', '15/03/1990', 'Egresada Con Fecha En Texto', MSC],
+    // El texto dd/mm/aaaa sí vale (así llega de BD_Admisión); otro formato, no.
+    ['00000002', '1990-03-15', 'Egresada Con Fecha En Otro Formato', MSC],
   ]
   const google = googleEnMemoria(conDosFilasSinFecha)
   const contexto = await cargarPaquete(google.globales)

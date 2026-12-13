@@ -27,7 +27,7 @@ const MENSAJE_FORMATO_DE_FECHA =
 const MENSAJE_FECHA_INEXISTENTE =
   'Esa fecha no existe. Revisa el día y el mes de tu fecha de nacimiento.'
 
-const FORMATO_DE_FECHA = /^\d{2}\/\d{2}\/\d{4}$/
+export const FORMATO_DE_FECHA = /^\d{2}\/\d{2}\/\d{4}$/
 
 export function reconocerEgresado(
   egresados: readonly Egresado[],

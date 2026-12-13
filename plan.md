@@ -608,10 +608,12 @@ Decisiones técnicas (en lenguaje llano):
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
 
 Defecto de H1: la fecha de nacimiento llega como texto.
-- [ ] ingresarALaApp reconoce a un egresado cuya fecha de nacimiento llega como texto
+- [x] ingresarALaApp reconoce a un egresado cuya fecha de nacimiento llega como texto
       dd/mm/aaaa, como la entrega BD_Admisión
-- [ ] lee la fecha de nacimiento escrita como texto dd/mm/aaaa
-- [ ] una fecha escrita como texto con otro formato cuenta como fila sin fecha válida
+- [x] lee la fecha de nacimiento escrita como texto dd/mm/aaaa
+- [x] una fecha escrita como texto con otro formato cuenta como fila sin fecha válida
+      (la prueba de H1 que contaba filas sin fecha usaba "15/03/1990" en texto como fecha
+      inválida; ahora usa "1990-03-15")
 
 Reglas (`src/confirmar-datos/`):
 - [ ] lee de BD_Egresados los apellidos, el teléfono y el correo personal de cada egresado

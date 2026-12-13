@@ -87,6 +87,29 @@ test('lee la fecha de nacimiento en la zona horaria de la hoja', () => {
   assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
 })
 
+test('lee la fecha de nacimiento escrita como texto dd/mm/aaaa', () => {
+  // Así llega en la hoja real: BD_Admisión la convierte en texto con TEXT(...;"dd/mm/yyyy").
+  const hoja = hojaEnMemoria([TITULOS, ['00000000', '15/03/1990', 'Egresada de Prueba', MSC]])
+
+  assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
+})
+
+test('una fecha escrita como texto con otro formato cuenta como fila sin fecha válida', () => {
+  const hoja = hojaEnMemoria([
+    TITULOS,
+    ['00000001', '1990-03-15', 'Egresado Con Otro Formato', MSC],
+    ['00000000', '15/03/1990', 'Egresada de Prueba', MSC],
+  ])
+  const avisos: string[] = []
+
+  const egresados = leerEgresados(hoja, (aviso) => avisos.push(aviso))
+
+  assert.deepEqual(egresados, [EGRESADA_LEIDA])
+  assert.deepEqual(avisos, [
+    'BD_Egresados tiene 1 fila sin una fecha de nacimiento válida: esa persona no puede ingresar.',
+  ])
+})
+
 test('no falla si una fila de BD_Egresados no tiene fecha de nacimiento', () => {
   const hoja = hojaEnMemoria([
     TITULOS,
