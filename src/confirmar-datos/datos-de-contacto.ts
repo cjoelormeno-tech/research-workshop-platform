@@ -41,7 +41,10 @@ const CAMPOS: readonly Campo[] = [
 const SE_ESCRIBEN_DE_NUEVO: readonly Campo[] = ['correoPersonal', 'celular']
 const NOMBRES_Y_APELLIDOS: readonly Campo[] = ['nombres', 'apellidoPaterno', 'apellidoMaterno']
 const MENSAJE_NOMBRE_VACIO = 'Escribe tus nombres y tus apellidos: no pueden quedar vacíos.'
-const FORMATO_DE_NOMBRE = /^[A-Za-z ]+$/
+// Empieza con una letra (así nunca con "=", que Sheets tomaría como fórmula) y sigue
+// con letras de cualquier idioma, con sus tildes, espacios, apóstrofos, guiones o
+// puntos: "Ángela Ñusta", "D'Prueba", "Pérez-Ficticia O’Inventada Jr.".
+const FORMATO_DE_NOMBRE = /^\p{L}[\p{L}\p{M} '’.-]*$/u
 const MENSAJE_NOMBRE_CON_SIMBOLOS =
   'Revisa tus nombres y tus apellidos: usa solo letras, espacios, apóstrofos o guiones.'
 

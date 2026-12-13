@@ -113,6 +113,24 @@ test('rechaza nombres o apellidos con números o símbolos (por ejemplo, "=")', 
   }
 })
 
+test('acepta nombres con tildes, ñ y apóstrofos', () => {
+  const propuestos = {
+    ...SIN_CAMBIOS,
+    nombres: 'Ángela Ñusta',
+    apellidoPaterno: "D'Prueba",
+    apellidoMaterno: 'Pérez-Ficticia O’Inventada Jr.',
+  }
+
+  assert.deepEqual(revisarCambios(EGRESADA, propuestos), {
+    valido: true,
+    cambios: {
+      nombres: 'Ángela Ñusta',
+      apellidoPaterno: "D'Prueba",
+      apellidoMaterno: 'Pérez-Ficticia O’Inventada Jr.',
+    },
+  })
+})
+
 test('quien no tiene apellido materno en BD_Egresados puede confirmar sin él', () => {
   const sinApellidoMaterno = { ...EGRESADA, apellidoMaterno: '' }
 

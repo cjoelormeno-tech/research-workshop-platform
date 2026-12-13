@@ -628,7 +628,7 @@ Reglas (`src/confirmar-datos/`):
 - [x] quien no tiene apellido materno en BD_Egresados puede confirmar sin él (vigila una
       decisión: pasa desde el inicio y falla si se rechaza todo apellido vacío)
 - [x] rechaza nombres o apellidos con números o símbolos (por ejemplo, "=")
-- [ ] acepta nombres con tildes, ñ y apóstrofos
+- [x] acepta nombres con tildes, ñ y apóstrofos
 - [ ] lee de la pestaña "Datos actualizados" el dato más reciente de cada egresado
 - [ ] usa los datos actualizados en lugar de los de BD_Egresados
 
