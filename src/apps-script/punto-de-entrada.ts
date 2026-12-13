@@ -81,6 +81,8 @@ const TIPOS_MIME: Readonly<Record<Formato, string>> = {
 }
 const MENSAJE_ARCHIVO_ILEGIBLE =
   'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.'
+const MENSAJE_ERROR_AL_SUBIR =
+  'Tuvimos un problema al guardar tu archivo. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 const MENSAJE_DECLARACION_SIN_ACEPTAR =
   'Primero acepta la declaración jurada para subir tus documentos.'
 const MENSAJES_DE_ARCHIVO_RECIBIDO: Readonly<Record<CualDocumento, string>> = {
@@ -347,6 +349,16 @@ type SolicitudDeSubida = {
 export function subirDocumento(datos: unknown): RespuestaDeSubida {
   const solicitud = leerSubida(datos)
   if (!solicitud) return { subido: false, mensaje: MENSAJE_ARCHIVO_ILEGIBLE }
+  try {
+    return subirConLaSesion(solicitud)
+  } catch (error) {
+    // Al registro va solo el error técnico, nunca el documento ni el archivo.
+    console.error('No se pudo guardar un archivo subido.', String(error))
+    return { subido: false, mensaje: MENSAJE_ERROR_AL_SUBIR }
+  }
+}
+
+function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   const { sesion, cual, contenido } = solicitud
   const documento = documentoDeLaSesion(sesion)
   if (documento === null) {

@@ -570,6 +570,27 @@ test('subirDocumento rechaza datos que no son del tipo esperado o son demasiado 
   assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
 })
 
+const ERROR_AL_SUBIR = {
+  subido: false,
+  mensaje:
+    'Tuvimos un problema al guardar tu archivo. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.',
+}
+
+test('ante un error inesperado, subirDocumento registra el contexto sin datos personales y muestra un mensaje genérico', async () => {
+  const google = googleEnMemoria()
+  google.filasDeDocumentosSubidos[0] = ['ID', 'Documento', 'ID del archivo', 'Fecha']
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  const resultado = contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), ERROR_AL_SUBIR)
+  assert.deepEqual(google.errores, [
+    'No se pudo guardar un archivo subido. Error: A la pestaña Documentos subidos le falta la ' +
+      'columna "Fecha de subida". Revisa la fila de títulos.',
+  ])
+})
+
 test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
   // La caché borra el código a la hora (o antes): un código vencido ya no está, como uno inventado.
   const google = googleEnMemoria()
