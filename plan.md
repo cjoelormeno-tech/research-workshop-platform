@@ -745,7 +745,7 @@ Reglas (`src/declaracion-jurada/`):
 - [x] no deja continuar sin marcar "Acepto"
 - [x] pide escribir la dirección cuando llega vacía
 - [x] rechaza una dirección que empieza con un signo (por ejemplo, "=")
-- [ ] acepta una dirección con tildes, ñ, números y signos como N.º, #, / y comas, y la
+- [x] acepta una dirección con tildes, ñ, números y signos como N.º, #, / y comas, y la
       guarda sin espacios alrededor
 - [ ] arma la fila de "Declaraciones juradas" con el documento, la fecha y la dirección,
       cada uno bajo su título

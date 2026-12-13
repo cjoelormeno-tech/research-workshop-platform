@@ -58,7 +58,7 @@ export function revisarAceptacion(solicitud: SolicitudDeAceptacion): RevisionDeA
   if (!COMIENZO_DE_DIRECCION.test(direccion)) {
     return { valido: false, mensaje: MENSAJE_DIRECCION_CON_SIGNO }
   }
-  return { valido: true, direccion: solicitud.direccion }
+  return { valido: true, direccion }
 }
 
 // *****789: las tres últimas cifras o letras.

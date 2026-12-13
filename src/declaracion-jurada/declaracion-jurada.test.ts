@@ -76,3 +76,15 @@ test('rechaza una dirección que empieza con un signo (por ejemplo, "=")', () =>
     )
   }
 })
+
+test('acepta una dirección con tildes, ñ, números y signos como N.º, #, / y comas, y la guarda sin espacios alrededor', () => {
+  const revision = revisarAceptacion({
+    acepto: true,
+    direccion: '  Jr. Ñandú Ficticio 456, Dpto. 3/B, Mz. A N.º 7 #2, Urb. Inventada, Pueblo Libre  ',
+  })
+
+  assert.deepEqual(revision, {
+    valido: true,
+    direccion: 'Jr. Ñandú Ficticio 456, Dpto. 3/B, Mz. A N.º 7 #2, Urb. Inventada, Pueblo Libre',
+  })
+})
