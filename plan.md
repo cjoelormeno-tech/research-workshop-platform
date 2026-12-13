@@ -1033,9 +1033,8 @@ Decisiones técnicas (en lenguaje llano):
   Documento "Declaración jurada". Cuenta para el tope de 10 archivos en 24 horas de H6.
 - La página descarga el PDF sin pasar por Drive: el servidor lo envía y el navegador lo
   guarda como `declaracion-jurada.pdf`. Los egresados no necesitan acceso a la carpeta.
-- Preguntas 6 (la huella) y 29 (los textos "taller de tesis" y "S/. 4600") hechas a Joel el
-  13/12. Mientras responde, el PDF va sin recuadro de huella, que es lo recomendado: la
-  huella es un dato biométrico, sensible según la Ley N.° 29733.
+- Joel decidió (13/12, preguntas 6 y 29) que el PDF va sin recuadro de huella y que la DJ
+  dice "Taller Trabajo de Investigación" y "S/ 4,600", en pantalla y en el PDF.
 
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
 
@@ -1049,6 +1048,8 @@ Reglas (`src/declaracion-jurada/`):
 - [x] coloca la firma en el lugar de la firma, como imagen dentro del documento
 - [x] los datos del egresado no cambian el documento: "<", "&" y las comillas se escriben
       como texto
+- [ ] la DJ nombra el Taller Trabajo de Investigación y su precio, S/ 4,600 (Joel,
+      pregunta 29; en `anexo-3.ts`, para la página y el PDF)
 - [ ] nombra el PDF sin datos personales y lo anota en "Documentos subidos" como
       "Declaración jurada"
 
@@ -1496,8 +1497,7 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 4. (H9 a H11) ¿Es un solo recibo de S/ 4,600 o dos (S/ 3,000 de inscripción y S/ 1,600 de
    derecho de asesor), como separa el documento del taller?
 5. (H9b) Si el egresado paga su deuda antes del 03/02, ¿puede seguir con su inscripción?
-6. (H7) La DJ del Anexo 3 tiene un espacio para la huella: ¿se quita en la versión en línea
-   o se pide una foto de la huella?
+6. (Respondida el 13/12: ver abajo.)
 7. (H11) El texto de "próximos pasos" del correo T3 para el egresado ya inscrito.
 8. (H13) ¿Qué cuenta como abandono y cada cuánto avisar a Ventas? Propuesta: 48 horas en
    el mismo paso y un resumen diario a las 8 de la mañana.
@@ -1539,14 +1539,23 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     la Ley N.° 29733) junto al formulario donde el egresado escribe sus datos nuevos?
 27. (Respondida el 13/12: ver abajo.)
 28. (Respondida el 13/12: ver abajo.)
-29. (H5) La DJ en línea copia el Anexo 3 tal cual, que habla de "taller de tesis" y de
-    "S/. 4600". ¿Se deja así o se cambia por "Taller Trabajo de Investigación" y
-    "S/ 4,600"?
+29. (Respondida el 13/12: ver abajo.)
 30. (Respondida el 13/12: ver abajo.)
 31. (Respondida el 13/12: ver abajo.)
 32. (Respondida el 13/12: ver abajo.)
+33. (H7, sin apuro) Con el cambio de la pregunta 29, el punto 5 de la DJ dice "estaré sujeto a
+    las evaluaciones del avance de la tesis". ¿Se deja "de la tesis" o pasa a "del trabajo de
+    investigación"? (El punto 10 habla de la sustentación de una tesis y se deja igual.)
 
 ### Respondidas
+
+- (Pregunta 29, H5 y H7, 13/12) La DJ dice "Taller Trabajo de Investigación" donde el Anexo
+  3 dice "taller de tesis", y el precio "S/ 4,600" en lugar de "S/. 4600", en pantalla y en
+  el PDF.
+
+- (Pregunta 6, H7, 13/12) Se quita el recuadro de la huella: el PDF de la DJ lleva solo la
+  firma que subió el egresado. No se pide la huella, que es un dato biométrico (sensible
+  según la Ley N.° 29733).
 
 - (Pregunta 32, H6, 13/12) El DNI se pide por ambas caras, en un solo archivo: un PDF con
   las dos caras (por ejemplo, con el escáner del celular) o una foto de la copia, como la
