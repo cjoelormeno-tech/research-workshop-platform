@@ -31,3 +31,13 @@ test('rechaza el documento de identidad en otro formato con un mensaje amable', 
   }
   assert.deepEqual(revisiones, [rechazo, rechazo])
 })
+
+test('acepta la firma en PNG o JPG y la rechaza en PDF', () => {
+  const revisiones = [PNG, JPG, PDF].map((bytes) => revisarArchivo('firma', bytes))
+
+  assert.deepEqual(revisiones, [
+    { valido: true, formato: 'png' },
+    { valido: true, formato: 'jpg' },
+    { valido: false, mensaje: 'Tu firma debe ser una imagen PNG o JPG. Elige otro archivo.' },
+  ])
+})

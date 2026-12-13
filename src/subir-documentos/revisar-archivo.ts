@@ -17,15 +17,21 @@ const INICIOS: Readonly<Record<Formato, readonly number[]>> = {
   jpg: [0xff, 0xd8, 0xff],
 }
 
-export function revisarArchivo(_cual: CualDocumento, bytes: readonly number[]): RevisionDeArchivo {
-  const formato = (Object.keys(INICIOS) as Formato[]).find((candidato) =>
+// La firma va incrustada en el PDF de la DJ (H7): tiene que ser una imagen.
+const FORMATOS_PERMITIDOS: Readonly<Record<CualDocumento, readonly Formato[]>> = {
+  documentoDeIdentidad: ['pdf', 'png', 'jpg'],
+  firma: ['png', 'jpg'],
+}
+
+const MENSAJES_DE_FORMATO: Readonly<Record<CualDocumento, string>> = {
+  documentoDeIdentidad: 'Tu documento de identidad debe estar en PDF, PNG o JPG. Elige otro archivo.',
+  firma: 'Tu firma debe ser una imagen PNG o JPG. Elige otro archivo.',
+}
+
+export function revisarArchivo(cual: CualDocumento, bytes: readonly number[]): RevisionDeArchivo {
+  const formato = FORMATOS_PERMITIDOS[cual].find((candidato) =>
     INICIOS[candidato].every((byte, posicion) => bytes[posicion] === byte),
   )
-  if (!formato) {
-    return {
-      valido: false,
-      mensaje: 'Tu documento de identidad debe estar en PDF, PNG o JPG. Elige otro archivo.',
-    }
-  }
+  if (!formato) return { valido: false, mensaje: MENSAJES_DE_FORMATO[cual] }
   return { valido: true, formato }
 }
