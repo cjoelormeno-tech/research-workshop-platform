@@ -492,6 +492,26 @@ Salieron de la revisión de código y de seguridad de las mejoras:
 - [x] avisa en el registro de cada fila de BD_Calendario que tiene alguna fecha pero no
       las cuatro (por ejemplo, una fecha escrita como texto), sin avisar de filas vacías
 
+Imágenes de Joel (13/12). Envió la foto de asesoría virtual y el fondo de la vista previa al
+compartir el enlace; la foto de Ventas no va. Se aplican según las medidas que recomendó el
+especialista (documento de prompts del 12/12).
+
+Decisiones técnicas (en lenguaje llano):
+- La foto va al final de "¿A quién está dirigido este taller?", antes de "Tus beneficios",
+  en dos recortes de la misma imagen: el celular descarga el de 700×525 (máximo 60 KB) y la
+  computadora el de 1408×792 (máximo 120 KB), en formato WebP. Se descarga solo cuando el
+  egresado baja por la página, para que la portada aparezca igual de rápido.
+- La vista previa (1200×630, máximo 300 KB) lleva el fondo de Joel con el logo y el nombre
+  del taller, sin fechas ni precio, para que sirva en todas las convocatorias. WhatsApp
+  pide la imagen con su dirección completa, así que se usa la dirección que Joel eligió para
+  la landing: la vista previa se verá cuando esa dirección esté configurada.
+
+Pruebas:
+- [x] "¿A quién está dirigido este taller?" termina con la foto de asesoría virtual, en su
+      recorte de celular y de computadora, con texto alternativo y dentro del peso acordado
+- [ ] al compartir el enlace, se ve la vista previa con el título, la descripción y la
+      imagen del taller
+
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
   y la app en esa misma dirección, terminada en /inscripcion. Los registros los configura

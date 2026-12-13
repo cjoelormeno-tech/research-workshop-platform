@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { JSDOM } from 'jsdom'
@@ -34,6 +34,10 @@ function elementoDeSeccion(documento: Document, titulo: string): Element | null 
     (h2) => textoVisible(h2) === titulo,
   )
   return encabezado?.parentElement
+}
+
+function pesoEnKB(archivo: string): number {
+  return statSync(new URL(archivo, import.meta.url)).size / 1024
 }
 
 // Fechas ficticias de una convocatoria, como las entrega la app desde BD_Calendario.
@@ -223,6 +227,30 @@ test('explica a quién está dirigido y qué incluye el taller', () => {
   assert.match(incluye, /Modalidad: Virtual, con actividades sincrónicas/)
   assert.match(incluye, /asesor temático/)
   assert.match(incluye, /Corrección de estilo y asesoría estadística/)
+})
+
+test('"¿A quién está dirigido este taller?" termina con la foto de asesoría virtual, en su recorte de celular y de computadora', () => {
+  const documento = abrirLanding()
+
+  const foto = elementoDeSeccion(documento, '¿A quién está dirigido este taller?')?.lastElementChild
+  const enComputadora = foto?.querySelector('source')
+  const enCelular = foto?.querySelector('img')
+
+  assert.equal(foto?.tagName, 'PICTURE')
+  assert.equal(enComputadora?.getAttribute('media'), '(min-width: 48rem)')
+  assert.equal(enComputadora?.getAttribute('srcset'), 'imagenes/asesoria-virtual-1408x792.webp')
+  assert.deepEqual([enComputadora?.getAttribute('width'), enComputadora?.getAttribute('height')], ['1408', '792'])
+  assert.equal(enCelular?.getAttribute('src'), 'imagenes/asesoria-virtual-700x525.webp')
+  assert.deepEqual([enCelular?.getAttribute('width'), enCelular?.getAttribute('height')], ['700', '525'])
+  assert.equal(
+    enCelular?.getAttribute('alt'),
+    'Profesional avanza su trabajo de investigación en una asesoría virtual desde su laptop.',
+  )
+  // Se descarga cuando el egresado baja por la página: la portada no espera a la foto.
+  assert.equal(enCelular?.getAttribute('loading'), 'lazy')
+  // Pesos acordados con el especialista, para que cargue rápido con datos móviles.
+  assert.ok(pesoEnKB('imagenes/asesoria-virtual-1408x792.webp') <= 120)
+  assert.ok(pesoEnKB('imagenes/asesoria-virtual-700x525.webp') <= 60)
 })
 
 test('lo que incluye la asesoría del asesor temático empieza con mayúscula', () => {
