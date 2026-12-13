@@ -218,6 +218,16 @@ function confirmarConLaSesion(solicitud: SolicitudDeConfirmacion): RespuestaDeCo
   return { confirmado: true, mensaje: MENSAJE_DATOS_CONFIRMADOS }
 }
 
+type RespuestaDeAceptacion =
+  | { readonly aceptado: true; readonly mensaje: string }
+  | { readonly aceptado: false; readonly mensaje: string; readonly sesionVencida?: true }
+
+// H5: el egresado lee la declaración jurada (Anexo 3), escribe su dirección y marca
+// "Acepto".
+export function aceptarDeclaracion(_datos: unknown): RespuestaDeAceptacion {
+  return { aceptado: false, sesionVencida: true, mensaje: SESION_VENCIDA.mensaje }
+}
+
 // Decisión de Joel (12/12): los intentos de un documento se borran 24 horas
 // después de su último fallo, aunque esa persona no vuelva a intentar. Revisar
 // todo el almacén cuesta, así que se hace como mucho una vez por hora.

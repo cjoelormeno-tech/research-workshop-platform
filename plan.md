@@ -751,7 +751,7 @@ Reglas (`src/declaracion-jurada/`):
       cada uno bajo su título
 
 Apps Script:
-- [ ] el paquete deja al navegador llamar también a aceptarDeclaracion
+- [x] el paquete deja al navegador llamar también a aceptarDeclaracion
 - [ ] confirmarDatos entrega los datos de la DJ, con los nombres ya corregidos
 - [ ] aceptarDeclaracion guarda en "Declaraciones juradas" el documento, la fecha y la hora
       de la aceptación y la dirección
