@@ -372,6 +372,18 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   const bytes = Utilities.base64Decode(contenido)
   const revision = revisarArchivo(cual, bytes)
   if (!revision.valido) return { subido: false, mensaje: revision.mensaje }
+  guardarEnLugarDelAnterior(documento, cual, bytes, revision.formato)
+  return { subido: true, mensaje: MENSAJES_DE_ARCHIVO_RECIBIDO[cual] }
+}
+
+// Guarda el archivo en la carpeta privada, lo anota en "Documentos subidos" y manda
+// a la papelera el que reemplaza.
+function guardarEnLugarDelAnterior(
+  documento: string,
+  cual: CualDocumento,
+  bytes: GoogleAppsScript.Byte[],
+  formato: Formato,
+): void {
   const propiedades = PropertiesService.getScriptProperties()
   const carpeta = DriveApp.getFolderById(
     propiedadObligatoria(propiedades, PROPIEDAD_ID_CARPETA_DOCUMENTOS),
@@ -381,8 +393,8 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   exigirHoraDeLima(pestana)
   const anterior = archivoVigente(pestana, documento, cual)
   const [titulos = []] = pestana.getDataRange().getValues()
-  const nombre = nombreDelArchivo(cual, revision.formato, Utilities.getUuid())
-  const archivo = carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[revision.formato], nombre))
+  const nombre = nombreDelArchivo(cual, formato, Utilities.getUuid())
+  const archivo = carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre))
   try {
     pestana.appendRow(filaDelDocumentoSubido(titulos, documento, cual, archivo.getId(), new Date()))
   } catch (error) {
@@ -393,7 +405,6 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   // El nuevo reemplaza al anterior: la papelera de Drive lo borra a los 30 días, así
   // no quedan copias de más del documento de identidad.
   if (anterior !== undefined) DriveApp.getFileById(anterior).setTrashed(true)
-  return { subido: true, mensaje: MENSAJES_DE_ARCHIVO_RECIBIDO[cual] }
 }
 
 // Los archivos heredan el acceso de la carpeta: compartida con un enlace o con todo
