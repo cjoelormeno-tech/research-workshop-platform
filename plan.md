@@ -912,7 +912,7 @@ Apps Script:
 - [x] el paquete deja al navegador llamar también a subirDocumento
 - [x] subirDocumento guarda el archivo en la carpeta privada con un nombre sin datos
       personales
-- [ ] subirDocumento registra en "Documentos subidos" el documento, cuál es, el archivo y la
+- [x] subirDocumento registra en "Documentos subidos" el documento, cuál es, el archivo y la
       fecha y la hora
 - [ ] subirDocumento con un archivo inválido responde el mensaje amable y no guarda nada
 - [ ] subir otro archivo del mismo tipo manda el anterior a la papelera y deja el nuevo

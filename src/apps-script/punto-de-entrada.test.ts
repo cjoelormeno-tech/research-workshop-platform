@@ -14,6 +14,7 @@ import {
   SECRETO_DE_PRUEBA,
   TITULOS_DE_DATOS_ACTUALIZADOS,
   TITULOS_DE_DECLARACIONES_JURADAS,
+  TITULOS_DE_DOCUMENTOS_SUBIDOS,
 } from '../test/dobles-de-google.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
@@ -410,6 +411,7 @@ test('ante un error inesperado, aceptarDeclaracion registra el contexto sin dato
 
 // H6: archivos ficticios, con los primeros bytes de cada formato.
 const PDF_FICTICIO = [...Buffer.from('%PDF-1.7\ndocumento de identidad ficticio')]
+const PNG_FICTICIO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('firma ficticia')]
 const enBase64 = (bytes: number[]) => Buffer.from(bytes).toString('base64')
 
 // Como en la página: entra, confirma sus datos y acepta la DJ. Devuelve el código de sesión.
@@ -443,6 +445,22 @@ test('subirDocumento guarda el archivo en la carpeta privada con un nombre sin d
       tipo: 'application/pdf',
       bytes: PDF_FICTICIO,
     },
+  ])
+})
+
+test('subirDocumento registra en "Documentos subidos" el documento, cuál es, el archivo y la fecha y la hora', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  contexto.subirDocumento({ sesion, cual: 'documentoDeIdentidad', contenido: enBase64(PDF_FICTICIO) })
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  // AHORA_DE_PRUEBA es el lunes 21/12/2026 a las 10:00 de Lima.
+  assert.deepEqual(google.filasDeDocumentosSubidos, [
+    TITULOS_DE_DOCUMENTOS_SUBIDOS,
+    ['00000000', 'Documento de identidad', 'archivo-ficticio-1', AHORA_DE_PRUEBA],
+    ['00000000', 'Firma', 'archivo-ficticio-2', AHORA_DE_PRUEBA],
   ])
 })
 

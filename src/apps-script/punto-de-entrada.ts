@@ -33,7 +33,7 @@ import type {
   SolicitudDeIngreso,
 } from '../ingreso/reconocer-egresado.ts'
 import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
-import { nombreDelArchivo } from '../subir-documentos/documentos-subidos.ts'
+import { filaDelDocumentoSubido, nombreDelArchivo } from '../subir-documentos/documentos-subidos.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import type { CualDocumento, Formato } from '../subir-documentos/revisar-archivo.ts'
 
@@ -58,6 +58,7 @@ const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DEUDAS = 'Deudas'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
 const PESTANA_DECLARACIONES_JURADAS = 'Declaraciones juradas'
+const PESTANA_DOCUMENTOS_SUBIDOS = 'Documentos subidos'
 const MENSAJE_DECLARACION_ACEPTADA = 'Gracias. Registramos que aceptaste la declaración jurada.'
 // En la caché, por sesión: la DJ que confirmarDatos mostró (H5).
 const PREFIJO_DE_DECLARACION = 'declaracion_'
@@ -334,15 +335,20 @@ type SolicitudDeSubida = {
 // H6: el egresado sube su documento de identidad o su firma. El archivo va a la
 // carpeta privada de Drive con un nombre sin datos personales.
 export function subirDocumento(datos: unknown): RespuestaDeSubida {
-  const { cual, contenido } = datos as SolicitudDeSubida
+  const { sesion, cual, contenido } = datos as SolicitudDeSubida
+  const documento = documentoDeLaSesion(sesion) as string
   const bytes = Utilities.base64Decode(contenido)
   const revision = revisarArchivo(cual, bytes)
   if (!revision.valido) return { subido: false, mensaje: revision.mensaje }
+  const propiedades = PropertiesService.getScriptProperties()
   const carpeta = DriveApp.getFolderById(
-    propiedadObligatoria(PropertiesService.getScriptProperties(), PROPIEDAD_ID_CARPETA_DOCUMENTOS),
+    propiedadObligatoria(propiedades, PROPIEDAD_ID_CARPETA_DOCUMENTOS),
   )
   const nombre = nombreDelArchivo(cual, revision.formato, Utilities.getUuid())
-  carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[revision.formato], nombre))
+  const archivo = carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[revision.formato], nombre))
+  const pestana = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DOCUMENTOS_SUBIDOS)
+  const [titulos = []] = pestana.getDataRange().getValues()
+  pestana.appendRow(filaDelDocumentoSubido(titulos, documento, cual, archivo.getId(), new Date()))
   return { subido: true, mensaje: MENSAJES_DE_ARCHIVO_RECIBIDO[cual] }
 }
 
