@@ -785,6 +785,13 @@ Página:
 - [x] al mostrar la DJ, la página empieza con la casilla sin marcar y sin mensaje
 - [x] la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho
 
+Antes de publicar (no entra en esta historia):
+- Crear en BD_Inscripciones la pestaña "Declaraciones juradas" (ID, Fecha de aceptación),
+  con la columna ID en texto sin formato, como en "Datos actualizados", y protegerla para
+  que solo la edite la cuenta dueña de la app.
+- Poner BD_Inscripciones en la zona horaria de Lima (README) y comprobar en la copia que la
+  fecha de aceptación se ve en hora de Lima.
+
 Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar sus datos,
 leer la DJ, intentar seguir sin marcar "Acepto", marcarlo y ver la fila nueva en
 "Declaraciones juradas".
@@ -1211,6 +1218,8 @@ Pruebas:
 - (H4, revisión) Datos de prueba repetidos: los títulos de "Datos actualizados",
   `SIN_CAMBIOS` y la egresada base están en varios archivos de prueba. Llevarlos a
   `src/test/dobles-de-google.ts`.
+- (H5) `ocultarDocumento` (DJ) y `ocultarCelular` (H4) hacen lo mismo con distinta cantidad
+  de asteriscos: unirlas si aparece un tercer dato que ocultar así.
 
 ## Preguntas abiertas para el cliente
 
