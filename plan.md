@@ -660,7 +660,7 @@ Página:
 - [x] si la llamada a confirmarDatos falla (por ejemplo, sin conexión), muestra un mensaje
       amable y permite volver a intentar
 - [x] mientras espera la respuesta de confirmarDatos, la página no vuelve a enviar
-- [ ] si la sesión venció, la página vuelve a mostrar el ingreso
+- [x] si la sesión venció, la página vuelve a mostrar el ingreso
 
 Antes de publicar (no entra en esta historia):
 - BD_Egresados tiene unas 100.000 filas con fórmulas y la app las lee todas en cada

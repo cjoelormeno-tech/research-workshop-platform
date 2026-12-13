@@ -163,6 +163,13 @@
         seccionDeDatos.hidden = false
       }
 
+      // Sin sesión vigente, el egresado vuelve a ingresar con su documento y su fecha.
+      function volverAlIngreso(mensajeDelServidor) {
+        seccionDeDatos.hidden = true
+        formulario.hidden = false
+        mensaje.textContent = mensajeDelServidor
+      }
+
       formulario.addEventListener('submit', (evento) => {
         evento.preventDefault()
         // Un segundo envío mientras se espera gastaría otro intento.
@@ -197,9 +204,13 @@
         const campos = formularioDeDatos.elements
         google.script.run
           .withSuccessHandler((respuesta) => {
+            botonDeDatos.disabled = false
+            if (respuesta.sesionVencida) {
+              volverAlIngreso(respuesta.mensaje)
+              return
+            }
             // textContent, nunca innerHTML, como en el ingreso.
             mensajeDeDatos.textContent = respuesta.mensaje
-            botonDeDatos.disabled = false
           })
           .withFailureHandler(() => {
             mensajeDeDatos.textContent = MENSAJE_SIN_CONEXION

@@ -229,6 +229,26 @@ test('mientras espera la respuesta de confirmarDatos, la página no vuelve a env
   dom.window.close()
 })
 
+test('si la sesión venció, la página vuelve a mostrar el ingreso con el mensaje del servidor', () => {
+  const sesionVencida = {
+    confirmado: false,
+    sesionVencida: true,
+    mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+  }
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({ ingresarALaApp: () => BIENVENIDA, confirmarDatos: () => sesionVencida }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+
+  confirmar(dom)
+
+  const { document } = dom.window
+  assert.equal(document.querySelector<HTMLElement>('#confirmar-datos')?.hidden, true)
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-ingreso')?.hidden, false)
+  assert.equal(document.querySelector('#mensaje')?.textContent, sesionVencida.mensaje)
+  dom.window.close()
+})
+
 test('la página envía al servidor el documento y la fecha que escribió el egresado', () => {
   const recibidos: unknown[] = []
   const dom = abrirPaginaDeIngreso((datos) => {
