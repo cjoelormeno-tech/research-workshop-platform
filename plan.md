@@ -932,7 +932,7 @@ Apps Script:
 - [x] subirDocumento no guarda si la carpeta no es privada, y lo registra
 
 Página:
-- [ ] tras aceptar la DJ, la página deja de mostrar la DJ y muestra "Sube tu documento de
+- [x] tras aceptar la DJ, la página deja de mostrar la DJ y muestra "Sube tu documento de
       identidad y tu firma"
 - [ ] la página pide el documento de identidad por ambas caras en un solo archivo
 - [ ] cada selector de archivos ofrece solo los formatos permitidos

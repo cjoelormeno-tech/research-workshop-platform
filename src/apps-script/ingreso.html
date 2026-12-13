@@ -222,6 +222,10 @@
         </form>
         <p id="mensaje-de-declaracion" aria-live="polite"></p>
       </section>
+      <!-- H6: después de aceptar la DJ, el egresado sube su documento de identidad y su firma. -->
+      <section id="subir-documentos" hidden>
+        <h2>Sube tu documento de identidad y tu firma</h2>
+      </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
         Escríbenos por WhatsApp
@@ -242,6 +246,7 @@
       const formularioDeDeclaracion = document.getElementById('formulario-de-declaracion')
       const mensajeDeDeclaracion = document.getElementById('mensaje-de-declaracion')
       const botonDeDeclaracion = formularioDeDeclaracion.querySelector('button')
+      const seccionDeDocumentos = document.getElementById('subir-documentos')
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -275,6 +280,13 @@
         document.getElementById('dj-correo').textContent = declaracion.correo
         document.getElementById('dj-celular').textContent = declaracion.celular
         seccionDeDeclaracion.hidden = false
+      }
+
+      // Con la DJ aceptada, siguen el documento de identidad y la firma. La DJ, con los
+      // datos en parte ocultos, deja de verse (computadoras compartidas).
+      function mostrarSubidaDeDocumentos() {
+        seccionDeDeclaracion.hidden = true
+        seccionDeDocumentos.hidden = false
       }
 
       // Sin sesión vigente, el egresado vuelve a ingresar con su documento y su fecha.
@@ -362,6 +374,7 @@
           // Ya aceptó: sin casilla ni botón, y sin un segundo envío.
           formularioDeDeclaracion.hidden = true
           botonDeDeclaracion.disabled = true
+          mostrarSubidaDeDocumentos()
         })
       })
     </script>

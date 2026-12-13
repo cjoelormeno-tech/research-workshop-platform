@@ -556,6 +556,39 @@ test('tras aceptar la DJ, la página oculta la casilla y el botón y no deja vol
   dom.window.close()
 })
 
+// H6: lo que responde aceptarDeclaracion cuando registra la aceptación.
+const DECLARACION_ACEPTADA = {
+  aceptado: true,
+  mensaje: 'Gracias. Registramos que aceptaste la declaración jurada.',
+}
+
+// Un servidor en el que el egresado ya puede llegar a "Sube tu documento de identidad y tu firma".
+function servidorHastaLosDocumentos(subirDocumento: Responder = () => ({ subido: true, mensaje: '' })) {
+  return servidorEnMemoria({
+    ingresarALaApp: () => BIENVENIDA,
+    confirmarDatos: () => CONFIRMACION_CON_DJ,
+    aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+    subirDocumento,
+  })
+}
+
+test('tras aceptar la DJ, la página deja de mostrar la DJ y muestra "Sube tu documento de identidad y tu firma"', () => {
+  const dom = abrirPaginaConServidor(servidorHastaLosDocumentos())
+  const { document } = dom.window
+  const seccion = document.querySelector<HTMLElement>('#subir-documentos')
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+  assert.equal(seccion?.hidden, true, 'antes de aceptar la DJ no se ve')
+
+  aceptar(dom, true)
+
+  // En una computadora compartida, la DJ con los datos en parte ocultos no queda a la vista.
+  assert.equal(document.querySelector<HTMLElement>('#declaracion-jurada')?.hidden, true)
+  assert.equal(seccion?.hidden, false)
+  assert.equal(seccion?.querySelector('h2')?.textContent, 'Sube tu documento de identidad y tu firma')
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')
