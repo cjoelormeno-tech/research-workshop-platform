@@ -903,8 +903,10 @@ Reglas (`src/subir-documentos/`):
 - [x] nombra cada archivo sin datos personales, con lo que es y su formato
 - [x] arma la fila de "Documentos subidos" con el documento, cuál es, el archivo y la fecha,
       cada uno bajo su título
-- [ ] encuentra el archivo vigente de un egresado: la última fila de ese documento y ese
+- [x] encuentra el archivo vigente de un egresado: la última fila de ese documento y ese
       tipo
+- [ ] reconoce el documento del egresado aunque la hoja lo guarde como número (sin los
+      ceros a la izquierda), como las demás pestañas
 
 Apps Script:
 - [ ] el paquete deja al navegador llamar también a subirDocumento

@@ -1,7 +1,8 @@
 // Lo que se guarda de cada archivo que sube el egresado (H6): su nombre en la
 // carpeta privada de Drive y su fila en la pestaña "Documentos subidos" de
 // BD_Inscripciones.
-import { filaBajoSusTitulos } from '../hojas/hoja.ts'
+import { columnaConTitulo, filaBajoSusTitulos } from '../hojas/hoja.ts'
+import type { Hoja } from '../hojas/hoja.ts'
 import type { CualDocumento, Formato } from './revisar-archivo.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Documentos subidos'
@@ -47,4 +48,22 @@ export function filaDelDocumentoSubido(
     },
     NOMBRE_DE_LA_HOJA,
   )
+}
+
+// El ID en Drive del archivo que vale hoy: el de la última fila de ese egresado y
+// ese tipo (las filas están en el orden en que se subieron). undefined si aún no
+// subió ninguno.
+export function archivoVigente(hoja: Hoja, documento: string, cual: CualDocumento): string | undefined {
+  const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  const columnaDelDocumento = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)
+  const columnaDeCual = columnaConTitulo(titulos, TITULO_DE_CUAL, NOMBRE_DE_LA_HOJA)
+  const columnaDelArchivo = columnaConTitulo(titulos, TITULO_DEL_ARCHIVO, NOMBRE_DE_LA_HOJA)
+  // filter y pop en lugar de findLast, que quizá no exista en el V8 de Apps Script.
+  const vigente = filas
+    .filter(
+      (fila) =>
+        fila[columnaDelDocumento] === documento && fila[columnaDeCual] === NOMBRES_EN_LA_HOJA[cual],
+    )
+    .pop()
+  return vigente === undefined ? undefined : String(vigente[columnaDelArchivo])
 }
