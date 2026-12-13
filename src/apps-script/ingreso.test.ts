@@ -9,22 +9,30 @@ const PAGINA_DE_INGRESO = readFileSync(new URL('./ingreso.html', import.meta.url
 type Responder = (datos: unknown) => unknown
 
 // Como google.script.run: se encadena con withSuccessHandler y withFailureHandler
-// y luego se llama a la función del servidor. Si responder lanza un error, la
+// y luego se llama a la función del servidor. Si su responder lanza un error, la
 // llamada falla como cuando no hay conexión.
-function servidorEnMemoria(responder: Responder) {
-  const crearLlamada = (alTenerExito: (r: unknown) => void, alFallar: (e: unknown) => void) => ({
+function servidorEnMemoria(funciones: Record<string, Responder>) {
+  const crearLlamada = (
+    alTenerExito: (r: unknown) => void,
+    alFallar: (e: unknown) => void,
+  ): Record<string, unknown> => ({
     withSuccessHandler: (manejador: (r: unknown) => void) => crearLlamada(manejador, alFallar),
     withFailureHandler: (manejador: (e: unknown) => void) => crearLlamada(alTenerExito, manejador),
-    ingresarALaApp(datos: unknown) {
-      let resultado: unknown
-      try {
-        resultado = responder(datos)
-      } catch (error) {
-        alFallar(error)
-        return
-      }
-      alTenerExito(resultado)
-    },
+    ...Object.fromEntries(
+      Object.entries(funciones).map(([nombre, responder]) => [
+        nombre,
+        (datos: unknown) => {
+          let resultado: unknown
+          try {
+            resultado = responder(datos)
+          } catch (error) {
+            alFallar(error)
+            return
+          }
+          alTenerExito(resultado)
+        },
+      ]),
+    ),
   })
   return crearLlamada(
     () => {},
@@ -52,7 +60,7 @@ function servidorQueTarda() {
 }
 
 function abrirPaginaDeIngreso(responder: Responder) {
-  return abrirPaginaConServidor(servidorEnMemoria(responder))
+  return abrirPaginaConServidor(servidorEnMemoria({ ingresarALaApp: responder }))
 }
 
 function abrirPaginaConServidor(run: unknown) {
