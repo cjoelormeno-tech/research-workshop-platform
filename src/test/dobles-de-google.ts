@@ -286,27 +286,30 @@ export function googleEnMemoria(
       },
     }
   }
+  // La zona horaria de BD_Inscripciones, que comparten sus pestañas. Una prueba puede
+  // cambiarla a mitad de camino, como quien cambia la configuración del archivo.
+  const bdInscripciones = { zonaHoraria: zonaHorariaDeBdInscripciones }
+  const pestanaDeBdInscripciones = (nombre: string, filasDeLaHoja: unknown[][]): Hoja => ({
+    ...hojaVigilada(nombre, filasDeLaHoja),
+    getParent: () => ({ getSpreadsheetTimeZone: () => bdInscripciones.zonaHoraria }),
+  })
   // Las pestañas en las que escribe la app: cada fila agregada queda en su arreglo.
   const filasDeDatosActualizados: unknown[][] = [[...TITULOS_DE_DATOS_ACTUALIZADOS]]
   const filasDeDeclaraciones: unknown[][] = [[...TITULOS_DE_DECLARACIONES_JURADAS]]
   const filasDeDocumentosSubidos: unknown[][] = [[...TITULOS_DE_DOCUMENTOS_SUBIDOS]]
   const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
-    [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: hojaVigilada(
-      'Deudas',
-      filasDeDeudas,
-      zonaHorariaDeBdInscripciones,
-    ),
+    [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: pestanaDeBdInscripciones('Deudas', filasDeDeudas),
     [`${ID_DE_BD_INSCRIPCIONES}/Datos actualizados`]: {
-      ...hojaVigilada('Datos actualizados', filasDeDatosActualizados, zonaHorariaDeBdInscripciones),
+      ...pestanaDeBdInscripciones('Datos actualizados', filasDeDatosActualizados),
       appendRow: (fila: unknown[]) => filasDeDatosActualizados.push(fila),
     },
     [`${ID_DE_BD_INSCRIPCIONES}/Declaraciones juradas`]: {
-      ...hojaVigilada('Declaraciones juradas', filasDeDeclaraciones, zonaHorariaDeBdInscripciones),
+      ...pestanaDeBdInscripciones('Declaraciones juradas', filasDeDeclaraciones),
       appendRow: (fila: unknown[]) => filasDeDeclaraciones.push(fila),
     },
     [`${ID_DE_BD_INSCRIPCIONES}/Documentos subidos`]: {
-      ...hojaVigilada('Documentos subidos', filasDeDocumentosSubidos, zonaHorariaDeBdInscripciones),
+      ...pestanaDeBdInscripciones('Documentos subidos', filasDeDocumentosSubidos),
       appendRow: (fila: unknown[]) => filasDeDocumentosSubidos.push(fila),
     },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
@@ -344,6 +347,7 @@ export function googleEnMemoria(
     filasDeDatosActualizados,
     filasDeDeclaraciones,
     filasDeDocumentosSubidos,
+    bdInscripciones,
     candado,
     usosSinCandado,
     lecturasDeLaHojaConCandado,
