@@ -79,6 +79,47 @@ function ingresar(dom: JSDOM, documento: string, fechaNacimiento: string): void 
   document.querySelector('form')!.requestSubmit()
 }
 
+// Lo que responde ingresarALaApp a quien puede inscribirse (H4).
+const BIENVENIDA = {
+  reconocido: true,
+  puedeInscribirse: true,
+  mensaje: 'Bienvenido(a), Egresada de Prueba',
+  datos: {
+    nombres: 'Egresada de Prueba',
+    apellidoPaterno: 'Ficticia',
+    apellidoMaterno: 'Inventada',
+    correoPersonal: 'e*****@example.com',
+    celular: '******000',
+  },
+  sesion: 'sesion-ficticia-1',
+}
+
+function valorDe(dom: JSDOM, id: string): string | undefined {
+  return dom.window.document.querySelector<HTMLInputElement>(`#${id}`)?.value
+}
+
+test('tras ingresar, la página muestra "Confirma tus datos" con los nombres y apellidos para corregir y el correo y el celular ocultos', () => {
+  const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
+  const { document } = dom.window
+  const seccion = document.querySelector<HTMLElement>('#confirmar-datos')
+  assert.equal(seccion?.hidden, true, 'antes de ingresar no se ve')
+
+  ingresar(dom, '00000000', '15/03/1990')
+
+  assert.equal(seccion?.hidden, false)
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-ingreso')?.hidden, true)
+  assert.equal(seccion?.querySelector('h2')?.textContent, 'Confirma tus datos')
+  assert.deepEqual(
+    ['nombres', 'apellido-paterno', 'apellido-materno', 'correo-personal', 'celular'].map((id) =>
+      valorDe(dom, id),
+    ),
+    ['Egresada de Prueba', 'Ficticia', 'Inventada', '', ''],
+  )
+  assert.equal(document.querySelector('#correo-registrado')?.textContent, 'e*****@example.com')
+  assert.equal(document.querySelector('#celular-registrado')?.textContent, '******000')
+  dom.window.close()
+})
+
 test('la página envía al servidor el documento y la fecha que escribió el egresado', () => {
   const recibidos: unknown[] = []
   const dom = abrirPaginaDeIngreso((datos) => {

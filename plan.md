@@ -653,7 +653,7 @@ Apps Script:
       muestra un mensaje genérico
 
 Página:
-- [ ] tras ingresar, la página muestra "Confirma tus datos" con los nombres y apellidos para
+- [x] tras ingresar, la página muestra "Confirma tus datos" con los nombres y apellidos para
       corregir y el correo y el celular ocultos
 - [ ] la página envía a confirmarDatos el código de sesión y los datos del formulario
 - [ ] la página muestra la respuesta de confirmarDatos como texto

@@ -87,6 +87,50 @@
         <button type="submit">Ingresar</button>
       </form>
       <p id="mensaje" aria-live="polite"></p>
+      <!-- H4: después de entrar, el egresado confirma o corrige sus datos de contacto. -->
+      <section id="confirmar-datos" hidden>
+        <h2>Confirma tus datos</h2>
+        <p>
+          Revisa tus nombres y apellidos y corrígelos si hace falta. Por tu seguridad, tu correo y
+          tu celular se ven en parte: si cambiaron, escribe los nuevos; si no, deja esos campos
+          vacíos.
+        </p>
+        <form id="formulario-de-datos">
+          <label for="nombres">Nombres</label>
+          <input id="nombres" name="nombres" type="text" maxlength="100" autocomplete="given-name" />
+          <label for="apellido-paterno">Apellido paterno</label>
+          <input
+            id="apellido-paterno"
+            name="apellidoPaterno"
+            type="text"
+            maxlength="100"
+            autocomplete="family-name"
+          />
+          <label for="apellido-materno">Apellido materno</label>
+          <input id="apellido-materno" name="apellidoMaterno" type="text" maxlength="100" />
+          <label for="correo-personal">
+            Correo personal (registrado: <span id="correo-registrado"></span>)
+          </label>
+          <input
+            id="correo-personal"
+            name="correoPersonal"
+            type="text"
+            maxlength="100"
+            inputmode="email"
+            autocomplete="email"
+          />
+          <label for="celular">Celular (registrado: <span id="celular-registrado"></span>)</label>
+          <input
+            id="celular"
+            name="celular"
+            type="text"
+            maxlength="20"
+            inputmode="tel"
+            autocomplete="tel"
+          />
+          <button type="submit">Confirmar mis datos</button>
+        </form>
+      </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
         Escríbenos por WhatsApp
@@ -98,6 +142,19 @@
       const mensaje = document.getElementById('mensaje')
       const MENSAJE_SIN_CONEXION =
         'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.'
+      const seccionDeDatos = document.getElementById('confirmar-datos')
+      const formularioDeDatos = document.getElementById('formulario-de-datos')
+
+      // Quien puede inscribirse recibe sus datos: el correo y el celular ya vienen ocultos.
+      function mostrarDatosParaConfirmar(datos) {
+        formulario.hidden = true
+        formularioDeDatos.elements.nombres.value = datos.nombres
+        formularioDeDatos.elements.apellidoPaterno.value = datos.apellidoPaterno
+        formularioDeDatos.elements.apellidoMaterno.value = datos.apellidoMaterno
+        document.getElementById('correo-registrado').textContent = datos.correoPersonal
+        document.getElementById('celular-registrado').textContent = datos.celular
+        seccionDeDatos.hidden = false
+      }
 
       formulario.addEventListener('submit', (evento) => {
         evento.preventDefault()
@@ -110,6 +167,7 @@
             // textContent, nunca innerHTML: el mensaje se muestra tal cual, sin interpretar HTML.
             mensaje.textContent = resultado.mensaje
             boton.disabled = false
+            if (resultado.sesion) mostrarDatosParaConfirmar(resultado.datos)
           })
           .withFailureHandler(() => {
             mensaje.textContent = MENSAJE_SIN_CONEXION
