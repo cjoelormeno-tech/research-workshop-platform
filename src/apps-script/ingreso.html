@@ -241,7 +241,9 @@
             type="file"
             accept="application/pdf,image/png,image/jpeg"
           />
+          <button type="submit">Subir documento de identidad</button>
         </form>
+        <p id="mensaje-de-identidad" aria-live="polite"></p>
         <!-- La firma va dentro del PDF de la DJ (H7): solo imágenes. -->
         <form id="formulario-de-firma">
           <label for="archivo-de-firma">Firma</label>
@@ -250,7 +252,9 @@
             JPG, de hasta 10 MB.
           </p>
           <input id="archivo-de-firma" name="archivo" type="file" accept="image/png,image/jpeg" />
+          <button type="submit">Subir firma</button>
         </form>
+        <p id="mensaje-de-firma" aria-live="polite"></p>
       </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
@@ -273,6 +277,10 @@
       const mensajeDeDeclaracion = document.getElementById('mensaje-de-declaracion')
       const botonDeDeclaracion = formularioDeDeclaracion.querySelector('button')
       const seccionDeDocumentos = document.getElementById('subir-documentos')
+      const formularioDeIdentidad = document.getElementById('formulario-de-identidad')
+      const mensajeDeIdentidad = document.getElementById('mensaje-de-identidad')
+      const formularioDeFirma = document.getElementById('formulario-de-firma')
+      const mensajeDeFirma = document.getElementById('mensaje-de-firma')
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -402,6 +410,31 @@
           botonDeDeclaracion.disabled = true
           mostrarSubidaDeDocumentos()
         })
+      })
+
+      // H6: cada archivo se sube por separado, así se puede reemplazar uno sin tocar el otro.
+      function subirArchivo(formularioDelArchivo, mensajeDelArchivo, cual) {
+        const archivo = formularioDelArchivo.elements.archivo.files[0]
+        const lector = new FileReader()
+        lector.addEventListener('load', () => {
+          // lector.result es "data:<tipo>;base64,<contenido>". Solo va el contenido: el
+          // nombre del archivo puede traer el nombre del egresado, y el formato lo
+          // reconoce el servidor.
+          const contenido = String(lector.result).split(',')[1] || ''
+          const boton = formularioDelArchivo.querySelector('button')
+          enviarPaso(boton, mensajeDelArchivo, 'subirDocumento', { sesion, cual, contenido }, () => {})
+        })
+        lector.readAsDataURL(archivo)
+      }
+
+      formularioDeIdentidad.addEventListener('submit', (evento) => {
+        evento.preventDefault()
+        subirArchivo(formularioDeIdentidad, mensajeDeIdentidad, 'documentoDeIdentidad')
+      })
+
+      formularioDeFirma.addEventListener('submit', (evento) => {
+        evento.preventDefault()
+        subirArchivo(formularioDeFirma, mensajeDeFirma, 'firma')
       })
     </script>
   </body>

@@ -617,6 +617,64 @@ test('cada selector de archivos ofrece solo los formatos permitidos', () => {
   dom.window.close()
 })
 
+// Archivos ficticios, con los primeros bytes de cada formato.
+const PDF_FICTICIO = [...Buffer.from('%PDF-1.7\ndocumento de identidad ficticio')]
+const PNG_FICTICIO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('firma ficticia')]
+const enBase64 = (bytes: number[]) => Buffer.from(bytes).toString('base64')
+
+// Como en la página: entra, confirma sus datos y acepta la DJ.
+function llegarALosDocumentos(dom: JSDOM): void {
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+  aceptar(dom, true)
+}
+
+// Como si el egresado eligiera un archivo de su computadora en el selector con ese id.
+function elegirArchivo(dom: JSDOM, id: string, bytes: number[], nombre: string, tipo: string): void {
+  const archivo = new dom.window.File([new Uint8Array(bytes)], nombre, { type: tipo })
+  const selector = dom.window.document.querySelector<HTMLInputElement>(`#${id}`)!
+  Object.defineProperty(selector, 'files', { value: [archivo], configurable: true })
+}
+
+function subir(dom: JSDOM, formulario: 'identidad' | 'firma'): void {
+  dom.window.document.querySelector<HTMLFormElement>(`#formulario-de-${formulario}`)!.requestSubmit()
+}
+
+// La página lee el archivo antes de enviarlo, y leer toma un momento: espera a que se
+// cumpla la condición, o falla a los 2 segundos.
+async function esperarHasta(condicion: () => boolean): Promise<void> {
+  const limite = Date.now() + 2000
+  while (!condicion()) {
+    if (Date.now() > limite) throw new Error('La condición no se cumplió a tiempo.')
+    await new Promise((resolver) => setTimeout(resolver, 5))
+  }
+}
+
+test('la página envía a subirDocumento el código de sesión, cuál documento es y el contenido del archivo, sin su nombre', async () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos((datos) => {
+      recibidos.push(datos)
+      return { subido: true, mensaje: 'Respuesta ficticia.' }
+    }),
+  )
+  llegarALosDocumentos(dom)
+
+  elegirArchivo(dom, 'archivo-de-identidad', PDF_FICTICIO, 'DNI de Egresada de Prueba.pdf', 'application/pdf')
+  subir(dom, 'identidad')
+  await esperarHasta(() => recibidos.length === 1)
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'Firma de Egresada de Prueba.png', 'image/png')
+  subir(dom, 'firma')
+  await esperarHasta(() => recibidos.length === 2)
+
+  // El nombre del archivo puede traer el nombre del egresado: no se envía.
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    { sesion: 'sesion-ficticia-1', cual: 'documentoDeIdentidad', contenido: enBase64(PDF_FICTICIO) },
+    { sesion: 'sesion-ficticia-1', cual: 'firma', contenido: enBase64(PNG_FICTICIO) },
+  ])
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')

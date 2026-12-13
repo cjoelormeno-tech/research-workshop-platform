@@ -936,7 +936,7 @@ Página:
       identidad y tu firma"
 - [x] la página pide el documento de identidad por ambas caras en un solo archivo
 - [x] cada selector de archivos ofrece solo los formatos permitidos
-- [ ] la página envía a subirDocumento el código de sesión, cuál documento es y el
+- [x] la página envía a subirDocumento el código de sesión, cuál documento es y el
       contenido del archivo, sin su nombre
 - [ ] sin un archivo elegido, la página lo pide y no llama al servidor
 - [ ] un archivo de más de 10 MB se rechaza en la página, sin enviarlo
