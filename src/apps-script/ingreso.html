@@ -327,6 +327,12 @@
       // datos en parte ocultos, deja de verse (computadoras compartidas).
       function mostrarSubidaDeDocumentos() {
         seccionDeDeclaracion.hidden = true
+        // Sin restos de quien usó la página antes: sus archivos elegidos o sus mensajes.
+        // El valor vacío suelta el archivo elegido.
+        formularioDeIdentidad.elements.archivo.value = ''
+        formularioDeFirma.elements.archivo.value = ''
+        mensajeDeIdentidad.textContent = ''
+        mensajeDeFirma.textContent = ''
         seccionDeDocumentos.hidden = false
       }
 

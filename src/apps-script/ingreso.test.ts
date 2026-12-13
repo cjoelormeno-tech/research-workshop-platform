@@ -853,6 +853,36 @@ test('tras aceptar la DJ y volver al ingreso, la siguiente persona ve la casilla
   dom.window.close()
 })
 
+test('al mostrar "Sube tu documento de identidad y tu firma", la página empieza sin archivos elegidos ni mensajes', async () => {
+  // En una computadora compartida, quien llega después no sube por error el DNI de otro.
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return SESION_VENCIDA_AL_SUBIR
+    }),
+  )
+  llegarALosDocumentos(dom)
+  subir(dom, 'identidad')
+  elegirArchivo(dom, 'archivo-de-identidad', PDF_FICTICIO, 'dni.pdf', 'application/pdf')
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+  subir(dom, 'firma')
+  await esperarHasta(() => llamadas === 1)
+
+  ingresar(dom, '00000001', '16/03/1990')
+  confirmar(dom)
+  aceptar(dom, true)
+
+  const { document } = dom.window
+  const elegidos = (id: string) => document.querySelector<HTMLInputElement>(`#${id}`)?.files?.length
+  assert.equal(document.querySelector<HTMLElement>('#subir-documentos')?.hidden, false)
+  assert.equal(elegidos('archivo-de-identidad'), 0)
+  assert.equal(elegidos('archivo-de-firma'), 0)
+  assert.equal(textoDe(dom, 'mensaje-de-identidad'), '')
+  assert.equal(textoDe(dom, 'mensaje-de-firma'), '')
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')

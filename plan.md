@@ -949,7 +949,7 @@ Página:
 - [x] si la sesión venció, la página vuelve a mostrar el ingreso
 - [x] tras aceptar la DJ y volver al ingreso, la siguiente persona ve la casilla y el botón
       de la DJ (pendiente de la revisión de H5; va antes que la siguiente, que la necesita)
-- [ ] al mostrar "Sube tu documento de identidad y tu firma", la página empieza sin archivos
+- [x] al mostrar "Sube tu documento de identidad y tu firma", la página empieza sin archivos
       elegidos ni mensajes
 
 Antes de publicar (no entra en esta historia):
