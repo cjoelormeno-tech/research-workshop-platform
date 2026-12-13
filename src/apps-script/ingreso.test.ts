@@ -443,6 +443,25 @@ test('si la llamada a aceptarDeclaracion falla, la página muestra un mensaje am
   dom.window.close()
 })
 
+test('mientras espera la respuesta de aceptarDeclaracion, la página no vuelve a enviar', () => {
+  const servidor = servidorQueTarda('aceptarDeclaracion', {
+    ingresarALaApp: () => BIENVENIDA,
+    confirmarDatos: () => CONFIRMACION_CON_DJ,
+  })
+  const dom = abrirPaginaConServidor(servidor.run)
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+
+  aceptar(dom, true)
+  aceptar(dom, true)
+  assert.equal(servidor.llamadas.length, 1, 'un segundo envío guardaría otra aceptación')
+
+  servidor.llamadas[0]?.fallar(new Error('NetworkError: Connection failure due to HTTP 0'))
+  aceptar(dom, true)
+  assert.equal(servidor.llamadas.length, 2, 'con la respuesta, puede volver a enviar')
+  dom.window.close()
+})
+
 test('tras un ingreso correcto, la página borra el documento y la fecha del formulario de ingreso', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
 

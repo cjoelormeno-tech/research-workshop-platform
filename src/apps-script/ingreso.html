@@ -231,6 +231,7 @@
       const seccionDeDeclaracion = document.getElementById('declaracion-jurada')
       const formularioDeDeclaracion = document.getElementById('formulario-de-declaracion')
       const mensajeDeDeclaracion = document.getElementById('mensaje-de-declaracion')
+      const botonDeDeclaracion = formularioDeDeclaracion.querySelector('button')
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -329,13 +330,18 @@
 
       formularioDeDeclaracion.addEventListener('submit', (evento) => {
         evento.preventDefault()
+        // Un segundo envío mientras se espera guardaría otra aceptación.
+        if (botonDeDeclaracion.disabled) return
+        botonDeDeclaracion.disabled = true
         google.script.run
           .withSuccessHandler((respuesta) => {
+            botonDeDeclaracion.disabled = false
             // textContent, nunca innerHTML, como en el ingreso.
             mensajeDeDeclaracion.textContent = respuesta.mensaje
           })
           .withFailureHandler(() => {
             mensajeDeDeclaracion.textContent = MENSAJE_SIN_CONEXION
+            botonDeDeclaracion.disabled = false
           })
           .aceptarDeclaracion({
             sesion,
