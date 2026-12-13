@@ -203,14 +203,17 @@ export function driveEnMemoria(idDeLaCarpeta: string) {
   const archivos: ArchivoEnDrive[] = []
   // Los ID de los archivos que la app mandó a la papelera.
   const enLaPapelera: string[] = []
+  // Como un File de Drive: solo lo que la app usa.
+  const archivoDeDrive = (id: string) => ({
+    getId: () => id,
+    setTrashed(enviar: boolean) {
+      if (enviar) enLaPapelera.push(id)
+    },
+  })
   const DriveApp = {
     getFileById(id: string) {
       if (!archivos.some((archivo) => archivo.id === id)) throw new Error('No se encontró el archivo.')
-      return {
-        setTrashed(enviar: boolean) {
-          if (enviar) enLaPapelera.push(id)
-        },
-      }
+      return archivoDeDrive(id)
     },
     getFolderById(id: string) {
       if (id !== idDeLaCarpeta) throw new Error('No se encontró la carpeta.')
@@ -224,7 +227,7 @@ export function driveEnMemoria(idDeLaCarpeta: string) {
             bytes: blob.getBytes(),
           }
           archivos.push(archivo)
-          return { getId: () => archivo.id }
+          return archivoDeDrive(archivo.id)
         },
       }
     },

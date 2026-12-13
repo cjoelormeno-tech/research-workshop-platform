@@ -376,12 +376,18 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   const carpeta = DriveApp.getFolderById(
     propiedadObligatoria(propiedades, PROPIEDAD_ID_CARPETA_DOCUMENTOS),
   )
-  const nombre = nombreDelArchivo(cual, revision.formato, Utilities.getUuid())
-  const archivo = carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[revision.formato], nombre))
   const pestana = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DOCUMENTOS_SUBIDOS)
   const anterior = archivoVigente(pestana, documento, cual)
   const [titulos = []] = pestana.getDataRange().getValues()
-  pestana.appendRow(filaDelDocumentoSubido(titulos, documento, cual, archivo.getId(), new Date()))
+  const nombre = nombreDelArchivo(cual, revision.formato, Utilities.getUuid())
+  const archivo = carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[revision.formato], nombre))
+  try {
+    pestana.appendRow(filaDelDocumentoSubido(titulos, documento, cual, archivo.getId(), new Date()))
+  } catch (error) {
+    // Sin su fila, nadie sabría de quién es el archivo: no se deja en la carpeta.
+    archivo.setTrashed(true)
+    throw error
+  }
   // El nuevo reemplaza al anterior: la papelera de Drive lo borra a los 30 días, así
   // no quedan copias de más del documento de identidad.
   if (anterior !== undefined) DriveApp.getFileById(anterior).setTrashed(true)

@@ -924,7 +924,7 @@ Apps Script:
       leer el archivo
 - [x] ante un error inesperado, subirDocumento registra el contexto sin datos personales y
       muestra un mensaje genérico
-- [ ] si no se puede registrar el archivo en "Documentos subidos", lo manda a la papelera
+- [x] si no se puede registrar el archivo en "Documentos subidos", lo manda a la papelera
       para no dejar en la carpeta un archivo que nadie sabe de quién es
 - [ ] subirDocumento no guarda si BD_Inscripciones no está en hora de Lima
 - [ ] subirDocumento no guarda si la carpeta no es privada, y lo registra

@@ -591,6 +591,22 @@ test('ante un error inesperado, subirDocumento registra el contexto sin datos pe
   ])
 })
 
+test('si no se puede registrar el archivo en "Documentos subidos", lo manda a la papelera', async () => {
+  // Sin su fila, nadie sabría de quién es el archivo que quedó en la carpeta.
+  const google = googleEnMemoria()
+  google.filasDeDocumentosSubidos[0] = ['ID', 'Documento', 'ID del archivo', 'Fecha']
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  assert.deepEqual(
+    google.archivosEnDrive.map((archivo) => archivo.id),
+    ['archivo-ficticio-1'],
+  )
+  assert.deepEqual(google.archivosEnLaPapelera, ['archivo-ficticio-1'])
+})
+
 test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
   // La caché borra el código a la hora (o antes): un código vencido ya no está, como uno inventado.
   const google = googleEnMemoria()
