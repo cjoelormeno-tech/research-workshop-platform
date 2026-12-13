@@ -82,6 +82,22 @@ test('rechaza un correo con formato inválido con un mensaje amable', () => {
   }
 })
 
+test('acepta el celular con espacios, guiones o paréntesis y lo guarda sin ellos', () => {
+  const escritos = [
+    ['900 000 123', '900000123'],
+    ['900-000-123', '900000123'],
+    ['+34 (600) 000-000', '+34600000000'],
+  ]
+
+  for (const [celular = '', guardado] of escritos) {
+    assert.deepEqual(
+      revisarCambios(EGRESADA, { ...SIN_CAMBIOS, celular }),
+      { valido: true, cambios: { celular: guardado } },
+      celular,
+    )
+  }
+})
+
 test('rechaza un celular que no tiene 9 dígitos ni código de país', () => {
   const invalidos = ['90000000', '9000000000', 'novecientos', '+51', '51900000000']
 

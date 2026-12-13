@@ -53,7 +53,8 @@ const MENSAJE_CELULAR_INVALIDO =
 
 // Compara lo que manda la página con los datos actuales y da solo los que cambiaron.
 // Solo revisa el formato de los datos que cambian.
-export function revisarCambios(actuales: DatosDeContacto, propuestos: DatosDeContacto): RevisionDeCambios {
+export function revisarCambios(actuales: DatosDeContacto, escritos: DatosDeContacto): RevisionDeCambios {
+  const propuestos = { ...escritos, celular: sinSeparadores(escritos.celular) }
   const cambiados = CAMPOS.filter((campo) => cambio(campo, actuales[campo], propuestos[campo]))
   const cambios: Partial<DatosDeContacto> = Object.fromEntries(
     cambiados.map((campo) => [campo, propuestos[campo]]),
@@ -65,6 +66,11 @@ export function revisarCambios(actuales: DatosDeContacto, propuestos: DatosDeCon
     return { valido: false, mensaje: MENSAJE_CELULAR_INVALIDO }
   }
   return { valido: true, cambios }
+}
+
+// "+34 (600) 000-000" se guarda como "+34600000000".
+function sinSeparadores(celular: string): string {
+  return celular.replace(/[\s().-]/g, '')
 }
 
 function cambio(campo: Campo, actual: string, propuesto: string): boolean {

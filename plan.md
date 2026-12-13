@@ -623,7 +623,7 @@ Reglas (`src/confirmar-datos/`):
 - [x] da solo los datos que cambiaron
 - [x] rechaza un correo con formato inválido con un mensaje amable
 - [x] rechaza un celular que no tiene 9 dígitos ni código de país
-- [ ] acepta el celular con espacios, guiones o paréntesis y lo guarda sin ellos
+- [x] acepta el celular con espacios, guiones o paréntesis y lo guarda sin ellos
 - [ ] acepta nombres con tildes, ñ y apóstrofos
 - [ ] rechaza nombres o apellidos vacíos
 - [ ] rechaza nombres o apellidos con números o símbolos (por ejemplo, "=")
