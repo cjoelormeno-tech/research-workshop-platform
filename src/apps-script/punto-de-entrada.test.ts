@@ -549,13 +549,33 @@ test('subirDocumento no guarda si en esa sesión no se aceptó la DJ', async () 
     contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) }),
   )
 
+  // Vuelve al ingreso: en la página, la DJ solo se ve después de ingresar.
   const primeroLaDeclaracion = {
     subido: false,
+    sesionVencida: true,
     mensaje: 'Primero acepta la declaración jurada para subir tus documentos.',
   }
   assert.deepEqual(comoLoRecibeElNavegador(resultados), [primeroLaDeclaracion, primeroLaDeclaracion])
   assert.deepEqual(google.archivosEnDrive, [])
   assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
+})
+
+test('si la caché perdió la marca de la DJ aceptada, subirDocumento devuelve al ingreso', async () => {
+  // La caché puede borrar una entrada antes de tiempo. En la página la DJ ya no se ve:
+  // la única forma de volver a aceptarla es ingresar de nuevo.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  google.cache.remove(`declaracion_${sesion}`)
+
+  const resultado = contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    subido: false,
+    sesionVencida: true,
+    mensaje: 'Primero acepta la declaración jurada para subir tus documentos.',
+  })
+  assert.deepEqual(google.archivosEnDrive, [])
 })
 
 test('subirDocumento rechaza datos que no son del tipo esperado o son demasiado largos, sin leer el archivo', async () => {

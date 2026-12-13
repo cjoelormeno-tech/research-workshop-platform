@@ -366,8 +366,10 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   }
   // Joel (13/12, pregunta 31): primero la DJ y después el documento y la firma.
   const estadoDeLaDeclaracion = CacheService.getScriptCache().get(PREFIJO_DE_DECLARACION + sesion)
+  // Si la caché perdió la marca, en la página la DJ ya no se ve: se vuelve al ingreso
+  // para aceptarla de nuevo.
   if (estadoDeLaDeclaracion !== DECLARACION_ACEPTADA) {
-    return { subido: false, mensaje: MENSAJE_DECLARACION_SIN_ACEPTAR }
+    return { subido: false, sesionVencida: true, mensaje: MENSAJE_DECLARACION_SIN_ACEPTAR }
   }
   const bytes = Utilities.base64Decode(contenido)
   const revision = revisarArchivo(cual, bytes)

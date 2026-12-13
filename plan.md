@@ -955,7 +955,7 @@ Página:
 De la revisión de código y de seguridad (13/12):
 - [x] si no se puede mandar a la papelera el archivo anterior, la subida igual responde que
       se recibió y lo registra sin datos personales
-- [ ] si la caché perdió la marca de la DJ aceptada, subirDocumento devuelve al ingreso (en
+- [x] si la caché perdió la marca de la DJ aceptada, subirDocumento devuelve al ingreso (en
       la página la DJ ya no se ve y no habría cómo volver a ella)
 - [ ] subirDocumento rechaza como ilegible un contenido cuyo largo no es múltiplo de 4
 - [ ] cuenta las subidas de un egresado en las últimas 24 horas (regla)
