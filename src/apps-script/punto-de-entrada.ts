@@ -193,11 +193,18 @@ type RespuestaDeConfirmacion =
   | { readonly confirmado: false; readonly mensaje: string; readonly sesionVencida?: true }
 
 // Un código vencido (la caché lo borra a la hora, o antes) y uno inventado se tratan igual.
+const MENSAJE_SESION_VENCIDA =
+  'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.'
 const SESION_VENCIDA = {
   confirmado: false,
   sesionVencida: true,
-  mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+  mensaje: MENSAJE_SESION_VENCIDA,
 } as const
+
+// El documento del egresado que abrió la sesión, o null si el código venció o es inventado.
+function documentoDeLaSesion(sesion: string): string | null {
+  return CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)
+}
 
 type SolicitudDeConfirmacion = DatosDeContacto & { readonly sesion: string }
 
@@ -218,7 +225,7 @@ export function confirmarDatos(datos: unknown): RespuestaDeConfirmacion {
 
 function confirmarConLaSesion(solicitud: SolicitudDeConfirmacion): RespuestaDeConfirmacion {
   const { sesion, ...propuestos } = solicitud
-  const documento = CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)
+  const documento = documentoDeLaSesion(sesion)
   if (documento === null) return SESION_VENCIDA
   const propiedades = PropertiesService.getScriptProperties()
   const pestanaDeDatosActualizados = abrirDatosActualizados(propiedades)
@@ -262,9 +269,9 @@ export function aceptarDeclaracion(datos: unknown): RespuestaDeAceptacion {
 
 function aceptarConLaSesion(leida: SolicitudDeAceptacionConSesion): RespuestaDeAceptacion {
   const { sesion, ...solicitud } = leida
-  const documento = CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)
+  const documento = documentoDeLaSesion(sesion)
   if (documento === null) {
-    return { aceptado: false, sesionVencida: true, mensaje: SESION_VENCIDA.mensaje }
+    return { aceptado: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
   }
   const revision = revisarAceptacion(solicitud)
   if (!revision.valido) return { aceptado: false, mensaje: revision.mensaje }
