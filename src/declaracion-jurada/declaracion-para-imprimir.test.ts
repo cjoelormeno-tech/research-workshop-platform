@@ -21,10 +21,12 @@ const EGRESADA: Egresado = {
 
 // El lunes 21/12/2026 a las 10:00 de Lima.
 const FECHA = new Date('2026-12-21T15:00:00Z')
+// Solo el inicio de un PNG, en base64: una firma ficticia.
+const FIRMA = { tipo: 'image/png', base64: 'iVBORw0KGgo=' }
 
 // La DJ de la egresada de prueba, con lo que cambie cada prueba.
 function imprimir(cambios: Partial<DeclaracionParaImprimir> = {}): string {
-  return declaracionParaImprimir({ egresado: EGRESADA, fecha: FECHA, ...cambios })
+  return declaracionParaImprimir({ egresado: EGRESADA, fecha: FECHA, firma: FIRMA, ...cambios })
 }
 
 // El texto de la DJ como se lee, con los espacios y los saltos de línea juntados.
@@ -68,4 +70,17 @@ test('la DJ para imprimir termina con "Atentamente," y la fecha "San Isidro, ...
     textoDe(html),
     /de él se deriven\. Atentamente, San Isidro, 21 de diciembre de 2026/,
   )
+})
+
+test('coloca la firma en el lugar de la firma, como imagen dentro del documento', () => {
+  const html = imprimir({ firma: { tipo: 'image/jpeg', base64: '/9j/4AAQ' } })
+
+  const { document } = new JSDOM(html).window
+  // Dentro del documento y no un enlace a Drive: el PDF se ve igual sin conexión.
+  assert.equal(
+    document.querySelector('#firma img')?.getAttribute('src'),
+    'data:image/jpeg;base64,/9j/4AAQ',
+  )
+  // Después de la fecha, sobre la palabra "Firma".
+  assert.match(textoDe(html), /San Isidro, 21 de diciembre de 2026 Firma $/)
 })

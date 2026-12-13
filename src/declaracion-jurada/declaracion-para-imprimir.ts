@@ -15,11 +15,18 @@ export type DeclaracionParaImprimir = {
   readonly egresado: Egresado
   // Cuando se arma el PDF, que es cuando la firma queda puesta en la DJ.
   readonly fecha: Date
+  // La imagen de la firma que subió (H6): su tipo (image/png o image/jpeg) y su
+  // contenido en base64.
+  readonly firma: { readonly tipo: string; readonly base64: string }
 }
 
 // Una página web que Apps Script convierte en PDF. A diferencia de la pantalla, lleva
-// el documento, el correo y el celular completos.
-export function declaracionParaImprimir({ egresado, fecha }: DeclaracionParaImprimir): string {
+// el documento, el correo y el celular completos. La firma va dentro del documento.
+export function declaracionParaImprimir({
+  egresado,
+  fecha,
+  firma,
+}: DeclaracionParaImprimir): string {
   return `<!DOCTYPE html>
 <html lang="es">
   <head>
@@ -36,6 +43,10 @@ export function declaracionParaImprimir({ egresado, fecha }: DeclaracionParaImpr
     ${DECLARACIONES_DEL_ANEXO_3}
     <p>Atentamente,</p>
     <p>${lugarYFecha(fecha)}</p>
+    <div id="firma">
+      <img src="data:${firma.tipo};base64,${firma.base64}" alt="" />
+      <p>Firma</p>
+    </div>
   </body>
 </html>`
 }
