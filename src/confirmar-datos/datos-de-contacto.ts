@@ -44,6 +44,12 @@ const SE_ESCRIBEN_DE_NUEVO: readonly Campo[] = ['correoPersonal', 'celular']
 // como fórmula), tiene una sola @ y un dominio con punto.
 const FORMATO_DE_CORREO = /^[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/
 const MENSAJE_CORREO_INVALIDO = 'Revisa tu correo personal: debe tener la forma nombre@dominio.com.'
+// 9 dígitos de un celular de Perú, o "+" con el código del país y el número (hasta
+// 15 dígitos en total, como permite la numeración internacional).
+const FORMATO_DE_CELULAR = /^(\d{9}|\+\d{8,15})$/
+const MENSAJE_CELULAR_INVALIDO =
+  'Revisa tu celular: escribe sus 9 dígitos o, si es de otro país, el número con "+" ' +
+  'y el código del país.'
 
 // Compara lo que manda la página con los datos actuales y da solo los que cambiaron.
 // Solo revisa el formato de los datos que cambian.
@@ -54,6 +60,9 @@ export function revisarCambios(actuales: DatosDeContacto, propuestos: DatosDeCon
   )
   if (cambios.correoPersonal !== undefined && !FORMATO_DE_CORREO.test(cambios.correoPersonal)) {
     return { valido: false, mensaje: MENSAJE_CORREO_INVALIDO }
+  }
+  if (cambios.celular !== undefined && !FORMATO_DE_CELULAR.test(cambios.celular)) {
+    return { valido: false, mensaje: MENSAJE_CELULAR_INVALIDO }
   }
   return { valido: true, cambios }
 }

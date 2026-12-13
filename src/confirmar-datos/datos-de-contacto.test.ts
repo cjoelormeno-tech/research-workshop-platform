@@ -81,3 +81,20 @@ test('rechaza un correo con formato inválido con un mensaje amable', () => {
     )
   }
 })
+
+test('rechaza un celular que no tiene 9 dígitos ni código de país', () => {
+  const invalidos = ['90000000', '9000000000', 'novecientos', '+51', '51900000000']
+
+  for (const celular of invalidos) {
+    assert.deepEqual(
+      revisarCambios(EGRESADA, { ...SIN_CAMBIOS, celular }),
+      {
+        valido: false,
+        mensaje:
+          'Revisa tu celular: escribe sus 9 dígitos o, si es de otro país, el número con "+" ' +
+          'y el código del país.',
+      },
+      celular,
+    )
+  }
+})
