@@ -184,7 +184,18 @@ const SIN_CAMBIOS = {
   correoPersonal: '',
   celular: '',
 }
-const DATOS_CONFIRMADOS = { confirmado: true, mensaje: 'Gracias. Tus datos están confirmados.' }
+// Los datos de la DJ (H5) de la egresada de prueba, sin cambios.
+const DECLARACION = {
+  nombreCompleto: 'Egresada de Prueba Ficticia Inventada',
+  documento: '*****000',
+  maestria: 'Maestría en Solución de Conflictos',
+  celular: '******000',
+}
+const DATOS_CONFIRMADOS = {
+  confirmado: true,
+  mensaje: 'Gracias. Tus datos están confirmados.',
+  declaracion: DECLARACION,
+}
 
 test('confirmarDatos sin cambios no escribe en las hojas', async () => {
   const google = googleEnMemoria()
@@ -209,11 +220,36 @@ test('confirmarDatos guarda en "Datos actualizados" solo los datos que cambiaron
     correoPersonal: 'nuevo@example.com',
   })
 
-  assert.deepEqual(comoLoRecibeElNavegador(resultado), DATOS_CONFIRMADOS)
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    ...DATOS_CONFIRMADOS,
+    declaracion: { ...DECLARACION, nombreCompleto: 'Egresada de Prueba Ficticia Corregida' },
+  })
   assert.deepEqual(google.filasDeDatosActualizados, [
     TITULOS_DE_DATOS_ACTUALIZADOS,
     ['00000000', AHORA_DE_PRUEBA, '', '', 'Corregida', 'nuevo@example.com', ''],
   ])
+})
+
+test('confirmarDatos entrega los datos de la DJ, con los nombres ya corregidos', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const resultado = contexto.confirmarDatos({
+    sesion,
+    ...SIN_CAMBIOS,
+    apellidoMaterno: 'Corregida',
+    celular: '900000456',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    ...DATOS_CONFIRMADOS,
+    declaracion: {
+      ...DECLARACION,
+      nombreCompleto: 'Egresada de Prueba Ficticia Corregida',
+      celular: '******456',
+    },
+  })
 })
 
 test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {

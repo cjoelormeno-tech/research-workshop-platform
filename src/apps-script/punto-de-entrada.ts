@@ -12,6 +12,8 @@ import {
 } from '../confirmar-datos/datos-actualizados.ts'
 import { revisarCambios } from '../confirmar-datos/datos-de-contacto.ts'
 import type { DatosDeContacto } from '../confirmar-datos/datos-de-contacto.ts'
+import { datosDeLaDeclaracion } from '../declaracion-jurada/declaracion-jurada.ts'
+import type { DatosDeLaDeclaracion } from '../declaracion-jurada/declaracion-jurada.ts'
 import { leerEgresados } from '../ingreso/bd-egresados.ts'
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
@@ -170,16 +172,21 @@ function abrirSesion(resultado: ResultadoDeIngreso, documento: string): Respuest
   return { ...resultado, sesion }
 }
 
+// Quien confirma sus datos sigue a la DJ (H5): recibe los datos que ella lleva.
 type RespuestaDeConfirmacion =
-  | { readonly confirmado: true; readonly mensaje: string }
+  | {
+      readonly confirmado: true
+      readonly mensaje: string
+      readonly declaracion: DatosDeLaDeclaracion
+    }
   | { readonly confirmado: false; readonly mensaje: string; readonly sesionVencida?: true }
 
 // Un código vencido (la caché lo borra a la hora, o antes) y uno inventado se tratan igual.
-const SESION_VENCIDA: RespuestaDeConfirmacion = {
+const SESION_VENCIDA = {
   confirmado: false,
   sesionVencida: true,
   mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
-}
+} as const
 
 type SolicitudDeConfirmacion = DatosDeContacto & { readonly sesion: string }
 
@@ -215,7 +222,11 @@ function confirmarConLaSesion(solicitud: SolicitudDeConfirmacion): RespuestaDeCo
       filaDeDatosActualizados(titulos, documento, new Date(), revision.cambios),
     )
   }
-  return { confirmado: true, mensaje: MENSAJE_DATOS_CONFIRMADOS }
+  return {
+    confirmado: true,
+    mensaje: MENSAJE_DATOS_CONFIRMADOS,
+    declaracion: datosDeLaDeclaracion({ ...egresado, ...revision.cambios }),
+  }
 }
 
 type RespuestaDeAceptacion =
