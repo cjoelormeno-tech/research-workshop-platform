@@ -616,7 +616,7 @@ Defecto de H1: la fecha de nacimiento llega como texto.
       inválida; ahora usa "1990-03-15")
 
 Reglas (`src/confirmar-datos/`):
-- [ ] lee de BD_Egresados los apellidos, el teléfono y el correo personal de cada egresado
+- [x] lee de BD_Egresados los apellidos, el teléfono y el correo personal de cada egresado
 - [ ] oculta en parte el correo y el celular al mostrarlos
 - [ ] confirmar sin cambios no da ningún dato para guardar
 - [ ] da solo los datos que cambiaron

@@ -27,6 +27,10 @@ const EGRESADA_LEIDA = {
   fechaNacimiento: '15/03/1990',
   nombres: 'Egresada de Prueba',
   programa: MSC,
+  apellidoPaterno: 'Ficticia',
+  apellidoMaterno: 'Inventada',
+  celular: '900000000',
+  correoPersonal: 'egresada@example.com',
 }
 
 test('lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en memoria)', () => {
@@ -36,6 +40,31 @@ test('lee los egresados y su fecha de nacimiento desde BD_Egresados (hoja en mem
   ])
 
   assert.deepEqual(leerEgresados(hoja), [EGRESADA_LEIDA])
+})
+
+test('lee de BD_Egresados los apellidos, el teléfono y el correo personal de cada egresado', () => {
+  // El teléfono puede llegar como número desde BD_Admisión.
+  const hoja = hojaEnMemoria([
+    TITULOS,
+    ['00000000', '15/03/1990', 'Egresada de Prueba', MSC, 'Ficticia', 'Inventada', 900000000, 'egresada@example.com'],
+  ])
+
+  const [egresada] = leerEgresados(hoja)
+
+  assert.deepEqual(
+    {
+      apellidoPaterno: egresada?.apellidoPaterno,
+      apellidoMaterno: egresada?.apellidoMaterno,
+      celular: egresada?.celular,
+      correoPersonal: egresada?.correoPersonal,
+    },
+    {
+      apellidoPaterno: 'Ficticia',
+      apellidoMaterno: 'Inventada',
+      celular: '900000000',
+      correoPersonal: 'egresada@example.com',
+    },
+  )
 })
 
 test('lee el programa de cada egresado desde la columna Programa de BD_Egresados', () => {

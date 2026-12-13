@@ -18,6 +18,13 @@ export const MSC = 'MAESTRÍA EN SOLUCIÓN DE CONFLICTOS (A DISTANCIA)'
 
 // Datos de contacto ficticios, en el orden de las últimas columnas de FILAS_DE_PRUEBA_BD_EGRESADOS.
 export const CONTACTO_EN_LA_HOJA = ['Ficticia', 'Inventada', '900000000', 'egresada@example.com']
+// Los mismos datos, como los lee la app.
+export const CONTACTO_DE_PRUEBA = {
+  apellidoPaterno: 'Ficticia',
+  apellidoMaterno: 'Inventada',
+  celular: '900000000',
+  correoPersonal: 'egresada@example.com',
+}
 
 export const FILAS_DE_PRUEBA_BD_EGRESADOS: unknown[][] = [
   [

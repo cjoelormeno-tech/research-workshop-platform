@@ -3,6 +3,10 @@ export type Egresado = {
   readonly fechaNacimiento: string
   readonly nombres: string
   readonly programa: string
+  readonly apellidoPaterno: string
+  readonly apellidoMaterno: string
+  readonly celular: string
+  readonly correoPersonal: string
 }
 
 export type SolicitudDeIngreso = {

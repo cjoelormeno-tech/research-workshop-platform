@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { MSC } from '../test/dobles-de-google.ts'
+import { CONTACTO_DE_PRUEBA, MSC } from '../test/dobles-de-google.ts'
 import { estaVencido, ingresar } from './ingresar.ts'
 import type { IntentosFallidos, RegistroDeIntentos } from './ingresar.ts'
 
 const EGRESADOS = [
-  { documento: '00000000', fechaNacimiento: '15/03/1990', nombres: 'Egresada de Prueba', programa: MSC },
+  {
+    documento: '00000000',
+    fechaNacimiento: '15/03/1990',
+    nombres: 'Egresada de Prueba',
+    programa: MSC,
+    ...CONTACTO_DE_PRUEBA,
+  },
 ]
 const DATOS_CORRECTOS = { documento: '00000000', fechaNacimiento: '15/03/1990' }
 const FECHA_EQUIVOCADA = { documento: '00000000', fechaNacimiento: '16/03/1990' }

@@ -14,6 +14,10 @@ const TITULOS = {
   fechaNacimiento: 'Fecha de nacimiento',
   nombres: 'Nombres',
   programa: 'Programa',
+  apellidoPaterno: 'Apellido Paterno',
+  apellidoMaterno: 'Apellido Materno',
+  celular: 'Teléfono',
+  correoPersonal: 'Correo personal',
 } as const
 
 // avisar recibe un mensaje técnico, sin datos personales, para el registro.
@@ -23,6 +27,10 @@ export function leerEgresados(hoja: Hoja, avisar: (mensaje: string) => void = ()
   const fechaNacimiento = columnaConTitulo(titulos, TITULOS.fechaNacimiento, NOMBRE_DE_LA_HOJA)
   const nombres = columnaConTitulo(titulos, TITULOS.nombres, NOMBRE_DE_LA_HOJA)
   const programa = columnaConTitulo(titulos, TITULOS.programa, NOMBRE_DE_LA_HOJA)
+  const apellidoPaterno = columnaConTitulo(titulos, TITULOS.apellidoPaterno, NOMBRE_DE_LA_HOJA)
+  const apellidoMaterno = columnaConTitulo(titulos, TITULOS.apellidoMaterno, NOMBRE_DE_LA_HOJA)
+  const celular = columnaConTitulo(titulos, TITULOS.celular, NOMBRE_DE_LA_HOJA)
+  const correoPersonal = columnaConTitulo(titulos, TITULOS.correoPersonal, NOMBRE_DE_LA_HOJA)
   // Sheets entrega cada fecha a la medianoche de la zona horaria de la hoja:
   // hay que leerla en esa misma zona para no correrla un día.
   const fechaComoEnLaHoja = new Intl.DateTimeFormat('es-PE', {
@@ -42,6 +50,11 @@ export function leerEgresados(hoja: Hoja, avisar: (mensaje: string) => void = ()
         fechaNacimiento: fecha,
         nombres: String(fila[nombres]),
         programa: String(fila[programa]),
+        apellidoPaterno: String(fila[apellidoPaterno]),
+        apellidoMaterno: String(fila[apellidoMaterno]),
+        // El teléfono puede llegar como número desde BD_Admisión.
+        celular: String(fila[celular]),
+        correoPersonal: String(fila[correoPersonal]),
       },
     ]
   })
