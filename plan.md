@@ -1040,7 +1040,7 @@ Decisiones técnicas (en lenguaje llano):
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
 
 Reglas (`src/declaracion-jurada/`):
-- [ ] escribe la fecha en palabras: "San Isidro, 21 de diciembre de 2026", en hora de Lima
+- [x] escribe la fecha en palabras: "San Isidro, 21 de diciembre de 2026", en hora de Lima
 - [ ] la DJ para imprimir lleva el nombre, el documento, la maestría, el correo y el celular
       completos
 - [ ] la DJ para imprimir lleva las once declaraciones del Anexo 3, las mismas de la página
