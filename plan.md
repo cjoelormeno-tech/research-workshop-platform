@@ -1043,7 +1043,8 @@ Reglas (`src/declaracion-jurada/`):
 - [x] escribe la fecha en palabras: "San Isidro, 21 de diciembre de 2026", en hora de Lima
 - [x] la DJ para imprimir lleva el nombre, el documento, la maestría, el correo y el celular
       completos
-- [ ] la DJ para imprimir lleva las once declaraciones del Anexo 3, las mismas de la página
+- [x] la DJ para imprimir lleva el título y las once declaraciones del Anexo 3, las mismas de
+      la página
 - [ ] la DJ para imprimir lleva la fecha "San Isidro, ..."
 - [ ] coloca la firma en el lugar de la firma, como imagen dentro del documento
 - [ ] los datos del egresado no cambian el documento: "<", "&" y las comillas se escriben

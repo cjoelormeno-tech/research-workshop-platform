@@ -3,6 +3,7 @@
 import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 import { NOMBRE_DEL_PROGRAMA_DEL_PILOTO } from '../ingreso/requisitos.ts'
+import { DECLARACIONES_DEL_ANEXO_3 } from './anexo-3.ts'
 import { nombreCompleto } from './declaracion-jurada.ts'
 
 // La ciudad del Anexo 3, donde está USMP Virtual.
@@ -24,11 +25,13 @@ export function declaracionParaImprimir({ egresado }: DeclaracionParaImprimir): 
     <title>Declaración jurada</title>
   </head>
   <body>
+    <h1>Declaración jurada de participación del taller de investigación</h1>
     <p>
       Yo, ${nombreCompleto(egresado)}, identificado(a) con documento N.º ${egresado.documento},
       egresado(a) de la ${NOMBRE_DEL_PROGRAMA_DEL_PILOTO}, con correo electrónico
       ${egresado.correoPersonal} y teléfono ${egresado.celular}.
     </p>
+    ${DECLARACIONES_DEL_ANEXO_3}
   </body>
 </html>`
 }

@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { JSDOM } from 'jsdom'
 
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
+import { DECLARACIONES_DEL_ANEXO_3 } from './anexo-3.ts'
 import { declaracionParaImprimir, lugarYFecha } from './declaracion-para-imprimir.ts'
 
 const EGRESADA: Egresado = {
@@ -37,4 +38,16 @@ test('la DJ para imprimir lleva el nombre, el documento, la maestría, el correo
     textoDe(html),
     /Yo, Egresada de Prueba Ficticia Inventada, identificado\(a\) con documento N\.º 00000789, egresado\(a\) de la Maestría en Solución de Conflictos, con correo electrónico egresada@example\.com y teléfono 900000123\./,
   )
+})
+
+test('la DJ para imprimir lleva el título y las once declaraciones del Anexo 3, las mismas de la página', () => {
+  const html = declaracionParaImprimir({ egresado: EGRESADA })
+
+  const { document } = new JSDOM(html).window
+  assert.equal(
+    document.querySelector('h1')?.textContent,
+    'Declaración jurada de participación del taller de investigación',
+  )
+  assert.equal(document.querySelectorAll('#dj-declaraciones > li').length, 11)
+  assert.ok(html.includes(DECLARACIONES_DEL_ANEXO_3))
 })
