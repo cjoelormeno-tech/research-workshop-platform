@@ -49,7 +49,8 @@
         border-radius: 0.5rem;
         cursor: pointer;
       }
-      #mensaje:not(:empty) {
+      #mensaje:not(:empty),
+      #mensaje-de-datos:not(:empty) {
         margin-top: 1.5rem;
         padding: 0.75rem;
         background: #eff6ff;
@@ -130,6 +131,7 @@
           />
           <button type="submit">Confirmar mis datos</button>
         </form>
+        <p id="mensaje-de-datos" aria-live="polite"></p>
       </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
@@ -144,6 +146,7 @@
         'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.'
       const seccionDeDatos = document.getElementById('confirmar-datos')
       const formularioDeDatos = document.getElementById('formulario-de-datos')
+      const mensajeDeDatos = document.getElementById('mensaje-de-datos')
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -188,7 +191,12 @@
       formularioDeDatos.addEventListener('submit', (evento) => {
         evento.preventDefault()
         const campos = formularioDeDatos.elements
-        google.script.run.confirmarDatos({
+        google.script.run
+          .withSuccessHandler((respuesta) => {
+            // textContent, nunca innerHTML, como en el ingreso.
+            mensajeDeDatos.textContent = respuesta.mensaje
+          })
+          .confirmarDatos({
           sesion,
           nombres: campos.nombres.value,
           apellidoPaterno: campos.apellidoPaterno.value,

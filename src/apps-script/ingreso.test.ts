@@ -156,6 +156,24 @@ test('la página envía a confirmarDatos el código de sesión y los datos del f
   dom.window.close()
 })
 
+test('la página muestra la respuesta de confirmarDatos como texto, sin interpretar HTML', () => {
+  const mensajeConHtml = '<img src="x" onerror="window.atacado = true">Gracias'
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => ({ confirmado: true, mensaje: mensajeConHtml }),
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+
+  confirmar(dom)
+
+  const { document } = dom.window
+  assert.equal(document.querySelector('#mensaje-de-datos')?.textContent, mensajeConHtml)
+  assert.equal(document.querySelector('img'), null)
+  dom.window.close()
+})
+
 test('la página envía al servidor el documento y la fecha que escribió el egresado', () => {
   const recibidos: unknown[] = []
   const dom = abrirPaginaDeIngreso((datos) => {

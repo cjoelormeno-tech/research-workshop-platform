@@ -656,7 +656,11 @@ Página:
 - [x] tras ingresar, la página muestra "Confirma tus datos" con los nombres y apellidos para
       corregir y el correo y el celular ocultos
 - [x] la página envía a confirmarDatos el código de sesión y los datos del formulario
-- [ ] la página muestra la respuesta de confirmarDatos como texto
+- [x] la página muestra la respuesta de confirmarDatos como texto
+- [ ] si la llamada a confirmarDatos falla (por ejemplo, sin conexión), muestra un mensaje
+      amable y permite volver a intentar
+- [ ] mientras espera la respuesta de confirmarDatos, la página no vuelve a enviar
+- [ ] si la sesión venció, la página vuelve a mostrar el ingreso
 
 Antes de publicar (no entra en esta historia):
 - BD_Egresados tiene unas 100.000 filas con fórmulas y la app las lee todas en cada
