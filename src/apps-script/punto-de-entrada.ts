@@ -17,7 +17,11 @@ import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
 import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.ts'
 import { normalizarDocumento } from '../ingreso/reconocer-egresado.ts'
-import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
+import type {
+  Egresado,
+  ResultadoDeIngreso,
+  SolicitudDeIngreso,
+} from '../ingreso/reconocer-egresado.ts'
 import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
 
 type Propiedades = GoogleAppsScript.Properties.Properties
@@ -114,10 +118,7 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
   }
   // Si la propiedad quedara puesta en la app con datos reales, el registro lo delata.
   if (!estanAbiertasLasInscripciones(alLlegar)) console.warn(AVISO_APERTURA_ANTICIPADA)
-  const egresados = leerEgresados(
-    abrirPestana(propiedades, PROPIEDAD_ID_BD_EGRESADOS, PESTANA_BD_EGRESADOS),
-    (aviso) => console.warn(aviso),
-  )
+  const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
   const conDeuda = leerDocumentosConDeuda(
     abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DEUDAS),
     (aviso) => console.warn(aviso),
@@ -132,6 +133,24 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
   } finally {
     candado.releaseLock()
   }
+}
+
+// BD_Egresados con lo que cada egresado corrigió (H4) por encima de lo que trae de Admisión.
+function leerEgresadosAlDia(
+  propiedades: Propiedades,
+  pestanaDeDatosActualizados: GoogleAppsScript.Spreadsheet.Sheet,
+): Egresado[] {
+  return aplicarDatosActualizados(
+    leerEgresados(
+      abrirPestana(propiedades, PROPIEDAD_ID_BD_EGRESADOS, PESTANA_BD_EGRESADOS),
+      (aviso) => console.warn(aviso),
+    ),
+    leerDatosActualizados(pestanaDeDatosActualizados),
+  )
+}
+
+function abrirDatosActualizados(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DATOS_ACTUALIZADOS)
 }
 
 // Los pasos siguientes (H4 en adelante) mandan este código y nunca el documento:
@@ -156,15 +175,8 @@ export function confirmarDatos(datos: unknown): RespuestaDeConfirmacion {
   const { sesion, ...propuestos } = datos as SolicitudDeConfirmacion
   const documento = CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)
   const propiedades = PropertiesService.getScriptProperties()
-  const pestanaDeDatosActualizados = abrirPestana(
-    propiedades,
-    PROPIEDAD_ID_BD_INSCRIPCIONES,
-    PESTANA_DATOS_ACTUALIZADOS,
-  )
-  const egresados = aplicarDatosActualizados(
-    leerEgresados(abrirPestana(propiedades, PROPIEDAD_ID_BD_EGRESADOS, PESTANA_BD_EGRESADOS)),
-    leerDatosActualizados(pestanaDeDatosActualizados),
-  )
+  const pestanaDeDatosActualizados = abrirDatosActualizados(propiedades)
+  const egresados = leerEgresadosAlDia(propiedades, pestanaDeDatosActualizados)
   const egresado = egresados.find((candidato) => candidato.documento === documento)
   if (!egresado || documento === null) throw new Error('Sin egresado para la sesión.')
   const revision = revisarCambios(egresado, propuestos)

@@ -216,6 +216,27 @@ test('confirmarDatos guarda en "Datos actualizados" solo los datos que cambiaron
   ])
 })
 
+test('al volver a entrar, el egresado ve sus datos actualizados', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  contexto.confirmarDatos({
+    sesion,
+    ...SIN_CAMBIOS,
+    nombres: 'Egresada Corregida',
+    correoPersonal: 'nuevo@example.com',
+  })
+
+  const alVolver = comoLoRecibeElNavegador(contexto.ingresarALaApp(DATOS_CORRECTOS))
+
+  assert.deepEqual(alVolver, {
+    ...BIENVENIDA,
+    mensaje: 'Bienvenido(a), Egresada Corregida',
+    datos: { ...BIENVENIDA.datos, nombres: 'Egresada Corregida', correoPersonal: 'n*****@example.com' },
+    sesion: 'sesion-ficticia-2',
+  })
+})
+
 test('ingresarALaApp reconoce a un egresado cuya fecha de nacimiento llega como texto dd/mm/aaaa, como la entrega BD_Admisión', async () => {
   // En la hoja real, BD_Admisión convierte la fecha con TEXT(...;"dd/mm/yyyy") y
   // BD_Egresados la trae con XLOOKUP: Sheets la entrega como texto, no como fecha.

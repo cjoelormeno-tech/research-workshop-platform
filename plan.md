@@ -643,7 +643,7 @@ Apps Script:
 - [x] confirmarDatos sin cambios no escribe en las hojas
 - [x] confirmarDatos guarda en "Datos actualizados" solo los datos que cambiaron, con el
       documento y la fecha
-- [ ] al volver a entrar, el egresado ve sus datos actualizados
+- [x] al volver a entrar, el egresado ve sus datos actualizados
 - [ ] confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe
 - [ ] confirmarDatos con un dato inválido responde el mensaje amable y no escribe
 - [ ] confirmarDatos rechaza datos que no son texto o son demasiado largos
