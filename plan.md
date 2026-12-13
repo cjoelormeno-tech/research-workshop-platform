@@ -942,8 +942,8 @@ Página:
 - [x] un archivo de más de 10 MB se rechaza en la página, sin enviarlo
 - [x] la página muestra la respuesta de subirDocumento como texto (pasa desde el inicio:
       la subida usa `enviarPaso`, el mismo envío de los pasos de H4 y H5)
-- [ ] si la llamada a subirDocumento falla, muestra un mensaje amable y permite volver a
-      intentar
+- [x] si la llamada a subirDocumento falla, muestra un mensaje amable y permite volver a
+      intentar (pasa desde el inicio, por `enviarPaso`)
 - [ ] mientras espera la respuesta de subirDocumento, la página no vuelve a enviar y avisa
       que está subiendo el archivo
 - [ ] si la sesión venció, la página vuelve a mostrar el ingreso
