@@ -429,6 +429,8 @@
           mensajeDelArchivo.textContent = MENSAJE_ARCHIVO_PESADO
           return
         }
+        // Un archivo grande por datos móviles puede tardar.
+        mensajeDelArchivo.textContent = 'Subiendo tu archivo…'
         const lector = new FileReader()
         lector.addEventListener('load', () => {
           // lector.result es "data:<tipo>;base64,<contenido>". Solo va el contenido: el

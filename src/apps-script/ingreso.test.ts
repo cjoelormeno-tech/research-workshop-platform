@@ -724,14 +724,18 @@ test('un archivo de más de 10 MB se rechaza en la página, sin enviarlo', async
 
 test('la página muestra la respuesta de subirDocumento como texto, sin interpretar HTML', async () => {
   const mensajeConHtml = '<img src="x" onerror="window.atacado = true">Recibimos tu firma.'
+  let llamadas = 0
   const dom = abrirPaginaConServidor(
-    servidorHastaLosDocumentos(() => ({ subido: true, mensaje: mensajeConHtml })),
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return { subido: true, mensaje: mensajeConHtml }
+    }),
   )
   llegarALosDocumentos(dom)
 
   elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
   subir(dom, 'firma')
-  await esperarHasta(() => textoDe(dom, 'mensaje-de-firma') !== '')
+  await esperarHasta(() => llamadas === 1)
 
   assert.equal(textoDe(dom, 'mensaje-de-firma'), mensajeConHtml)
   assert.equal(dom.window.document.querySelector('img'), null)
@@ -758,6 +762,30 @@ test('si la llamada a subirDocumento falla, la página muestra un mensaje amable
     textoDe(dom, 'mensaje-de-identidad'),
     'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.',
   )
+  dom.window.close()
+})
+
+test('mientras espera la respuesta de subirDocumento, la página no vuelve a enviar y avisa que está subiendo el archivo', async () => {
+  const servidor = servidorQueTarda('subirDocumento', {
+    ingresarALaApp: () => BIENVENIDA,
+    confirmarDatos: () => CONFIRMACION_CON_DJ,
+    aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+  })
+  const dom = abrirPaginaConServidor(servidor.run)
+  llegarALosDocumentos(dom)
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+
+  subir(dom, 'firma')
+  await esperarHasta(() => servidor.llamadas.length === 1)
+  // Un archivo grande por datos móviles puede tardar: el egresado sabe que está subiendo.
+  assert.equal(textoDe(dom, 'mensaje-de-firma'), 'Subiendo tu archivo…')
+  subir(dom, 'firma')
+  await new Promise((resolver) => setTimeout(resolver, 50))
+  assert.equal(servidor.llamadas.length, 1, 'un segundo envío guardaría otro archivo')
+
+  servidor.llamadas[0]?.fallar(new Error('NetworkError: Connection failure due to HTTP 0'))
+  subir(dom, 'firma')
+  await esperarHasta(() => servidor.llamadas.length === 2)
   dom.window.close()
 })
 
