@@ -12,6 +12,7 @@ import {
   htmlServiceEnMemoria,
   MSC,
   SECRETO_DE_PRUEBA,
+  TITULOS_DE_DATOS_ACTUALIZADOS,
 } from '../test/dobles-de-google.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
@@ -173,6 +174,27 @@ test('guarda el código de sesión en la caché del script por 1 hora, con el do
     [...google.cache.valores],
     [['sesion_sesion-ficticia-1', { valor: '00000000', segundos: 3600 }]],
   )
+})
+
+// Lo que manda la página cuando el egresado confirma sin tocar nada.
+const SIN_CAMBIOS = {
+  nombres: 'Egresada de Prueba',
+  apellidoPaterno: 'Ficticia',
+  apellidoMaterno: 'Inventada',
+  correoPersonal: '',
+  celular: '',
+}
+const DATOS_CONFIRMADOS = { confirmado: true, mensaje: 'Gracias. Tus datos están confirmados.' }
+
+test('confirmarDatos sin cambios no escribe en las hojas', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const resultado = contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), DATOS_CONFIRMADOS)
+  assert.deepEqual(google.filasDeDatosActualizados, [TITULOS_DE_DATOS_ACTUALIZADOS])
 })
 
 test('ingresarALaApp reconoce a un egresado cuya fecha de nacimiento llega como texto dd/mm/aaaa, como la entrega BD_Admisión', async () => {

@@ -40,6 +40,17 @@ export const FILAS_DE_PRUEBA_BD_EGRESADOS: unknown[][] = [
   ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC, ...CONTACTO_EN_LA_HOJA],
 ]
 
+// La pestaña "Datos actualizados" de BD_Inscripciones (H4).
+export const TITULOS_DE_DATOS_ACTUALIZADOS = [
+  'ID',
+  'Fecha',
+  'Nombres',
+  'Apellido Paterno',
+  'Apellido Materno',
+  'Correo personal',
+  'Teléfono',
+]
+
 // Medianoche en Lima, como entrega Sheets las fechas de una hoja en America/Lima.
 function enLima(dia: string): Date {
   return new Date(`${dia}T00:00:00-05:00`)
@@ -204,9 +215,15 @@ export function googleEnMemoria(
       },
     }
   }
-  const hojas: Record<string, Hoja> = {
+  // La única pestaña en la que escribe la app: cada fila agregada queda en este arreglo.
+  const filasDeDatosActualizados: unknown[][] = [[...TITULOS_DE_DATOS_ACTUALIZADOS]]
+  const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: hojaVigilada('Deudas', filasDeDeudas),
+    [`${ID_DE_BD_INSCRIPCIONES}/Datos actualizados`]: {
+      ...hojaVigilada('Datos actualizados', filasDeDatosActualizados),
+      appendRow: (fila: unknown[]) => filasDeDatosActualizados.push(fila),
+    },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',
       filasDeCalendario,
@@ -231,6 +248,7 @@ export function googleEnMemoria(
   return {
     propiedades,
     cache,
+    filasDeDatosActualizados,
     candado,
     usosSinCandado,
     lecturasDeLaHojaConCandado,

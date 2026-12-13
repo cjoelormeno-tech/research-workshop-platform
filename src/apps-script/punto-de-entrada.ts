@@ -41,6 +41,7 @@ const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
 const LONGITUD_MAXIMA_DE_UN_DATO = 30
 const MENSAJE_DATOS_ILEGIBLES =
   'Revisa tus datos: escribe solo tu número de documento y tu fecha de nacimiento.'
+const MENSAJE_DATOS_CONFIRMADOS = 'Gracias. Tus datos están confirmados.'
 const MENSAJE_ERROR_INESPERADO =
   'Tuvimos un problema al revisar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 
@@ -136,8 +137,12 @@ function abrirSesion(resultado: ResultadoDeIngreso, documento: string): Respuest
   return { ...resultado, sesion }
 }
 
+type RespuestaDeConfirmacion = { readonly confirmado: boolean; readonly mensaje: string }
+
 // H4: el egresado confirma o corrige sus datos de contacto.
-export function confirmarDatos(_datos: unknown): void {}
+export function confirmarDatos(_datos: unknown): RespuestaDeConfirmacion {
+  return { confirmado: true, mensaje: MENSAJE_DATOS_CONFIRMADOS }
+}
 
 // Decisión de Joel (12/12): los intentos de un documento se borran 24 horas
 // después de su último fallo, aunque esa persona no vuelva a intentar. Revisar
