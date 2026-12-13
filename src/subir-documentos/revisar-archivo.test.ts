@@ -41,3 +41,15 @@ test('acepta la firma en PNG o JPG y la rechaza en PDF', () => {
     { valido: false, mensaje: 'Tu firma debe ser una imagen PNG o JPG. Elige otro archivo.' },
   ])
 })
+
+test('reconoce el formato con los bytes con signo que entrega Apps Script (-1 en vez de 255)', () => {
+  // Utilities.base64Decode entrega cada byte entre -128 y 127.
+  const conSigno = (bytes: number[]) => bytes.map((byte) => (byte > 127 ? byte - 256 : byte))
+
+  const formatos = [PNG, JPG].map((bytes) => revisarArchivo('firma', conSigno(bytes)))
+
+  assert.deepEqual(formatos, [
+    { valido: true, formato: 'png' },
+    { valido: true, formato: 'jpg' },
+  ])
+})

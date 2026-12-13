@@ -30,8 +30,14 @@ const MENSAJES_DE_FORMATO: Readonly<Record<CualDocumento, string>> = {
 
 export function revisarArchivo(cual: CualDocumento, bytes: readonly number[]): RevisionDeArchivo {
   const formato = FORMATOS_PERMITIDOS[cual].find((candidato) =>
-    INICIOS[candidato].every((byte, posicion) => bytes[posicion] === byte),
+    empiezaCon(bytes, INICIOS[candidato]),
   )
   if (!formato) return { valido: false, mensaje: MENSAJES_DE_FORMATO[cual] }
   return { valido: true, formato }
+}
+
+// Apps Script entrega los bytes con signo (de -128 a 127): 255 llega como -1. Un
+// archivo más corto que el inicio no empieza con él (ningún inicio lleva el byte 0).
+function empiezaCon(bytes: readonly number[], inicio: readonly number[]): boolean {
+  return inicio.every((byte, posicion) => ((bytes[posicion] ?? 0) & 0xff) === byte)
 }
