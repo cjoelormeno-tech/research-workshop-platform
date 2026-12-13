@@ -492,6 +492,33 @@ Salieron de la revisión de código y de seguridad de las mejoras:
 - [x] avisa en el registro de cada fila de BD_Calendario que tiene alguna fecha pero no
       las cuatro (por ejemplo, una fecha escrita como texto), sin avisar de filas vacías
 
+Imágenes de Joel (13/12). Envió la foto de asesoría virtual y el fondo de la vista previa al
+compartir el enlace; la foto de Ventas no va. Se aplican según las medidas que recomendó el
+especialista (documento de prompts del 12/12).
+
+Decisiones técnicas (en lenguaje llano):
+- La foto va al final de "¿A quién está dirigido este taller?", antes de "Tus beneficios",
+  en dos recortes de la misma imagen: el celular descarga el de 700×525 (máximo 60 KB) y la
+  computadora el de 1408×792 (máximo 120 KB), en formato WebP. Lleva carga diferida: el
+  navegador la pide después de armar la portada, y si la foto queda lejos de la pantalla,
+  recién cuando el egresado se acerca a ella.
+- La vista previa (1200×630, máximo 300 KB) lleva el fondo de Joel con el logo y el nombre
+  del taller, sin fechas ni precio, para que sirva en todas las convocatorias. WhatsApp
+  pide la imagen con su dirección completa, así que se usa la dirección que Joel eligió para
+  la landing: la vista previa se verá cuando esa dirección esté configurada.
+
+Pruebas:
+- [x] "¿A quién está dirigido este taller?" termina con la foto de asesoría virtual, en su
+      recorte de celular y de computadora, con texto alternativo y dentro del peso acordado
+- [x] al compartir el enlace, se ve la vista previa con el título, la descripción y la
+      imagen del taller
+
+Salieron de la revisión de código de las imágenes:
+- [x] los pesos se miden en kB de 1000 bytes, como los muestran las computadoras, y la
+      prueba dice cuánto pesa la imagen que se pasa (la foto de computadora pesaba 122,7 kB)
+- [x] la foto ocupa el ancho del texto, para que en el celular no se salga de la pantalla
+      (vigila una decisión: pasa desde el inicio y se comprobó que falla sin esa regla)
+
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
   y la app en esa misma dirección, terminada en /inscripcion. Los registros los configura
@@ -512,8 +539,12 @@ Antes de publicar la landing (con la aprobación de Joel, junto con la app):
       falla si la dirección falta o no es válida
 - Publicar esa carpeta en GitHub Pages y comprobar en un celular que los dos botones
   "Inscríbete" abren la app y que los de WhatsApp abren el chat de Ventas.
-- Opcional, si Joel lo pide: la vista previa que muestra WhatsApp al compartir el enlace
-  (título, descripción e imagen).
+- Ya publicada en su dirección, compartir el enlace por WhatsApp y comprobar que aparece la
+  vista previa (título, descripción e imagen). WhatsApp y Facebook guardan la primera vista
+  previa que arman: no compartir el enlace antes de que la dirección responda, y si se
+  compartió, renovarla con el depurador de Facebook (Sharing Debugger). Si la landing se
+  publica antes en otra dirección, cambiar a la vez og:url y og:image en la página; si no,
+  la vista previa puede fallar entera.
 
 ## Próximas historias (por prioridad)
 

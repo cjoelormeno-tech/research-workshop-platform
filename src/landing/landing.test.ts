@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { JSDOM } from 'jsdom'
@@ -34,6 +34,12 @@ function elementoDeSeccion(documento: Document, titulo: string): Element | null 
     (h2) => textoVisible(h2) === titulo,
   )
   return encabezado?.parentElement
+}
+
+// En kB de 1000 bytes, como muestran el peso las computadoras y el navegador.
+function verificarPeso(archivo: string, maximoEnKB: number): void {
+  const pesoEnKB = statSync(new URL(archivo, import.meta.url)).size / 1000
+  assert.ok(pesoEnKB <= maximoEnKB, `${archivo} pesa ${pesoEnKB.toFixed(1)} kB y el máximo es ${maximoEnKB} kB`)
 }
 
 // Fechas ficticias de una convocatoria, como las entrega la app desde BD_Calendario.
@@ -223,6 +229,54 @@ test('explica a quién está dirigido y qué incluye el taller', () => {
   assert.match(incluye, /Modalidad: Virtual, con actividades sincrónicas/)
   assert.match(incluye, /asesor temático/)
   assert.match(incluye, /Corrección de estilo y asesoría estadística/)
+})
+
+test('"¿A quién está dirigido este taller?" termina con la foto de asesoría virtual, en su recorte de celular y de computadora', () => {
+  const documento = abrirLanding()
+
+  const foto = elementoDeSeccion(documento, '¿A quién está dirigido este taller?')?.lastElementChild
+  const enComputadora = foto?.querySelector('source')
+  const enCelular = foto?.querySelector('img')
+
+  assert.equal(foto?.tagName, 'PICTURE')
+  assert.equal(enComputadora?.getAttribute('media'), '(min-width: 48rem)')
+  assert.equal(enComputadora?.getAttribute('srcset'), 'imagenes/asesoria-virtual-1408x792.webp')
+  assert.deepEqual([enComputadora?.getAttribute('width'), enComputadora?.getAttribute('height')], ['1408', '792'])
+  assert.equal(enCelular?.getAttribute('src'), 'imagenes/asesoria-virtual-700x525.webp')
+  assert.deepEqual([enCelular?.getAttribute('width'), enCelular?.getAttribute('height')], ['700', '525'])
+  assert.equal(
+    enCelular?.getAttribute('alt'),
+    'Profesional avanza su trabajo de investigación en una asesoría virtual desde su laptop.',
+  )
+  // Carga diferida: el navegador arma primero la portada y pide la foto después.
+  assert.equal(enCelular?.getAttribute('loading'), 'lazy')
+  // Pesos acordados con el especialista, para que cargue rápido con datos móviles.
+  verificarPeso('imagenes/asesoria-virtual-1408x792.webp', 120)
+  verificarPeso('imagenes/asesoria-virtual-700x525.webp', 60)
+})
+
+test('al compartir el enlace, se ve la vista previa con el título, la descripción y la imagen del taller', () => {
+  const documento = abrirLanding()
+  const vistaPrevia = (propiedad: string) =>
+    documento.head.querySelector(`meta[property="${propiedad}"]`)?.getAttribute('content')
+  // WhatsApp pide la imagen con su dirección completa: la que Joel eligió para la landing.
+  const direccionDeLaLanding = 'https://taller-trabajo-investigacion.usmpvirtual.edu.pe/'
+
+  assert.equal(vistaPrevia('og:type'), 'website')
+  assert.equal(vistaPrevia('og:url'), direccionDeLaLanding)
+  assert.equal(vistaPrevia('og:title'), 'Taller de Trabajo de Investigación | USMP Virtual')
+  // Sin fechas ni precio: la misma vista previa sirve para todas las convocatorias.
+  assert.equal(
+    vistaPrevia('og:description'),
+    'Culmina tu Trabajo de Investigación con asesoría virtual. Para egresados de la Maestría en Solución de Conflictos de USMP Virtual.',
+  )
+  assert.equal(vistaPrevia('og:image'), `${direccionDeLaLanding}imagenes/vista-previa-1200x630.jpg`)
+  assert.deepEqual([vistaPrevia('og:image:width'), vistaPrevia('og:image:height')], ['1200', '630'])
+  assert.equal(
+    vistaPrevia('og:image:alt'),
+    'Taller de Trabajo de Investigación de USMP Virtual para egresados de la Maestría en Solución de Conflictos',
+  )
+  verificarPeso('imagenes/vista-previa-1200x630.jpg', 300)
 })
 
 test('lo que incluye la asesoría del asesor temático empieza con mayúscula', () => {
@@ -455,6 +509,17 @@ test('usa Poppins, el logo y el ícono desde la propia página, sin pedir nada a
     assert.doesNotMatch(recurso, /^([a-z]+:)?\/\//, `pide un recurso a otro sitio: ${recurso}`)
     assert.ok(existsSync(new URL(recurso, import.meta.url)), `falta el archivo: ${recurso}`)
   }
+})
+
+test('la foto de asesoría virtual ocupa el ancho del texto, para no salirse de la pantalla del celular', () => {
+  const documento = abrirLanding()
+
+  const foto = documento.querySelector('picture img')
+  const estilo = documento.defaultView?.getComputedStyle(foto!)
+
+  // Sin esto, el navegador la muestra a sus 700 px y la página se mueve de lado.
+  assert.equal(estilo?.width, '100%')
+  assert.equal(estilo?.height, 'auto')
 })
 
 test('el pie deja espacio para que el botón flotante de WhatsApp no tape su texto', () => {

@@ -4,6 +4,24 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Taller de Trabajo de Investigación | USMP Virtual</title>
+    <!-- Vista previa al compartir el enlace (WhatsApp, Facebook): sin fechas ni precio. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://taller-trabajo-investigacion.usmpvirtual.edu.pe/" />
+    <meta property="og:title" content="Taller de Trabajo de Investigación | USMP Virtual" />
+    <meta
+      property="og:description"
+      content="Culmina tu Trabajo de Investigación con asesoría virtual. Para egresados de la Maestría en Solución de Conflictos de USMP Virtual."
+    />
+    <meta
+      property="og:image"
+      content="https://taller-trabajo-investigacion.usmpvirtual.edu.pe/imagenes/vista-previa-1200x630.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Taller de Trabajo de Investigación de USMP Virtual para egresados de la Maestría en Solución de Conflictos"
+    />
     <style>
       /* Poppins (licencia OFL, fuentes/OFL.txt) va junto a la página: no se pide a Google. */
       @font-face {
@@ -195,6 +213,15 @@
       }
       .cierre .boton {
         margin-top: 1.5rem;
+      }
+
+      /* Foto de asesoría virtual: ocupa el ancho del texto y guarda su lugar mientras carga */
+      .foto img {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin-top: 1.5rem;
+        border-radius: 0.75rem;
       }
 
       /* Tarjetas de beneficios */
@@ -507,6 +534,21 @@
         </p>
         <p>Esta primera edición es exclusiva para la Maestría en Solución de Conflictos.</p>
         <p><strong>Requisito:</strong> no tener deudas pendientes con la USMP.</p>
+        <picture class="foto">
+          <source
+            media="(min-width: 48rem)"
+            srcset="imagenes/asesoria-virtual-1408x792.webp"
+            width="1408"
+            height="792"
+          />
+          <img
+            src="imagenes/asesoria-virtual-700x525.webp"
+            width="700"
+            height="525"
+            alt="Profesional avanza su trabajo de investigación en una asesoría virtual desde su laptop."
+            loading="lazy"
+          />
+        </picture>
       </section>
       <section id="beneficios">
         <h2>Tus beneficios</h2>
