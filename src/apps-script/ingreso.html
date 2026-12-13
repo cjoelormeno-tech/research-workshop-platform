@@ -133,6 +133,15 @@
         </form>
         <p id="mensaje-de-datos" aria-live="polite"></p>
       </section>
+      <!-- H5: después de confirmar sus datos, el egresado lee la DJ (Anexo 3) y la acepta. -->
+      <section id="declaracion-jurada" hidden>
+        <h2>Declaración jurada de participación del taller de investigación</h2>
+        <p>
+          Yo, <strong id="dj-nombre"></strong>, identificado(a) con documento N.º
+          <span id="dj-documento"></span>, egresado(a) de la <span id="dj-maestria"></span>,
+          con teléfono <span id="dj-celular"></span>.
+        </p>
+      </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
         Escríbenos por WhatsApp
@@ -148,6 +157,7 @@
       const formularioDeDatos = document.getElementById('formulario-de-datos')
       const botonDeDatos = formularioDeDatos.querySelector('button')
       const mensajeDeDatos = document.getElementById('mensaje-de-datos')
+      const seccionDeDeclaracion = document.getElementById('declaracion-jurada')
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -164,6 +174,16 @@
         document.getElementById('correo-registrado').textContent = datos.correoPersonal
         document.getElementById('celular-registrado').textContent = datos.celular
         seccionDeDatos.hidden = false
+      }
+
+      // Con los datos confirmados, sigue la DJ: el documento y el celular ya vienen ocultos.
+      function mostrarDeclaracion(declaracion) {
+        seccionDeDatos.hidden = true
+        document.getElementById('dj-nombre').textContent = declaracion.nombreCompleto
+        document.getElementById('dj-documento').textContent = declaracion.documento
+        document.getElementById('dj-maestria').textContent = declaracion.maestria
+        document.getElementById('dj-celular').textContent = declaracion.celular
+        seccionDeDeclaracion.hidden = false
       }
 
       // Sin sesión vigente, el egresado vuelve a ingresar con su documento y su fecha.
@@ -217,6 +237,7 @@
             }
             // textContent, nunca innerHTML, como en el ingreso.
             mensajeDeDatos.textContent = respuesta.mensaje
+            if (respuesta.declaracion) mostrarDeclaracion(respuesta.declaracion)
           })
           .withFailureHandler(() => {
             mensajeDeDatos.textContent = MENSAJE_SIN_CONEXION

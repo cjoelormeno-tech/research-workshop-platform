@@ -274,6 +274,47 @@ test('al mostrar "Confirma tus datos", la página empieza con el correo, el celu
   dom.window.close()
 })
 
+// Lo que responde confirmarDatos cuando confirma (H5): los datos que lleva la DJ.
+const CONFIRMACION_CON_DJ = {
+  confirmado: true,
+  mensaje: 'Gracias. Tus datos están confirmados.',
+  declaracion: {
+    nombreCompleto: 'Egresada de Prueba Ficticia Inventada',
+    documento: '*****000',
+    maestria: 'Maestría en Solución de Conflictos',
+    celular: '******000',
+  },
+}
+
+function textoDe(dom: JSDOM, id: string): string | null | undefined {
+  return dom.window.document.querySelector(`#${id}`)?.textContent
+}
+
+test('tras confirmar sus datos, la página muestra la DJ con el nombre, la maestría y el documento y el celular ocultos', () => {
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({ ingresarALaApp: () => BIENVENIDA, confirmarDatos: () => CONFIRMACION_CON_DJ }),
+  )
+  const { document } = dom.window
+  const seccion = document.querySelector<HTMLElement>('#declaracion-jurada')
+  ingresar(dom, '00000000', '15/03/1990')
+  assert.equal(seccion?.hidden, true, 'antes de confirmar los datos no se ve')
+
+  confirmar(dom)
+
+  assert.equal(seccion?.hidden, false)
+  assert.equal(document.querySelector<HTMLElement>('#confirmar-datos')?.hidden, true)
+  assert.deepEqual(
+    ['dj-nombre', 'dj-documento', 'dj-maestria', 'dj-celular'].map((id) => textoDe(dom, id)),
+    [
+      'Egresada de Prueba Ficticia Inventada',
+      '*****000',
+      'Maestría en Solución de Conflictos',
+      '******000',
+    ],
+  )
+  dom.window.close()
+})
+
 test('tras un ingreso correcto, la página borra el documento y la fecha del formulario de ingreso', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
 
