@@ -310,60 +310,50 @@
           })
       })
 
-      formularioDeDatos.addEventListener('submit', (evento) => {
-        evento.preventDefault()
-        // Un segundo envío mientras se espera guardaría los cambios dos veces.
-        if (botonDeDatos.disabled) return
-        botonDeDatos.disabled = true
-        const campos = formularioDeDatos.elements
-        google.script.run
+      // Los pasos que siguen al ingreso (H4 en adelante) se envían igual: uno a la vez,
+      // con la respuesta como texto y, si la sesión venció, de vuelta al ingreso.
+      function enviarPaso(boton, mensajeDelPaso, funcionDelServidor, datos, alResponder) {
+        // Un segundo envío mientras se espera guardaría lo mismo dos veces.
+        if (boton.disabled) return
+        boton.disabled = true
+        const llamada = google.script.run
           .withSuccessHandler((respuesta) => {
-            botonDeDatos.disabled = false
+            boton.disabled = false
             if (respuesta.sesionVencida) {
               volverAlIngreso(respuesta.mensaje)
               return
             }
             // textContent, nunca innerHTML, como en el ingreso.
-            mensajeDeDatos.textContent = respuesta.mensaje
-            if (respuesta.declaracion) mostrarDeclaracion(respuesta.declaracion)
+            mensajeDelPaso.textContent = respuesta.mensaje
+            alResponder(respuesta)
           })
           .withFailureHandler(() => {
-            mensajeDeDatos.textContent = MENSAJE_SIN_CONEXION
-            botonDeDatos.disabled = false
+            mensajeDelPaso.textContent = MENSAJE_SIN_CONEXION
+            boton.disabled = false
           })
-          .confirmarDatos({
+        llamada[funcionDelServidor](datos)
+      }
+
+      formularioDeDatos.addEventListener('submit', (evento) => {
+        evento.preventDefault()
+        const campos = formularioDeDatos.elements
+        const datos = {
           sesion,
           nombres: campos.nombres.value,
           apellidoPaterno: campos.apellidoPaterno.value,
           apellidoMaterno: campos.apellidoMaterno.value,
           correoPersonal: campos.correoPersonal.value,
           celular: campos.celular.value,
+        }
+        enviarPaso(botonDeDatos, mensajeDeDatos, 'confirmarDatos', datos, (respuesta) => {
+          if (respuesta.declaracion) mostrarDeclaracion(respuesta.declaracion)
         })
       })
 
       formularioDeDeclaracion.addEventListener('submit', (evento) => {
         evento.preventDefault()
-        // Un segundo envío mientras se espera guardaría otra aceptación.
-        if (botonDeDeclaracion.disabled) return
-        botonDeDeclaracion.disabled = true
-        google.script.run
-          .withSuccessHandler((respuesta) => {
-            botonDeDeclaracion.disabled = false
-            if (respuesta.sesionVencida) {
-              volverAlIngreso(respuesta.mensaje)
-              return
-            }
-            // textContent, nunca innerHTML, como en el ingreso.
-            mensajeDeDeclaracion.textContent = respuesta.mensaje
-          })
-          .withFailureHandler(() => {
-            mensajeDeDeclaracion.textContent = MENSAJE_SIN_CONEXION
-            botonDeDeclaracion.disabled = false
-          })
-          .aceptarDeclaracion({
-            sesion,
-            acepto: formularioDeDeclaracion.elements.acepto.checked,
-          })
+        const datos = { sesion, acepto: formularioDeDeclaracion.elements.acepto.checked }
+        enviarPaso(botonDeDeclaracion, mensajeDeDeclaracion, 'aceptarDeclaracion', datos, () => {})
       })
     </script>
   </body>
