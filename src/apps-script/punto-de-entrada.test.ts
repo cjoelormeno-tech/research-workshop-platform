@@ -190,6 +190,7 @@ const DECLARACION = {
   nombreCompleto: 'Egresada de Prueba Ficticia Inventada',
   documento: '*****000',
   maestria: 'Maestría en Solución de Conflictos',
+  correo: 'e*****@example.com',
   celular: '******000',
 }
 const DATOS_CONFIRMADOS = {
@@ -223,7 +224,11 @@ test('confirmarDatos guarda en "Datos actualizados" solo los datos que cambiaron
 
   assert.deepEqual(comoLoRecibeElNavegador(resultado), {
     ...DATOS_CONFIRMADOS,
-    declaracion: { ...DECLARACION, nombreCompleto: 'Egresada de Prueba Ficticia Corregida' },
+    declaracion: {
+      ...DECLARACION,
+      nombreCompleto: 'Egresada de Prueba Ficticia Corregida',
+      correo: 'n*****@example.com',
+    },
   })
   assert.deepEqual(google.filasDeDatosActualizados, [
     TITULOS_DE_DATOS_ACTUALIZADOS,

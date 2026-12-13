@@ -30,6 +30,13 @@ test('la DJ muestra el documento y el celular en parte ocultos', () => {
   assert.equal(datos.celular, '******123')
 })
 
+test('la DJ muestra el correo electrónico en parte oculto', () => {
+  // Joel (13/12): la "Dirección" del Anexo 3 es la dirección de correo electrónico.
+  const datos = datosDeLaDeclaracion(EGRESADA)
+
+  assert.equal(datos.correo, 'e*****@example.com')
+})
+
 test('el nombre completo de quien no tiene apellido materno no lleva espacios de más', () => {
   // BD_Egresados puede traer espacios alrededor de un nombre (ver H4).
   const datos = datosDeLaDeclaracion({

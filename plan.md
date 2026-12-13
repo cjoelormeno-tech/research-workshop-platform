@@ -748,7 +748,8 @@ Reglas (`src/declaracion-jurada/`):
       quita: la dirección es el correo)
 - [x] arma la fila de "Declaraciones juradas" con el documento, la fecha y la dirección,
       cada uno bajo su título
-- [ ] la DJ muestra el correo electrónico en parte oculto (Joel, pregunta 27)
+- [x] la DJ muestra el correo electrónico en parte oculto (Joel, pregunta 27; en
+      confirmarDatos, el correo recién actualizado)
 
 Apps Script:
 - [x] el paquete deja al navegador llamar también a aceptarDeclaracion

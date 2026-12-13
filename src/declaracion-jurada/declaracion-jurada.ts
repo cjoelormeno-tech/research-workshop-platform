@@ -1,6 +1,6 @@
 // La declaración jurada de participación en el taller (H5, Anexo 3 del documento del
 // taller): los datos del egresado que lleva y su aceptación.
-import { ocultarCelular } from '../confirmar-datos/datos-de-contacto.ts'
+import { ocultarCelular, ocultarCorreo } from '../confirmar-datos/datos-de-contacto.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 import { NOMBRE_DEL_PROGRAMA_DEL_PILOTO } from '../ingreso/requisitos.ts'
 
@@ -8,6 +8,8 @@ export type DatosDeLaDeclaracion = {
   readonly nombreCompleto: string
   readonly documento: string
   readonly maestria: string
+  // Joel (13/12): la "Dirección" del Anexo 3 es la dirección de correo electrónico.
+  readonly correo: string
   readonly celular: string
 }
 
@@ -17,12 +19,13 @@ const CIFRAS_VISIBLES_DEL_DOCUMENTO = 3
 
 // El piloto es solo para la MSC: quien llega a la DJ es egresado de esa maestría,
 // aunque también figure en BD_Egresados con otra. Como en "Confirma tus datos", la
-// pantalla nunca muestra completos el documento ni el celular.
+// pantalla nunca muestra completos el documento, el correo ni el celular.
 export function datosDeLaDeclaracion(egresado: Egresado): DatosDeLaDeclaracion {
   return {
     nombreCompleto: nombreCompleto(egresado),
     documento: ocultarDocumento(egresado.documento),
     maestria: NOMBRE_DEL_PROGRAMA_DEL_PILOTO,
+    correo: ocultarCorreo(egresado.correoPersonal),
     celular: ocultarCelular(egresado.celular),
   }
 }
