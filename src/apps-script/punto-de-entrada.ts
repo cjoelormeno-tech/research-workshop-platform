@@ -12,8 +12,12 @@ import {
 } from '../confirmar-datos/datos-actualizados.ts'
 import { revisarCambios } from '../confirmar-datos/datos-de-contacto.ts'
 import type { DatosDeContacto } from '../confirmar-datos/datos-de-contacto.ts'
-import { datosDeLaDeclaracion } from '../declaracion-jurada/declaracion-jurada.ts'
-import type { DatosDeLaDeclaracion } from '../declaracion-jurada/declaracion-jurada.ts'
+import { datosDeLaDeclaracion, revisarAceptacion } from '../declaracion-jurada/declaracion-jurada.ts'
+import type {
+  DatosDeLaDeclaracion,
+  SolicitudDeAceptacion,
+} from '../declaracion-jurada/declaracion-jurada.ts'
+import { filaDeLaDeclaracion } from '../declaracion-jurada/declaraciones-juradas.ts'
 import { leerEgresados } from '../ingreso/bd-egresados.ts'
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
@@ -46,6 +50,8 @@ const AVISO_APERTURA_ANTICIPADA =
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DEUDAS = 'Deudas'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
+const PESTANA_DECLARACIONES_JURADAS = 'Declaraciones juradas'
+const MENSAJE_DECLARACION_ACEPTADA = 'Gracias. Registramos que aceptaste la declaración jurada.'
 const PREFIJO_DE_INTENTOS = 'intentos_'
 const PREFIJO_DE_SESION = 'sesion_'
 const SEGUNDOS_DE_SESION = 60 * 60
@@ -233,10 +239,23 @@ type RespuestaDeAceptacion =
   | { readonly aceptado: true; readonly mensaje: string }
   | { readonly aceptado: false; readonly mensaje: string; readonly sesionVencida?: true }
 
+type SolicitudDeAceptacionConSesion = SolicitudDeAceptacion & { readonly sesion: string }
+
 // H5: el egresado lee la declaración jurada (Anexo 3), escribe su dirección y marca
-// "Acepto".
-export function aceptarDeclaracion(_datos: unknown): RespuestaDeAceptacion {
-  return { aceptado: false, sesionVencida: true, mensaje: SESION_VENCIDA.mensaje }
+// "Acepto". Cada aceptación agrega una fila a "Declaraciones juradas" (BD_Inscripciones).
+export function aceptarDeclaracion(datos: unknown): RespuestaDeAceptacion {
+  const { sesion, ...solicitud } = datos as SolicitudDeAceptacionConSesion
+  const documento = CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion) ?? ''
+  const revision = revisarAceptacion(solicitud)
+  if (!revision.valido) return { aceptado: false, mensaje: revision.mensaje }
+  const pestana = abrirPestana(
+    PropertiesService.getScriptProperties(),
+    PROPIEDAD_ID_BD_INSCRIPCIONES,
+    PESTANA_DECLARACIONES_JURADAS,
+  )
+  const [titulos = []] = pestana.getDataRange().getValues()
+  pestana.appendRow(filaDeLaDeclaracion(titulos, documento, new Date(), revision.direccion))
+  return { aceptado: true, mensaje: MENSAJE_DECLARACION_ACEPTADA }
 }
 
 // Decisión de Joel (12/12): los intentos de un documento se borran 24 horas

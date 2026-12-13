@@ -13,6 +13,7 @@ import {
   MSC,
   SECRETO_DE_PRUEBA,
   TITULOS_DE_DATOS_ACTUALIZADOS,
+  TITULOS_DE_DECLARACIONES_JURADAS,
 } from '../test/dobles-de-google.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
@@ -250,6 +251,27 @@ test('confirmarDatos entrega los datos de la DJ, con los nombres ya corregidos',
       celular: '******456',
     },
   })
+})
+
+const DIRECCION = 'Av. Ficticia 123, San Isidro, Lima'
+const DECLARACION_ACEPTADA = {
+  aceptado: true,
+  mensaje: 'Gracias. Registramos que aceptaste la declaración jurada.',
+}
+
+test('aceptarDeclaracion guarda en "Declaraciones juradas" el documento, la fecha y la hora de la aceptación y la dirección', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true, direccion: DIRECCION })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), DECLARACION_ACEPTADA)
+  // AHORA_DE_PRUEBA es el lunes 21/12/2026 a las 10:00 de Lima.
+  assert.deepEqual(google.filasDeDeclaraciones, [
+    TITULOS_DE_DECLARACIONES_JURADAS,
+    ['00000000', AHORA_DE_PRUEBA, DIRECCION],
+  ])
 })
 
 test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {

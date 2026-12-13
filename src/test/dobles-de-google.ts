@@ -51,6 +51,9 @@ export const TITULOS_DE_DATOS_ACTUALIZADOS = [
   'Teléfono',
 ]
 
+// La pestaña "Declaraciones juradas" de BD_Inscripciones (H5).
+export const TITULOS_DE_DECLARACIONES_JURADAS = ['ID', 'Fecha de aceptación', 'Dirección']
+
 // Medianoche en Lima, como entrega Sheets las fechas de una hoja en America/Lima.
 function enLima(dia: string): Date {
   return new Date(`${dia}T00:00:00-05:00`)
@@ -215,14 +218,19 @@ export function googleEnMemoria(
       },
     }
   }
-  // La única pestaña en la que escribe la app: cada fila agregada queda en este arreglo.
+  // Las pestañas en las que escribe la app: cada fila agregada queda en su arreglo.
   const filasDeDatosActualizados: unknown[][] = [[...TITULOS_DE_DATOS_ACTUALIZADOS]]
+  const filasDeDeclaraciones: unknown[][] = [[...TITULOS_DE_DECLARACIONES_JURADAS]]
   const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: hojaVigilada('Deudas', filasDeDeudas),
     [`${ID_DE_BD_INSCRIPCIONES}/Datos actualizados`]: {
       ...hojaVigilada('Datos actualizados', filasDeDatosActualizados),
       appendRow: (fila: unknown[]) => filasDeDatosActualizados.push(fila),
+    },
+    [`${ID_DE_BD_INSCRIPCIONES}/Declaraciones juradas`]: {
+      ...hojaVigilada('Declaraciones juradas', filasDeDeclaraciones),
+      appendRow: (fila: unknown[]) => filasDeDeclaraciones.push(fila),
     },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',
@@ -249,6 +257,7 @@ export function googleEnMemoria(
     propiedades,
     cache,
     filasDeDatosActualizados,
+    filasDeDeclaraciones,
     candado,
     usosSinCandado,
     lecturasDeLaHojaConCandado,
