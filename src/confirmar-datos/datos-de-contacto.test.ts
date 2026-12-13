@@ -108,7 +108,8 @@ test('rechaza nombres o apellidos con números o símbolos (por ejemplo, "=")', 
   for (const propuestos of conSimbolos) {
     assert.deepEqual(revisarCambios(EGRESADA, propuestos), {
       valido: false,
-      mensaje: 'Revisa tus nombres y tus apellidos: usa solo letras, espacios, apóstrofos o guiones.',
+      mensaje:
+        'Revisa tus nombres y tus apellidos: usa solo letras, espacios, apóstrofos, guiones o puntos.',
     })
   }
 })

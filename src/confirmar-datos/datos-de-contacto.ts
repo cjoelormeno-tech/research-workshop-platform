@@ -46,7 +46,7 @@ const MENSAJE_NOMBRE_VACIO = 'Escribe tus nombres y tus apellidos: no pueden que
 // puntos: "Ángela Ñusta", "D'Prueba", "Pérez-Ficticia O’Inventada Jr.".
 const FORMATO_DE_NOMBRE = /^\p{L}[\p{L}\p{M} '’.-]*$/u
 const MENSAJE_NOMBRE_CON_SIMBOLOS =
-  'Revisa tus nombres y tus apellidos: usa solo letras, espacios, apóstrofos o guiones.'
+  'Revisa tus nombres y tus apellidos: usa solo letras, espacios, apóstrofos, guiones o puntos.'
 
 // Empieza con una letra o un número (así nunca empieza con "=", que Sheets tomaría
 // como fórmula), tiene una sola @ y un dominio con punto.

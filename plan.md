@@ -673,7 +673,7 @@ Página:
       revisor-codigo)
 - [x] un nombre con espacios de más en BD_Egresados no cuenta como cambio si el egresado
       no lo toca
-- [ ] el mensaje de nombres inválidos menciona también los puntos
+- [x] el mensaje de nombres inválidos menciona también los puntos
 
 Antes de publicar (no entra en esta historia):
 - BD_Egresados tiene unas 100.000 filas con fórmulas y la app las lee todas en cada
