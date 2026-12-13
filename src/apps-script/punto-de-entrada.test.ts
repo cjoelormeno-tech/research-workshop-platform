@@ -499,6 +499,24 @@ test('subir otro archivo del mismo tipo manda el anterior a la papelera y deja e
   ])
 })
 
+test('si no se puede mandar a la papelera el archivo anterior, la subida igual responde que se recibió', async () => {
+  // Por ejemplo, si alguien lo borró a mano: el archivo nuevo ya quedó guardado y anotado.
+  const google = googleEnMemoria()
+  google.filasDeDocumentosSubidos.push(['00000000', 'Firma', 'archivo-borrado-a-mano', AHORA_DE_PRUEBA])
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  const resultado = contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), { subido: true, mensaje: 'Recibimos tu firma.' })
+  assert.equal(google.filasDeDocumentosSubidos.length, 3)
+  // Al registro va solo el ID del archivo, que no dice de quién es.
+  assert.deepEqual(google.avisos, [
+    'No se pudo mandar a la papelera el archivo anterior archivo-borrado-a-mano. ' +
+      'Error: No se encontró el archivo.',
+  ])
+})
+
 test('subirDocumento con un código vencido o inventado pide volver a ingresar y no guarda', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

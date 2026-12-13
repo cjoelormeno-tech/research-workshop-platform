@@ -404,7 +404,18 @@ function guardarEnLugarDelAnterior(
   }
   // El nuevo reemplaza al anterior: la papelera de Drive lo borra a los 30 días, así
   // no quedan copias de más del documento de identidad.
-  if (anterior !== undefined) DriveApp.getFileById(anterior).setTrashed(true)
+  if (anterior !== undefined) mandarALaPapelera(anterior)
+}
+
+// El archivo nuevo ya quedó guardado y anotado: si el anterior no se puede mandar a la
+// papelera (por ejemplo, alguien lo borró a mano), el egresado no tiene por qué saberlo.
+function mandarALaPapelera(idDelArchivo: string): void {
+  try {
+    DriveApp.getFileById(idDelArchivo).setTrashed(true)
+  } catch (error) {
+    // El ID del archivo no dice de quién es.
+    console.warn(`No se pudo mandar a la papelera el archivo anterior ${idDelArchivo}.`, String(error))
+  }
 }
 
 // Los archivos heredan el acceso de la carpeta: compartida con un enlace o con todo
