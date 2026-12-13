@@ -767,6 +767,12 @@ Apps Script:
 - [x] aceptarDeclaracion guarda en "Declaraciones juradas" solo el documento y la fecha y
       la hora de la aceptación, sin dirección (quita la dirección de las reglas y de la fila;
       un dato ilegible recibe el mismo mensaje que no marcar "Acepto")
+- [ ] aceptarDeclaracion no escribe si en esa sesión no se confirmaron los datos, porque la
+      DJ no se mostró (hallazgo de revisor-seguridad)
+- [ ] aceptar dos veces la DJ en la misma sesión guarda una sola fila (hallazgo de ambos
+      revisores)
+- [ ] aceptarDeclaracion no escribe si BD_Inscripciones no está en hora de Lima, y lo
+      registra (hallazgo de revisor-seguridad)
 
 Página:
 - [x] tras confirmar sus datos, la página muestra la DJ con el nombre, la maestría y el
@@ -784,6 +790,8 @@ Página:
 - [x] si la sesión venció, la página vuelve a mostrar el ingreso
 - [x] al mostrar la DJ, la página empieza con la casilla sin marcar y sin mensaje
 - [x] la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho
+- [ ] tras aceptar la DJ, la página oculta la casilla y el botón y no deja volver a enviarla
+      (hallazgo de ambos revisores)
 
 Antes de publicar (no entra en esta historia):
 - Crear en BD_Inscripciones la pestaña "Declaraciones juradas" (ID, Fecha de aceptación),
