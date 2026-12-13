@@ -894,7 +894,7 @@ Decisiones técnicas (en lenguaje llano):
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
 
 Reglas (`src/subir-documentos/`):
-- [ ] acepta el documento de identidad en PDF, PNG o JPG, reconociéndolo por su contenido
+- [x] acepta el documento de identidad en PDF, PNG o JPG, reconociéndolo por su contenido
 - [ ] rechaza el documento de identidad en otro formato con un mensaje amable
 - [ ] acepta la firma en PNG o JPG y la rechaza en PDF
 - [ ] reconoce el formato con los bytes con signo que entrega Apps Script (-1 en vez de 255)
