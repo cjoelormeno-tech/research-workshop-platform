@@ -1,0 +1,567 @@
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { test } from 'node:test'
+
+import { JSDOM } from 'jsdom'
+
+import { prepararLanding } from './preparar-landing.ts'
+
+const LANDING = readFileSync(new URL('./index.html', import.meta.url), 'utf8')
+// Ficticia: la dirección real se conoce al publicar la app.
+const DIRECCION_DE_APP_DE_PRUEBA = 'https://script.google.com/macros/s/IdDeImplementacionDePrueba/exec'
+
+function abrirLanding(html = LANDING): Document {
+  return new JSDOM(html).window.document
+}
+
+function textoVisible(elemento: Element | null | undefined): string | undefined {
+  return elemento?.textContent?.replace(/\s+/g, ' ').trim()
+}
+
+// Los datos clave van en pares "título: valor" (por ejemplo, "Inicio: lunes 8 de...").
+function datoClave(documento: Document, titulo: string): string | undefined {
+  const termino = [...documento.querySelectorAll('dt')].find((dt) => textoVisible(dt) === titulo)
+  return textoVisible(termino?.nextElementSibling)
+}
+
+// El texto de la sección que lleva ese título.
+function seccion(documento: Document, titulo: string): string | undefined {
+  return textoVisible(elementoDeSeccion(documento, titulo))
+}
+
+function elementoDeSeccion(documento: Document, titulo: string): Element | null | undefined {
+  const encabezado = [...documento.querySelectorAll('section > h2')].find(
+    (h2) => textoVisible(h2) === titulo,
+  )
+  return encabezado?.parentElement
+}
+
+// Fechas ficticias de una convocatoria, como las entrega la app desde BD_Calendario.
+const FECHAS_DE_OTRA_CONVOCATORIA = {
+  inicioDeInscripciones: 'lunes 5 de abril de 2027',
+  cierreDeInscripciones: 'viernes 30 de abril de 2027',
+  anulacionDeRecibos: 'sábado 1 de mayo de 2027',
+  inicioDelTaller: 'lunes 10 de mayo de 2027',
+}
+
+type RespuestaDeLaApp = { ok: boolean; json(): Promise<unknown> }
+
+type PedidoALaApp = { direccion: string; opciones: unknown }
+
+// Abre la página preparada y con su programa en marcha. La app se reemplaza por
+// responder, y pedidos anota lo que la página le pidió.
+async function abrirLandingConLaApp(
+  responder: () => Promise<RespuestaDeLaApp>,
+  pedidos: PedidoALaApp[] = [],
+): Promise<Document> {
+  const { window } = new JSDOM(prepararLanding(LANDING, DIRECCION_DE_APP_DE_PRUEBA), {
+    runScripts: 'dangerously',
+    beforeParse(ventana) {
+      Object.assign(ventana, {
+        fetch: (direccion: string, opciones?: unknown) => {
+          // Las opciones vienen de la página: se copian para compararlas aquí.
+          pedidos.push({ direccion, opciones: JSON.parse(JSON.stringify(opciones ?? null)) })
+          return responder()
+        },
+      })
+    },
+  })
+  // Deja que la página termine de recibir la respuesta antes de mirarla.
+  await new Promise((listo) => setTimeout(listo, 0))
+  return window.document
+}
+
+test('al abrirse, la página pone en todos sus lugares las fechas que entrega la app', async () => {
+  const pedidos: PedidoALaApp[] = []
+
+  const documento = await abrirLandingConLaApp(
+    async () => ({ ok: true, json: async () => FECHAS_DE_OTRA_CONVOCATORIA }),
+    pedidos,
+  )
+
+  assert.equal(pedidos.length, 1)
+  assert.equal(pedidos[0]?.direccion, `${DIRECCION_DE_APP_DE_PRUEBA}?datos=calendario`)
+  assert.equal(datoClave(documento, 'Cierre de inscripciones y pagos'), 'viernes 30 de abril de 2027')
+  assert.equal(datoClave(documento, 'Inicio de asesoría'), 'lunes 10 de mayo de 2027')
+  assert.equal(
+    datoClave(documento, 'Inscripciones'),
+    'Del lunes 5 de abril de 2027 al viernes 30 de abril de 2027',
+  )
+  const plazo =
+    'El pago vence el viernes 30 de abril de 2027; las preinscripciones sin pago se anulan ' +
+    'el sábado 1 de mayo de 2027.'
+  assert.ok(seccion(documento, 'Inscríbete en línea')?.includes(plazo))
+  assert.ok(
+    seccion(documento, 'Preguntas frecuentes')?.includes(
+      'El pago vence el viernes 30 de abril de 2027. Las preinscripciones sin pago se anulan ' +
+        'el sábado 1 de mayo de 2027.',
+    ),
+  )
+  // Ninguna fecha del piloto queda en la página.
+  assert.doesNotMatch(textoVisible(documento.body) ?? '', /diciembre de 2026|febrero de 2027/)
+  // La app escribe el día en minúscula; en la portada se ve con mayúscula inicial.
+  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
+  const mayusculaInicial = reglas.find(
+    (regla): regla is CSSStyleRule =>
+      'selectorText' in regla && regla.selectorText === '.fechas dd::first-letter',
+  )
+  assert.equal(mayusculaInicial?.style.textTransform, 'uppercase')
+})
+
+test('al pedir las fechas, la página no envía a Google sus cookies ni la dirección desde la que viene', async () => {
+  const pedidos: PedidoALaApp[] = []
+
+  await abrirLandingConLaApp(
+    async () => ({ ok: true, json: async () => FECHAS_DE_OTRA_CONVOCATORIA }),
+    pedidos,
+  )
+
+  // Salió de la revisión de seguridad: el pedido lleva solo lo indispensable.
+  assert.deepEqual(pedidos[0]?.opciones, { credentials: 'omit', referrerPolicy: 'no-referrer' })
+})
+
+test('si la app no responde, o falta una fecha, la página deja todas sus fechas', async () => {
+  const { inicioDeInscripciones, cierreDeInscripciones, inicioDelTaller } =
+    FECHAS_DE_OTRA_CONVOCATORIA
+  const sinLaAnulacion = { inicioDeInscripciones, cierreDeInscripciones, inicioDelTaller }
+  const respuestasFallidas: Record<string, () => Promise<RespuestaDeLaApp>> = {
+    'la app no responde': async () => {
+      throw new TypeError('Failed to fetch')
+    },
+    // Aunque el cuerpo traiga fechas: una respuesta con error no se usa.
+    'la app responde con un error': async () => ({
+      ok: false,
+      json: async () => FECHAS_DE_OTRA_CONVOCATORIA,
+    }),
+    'la respuesta no es JSON': async () => ({
+      ok: true,
+      json: async () => {
+        throw new SyntaxError('Unexpected token')
+      },
+    }),
+    'la respuesta es null': async () => ({ ok: true, json: async () => null }),
+    'falta una fecha': async () => ({ ok: true, json: async () => sinLaAnulacion }),
+    'una fecha no es texto': async () => ({
+      ok: true,
+      json: async () => ({ ...FECHAS_DE_OTRA_CONVOCATORIA, anulacionDeRecibos: 4 }),
+    }),
+  }
+
+  for (const [caso, responder] of Object.entries(respuestasFallidas)) {
+    const documento = await abrirLandingConLaApp(responder)
+
+    // Así no se mezclan las fechas de dos convocatorias.
+    assert.equal(
+      datoClave(documento, 'Inscripciones'),
+      'Del lunes 21 de diciembre de 2026 al miércoles 3 de febrero de 2027',
+      caso,
+    )
+    assert.equal(datoClave(documento, 'Inicio de asesoría'), 'Lunes 8 de febrero de 2027', caso)
+    assert.match(
+      seccion(documento, 'Preguntas frecuentes') ?? '',
+      /se anulan el jueves 4 de febrero de 2027\./,
+      caso,
+    )
+  }
+})
+
+test('el título y el subtítulo nuevos, con el cierre de inscripciones y pagos y el inicio de asesoría', () => {
+  const documento = abrirLanding()
+
+  const portada = documento.querySelector('header')
+  assert.match(textoVisible(portada) ?? '', /Para egresados de la Maestría en Solución de Conflictos/)
+  assert.equal(textoVisible(portada?.querySelector('h1')), 'Taller de Trabajo de Investigación')
+  assert.equal(
+    textoVisible(portada?.querySelector('.subtitulo')),
+    'Culmina tu Trabajo de Investigación con asesoría y avanza hacia tu grado de maestro con la USMP.',
+  )
+  assert.equal(
+    datoClave(documento, 'Cierre de inscripciones y pagos'),
+    'Miércoles 3 de febrero de 2027',
+  )
+  assert.equal(datoClave(documento, 'Inicio de asesoría'), 'Lunes 8 de febrero de 2027')
+})
+
+test('la nota de la portada dice "Inscripción en línea 24/7, ingresando con tu número de documento"', () => {
+  const documento = abrirLanding()
+
+  const nota = documento.querySelector('header .nota-portada')
+
+  assert.equal(textoVisible(nota), 'Inscripción en línea 24/7, ingresando con tu número de documento.')
+})
+
+test('la página no menciona la fecha de nacimiento', () => {
+  const documento = abrirLanding()
+
+  // Decisión de Joel (12/12): el egresado la descubre al entrar a la app, como pregunta de
+  // seguridad. La página solo habla del número de documento.
+  assert.doesNotMatch(textoVisible(documento.body) ?? '', /nacimiento/i)
+})
+
+test('muestra la inversión S/ 4,600.00 y las fechas de inscripción', () => {
+  const documento = abrirLanding()
+
+  assert.equal(datoClave(documento, 'Inversión'), 'S/ 4,600.00')
+  assert.equal(
+    datoClave(documento, 'Inscripciones'),
+    'Del lunes 21 de diciembre de 2026 al miércoles 3 de febrero de 2027',
+  )
+})
+
+test('explica a quién está dirigido y qué incluye el taller', () => {
+  const documento = abrirLanding()
+
+  const dirigidoA = seccion(documento, '¿A quién está dirigido este taller?') ?? ''
+  assert.match(dirigidoA, /egresados de la Maestría en Solución de Conflictos de USMP Virtual/)
+  assert.match(dirigidoA, /grupos de 2 a 5 integrantes/)
+  assert.match(dirigidoA, /no tener deudas pendientes con la USMP/)
+  const incluye = seccion(documento, '¿Qué incluye el taller?') ?? ''
+  assert.match(
+    incluye,
+    /Incluye acompañamiento metodológico y académico para que desarrolles y culmines tu Trabajo de Investigación, uno de los requisitos para obtener el grado de maestro\./,
+  )
+  assert.match(incluye, /Modalidad: Virtual, con actividades sincrónicas/)
+  assert.match(incluye, /asesor temático/)
+  assert.match(incluye, /Corrección de estilo y asesoría estadística/)
+})
+
+test('lo que incluye la asesoría del asesor temático empieza con mayúscula', () => {
+  const documento = abrirLanding()
+
+  const incluye = elementoDeSeccion(documento, '¿Qué incluye el taller?')
+  const asesoria = [...(incluye?.querySelectorAll('ul ul li') ?? [])].map(textoVisible)
+
+  assert.deepEqual(asesoria, [
+    'Sesiones teóricas sincrónicas, según la programación.',
+    'Dos sesiones semanales de asesoría y seguimiento.',
+    'Fichas de asesoría y retroalimentación personalizada.',
+  ])
+})
+
+test('la franja de datos clave muestra la duración, la modalidad virtual, los grupos, la dedicación y que no requiere sustentación', () => {
+  const documento = abrirLanding()
+
+  assert.equal(datoClave(documento, 'Duración'), '4 meses (16 semanas)')
+  assert.equal(datoClave(documento, 'Modalidad'), 'Virtual')
+  assert.equal(datoClave(documento, 'Grupos'), 'De 2 a 5 integrantes')
+  assert.equal(datoClave(documento, 'Dedicación'), '16 horas por semana')
+  assert.equal(datoClave(documento, 'Sustentación'), 'No requiere')
+})
+
+test('muestra los cinco beneficios del documento de Joel', () => {
+  const documento = abrirLanding()
+
+  const beneficios = [...documento.querySelectorAll('#beneficios h3')].map(textoVisible)
+
+  assert.deepEqual(beneficios, [
+    'Asesoría especializada',
+    'Orientación continua',
+    'Seguimiento personalizado',
+    'Ruta de investigación guiada',
+    'Flexibilidad virtual',
+  ])
+  assert.match(
+    seccion(documento, 'Tus beneficios') ?? '',
+    /desde la búsqueda científica hasta el análisis y la síntesis de resultados/,
+  )
+})
+
+test('muestra las 4 etapas con sus semanas y las notas sobre la sustentación y el grado', () => {
+  const documento = abrirLanding()
+
+  const fases = [...documento.querySelectorAll('#etapas h3')].map(textoVisible)
+  assert.deepEqual(fases, ['Taller de Investigación, con tu asesor', 'Oficina de Grados y Títulos'])
+  const etapas = [...documento.querySelectorAll('#etapas li')].map(textoVisible)
+  assert.deepEqual(etapas, [
+    'Etapa I · Semanas 1 a 4. Formulación y aprobación del Plan de Trabajo de Investigación.',
+    'Etapa II · Semanas 5 a 12. Desarrollo y aprobación del Trabajo de Investigación.',
+    'Etapa III · Semana 13. Presentación del Trabajo de Investigación ante la Oficina de ' +
+      'Grados y Títulos de la Unidad de Virtualización Académica, para su evaluación conforme ' +
+      'a la normativa institucional vigente.',
+    'Etapa IV · Semanas 14 a 16. Levantamiento de observaciones y obtención de la conformidad ' +
+      'final de la Oficina de Grados y Títulos de la Unidad de Virtualización Académica.',
+  ])
+  const metodologia = seccion(documento, 'Metodología: tu ruta en 4 etapas') ?? ''
+  assert.match(metodologia, /diseño de revisión sistemática/)
+  assert.match(metodologia, /no requiere ser sustentado/)
+  assert.match(metodologia, /lo evalúa y califica un jurado designado por la Oficina de Grados/)
+  assert.match(metodologia, /La aprobación del taller no otorga automáticamente el grado académico/)
+})
+
+test('muestra las cuatro líneas de investigación de la MSC', () => {
+  const documento = abrirLanding()
+
+  const lineas = [...documento.querySelectorAll('#lineas-de-investigacion li')].map(textoVisible)
+
+  // Anexo 1 del documento del taller, Maestría en Solución de Conflictos.
+  assert.deepEqual(lineas, [
+    'Administración y regulación',
+    'Institucionalidad - Organización del Estado',
+    'Políticas Públicas de Protección Social',
+    'Políticas Públicas para el Crecimiento',
+  ])
+})
+
+test('la inversión explica el desglose, que es por participante, lo que no incluye y las condiciones de la declaración jurada', () => {
+  const documento = abrirLanding()
+
+  const inversion = seccion(documento, 'Inversión') ?? ''
+
+  assert.match(inversion, /S\/ 4,600\.00 por participante/)
+  assert.match(
+    inversion,
+    /costo de inscripción \(S\/ 3,000\.00\) y el derecho de asesor \(S\/ 1,600\.00\)/,
+  )
+  assert.match(inversion, /Cada integrante del grupo se inscribe y paga por separado/)
+  assert.match(inversion, /No incluye los costos administrativos para obtener el grado de maestro/)
+  // Condiciones del Anexo 3 (declaración jurada), en lugar de "Aplica TyC".
+  assert.match(inversion, /más del 30 % de inasistencias/)
+  assert.match(inversion, /retiro hasta la primera semana del taller, y sin devolución/)
+  assert.match(inversion, /declaración jurada del taller, que aceptas en línea al inscribirte/)
+})
+
+test('el botón "Inscríbete" apunta a la dirección de la app', () => {
+  const documento = abrirLanding(prepararLanding(LANDING, DIRECCION_DE_APP_DE_PRUEBA))
+
+  const botones = [...documento.querySelectorAll('a')].filter(
+    (enlace) => textoVisible(enlace) === 'Inscríbete',
+  )
+
+  assert.notEqual(botones.length, 0, 'la landing no tiene un botón "Inscríbete"')
+  for (const boton of botones) assert.equal(boton.href, DIRECCION_DE_APP_DE_PRUEBA)
+})
+
+test('repite el botón "Inscríbete" en la sección "Inscríbete en línea", para no tener que volver arriba', () => {
+  const documento = abrirLanding()
+
+  const inscripcion = elementoDeSeccion(documento, 'Inscríbete en línea')
+  const enlaces = [...(inscripcion?.querySelectorAll('a') ?? [])].map(textoVisible)
+
+  assert.deepEqual(enlaces, ['Inscríbete'])
+})
+
+test('explica que el recibo llega por correo después de confirmar la preinscripción y que el pago vence el 03/02/2027', () => {
+  const documento = abrirLanding()
+
+  const inscripcion = seccion(documento, 'Inscríbete en línea') ?? ''
+
+  // El recibo lo emite a mano el asistente de pagos después de la preinscripción (H8 y H9).
+  assert.match(inscripcion, /confirmes tu preinscripción, el área de pagos te enviará tu recibo por correo/)
+  assert.match(inscripcion, /Paga y sube tu comprobante en la plataforma de inscripción\./)
+  assert.match(inscripcion, /El pago vence el miércoles 3 de febrero de 2027/)
+  assert.match(inscripcion, /las preinscripciones sin pago se anulan el jueves 4 de febrero de 2027/)
+})
+
+test('la sección "Inscríbete en línea" muestra lo que hay que tener a la mano y los pasos', () => {
+  const documento = abrirLanding()
+
+  const inscripcion = elementoDeSeccion(documento, 'Inscríbete en línea')
+  const pasos = [...(inscripcion?.querySelectorAll('ol li') ?? [])].map(textoVisible)
+
+  assert.match(textoVisible(inscripcion) ?? '', /Ten a la mano tu DNI y una imagen de tu firma/)
+  assert.deepEqual(pasos, [
+    'Entra con tu número de documento a la plataforma de inscripción.',
+    'Revisa y confirma tus datos.',
+    'Acepta en línea la declaración jurada del taller.',
+    'Sube tu DNI y la imagen de tu firma.',
+    'Confirma tu preinscripción.',
+  ])
+})
+
+test('las preguntas frecuentes se abren y se cierran sin programas', () => {
+  const documento = abrirLanding()
+
+  const preguntas = elementoDeSeccion(documento, 'Preguntas frecuentes')
+  // details y summary: el navegador las abre y las cierra por sí solo.
+  const titulos = [...(preguntas?.querySelectorAll('details > summary') ?? [])].map(textoVisible)
+
+  assert.deepEqual(titulos, [
+    '¿Tengo que sustentar mi Trabajo de Investigación?',
+    '¿Aprobar el taller me da el grado de maestro?',
+    '¿En qué horarios son las asesorías?',
+    '¿Qué pasa si no pago a tiempo?',
+  ])
+  assert.match(
+    textoVisible(preguntas) ?? '',
+    /El informe aprobado de tu asesor te habilita para pasar a la evaluación del jurado/,
+  )
+  // Las mismas fechas que la sección "Inscríbete en línea", para que no se contradigan.
+  assert.match(
+    textoVisible(preguntas) ?? '',
+    /El pago vence el miércoles 3 de febrero de 2027\. Las preinscripciones sin pago se anulan el jueves 4 de febrero de 2027\./,
+  )
+})
+
+test('el contacto solo da el WhatsApp de Ventas, sin correo', () => {
+  const documento = abrirLanding()
+
+  const contacto = elementoDeSeccion(documento, 'Contáctanos')
+  const enlaces = [...(contacto?.querySelectorAll<HTMLAnchorElement>('a') ?? [])]
+  const masInformacion = enlaces.find((enlace) => textoVisible(enlace) === 'Más información')
+
+  assert.match(masInformacion?.href ?? '', /^https:\/\/wa\.me\/51963896895\b/)
+  assert.equal(masInformacion?.target, '_blank')
+  assert.equal(masInformacion?.rel, 'noopener noreferrer')
+  assert.match(textoVisible(contacto) ?? '', /WhatsApp: \+51 963 896 895/)
+  // Decisión de Joel (12/12): el único canal de atención es WhatsApp.
+  assert.doesNotMatch(textoVisible(documento.body) ?? '', /@/)
+  assert.equal(documento.querySelectorAll('a[href^="mailto:"]').length, 0)
+})
+
+test('muestra el logo de USMP Virtual con un texto alternativo, arriba y en el pie', () => {
+  const documento = abrirLanding()
+
+  const logos = [...documento.querySelectorAll<HTMLImageElement>('header img, footer img')]
+
+  assert.equal(logos.length, 2)
+  for (const logo of logos) {
+    assert.equal(logo.alt, 'USMP, Universidad de San Martín de Porres | USMP Virtual')
+    const archivo = new URL(logo.getAttribute('src') ?? '', import.meta.url)
+    assert.ok(existsSync(archivo), `falta el archivo del logo: ${logo.getAttribute('src')}`)
+  }
+})
+
+test('el pie dice solo "© 2026 Universidad de San Martín de Porres | Todos los derechos reservados"', () => {
+  const documento = abrirLanding()
+
+  const pie = documento.querySelector('footer')
+
+  assert.equal(
+    textoVisible(pie),
+    '© 2026 Universidad de San Martín de Porres | Todos los derechos reservados',
+  )
+})
+
+test('usa Poppins, el logo y el ícono desde la propia página, sin pedir nada a otros sitios', () => {
+  const documento = abrirLanding()
+
+  const estilos = [...documento.querySelectorAll('style')].map((estilo) => estilo.textContent).join('\n')
+  const direccionesEnEstilos = [...estilos.matchAll(/url\(['"]?([^'")]+)['"]?\)/g)].map(
+    ([, direccion]) => direccion ?? '',
+  )
+  const recursos = [
+    ...[...documento.querySelectorAll('img')].map((imagen) => imagen.getAttribute('src') ?? ''),
+    ...[...documento.querySelectorAll('link[href]')].map((enlace) => enlace.getAttribute('href') ?? ''),
+    ...direccionesEnEstilos,
+  ]
+
+  // Así nadie de afuera (por ejemplo, Google Fonts) se entera de quién visita la página.
+  assert.deepEqual(direccionesEnEstilos.sort(), [
+    'fuentes/poppins-latin-400-normal.woff2',
+    'fuentes/poppins-latin-700-normal.woff2',
+  ])
+  assert.match(estilos, /font-family: Poppins/)
+  for (const recurso of recursos) {
+    assert.doesNotMatch(recurso, /^([a-z]+:)?\/\//, `pide un recurso a otro sitio: ${recurso}`)
+    assert.ok(existsSync(new URL(recurso, import.meta.url)), `falta el archivo: ${recurso}`)
+  }
+})
+
+test('el pie deja espacio para que el botón flotante de WhatsApp no tape su texto', () => {
+  const documento = abrirLanding()
+
+  const pie = documento.querySelector('footer')
+
+  // El botón mide 3.5 rem y flota a 1 rem del borde inferior: el pie deja 6 rem (96 px).
+  assert.equal(documento.defaultView?.getComputedStyle(pie!).paddingBottom, '96px')
+})
+
+test('las listas sin viñetas se siguen anunciando como listas en los lectores de pantalla', () => {
+  const documento = abrirLanding()
+
+  // Safari con VoiceOver deja de anunciar como lista una lista sin viñetas, salvo con role="list".
+  const listasSinVinetas = [...documento.querySelectorAll('.tarjetas, .ruta ol, .pasos')]
+
+  assert.equal(listasSinVinetas.length, 4)
+  for (const lista of listasSinVinetas) assert.equal(lista.getAttribute('role'), 'list')
+})
+
+test('el foco del botón flotante de WhatsApp se ve sobre la portada roja', () => {
+  const documento = abrirLanding()
+
+  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
+  const foco = reglas.find(
+    (regla): regla is CSSStyleRule =>
+      'selectorText' in regla && regla.selectorText === '#whatsapp:focus-visible',
+  )
+
+  // Contorno blanco con un anillo negro: se distingue sobre el rojo, el verde y el blanco
+  // (el contorno naranja general apenas contrasta 1.85:1 con el rojo de la portada).
+  assert.equal(foco?.style.outlineColor, 'rgb(255, 255, 255)')
+  assert.match(foco?.style.boxShadow ?? '', /rgb\(0, 0, 0\)/)
+})
+
+test('la landing no tiene formularios ni campos, y su único programa es el suyo, el que pide las fechas', () => {
+  const documento = abrirLanding()
+
+  // Así no puede pedir ni guardar datos personales: los datos se piden solo en la app.
+  const elementos = documento.querySelectorAll('form, input, textarea, select, iframe')
+  // Desde el 12/12 la página pide las fechas a la app (BD_Calendario). Ese programa va
+  // escrito en la misma página: ninguno se descarga de otro sitio.
+  const programas = [...documento.querySelectorAll('script')]
+
+  assert.deepEqual([...elementos].map((elemento) => elemento.tagName), [])
+  assert.equal(programas.length, 1)
+  assert.equal(programas[0]?.hasAttribute('src'), false)
+  assert.match(programas[0]?.textContent ?? '', /\?datos=calendario/)
+})
+
+test('no prepara la página para publicar sin una dirección de app de Apps Script', () => {
+  const direccionesInvalidas = [
+    '',
+    'https://example.com/inscripcion',
+    'http://script.google.com/macros/s/IdDeImplementacionDePrueba/exec',
+    // La forma con el dominio de la universidad puede pedir iniciar sesión con una cuenta
+    // institucional, y los egresados entran sin ella: se usa la forma general.
+    'https://script.google.com/a/macros/example.com/s/IdDeImplementacionDePrueba/exec',
+    `${DIRECCION_DE_APP_DE_PRUEBA}" onclick="alert(1)`,
+  ]
+
+  for (const direccion of direccionesInvalidas) {
+    assert.throws(() => prepararLanding(LANDING, direccion), /dirección de la app/, direccion)
+  }
+})
+
+test('el botón flotante de WhatsApp es solo el logo y abre un chat con el número de Ventas', () => {
+  const documento = abrirLanding()
+
+  const boton = documento.querySelector<HTMLAnchorElement>('a#whatsapp')
+  const logo = boton?.querySelector('img')
+
+  assert.equal(`${boton?.origin}${boton?.pathname}`, 'https://wa.me/51963896895')
+  // Sin texto a la vista (Joel, 12/12). Los lectores de pantalla leen el texto alternativo.
+  assert.equal(textoVisible(boton), '')
+  assert.equal(logo?.alt, 'Escríbenos por WhatsApp')
+  assert.ok(existsSync(new URL(logo?.getAttribute('src') ?? '', import.meta.url)))
+  assert.equal(boton?.target, '_blank')
+  assert.equal(boton?.rel, 'noopener noreferrer')
+  // Flotante: queda fijo en la pantalla mientras se recorre la página.
+  assert.equal(documento.defaultView?.getComputedStyle(boton!).position, 'fixed')
+})
+
+test('el WhatsApp abre el chat con un mensaje ya escrito sobre el taller', () => {
+  const documento = abrirLanding()
+
+  const enlacesAWhatsApp = [...documento.querySelectorAll<HTMLAnchorElement>('a')].filter(
+    (enlace) => enlace.hostname === 'wa.me',
+  )
+
+  // Ventas sabe de dónde viene el contacto. El mensaje no lleva datos personales.
+  assert.equal(enlacesAWhatsApp.length, 2)
+  for (const enlace of enlacesAWhatsApp) {
+    assert.equal(
+      new URL(enlace.href).searchParams.get('text'),
+      'Hola, solicito más información del Taller de Trabajo de Investigación.',
+    )
+  }
+})
+
+test('la página está en español y se adapta al ancho del celular', () => {
+  const documento = abrirLanding()
+
+  assert.equal(documento.documentElement.lang, 'es')
+  assert.equal(
+    documento.querySelector('meta[name="viewport"]')?.getAttribute('content'),
+    'width=device-width, initial-scale=1',
+  )
+})

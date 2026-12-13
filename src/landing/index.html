@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Taller de Trabajo de Investigación | USMP Virtual</title>
+    <style>
+      /* Poppins (licencia OFL, fuentes/OFL.txt) va junto a la página: no se pide a Google. */
+      @font-face {
+        font-family: Poppins;
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('fuentes/poppins-latin-400-normal.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: Poppins;
+        font-style: normal;
+        font-weight: 700;
+        font-display: swap;
+        src: url('fuentes/poppins-latin-700-normal.woff2') format('woff2');
+      }
+      /* Paleta de USMP Virtual (recursos del diseñador, 12/12). Pensada primero para el
+         celular; en pantallas anchas el texto no pasa de 44rem. */
+      :root {
+        --naranja: #ff4222;
+        --rojo: #bc1714;
+        --rojo-oscuro: #8c1714;
+        --negro: #000000;
+        --texto: #1f1f1f;
+        --fondo-suave: #f6f3f2;
+        --margen: max(1.25rem, calc((100% - 44rem) / 2));
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: Poppins, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-size: 1rem;
+        line-height: 1.6;
+        color: var(--texto);
+        background: #ffffff;
+      }
+      a:focus-visible {
+        outline: 3px solid var(--naranja);
+        outline-offset: 3px;
+      }
+      .portada a:focus-visible {
+        outline-color: #ffffff;
+      }
+      /* Círculo rojo numerado de la ruta de etapas y de los pasos de inscripción */
+      .ruta li::before,
+      .pasos li::before {
+        content: counter(list-item);
+        position: absolute;
+        top: 0;
+        width: 2rem;
+        height: 2rem;
+        font-weight: 700;
+        line-height: 2rem;
+        text-align: center;
+        color: #ffffff;
+        background: var(--rojo);
+        border-radius: 50%;
+      }
+
+      /* Portada */
+      .portada {
+        padding: 1.5rem var(--margen) 2.5rem;
+        color: #ffffff;
+        background: linear-gradient(160deg, var(--rojo), var(--rojo-oscuro));
+      }
+      .etiqueta {
+        display: inline-block;
+        margin: 0 0 0.75rem;
+        padding: 0.25rem 0.875rem;
+        font-size: 0.875rem;
+        font-weight: 700;
+        border: 1px solid rgba(255, 255, 255, 0.7);
+        border-radius: 999px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 2rem;
+        line-height: 1.15;
+      }
+      .subtitulo {
+        margin: 0.75rem 0 1.5rem;
+        font-size: 1.125rem;
+      }
+      .fechas {
+        display: grid;
+        gap: 0.75rem;
+        margin: 0 0 1.5rem;
+        padding: 1rem 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.5);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+      }
+      .fechas dt {
+        font-size: 0.875rem;
+        font-weight: 700;
+      }
+      .fechas dd {
+        margin: 0;
+        font-size: 1.125rem;
+        font-weight: 700;
+      }
+      /* Las fechas que llegan de la app empiezan en minúscula ("miércoles 3 de..."). */
+      .fechas dd::first-letter {
+        text-transform: uppercase;
+      }
+      .nota-portada {
+        margin: 0.75rem 0 0;
+        font-size: 0.875rem;
+      }
+
+      /* Botones en forma de píldora, como en los recursos del diseñador */
+      .boton {
+        display: block;
+        max-width: 22rem;
+        min-height: 3.25rem;
+        padding: 0.875rem 1.5rem;
+        font-size: 1.125rem;
+        font-weight: 700;
+        line-height: 1.4;
+        text-align: center;
+        text-decoration: none;
+        color: #ffffff;
+        background: var(--rojo);
+        border-radius: 999px;
+      }
+      .boton:hover {
+        background: var(--rojo-oscuro);
+      }
+      .portada .boton {
+        color: var(--rojo);
+        background: #ffffff;
+      }
+
+      /* Franja negra de datos clave */
+      .franja {
+        padding: 1.5rem var(--margen);
+        color: #ffffff;
+        background: var(--negro);
+      }
+      .franja dl {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin: 0;
+      }
+      .franja dt {
+        font-size: 0.8125rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--naranja);
+      }
+      .franja dd {
+        margin: 0;
+        font-size: 1.0625rem;
+        font-weight: 700;
+      }
+
+      /* Secciones */
+      main section {
+        padding: 2.5rem var(--margen);
+      }
+      main section:nth-of-type(even) {
+        background: var(--fondo-suave);
+      }
+      h2 {
+        margin: 0 0 1rem;
+        font-size: 1.5rem;
+        line-height: 1.25;
+        color: var(--rojo-oscuro);
+      }
+      h2::before {
+        content: '';
+        display: block;
+        width: 2.5rem;
+        height: 0.25rem;
+        margin-bottom: 0.75rem;
+        background: var(--naranja);
+      }
+      p,
+      ul,
+      ol {
+        margin: 0.75rem 0 0;
+      }
+      ul,
+      ol {
+        padding-left: 1.25rem;
+      }
+      .cierre .boton {
+        margin-top: 1.5rem;
+      }
+
+      /* Tarjetas de beneficios */
+      .tarjetas {
+        display: grid;
+        gap: 0.75rem;
+        padding: 0;
+        list-style: none;
+      }
+      .tarjetas li {
+        padding: 1rem 1.25rem;
+        background: #ffffff;
+        border-left: 4px solid var(--naranja);
+        border-radius: 0.5rem;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      }
+      h3 {
+        margin: 0;
+        font-size: 1.125rem;
+        line-height: 1.3;
+        color: var(--negro);
+      }
+      .tarjetas p {
+        margin-top: 0.25rem;
+      }
+
+      /* Ruta de las 4 etapas: una línea roja con círculos numerados */
+      .ruta h3 {
+        display: inline-block;
+        margin: 1.5rem 0 0.75rem;
+        padding: 0.25rem 0.875rem;
+        font-size: 0.875rem;
+        color: #ffffff;
+        background: var(--rojo-oscuro);
+        border-radius: 999px;
+      }
+      .ruta h3.oficina {
+        background: var(--negro);
+      }
+      .ruta ol {
+        margin: 0 0 0 1rem;
+        padding: 0 0 0 1.75rem;
+        list-style: none;
+        border-left: 2px solid var(--rojo);
+      }
+      .ruta li {
+        position: relative;
+        padding-bottom: 1rem;
+      }
+      .ruta li::before {
+        left: calc(-1.75rem - 1px - 1rem);
+      }
+      .icono {
+        display: block;
+        margin-top: 0.5rem;
+      }
+      .nota {
+        margin-top: 1rem;
+        padding: 1rem 1.25rem;
+        background: #ffffff;
+        border-left: 4px solid var(--rojo);
+        border-radius: 0.5rem;
+      }
+      .nota p:first-child {
+        margin-top: 0;
+      }
+
+      /* Inversión */
+      .tarjeta-inversion {
+        padding: 1.5rem 1.25rem;
+        background: #ffffff;
+        border-top: 6px solid var(--rojo);
+        border-radius: 0.75rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+      .precio {
+        margin: 0;
+        font-size: 1.125rem;
+      }
+      .precio strong {
+        display: block;
+        font-size: 2.5rem;
+        line-height: 1.1;
+        color: var(--negro);
+      }
+      .tarjeta-inversion h3 {
+        margin-top: 1.25rem;
+        font-size: 1rem;
+      }
+      .tarjeta-inversion ul {
+        font-size: 0.9375rem;
+      }
+
+      /* Inscríbete en línea: fechas, pasos numerados y plazo */
+      .inscripciones {
+        margin: 0;
+      }
+      .inscripciones dt {
+        font-weight: 700;
+      }
+      .inscripciones dd {
+        margin: 0;
+      }
+      .pasos {
+        margin-top: 1rem;
+        padding: 0;
+        list-style: none;
+      }
+      .pasos li {
+        position: relative;
+        min-height: 2rem;
+        margin-bottom: 0.75rem;
+        padding-left: 2.75rem;
+      }
+      .pasos li::before {
+        left: 0;
+      }
+      .plazo {
+        margin-top: 1.25rem;
+        padding: 1rem 1.25rem;
+        color: #ffffff;
+        background: var(--negro);
+        border-radius: 0.75rem;
+      }
+      .plazo p:first-child {
+        margin-top: 0;
+      }
+      .plazo strong {
+        font-size: 1.125rem;
+        color: var(--naranja);
+      }
+
+      /* Preguntas frecuentes plegables (details y summary, sin programas) */
+      details {
+        border-bottom: 1px solid #e5e0de;
+      }
+      summary {
+        position: relative;
+        padding: 1rem 2rem 1rem 0;
+        font-size: 1.0625rem;
+        font-weight: 700;
+        list-style: none;
+        cursor: pointer;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary::after {
+        content: '+';
+        position: absolute;
+        top: 0.75rem;
+        right: 0.25rem;
+        font-size: 1.5rem;
+        line-height: 1;
+        color: var(--rojo);
+      }
+      details[open] summary::after {
+        content: '−';
+      }
+      summary:focus-visible {
+        outline: 3px solid var(--naranja);
+        outline-offset: 3px;
+      }
+      details p {
+        margin: 0 0 1rem;
+      }
+
+      /* Contacto: banda negra con el botón naranja del diseñador */
+      main section.contacto {
+        color: #ffffff;
+        background: var(--negro);
+      }
+      .contacto h2 {
+        color: #ffffff;
+      }
+      .contacto a {
+        color: #ffffff;
+      }
+      .contacto a:focus-visible {
+        outline-color: #ffffff;
+      }
+      .boton-naranja {
+        margin-top: 1.25rem;
+        /* Texto blanco sobre naranja: solo en letra grande y negrita, para que se lea bien. */
+        font-size: 1.25rem;
+        background: var(--naranja);
+      }
+      .boton-naranja:hover {
+        background: var(--rojo);
+      }
+      .datos-de-contacto {
+        margin-top: 1.25rem;
+      }
+
+      /* Logo y pie */
+      .logo {
+        display: block;
+        width: auto;
+        height: 3.5rem;
+      }
+      .portada .logo {
+        margin-bottom: 1.25rem;
+      }
+      .pie {
+        padding: 1.5rem var(--margen);
+        /* Espacio para que el botón de WhatsApp no tape el final de la página. */
+        padding-bottom: 6rem;
+        font-size: 0.875rem;
+        color: #ffffff;
+        background: var(--negro);
+        border-top: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      /* Solo el logo de WhatsApp (Joel, 12/12). Mide 3.5 rem: fácil de tocar con el dedo. */
+      #whatsapp {
+        position: fixed;
+        right: 1rem;
+        bottom: 1rem;
+        border-radius: 50%;
+        /* La sombra separa el verde de WhatsApp de las secciones blancas. */
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      }
+      #whatsapp img {
+        display: block;
+        width: 3.5rem;
+        height: 3.5rem;
+      }
+      /* Flota sobre el rojo, el negro y el blanco: contorno blanco con anillo negro. */
+      #whatsapp:focus-visible {
+        outline-color: #ffffff;
+        box-shadow: 0 0 0 6px #000000;
+      }
+
+      @media (min-width: 48rem) {
+        h1 {
+          font-size: 2.75rem;
+        }
+        .fechas {
+          grid-template-columns: 1fr 1fr;
+        }
+        .franja dl {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="portada">
+      <img
+        class="logo"
+        src="imagenes/logo-usmp-virtual-blanco.png"
+        alt="USMP, Universidad de San Martín de Porres | USMP Virtual"
+        width="600"
+        height="167"
+      />
+      <p class="etiqueta">Para egresados de la Maestría en Solución de Conflictos</p>
+      <h1>Taller de Trabajo de Investigación</h1>
+      <p class="subtitulo">
+        Culmina tu Trabajo de Investigación con asesoría y avanza hacia tu grado de maestro con
+        la USMP.
+      </p>
+      <dl class="fechas">
+        <div>
+          <dt>Cierre de inscripciones y pagos</dt>
+          <dd data-fecha="cierreDeInscripciones">Miércoles 3 de febrero de 2027</dd>
+        </div>
+        <div>
+          <dt>Inicio de asesoría</dt>
+          <dd data-fecha="inicioDelTaller">Lunes 8 de febrero de 2027</dd>
+        </div>
+      </dl>
+      <!-- La dirección se pone al preparar la página para publicarla (preparar-landing.ts). -->
+      <a class="boton" href="{{DIRECCION_DE_LA_APP}}">Inscríbete</a>
+      <p class="nota-portada">Inscripción en línea 24/7, ingresando con tu número de documento.</p>
+    </header>
+    <section class="franja" aria-label="Datos clave">
+      <dl>
+        <div>
+          <dt>Duración</dt>
+          <dd>4 meses (16 semanas)</dd>
+        </div>
+        <div>
+          <dt>Modalidad</dt>
+          <dd>Virtual</dd>
+        </div>
+        <div>
+          <dt>Grupos</dt>
+          <dd>De 2 a 5 integrantes</dd>
+        </div>
+        <div>
+          <dt>Dedicación</dt>
+          <dd>16 horas por semana</dd>
+        </div>
+        <div>
+          <dt>Sustentación</dt>
+          <dd>No requiere</dd>
+        </div>
+        <div>
+          <dt>Inversión</dt>
+          <dd>S/ 4,600.00</dd>
+        </div>
+      </dl>
+    </section>
+    <main>
+      <section>
+        <h2>¿A quién está dirigido este taller?</h2>
+        <p>
+          A egresados de la Maestría en Solución de Conflictos de USMP Virtual que desarrollarán
+          su Trabajo de Investigación en grupos de 2 a 5 integrantes.
+        </p>
+        <p>Esta primera edición es exclusiva para la Maestría en Solución de Conflictos.</p>
+        <p><strong>Requisito:</strong> no tener deudas pendientes con la USMP.</p>
+      </section>
+      <section id="beneficios">
+        <h2>Tus beneficios</h2>
+        <ul class="tarjetas" role="list">
+          <li>
+            <h3>Asesoría especializada</h3>
+            <p>
+              Recibe el acompañamiento de un asesor temático durante el desarrollo de tu Trabajo
+              de Investigación.
+            </p>
+          </li>
+          <li>
+            <h3>Orientación continua</h3>
+            <p>
+              Participa en sesiones sincrónicas y asesorías semanales para resolver tus dudas y
+              avanzar con confianza.
+            </p>
+          </li>
+          <li>
+            <h3>Seguimiento personalizado</h3>
+            <p>
+              Recibe retroalimentación sobre tus avances y recomendaciones para fortalecer tu
+              investigación en cada etapa.
+            </p>
+          </li>
+          <li>
+            <h3>Ruta de investigación guiada</h3>
+            <p>
+              Desarrolla tu revisión sistemática paso a paso, desde la búsqueda científica hasta
+              el análisis y la síntesis de resultados.
+            </p>
+          </li>
+          <li>
+            <h3>Flexibilidad virtual</h3>
+            <p>
+              Avanza desde cualquier lugar y compatibiliza tu investigación con tu trabajo: los
+              días y horarios de las asesorías se coordinan con tu asesor y tu grupo.
+            </p>
+          </li>
+        </ul>
+      </section>
+      <section>
+        <h2>¿Qué incluye el taller?</h2>
+        <p>
+          Incluye acompañamiento metodológico y académico para que desarrolles y culmines tu
+          Trabajo de Investigación, uno de los requisitos para obtener el grado de maestro.
+        </p>
+        <ul>
+          <li>
+            <strong>Duración:</strong> 4 meses (16 semanas), con una dedicación de 16 horas
+            semanales.
+          </li>
+          <li>
+            <strong>Modalidad:</strong> Virtual, con actividades sincrónicas (en vivo) y
+            asincrónicas (a tu ritmo) en la Plataforma Educativa Virtual de la USMP. Al inicio
+            recibes una inducción para usarla.
+          </li>
+          <li>
+            <strong>Asesoría personalizada de un asesor temático</strong>, con:
+            <ul>
+              <li>Sesiones teóricas sincrónicas, según la programación.</li>
+              <li>Dos sesiones semanales de asesoría y seguimiento.</li>
+              <li>Fichas de asesoría y retroalimentación personalizada.</li>
+            </ul>
+          </li>
+          <li><strong>Corrección de estilo y asesoría estadística.</strong></li>
+        </ul>
+      </section>
+      <section>
+        <h2>Metodología: tu ruta en 4 etapas</h2>
+        <p>
+          Desarrollarás un Trabajo de Investigación con diseño de revisión sistemática, en grupos
+          de 2 a 5 integrantes, por etapas:
+        </p>
+        <div id="etapas" class="ruta">
+          <h3>Taller de Investigación, con tu asesor</h3>
+          <ol role="list">
+            <li>
+              <strong>Etapa I · Semanas 1 a 4.</strong> Formulación y aprobación del Plan de
+              Trabajo de Investigación.
+            </li>
+            <li>
+              <strong>Etapa II · Semanas 5 a 12.</strong> Desarrollo y aprobación del Trabajo de
+              Investigación.
+            </li>
+          </ol>
+          <h3 class="oficina">Oficina de Grados y Títulos</h3>
+          <ol start="3" role="list">
+            <li>
+              <strong>Etapa III · Semana 13.</strong> Presentación del Trabajo de Investigación
+              ante la Oficina de Grados y Títulos de la Unidad de Virtualización Académica, para
+              su evaluación conforme a la normativa institucional vigente.
+            </li>
+            <li>
+              <strong>Etapa IV · Semanas 14 a 16.</strong> Levantamiento de observaciones y
+              obtención de la conformidad final de la Oficina de Grados y Títulos de la Unidad de
+              Virtualización Académica.
+              <img
+                class="icono"
+                src="imagenes/icono-certificado.svg"
+                alt=""
+                width="48"
+                height="48"
+              />
+            </li>
+          </ol>
+        </div>
+        <div class="nota">
+          <p>
+            <strong>El Trabajo de Investigación no requiere ser sustentado:</strong> lo evalúa y
+            califica un jurado designado por la Oficina de Grados y Títulos.
+          </p>
+          <p>La aprobación del taller no otorga automáticamente el grado académico.</p>
+        </div>
+      </section>
+      <section>
+        <h2>Líneas de investigación</h2>
+        <p>Tu trabajo de investigación se enmarca en una de las líneas de la maestría:</p>
+        <ul id="lineas-de-investigacion">
+          <li>Administración y regulación</li>
+          <li>Institucionalidad - Organización del Estado</li>
+          <li>Políticas Públicas de Protección Social</li>
+          <li>Políticas Públicas para el Crecimiento</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Inversión</h2>
+        <div class="tarjeta-inversion">
+          <p class="precio"><strong>S/ 4,600.00</strong> por participante</p>
+          <p>
+            Incluye el costo de inscripción (S/ 3,000.00) y el derecho de asesor (S/ 1,600.00).
+            Cada integrante del grupo se inscribe y paga por separado.
+          </p>
+          <p>
+            No incluye los costos administrativos para obtener el grado de maestro, que figuran
+            en el tarifario de la USMP.
+          </p>
+          <h3>Antes de inscribirte, ten en cuenta</h3>
+          <ul>
+            <li>
+              La asistencia a las sesiones es obligatoria: con más del 30 % de inasistencias, se
+              desaprueba el taller.
+            </li>
+            <li>
+              Solo puedes solicitar tu retiro hasta la primera semana del taller, y sin
+              devolución del pago.
+            </li>
+            <li>
+              Estas y las demás condiciones están en la declaración jurada del taller, que aceptas
+              en línea al inscribirte.
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section class="cierre">
+        <h2>Inscríbete en línea</h2>
+        <dl class="inscripciones">
+          <dt>Inscripciones</dt>
+          <dd>
+            Del <span data-fecha="inicioDeInscripciones">lunes 21 de diciembre de 2026</span> al
+            <span data-fecha="cierreDeInscripciones">miércoles 3 de febrero de 2027</span>
+          </dd>
+        </dl>
+        <p>
+          Ten a la mano tu DNI y una imagen de tu firma (puede ser una foto de tu firma hecha a
+          mano).
+        </p>
+        <ol class="pasos" role="list">
+          <li>Entra con tu número de documento a la plataforma de inscripción.</li>
+          <li>Revisa y confirma tus datos.</li>
+          <li>Acepta en línea la declaración jurada del taller.</li>
+          <li>Sube tu DNI y la imagen de tu firma.</li>
+          <li>Confirma tu preinscripción.</li>
+        </ol>
+        <div class="plazo">
+          <p>
+            Cuando confirmes tu preinscripción, el área de pagos te enviará tu recibo por correo.
+            Paga y sube tu comprobante en la plataforma de inscripción.
+          </p>
+          <p>
+            <strong
+              >El pago vence el
+              <span data-fecha="cierreDeInscripciones">miércoles 3 de febrero de 2027</span></strong
+            >; las preinscripciones sin pago se anulan el
+            <span data-fecha="anulacionDeRecibos">jueves 4 de febrero de 2027</span>.
+          </p>
+        </div>
+        <a class="boton" href="{{DIRECCION_DE_LA_APP}}">Inscríbete</a>
+      </section>
+      <section class="preguntas">
+        <h2>Preguntas frecuentes</h2>
+        <details>
+          <summary>¿Tengo que sustentar mi Trabajo de Investigación?</summary>
+          <p>
+            No. El Trabajo de Investigación no requiere ser sustentado. Lo evalúa y califica un
+            jurado designado por la Oficina de Grados y Títulos de la Unidad de Virtualización
+            Académica.
+          </p>
+        </details>
+        <details>
+          <summary>¿Aprobar el taller me da el grado de maestro?</summary>
+          <p>
+            No automáticamente. El informe aprobado de tu asesor te habilita para pasar a la
+            evaluación del jurado. Para el grado también debes cumplir los demás requisitos del
+            Reglamento de Grados y Títulos, como contar con el grado de bachiller, acreditar el
+            dominio de un idioma extranjero o lengua nativa y pagar el derecho de grado.
+          </p>
+        </details>
+        <details>
+          <summary>¿En qué horarios son las asesorías?</summary>
+          <p>
+            Las dos asesorías semanales se programan en días y horarios coordinados con tu asesor
+            y tu grupo. Las sesiones teóricas siguen la programación del taller.
+          </p>
+        </details>
+        <details>
+          <summary>¿Qué pasa si no pago a tiempo?</summary>
+          <p>
+            El pago vence el
+            <span data-fecha="cierreDeInscripciones">miércoles 3 de febrero de 2027</span>. Las
+            preinscripciones sin pago se anulan el
+            <span data-fecha="anulacionDeRecibos">jueves 4 de febrero de 2027</span>.
+          </p>
+        </details>
+      </section>
+      <section class="contacto">
+        <h2>Contáctanos</h2>
+        <p>¿Tienes dudas? Te atendemos por WhatsApp.</p>
+        <a
+          class="boton boton-naranja"
+          href="https://wa.me/51963896895?text=Hola%2C%20solicito%20m%C3%A1s%20informaci%C3%B3n%20del%20Taller%20de%20Trabajo%20de%20Investigaci%C3%B3n."
+          target="_blank"
+          rel="noopener noreferrer"
+          >Más información</a
+        >
+        <p class="datos-de-contacto">WhatsApp: +51 963 896 895</p>
+      </section>
+    </main>
+    <footer class="pie">
+      <img
+        class="logo"
+        src="imagenes/logo-usmp-virtual-blanco.png"
+        alt="USMP, Universidad de San Martín de Porres | USMP Virtual"
+        width="600"
+        height="167"
+      />
+      <p>© 2026 Universidad de San Martín de Porres | Todos los derechos reservados</p>
+    </footer>
+    <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
+    <a
+      id="whatsapp"
+      href="https://wa.me/51963896895?text=Hola%2C%20solicito%20m%C3%A1s%20informaci%C3%B3n%20del%20Taller%20de%20Trabajo%20de%20Investigaci%C3%B3n."
+      target="_blank"
+      rel="noopener noreferrer"
+      ><img src="imagenes/logo-whatsapp.svg" alt="Escríbenos por WhatsApp" width="56" height="56"
+    /></a>
+    <script>
+      // Fechas de la convocatoria vigente: la app las lee de BD_Calendario (Joel, 12/12) y
+      // la página las pone en cada lugar marcado con data-fecha. Si la app no responde, o
+      // falta una fecha, quedan todas las de la página: así no se mezclan convocatorias.
+      // Sin cookies ni la dirección de origen: el pedido lleva solo lo indispensable.
+      fetch('{{DIRECCION_DE_LA_APP}}?datos=calendario', {
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+      })
+        .then(function (respuesta) {
+          if (!respuesta.ok) throw new Error('La app no entregó las fechas.')
+          return respuesta.json()
+        })
+        .then(function (fechas) {
+          var lugares = Array.prototype.slice.call(document.querySelectorAll('[data-fecha]'))
+          var estanTodas = lugares.every(function (lugar) {
+            return typeof fechas[lugar.dataset.fecha] === 'string'
+          })
+          if (!estanTodas) return
+          lugares.forEach(function (lugar) {
+            lugar.textContent = fechas[lugar.dataset.fecha]
+          })
+        })
+        .catch(function () {
+          // Sin las fechas de la app, la página sigue con las suyas: no hay nada más que hacer.
+        })
+    </script>
+  </body>
+</html>

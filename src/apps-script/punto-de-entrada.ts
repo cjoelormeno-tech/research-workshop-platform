@@ -1,6 +1,10 @@
 // Puntos de entrada de la app en Apps Script. Son las únicas funciones que el
 // paquete deja a la vista (ver src/empaquetado/empaquetar.ts).
 
+import { leerConvocatorias } from '../calendario/bd-calendario.ts'
+import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
+import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
+import type { FechasEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import { leerEgresados } from '../ingreso/bd-egresados.ts'
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
@@ -14,6 +18,10 @@ const PAGINA_DE_INGRESO = 'ingreso'
 const TITULO_DE_LA_PAGINA = 'Inscripción | Taller Trabajo de Investigación'
 const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
 const PROPIEDAD_ID_BD_INSCRIPCIONES = 'ID_BD_INSCRIPCIONES'
+const PROPIEDAD_ID_BD_CALENDARIO = 'ID_BD_CALENDARIO'
+const PESTANA_BD_CALENDARIO = 'BD_Calendario'
+// La landing pide las fechas con ?datos=calendario.
+const PEDIDO_DE_FECHAS = 'calendario'
 const PROPIEDAD_SECRETO_INTENTOS = 'SECRETO_INTENTOS'
 // Solo en la copia de prueba, con "si": abre las inscripciones antes del 21/12
 // para la demostración con datos ficticios. Nunca en la app con datos reales.
@@ -33,10 +41,36 @@ const MENSAJE_DATOS_ILEGIBLES =
 const MENSAJE_ERROR_INESPERADO =
   'Tuvimos un problema al revisar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 
-export function doGet(): GoogleAppsScript.HTML.HtmlOutput {
+export function doGet(
+  evento?: GoogleAppsScript.Events.DoGet,
+): GoogleAppsScript.HTML.HtmlOutput | GoogleAppsScript.Content.TextOutput {
+  if (evento?.parameter?.datos === PEDIDO_DE_FECHAS) return fechasDeLaConvocatoriaVigente()
   return HtmlService.createHtmlOutputFromFile(PAGINA_DE_INGRESO)
     .setTitle(TITULO_DE_LA_PAGINA)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+}
+
+// Las fechas que muestra la landing, ya escritas en palabras. Son datos públicos: no
+// lleva nada de los egresados. Sin fechas que dar, la landing deja las suyas.
+function fechasDeLaConvocatoriaVigente(): GoogleAppsScript.Content.TextOutput {
+  return ContentService.createTextOutput(JSON.stringify(leerFechasParaLaLanding())).setMimeType(
+    ContentService.MimeType.JSON,
+  )
+}
+
+function leerFechasParaLaLanding(): Partial<FechasEnPalabras> {
+  try {
+    const propiedades = PropertiesService.getScriptProperties()
+    const hoja = abrirPestana(propiedades, PROPIEDAD_ID_BD_CALENDARIO, PESTANA_BD_CALENDARIO)
+    const zonaHoraria = hoja.getParent().getSpreadsheetTimeZone()
+    const convocatorias = leerConvocatorias(hoja, (aviso) => console.warn(aviso))
+    const convocatoria = convocatoriaVigente(convocatorias, new Date())
+    return convocatoria ? convocatoriaEnPalabras(convocatoria, zonaHoraria) : {}
+  } catch (error) {
+    // Por ejemplo, falta la propiedad ID_BD_CALENDARIO o una columna de la hoja.
+    console.error('No se pudieron leer las fechas de BD_Calendario.', String(error))
+    return {}
+  }
 }
 
 export function ingresarALaApp(datos: unknown): ResultadoDeIngreso {

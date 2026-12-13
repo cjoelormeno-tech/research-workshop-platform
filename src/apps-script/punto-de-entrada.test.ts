@@ -4,6 +4,8 @@ import { test } from 'node:test'
 
 import {
   comoLoRecibeElNavegador,
+  contentServiceEnMemoria,
+  FILAS_DE_PRUEBA_BD_CALENDARIO,
   FILAS_DE_PRUEBA_BD_EGRESADOS,
   googleEnMemoria,
   htmlServiceEnMemoria,
@@ -43,6 +45,92 @@ test('doGet muestra la página de ingreso', async () => {
     titulo: 'Inscripción | Taller Trabajo de Investigación',
     metaEtiquetas: { viewport: 'width=device-width, initial-scale=1' },
   })
+})
+
+test('doGet entrega a la landing, en JSON, las fechas de la convocatoria vigente de BD_Calendario', async () => {
+  const { respuestas, ContentService } = contentServiceEnMemoria()
+  const contexto = await cargarPaquete({ ...googleEnMemoria().globales, ContentService })
+
+  contexto.doGet({ parameter: { datos: 'calendario' } })
+
+  // El 21/12/2026 (la hora de las pruebas) la convocatoria vigente es la del piloto.
+  assert.equal(respuestas.length, 1)
+  assert.equal(respuestas[0]?.tipo, 'JSON')
+  assert.deepEqual(JSON.parse(respuestas[0]?.texto ?? ''), {
+    inicioDeInscripciones: 'lunes 21 de diciembre de 2026',
+    cierreDeInscripciones: 'miércoles 3 de febrero de 2027',
+    anulacionDeRecibos: 'jueves 4 de febrero de 2027',
+    inicioDelTaller: 'lunes 8 de febrero de 2027',
+  })
+})
+
+test('doGet escribe las fechas en la zona horaria de BD_Calendario', async () => {
+  // Una hoja en Tokio: Sheets entrega cada fecha a la medianoche de Tokio, que en Lima
+  // todavía es el día anterior.
+  const enTokio = (dia: string) => new Date(`${dia}T00:00:00+09:00`)
+  const calendarioEnTokio = [
+    [
+      'Inicio de inscripciones y pagos',
+      'Cierre de inscripciones y pagos',
+      'Anulación de recibos',
+      'Inicio del taller',
+    ],
+    [enTokio('2026-12-21'), enTokio('2027-02-03'), enTokio('2027-02-04'), enTokio('2027-02-08')],
+  ]
+  const google = googleEnMemoria(undefined, undefined, calendarioEnTokio, 'Asia/Tokyo')
+  const { respuestas, ContentService } = contentServiceEnMemoria()
+  const contexto = await cargarPaquete({ ...google.globales, ContentService })
+
+  contexto.doGet({ parameter: { datos: 'calendario' } })
+
+  assert.deepEqual(JSON.parse(respuestas[0]?.texto ?? ''), {
+    inicioDeInscripciones: 'lunes 21 de diciembre de 2026',
+    cierreDeInscripciones: 'miércoles 3 de febrero de 2027',
+    anulacionDeRecibos: 'jueves 4 de febrero de 2027',
+    inicioDelTaller: 'lunes 8 de febrero de 2027',
+  })
+})
+
+test('doGet lleva al registro el aviso de filas de BD_Calendario con fechas a medias', async () => {
+  const conUnaFilaAMedias = [...FILAS_DE_PRUEBA_BD_CALENDARIO, ['De junio', '01/06/2027', '', '', '']]
+  const google = googleEnMemoria(undefined, undefined, conUnaFilaAMedias)
+  const { ContentService } = contentServiceEnMemoria()
+  const contexto = await cargarPaquete({ ...google.globales, ContentService })
+
+  contexto.doGet({ parameter: { datos: 'calendario' } })
+
+  assert.deepEqual(google.avisos, [
+    'Filas de BD_Calendario con fechas incompletas o escritas como texto: 1. La landing no ' +
+      'las muestra; revisa que sus cuatro fechas sean fechas.',
+  ])
+})
+
+test('sin convocatoria vigente en BD_Calendario, doGet responde sin fechas', async () => {
+  const { respuestas, ContentService } = contentServiceEnMemoria()
+  const contexto = await cargarPaquete(
+    { ...googleEnMemoria().globales, ContentService },
+    new Date('2027-06-01T15:00:00Z'),
+  )
+
+  contexto.doGet({ parameter: { datos: 'calendario' } })
+
+  // Después del cierre de abril no queda ninguna: la landing deja sus propias fechas.
+  assert.equal(respuestas[0]?.tipo, 'JSON')
+  assert.deepEqual(JSON.parse(respuestas[0]?.texto ?? ''), {})
+})
+
+test('si BD_Calendario no se puede leer, doGet responde sin fechas y registra el error', async () => {
+  const sinAnulacion = [['Inicio de inscripciones y pagos', 'Cierre de inscripciones y pagos', 'Inicio del taller']]
+  const google = googleEnMemoria(undefined, undefined, sinAnulacion)
+  const { respuestas, ContentService } = contentServiceEnMemoria()
+  const contexto = await cargarPaquete({ ...google.globales, ContentService })
+
+  contexto.doGet({ parameter: { datos: 'calendario' } })
+
+  assert.equal(respuestas[0]?.tipo, 'JSON')
+  assert.deepEqual(JSON.parse(respuestas[0]?.texto ?? ''), {})
+  assert.equal(google.errores.length, 1)
+  assert.match(google.errores[0] ?? '', /A BD_Calendario le falta la columna "Anulación de recibos"/)
 })
 
 test('ingresarALaApp reconoce a un egresado de BD_Egresados', async () => {

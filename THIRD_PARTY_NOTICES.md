@@ -1,7 +1,8 @@
 # Avisos de terceros
 
-Este repositorio incluye material adaptado de los siguientes proyectos, todos con licencia
-MIT. Se reproducen sus avisos de copyright y de licencia.
+Este repositorio incluye material adaptado de los siguientes proyectos, con licencia MIT
+salvo la tipografía Poppins (SIL Open Font License). Se reproducen sus avisos de copyright y
+de licencia.
 
 ## ECC (Everything Claude Code)
 
@@ -68,3 +69,21 @@ SOFTWARE.
 - Fuente: https://github.com/nizos/probity (dependencia de desarrollo `@nizos/probity`,
   versión 1.10.1, licencia MIT, Copyright (c) 2026 Nizar Selander). No se copia su código: se
   instala desde npm y se configura en `probity.config.ts`.
+
+## Poppins (tipografía de la landing)
+
+- Fuente: https://github.com/itfoundry/Poppins, tomada del paquete `@fontsource/poppins`
+  5.3.1. Copyright 2020 The Poppins Project Authors.
+- Archivos: `src/landing/fuentes/poppins-latin-400-normal.woff2` y
+  `src/landing/fuentes/poppins-latin-700-normal.woff2`.
+- Licencia: SIL Open Font License 1.1 (no MIT). El texto completo está en
+  `src/landing/fuentes/OFL.txt` y viaja con la página publicada.
+
+## Glifo de WhatsApp (botón flotante de la landing)
+
+- Fuente: Simple Icons 16.40.0 (https://github.com/simple-icons/simple-icons), que lo toma
+  de los recursos de marca de WhatsApp (https://about.meta.com/brand/resources/whatsapp/whatsapp-brand).
+- Archivo: `src/landing/imagenes/logo-whatsapp.svg` (el glifo en blanco sobre un círculo del
+  verde de WhatsApp).
+- Licencia de Simple Icons: CC0 1.0 (dominio público). WhatsApp es una marca de Meta: el
+  logo se usa solo para llevar al chat de WhatsApp, como piden sus pautas de marca.
