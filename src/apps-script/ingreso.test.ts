@@ -274,6 +274,298 @@ test('al mostrar "Confirma tus datos", la página empieza con el correo, el celu
   dom.window.close()
 })
 
+test('sin correo o celular registrado, "Confirma tus datos" dice "ninguno" y pide escribirlo', () => {
+  // Joel (13/12): la DJ siempre lleva el correo y el celular.
+  const sinCorreoNiCelular = {
+    ...BIENVENIDA,
+    datos: { ...BIENVENIDA.datos, correoPersonal: '', celular: '' },
+  }
+  const dom = abrirPaginaDeIngreso(() => sinCorreoNiCelular)
+
+  ingresar(dom, '00000000', '15/03/1990')
+
+  assert.equal(textoDe(dom, 'correo-registrado'), 'ninguno; escríbelo para continuar')
+  assert.equal(textoDe(dom, 'celular-registrado'), 'ninguno; escríbelo para continuar')
+  dom.window.close()
+})
+
+// Lo que responde confirmarDatos cuando confirma (H5): los datos que lleva la DJ.
+const CONFIRMACION_CON_DJ = {
+  confirmado: true,
+  mensaje: 'Gracias. Tus datos están confirmados.',
+  declaracion: {
+    nombreCompleto: 'Egresada de Prueba Ficticia Inventada',
+    documento: '*****000',
+    maestria: 'Maestría en Solución de Conflictos',
+    correo: 'e*****@example.com',
+    celular: '******000',
+  },
+}
+
+function textoDe(dom: JSDOM, id: string): string | null | undefined {
+  return dom.window.document.querySelector(`#${id}`)?.textContent
+}
+
+test('tras confirmar sus datos, la página muestra la DJ con el nombre, la maestría y el documento y el celular ocultos', () => {
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({ ingresarALaApp: () => BIENVENIDA, confirmarDatos: () => CONFIRMACION_CON_DJ }),
+  )
+  const { document } = dom.window
+  const seccion = document.querySelector<HTMLElement>('#declaracion-jurada')
+  ingresar(dom, '00000000', '15/03/1990')
+  assert.equal(seccion?.hidden, true, 'antes de confirmar los datos no se ve')
+
+  confirmar(dom)
+
+  assert.equal(seccion?.hidden, false)
+  assert.equal(document.querySelector<HTMLElement>('#confirmar-datos')?.hidden, true)
+  assert.deepEqual(
+    ['dj-nombre', 'dj-documento', 'dj-maestria', 'dj-celular'].map((id) => textoDe(dom, id)),
+    [
+      'Egresada de Prueba Ficticia Inventada',
+      '*****000',
+      'Maestría en Solución de Conflictos',
+      '******000',
+    ],
+  )
+  dom.window.close()
+})
+
+test('la DJ de la página muestra el correo electrónico en parte oculto', () => {
+  // Joel (13/12): la "Dirección" del Anexo 3 es la dirección de correo electrónico.
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({ ingresarALaApp: () => BIENVENIDA, confirmarDatos: () => CONFIRMACION_CON_DJ }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+
+  confirmar(dom)
+
+  assert.equal(textoDe(dom, 'dj-correo'), 'e*****@example.com')
+  assert.match(
+    dom.window.document.querySelector('#declaracion-jurada')?.textContent ?? '',
+    /correo electrónico/,
+  )
+  dom.window.close()
+})
+
+test('la DJ de la página tiene las once declaraciones del Anexo 3 y el párrafo final', () => {
+  const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
+  const { document } = dom.window
+  // Un fragmento de cada declaración del Anexo 3 del documento del taller, en orden.
+  const fragmentos = [
+    'Las copias fotostáticas que adjunto corresponden a documentos válidos y auténticos. (DNI)',
+    'No tengo ningún tipo de deudas pendientes con la USMP.',
+    'si acumulo más del 30% de inasistencias, quedaré automáticamente desaprobado',
+    'presentar la propuesta del proyecto a desarrollar solo durante la duración del taller',
+    'estaré sujeto a las evaluaciones del avance de la tesis',
+    'Acepto que el costo del Taller de Tesis es de S/. 4600.',
+    'solo podré solicitar mi retiro hasta la primera semana de iniciado el taller',
+    'Derecho de grado académico: S/.2340 para Maestría.',
+    'la nota o el informe aprobado del asesor solo lo declara apto',
+    'tendré una segunda oportunidad para levantar las observaciones',
+    'el cronograma de entrega de documentos a los jurados evaluadores podrá ser modificado',
+  ]
+  const declaraciones = [...document.querySelectorAll('#dj-declaraciones > li')].map((li) =>
+    li.textContent?.replace(/\s+/g, ' '),
+  )
+
+  assert.equal(declaraciones.length, fragmentos.length)
+  fragmentos.forEach((fragmento, indice) => {
+    assert.ok(declaraciones[indice]?.includes(fragmento), `declaración ${indice + 1}`)
+  })
+  assert.match(
+    document.querySelector('#declaracion-jurada')?.textContent?.replace(/\s+/g, ' ') ?? '',
+    /DECLARO BAJO JURAMENTO QUE:.*Declaro finalmente, que esta declaración expresa la verdad/,
+  )
+  dom.window.close()
+})
+
+function aceptar(dom: JSDOM, acepto: boolean): void {
+  const { document } = dom.window
+  document.querySelector<HTMLInputElement>('#acepto')!.checked = acepto
+  document.querySelector<HTMLFormElement>('#formulario-de-declaracion')!.requestSubmit()
+}
+
+test('la página envía a aceptarDeclaracion solo el código de sesión y si marcó "Acepto"', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => CONFIRMACION_CON_DJ,
+      aceptarDeclaracion: (datos) => {
+        recibidos.push(datos)
+        // Como el servidor: sin "Acepto" no acepta, y la casilla sigue a la vista.
+        return { aceptado: (datos as { acepto: boolean }).acepto, mensaje: 'Respuesta ficticia.' }
+      },
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+
+  aceptar(dom, false)
+  aceptar(dom, true)
+
+  // La "Dirección" del Anexo 3 es el correo, que ya se confirmó: no hay campo de dirección.
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    { sesion: 'sesion-ficticia-1', acepto: false },
+    { sesion: 'sesion-ficticia-1', acepto: true },
+  ])
+  assert.equal(dom.window.document.querySelector('#direccion'), null)
+  dom.window.close()
+})
+
+test('la página muestra la respuesta de aceptarDeclaracion como texto, sin interpretar HTML', () => {
+  const mensajeConHtml = '<img src="x" onerror="window.atacado = true">Gracias'
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => CONFIRMACION_CON_DJ,
+      aceptarDeclaracion: () => ({ aceptado: true, mensaje: mensajeConHtml }),
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+
+  aceptar(dom, true)
+
+  assert.equal(textoDe(dom, 'mensaje-de-declaracion'), mensajeConHtml)
+  assert.equal(dom.window.document.querySelector('img'), null)
+  dom.window.close()
+})
+
+test('si la llamada a aceptarDeclaracion falla, la página muestra un mensaje amable y permite volver a intentar', () => {
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => CONFIRMACION_CON_DJ,
+      aceptarDeclaracion: () => {
+        llamadas += 1
+        throw new Error('NetworkError: Connection failure due to HTTP 0')
+      },
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+
+  aceptar(dom, true)
+  aceptar(dom, true)
+
+  assert.equal(
+    textoDe(dom, 'mensaje-de-declaracion'),
+    'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.',
+  )
+  assert.equal(llamadas, 2)
+  dom.window.close()
+})
+
+test('mientras espera la respuesta de aceptarDeclaracion, la página no vuelve a enviar', () => {
+  const servidor = servidorQueTarda('aceptarDeclaracion', {
+    ingresarALaApp: () => BIENVENIDA,
+    confirmarDatos: () => CONFIRMACION_CON_DJ,
+  })
+  const dom = abrirPaginaConServidor(servidor.run)
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+
+  aceptar(dom, true)
+  aceptar(dom, true)
+  assert.equal(servidor.llamadas.length, 1, 'un segundo envío guardaría otra aceptación')
+
+  servidor.llamadas[0]?.fallar(new Error('NetworkError: Connection failure due to HTTP 0'))
+  aceptar(dom, true)
+  assert.equal(servidor.llamadas.length, 2, 'con la respuesta, puede volver a enviar')
+  dom.window.close()
+})
+
+test('si la sesión venció al aceptar la DJ, la página vuelve a mostrar el ingreso con el mensaje del servidor', () => {
+  const sesionVencida = {
+    aceptado: false,
+    sesionVencida: true,
+    mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+  }
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => CONFIRMACION_CON_DJ,
+      aceptarDeclaracion: () => sesionVencida,
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+
+  aceptar(dom, true)
+
+  const { document } = dom.window
+  assert.equal(document.querySelector<HTMLElement>('#declaracion-jurada')?.hidden, true)
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-ingreso')?.hidden, false)
+  assert.equal(textoDe(dom, 'mensaje'), sesionVencida.mensaje)
+  dom.window.close()
+})
+
+test('al mostrar la DJ, la página empieza con la casilla sin marcar y sin mensaje', () => {
+  // En una computadora compartida, quien llega después no encuentra la aceptación de otro.
+  const respuestas = [
+    { aceptado: false, mensaje: 'Tuvimos un problema al registrar tu aceptación.' },
+    { aceptado: false, sesionVencida: true, mensaje: 'Tu sesión venció.' },
+  ]
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => CONFIRMACION_CON_DJ,
+      aceptarDeclaracion: () => respuestas.shift(),
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+  aceptar(dom, true)
+  aceptar(dom, true)
+
+  ingresar(dom, '00000001', '16/03/1990')
+  confirmar(dom)
+
+  const { document } = dom.window
+  assert.equal(document.querySelector<HTMLElement>('#declaracion-jurada')?.hidden, false)
+  assert.equal(document.querySelector<HTMLInputElement>('#acepto')?.checked, false)
+  assert.equal(textoDe(dom, 'mensaje-de-declaracion'), '')
+  dom.window.close()
+})
+
+test('tras aceptar la DJ, la página oculta la casilla y el botón y no deja volver a enviarla', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => CONFIRMACION_CON_DJ,
+      aceptarDeclaracion: (datos) => {
+        recibidos.push(datos)
+        return { aceptado: true, mensaje: 'Gracias. Registramos que aceptaste la declaración jurada.' }
+      },
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+
+  aceptar(dom, true)
+  aceptar(dom, true)
+
+  const { document } = dom.window
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-declaracion')?.hidden, true)
+  assert.equal(textoDe(dom, 'mensaje-de-declaracion'), 'Gracias. Registramos que aceptaste la declaración jurada.')
+  assert.equal(recibidos.length, 1)
+  dom.window.close()
+})
+
+test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
+  const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
+  const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')
+
+  const estilo = dom.window.getComputedStyle(casilla!)
+
+  assert.equal(estilo.width, 'auto')
+  dom.window.close()
+})
+
 test('tras un ingreso correcto, la página borra el documento y la fecha del formulario de ingreso', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
 

@@ -1,7 +1,7 @@
 // Lee la pestaña "Datos actualizados" de BD_Inscripciones, donde la app guarda los
 // datos de contacto que corrigió cada egresado (H4). Cada confirmación con cambios
 // agrega una fila con solo los datos que cambiaron; las demás celdas quedan vacías.
-import { columnaConTitulo, documentoDeLaCelda } from '../hojas/hoja.ts'
+import { columnaConTitulo, documentoDeLaCelda, filaBajoSusTitulos } from '../hojas/hoja.ts'
 import type { Hoja } from '../hojas/hoja.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 import type { DatosDeContacto } from './datos-de-contacto.ts'
@@ -45,14 +45,18 @@ export function filaDeDatosActualizados(
   fecha: Date,
   cambios: Partial<DatosDeContacto>,
 ): unknown[] {
-  const fila: unknown[] = titulos.map(() => '')
-  fila[columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)] = documento
-  fila[columnaConTitulo(titulos, TITULO_DE_LA_FECHA, NOMBRE_DE_LA_HOJA)] = fecha
-  for (const [campo, titulo] of Object.entries(TITULOS_DE_LOS_DATOS)) {
-    const valor = cambios[campo as keyof DatosDeContacto]
-    if (valor !== undefined) fila[columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA)] = valor
-  }
-  return fila
+  const cambiosPorTitulo = Object.entries(cambios)
+    .filter(([, valor]) => valor !== undefined)
+    .map(([campo, valor]) => [TITULOS_DE_LOS_DATOS[campo as keyof DatosDeContacto], valor])
+  return filaBajoSusTitulos(
+    titulos,
+    {
+      [TITULO_DEL_DOCUMENTO]: documento,
+      [TITULO_DE_LA_FECHA]: fecha,
+      ...Object.fromEntries(cambiosPorTitulo),
+    },
+    NOMBRE_DE_LA_HOJA,
+  )
 }
 
 // La app usa siempre el dato más reciente: lo corregido en "Datos actualizados" va

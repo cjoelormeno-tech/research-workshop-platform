@@ -47,9 +47,16 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
   solo lo que cambió (lo demás queda vacío) y la app usa el dato más reciente de cada
   egresado. Da formato de texto sin formato a las columnas `ID` y `Teléfono`, para que
   Sheets no quite ceros a la izquierda ni el signo `+`. Nadie escribe a mano en esta
-  pestaña. Una tercera pestaña, `Datos vigentes`, calcula con fórmulas el dato más
-  reciente de cada egresado para que BD_Egresados lo muestre: ver
-  `docs/bd-egresados-datos-actualizados.md`.
+  pestaña. La pestaña `Datos vigentes` calcula con fórmulas el dato más reciente de cada
+  egresado para que BD_Egresados lo muestre: ver `docs/bd-egresados-datos-actualizados.md`.
+  Además tiene la pestaña `Declaraciones juradas`, donde la app anota cada vez
+  que un egresado acepta la declaración jurada, con las columnas `ID` y
+  `Fecha de aceptación`. Da formato de texto sin formato a la columna `ID`. Protege
+  `Datos actualizados`, `Datos vigentes` y `Declaraciones juradas` para que solo las edite
+  la cuenta dueña de la app. Configura BD_Inscripciones en la zona horaria "(GMT-05:00)
+  Lima" (Archivo > Configuración): así las fechas de aceptación y de los datos actualizados
+  se ven en hora de Lima. Si el archivo está en otra zona, la app no guarda la aceptación de
+  la DJ y lo anota en el registro de ejecuciones.
 - `ID_BD_CALENDARIO`: el ID del Google Sheet que tiene la pestaña `BD_Calendario`, con una
   fila por convocatoria y las columnas de fecha `Inicio de inscripciones y pagos`,
   `Cierre de inscripciones y pagos`, `Anulación de recibos` e `Inicio del taller`. Desde el

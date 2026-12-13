@@ -8,14 +8,19 @@ import { test } from 'node:test'
 import { cargarPaquete } from '../test/paquete.ts'
 import { empaquetar, escribirPaquete } from './empaquetar.ts'
 
-test('el paquete para Apps Script solo deja al navegador llamar a doGet, ingresarALaApp y confirmarDatos', async () => {
+test('el paquete para Apps Script solo deja al navegador llamar a doGet, ingresarALaApp, confirmarDatos y aceptarDeclaracion', async () => {
   const contexto = await cargarPaquete()
 
   const funcionesVisibles = Object.keys(contexto).filter(
     (nombre) => typeof contexto[nombre] === 'function',
   )
 
-  assert.deepEqual(funcionesVisibles.sort(), ['confirmarDatos', 'doGet', 'ingresarALaApp'])
+  assert.deepEqual(funcionesVisibles.sort(), [
+    'aceptarDeclaracion',
+    'confirmarDatos',
+    'doGet',
+    'ingresarALaApp',
+  ])
 })
 
 test('el paquete incluye la página de ingreso y un manifiesto de app web en hora de Lima', async () => {

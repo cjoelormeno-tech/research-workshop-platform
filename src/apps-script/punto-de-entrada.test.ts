@@ -13,6 +13,7 @@ import {
   MSC,
   SECRETO_DE_PRUEBA,
   TITULOS_DE_DATOS_ACTUALIZADOS,
+  TITULOS_DE_DECLARACIONES_JURADAS,
 } from '../test/dobles-de-google.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
@@ -184,7 +185,19 @@ const SIN_CAMBIOS = {
   correoPersonal: '',
   celular: '',
 }
-const DATOS_CONFIRMADOS = { confirmado: true, mensaje: 'Gracias. Tus datos están confirmados.' }
+// Los datos de la DJ (H5) de la egresada de prueba, sin cambios.
+const DECLARACION = {
+  nombreCompleto: 'Egresada de Prueba Ficticia Inventada',
+  documento: '*****000',
+  maestria: 'Maestría en Solución de Conflictos',
+  correo: 'e*****@example.com',
+  celular: '******000',
+}
+const DATOS_CONFIRMADOS = {
+  confirmado: true,
+  mensaje: 'Gracias. Tus datos están confirmados.',
+  declaracion: DECLARACION,
+}
 
 test('confirmarDatos sin cambios no escribe en las hojas', async () => {
   const google = googleEnMemoria()
@@ -209,10 +222,189 @@ test('confirmarDatos guarda en "Datos actualizados" solo los datos que cambiaron
     correoPersonal: 'nuevo@example.com',
   })
 
-  assert.deepEqual(comoLoRecibeElNavegador(resultado), DATOS_CONFIRMADOS)
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    ...DATOS_CONFIRMADOS,
+    declaracion: {
+      ...DECLARACION,
+      nombreCompleto: 'Egresada de Prueba Ficticia Corregida',
+      correo: 'n*****@example.com',
+    },
+  })
   assert.deepEqual(google.filasDeDatosActualizados, [
     TITULOS_DE_DATOS_ACTUALIZADOS,
     ['00000000', AHORA_DE_PRUEBA, '', '', 'Corregida', 'nuevo@example.com', ''],
+  ])
+})
+
+test('confirmarDatos entrega los datos de la DJ, con los nombres ya corregidos', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const resultado = contexto.confirmarDatos({
+    sesion,
+    ...SIN_CAMBIOS,
+    apellidoMaterno: 'Corregida',
+    celular: '900000456',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    ...DATOS_CONFIRMADOS,
+    declaracion: {
+      ...DECLARACION,
+      nombreCompleto: 'Egresada de Prueba Ficticia Corregida',
+      celular: '******456',
+    },
+  })
+})
+
+const DECLARACION_ACEPTADA = {
+  aceptado: true,
+  mensaje: 'Gracias. Registramos que aceptaste la declaración jurada.',
+}
+const SIN_ACEPTAR = {
+  aceptado: false,
+  mensaje: 'Para continuar, lee la declaración jurada y marca "Acepto".',
+}
+
+// Como en la página: entra, confirma sus datos y así ve la DJ. Devuelve el código de sesión.
+function verLaDeclaracion(contexto: Awaited<ReturnType<typeof cargarPaquete>>): string {
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS })
+  return sesion
+}
+
+test('aceptarDeclaracion guarda en "Declaraciones juradas" solo el documento y la fecha y la hora de la aceptación', async () => {
+  // Joel (13/12): la "Dirección" del Anexo 3 es el correo, que ya está en los datos confirmados.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = verLaDeclaracion(contexto)
+
+  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), DECLARACION_ACEPTADA)
+  // AHORA_DE_PRUEBA es el lunes 21/12/2026 a las 10:00 de Lima.
+  assert.deepEqual(google.filasDeDeclaraciones, [
+    TITULOS_DE_DECLARACIONES_JURADAS,
+    ['00000000', AHORA_DE_PRUEBA],
+  ])
+})
+
+test('aceptarDeclaracion no escribe si en esa sesión no se confirmaron los datos, porque la DJ no se mostró', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  // Sin pasar por confirmarDatos, como quien llama a la función desde la consola del navegador.
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    aceptado: false,
+    mensaje: 'Primero confirma tus datos para ver la declaración jurada.',
+  })
+  assert.deepEqual(google.filasDeDeclaraciones, [TITULOS_DE_DECLARACIONES_JURADAS])
+})
+
+test('aceptar dos veces la DJ en la misma sesión guarda una sola fila', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = verLaDeclaracion(contexto)
+  contexto.aceptarDeclaracion({ sesion, acepto: true })
+
+  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), DECLARACION_ACEPTADA)
+  assert.deepEqual(google.filasDeDeclaraciones, [
+    TITULOS_DE_DECLARACIONES_JURADAS,
+    ['00000000', AHORA_DE_PRUEBA],
+  ])
+})
+
+test('aceptarDeclaracion no escribe si BD_Inscripciones no está en hora de Lima, y lo registra', async () => {
+  // Sheets guarda la fecha en la zona del archivo: fuera de Lima, la hora de aceptación saldría corrida.
+  const google = googleEnMemoria(undefined, undefined, undefined, undefined, 'America/Indianapolis')
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = verLaDeclaracion(contexto)
+
+  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    aceptado: false,
+    mensaje:
+      'Tuvimos un problema al registrar tu aceptación. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.',
+  })
+  assert.deepEqual(google.filasDeDeclaraciones, [TITULOS_DE_DECLARACIONES_JURADAS])
+  assert.deepEqual(google.errores, [
+    'No se pudo registrar la aceptación de la declaración jurada. Error: BD_Inscripciones está ' +
+      'en la zona horaria America/Indianapolis y debe estar en America/Lima. Cámbiala en ' +
+      'Archivo > Configuración.',
+  ])
+})
+
+test('aceptarDeclaracion sin "Acepto" responde el mensaje amable y no escribe', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = verLaDeclaracion(contexto)
+
+  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: false })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), SIN_ACEPTAR)
+  assert.deepEqual(google.filasDeDeclaraciones, [TITULOS_DE_DECLARACIONES_JURADAS])
+})
+
+test('aceptarDeclaracion con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.aceptarDeclaracion({ sesion: 'codigo-inventado', acepto: true })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    aceptado: false,
+    sesionVencida: true,
+    mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+  })
+  assert.deepEqual(google.filasDeDeclaraciones, [TITULOS_DE_DECLARACIONES_JURADAS])
+})
+
+test('aceptarDeclaracion rechaza datos que no son del tipo esperado o son demasiado largos', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = verLaDeclaracion(contexto)
+  const ilegibles = [
+    null,
+    'texto suelto',
+    { sesion: 123, acepto: true },
+    { sesion: 'A'.repeat(101), acepto: true },
+    { sesion, acepto: 'si' },
+    { sesion },
+  ]
+
+  for (const datos of ilegibles) {
+    assert.deepEqual(
+      comoLoRecibeElNavegador(contexto.aceptarDeclaracion(datos)),
+      SIN_ACEPTAR,
+      JSON.stringify(datos),
+    )
+  }
+  assert.deepEqual(google.filasDeDeclaraciones, [TITULOS_DE_DECLARACIONES_JURADAS])
+})
+
+test('ante un error inesperado, aceptarDeclaracion registra el contexto sin datos personales y muestra un mensaje genérico', async () => {
+  const google = googleEnMemoria()
+  google.filasDeDeclaraciones[0] = ['ID', 'Fecha']
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = verLaDeclaracion(contexto)
+
+  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    aceptado: false,
+    mensaje:
+      'Tuvimos un problema al registrar tu aceptación. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.',
+  })
+  assert.deepEqual(google.errores, [
+    'No se pudo registrar la aceptación de la declaración jurada. Error: A la pestaña ' +
+      'Declaraciones juradas le falta la columna "Fecha de aceptación". Revisa la fila de títulos.',
   ])
 })
 

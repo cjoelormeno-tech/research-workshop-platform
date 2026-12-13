@@ -37,6 +37,15 @@
         border: 1px solid #9ca3af;
         border-radius: 0.5rem;
       }
+      .casilla {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .casilla input {
+        width: auto;
+        margin: 0;
+      }
       button {
         width: 100%;
         margin-top: 1.5rem;
@@ -50,7 +59,8 @@
         cursor: pointer;
       }
       #mensaje:not(:empty),
-      #mensaje-de-datos:not(:empty) {
+      #mensaje-de-datos:not(:empty),
+      #mensaje-de-declaracion:not(:empty) {
         margin-top: 1.5rem;
         padding: 0.75rem;
         background: #eff6ff;
@@ -133,6 +143,85 @@
         </form>
         <p id="mensaje-de-datos" aria-live="polite"></p>
       </section>
+      <!-- H5: después de confirmar sus datos, el egresado lee la DJ (Anexo 3) y la acepta. -->
+      <section id="declaracion-jurada" hidden>
+        <h2>Declaración jurada de participación del taller de investigación</h2>
+        <p>
+          Yo, <strong id="dj-nombre"></strong>, identificado(a) con documento N.º
+          <span id="dj-documento"></span>, egresado(a) de la <span id="dj-maestria"></span>, con
+          correo electrónico <span id="dj-correo"></span> y teléfono
+          <span id="dj-celular"></span>.
+        </p>
+        <!-- Texto del Anexo 3 del documento del taller (pregunta 29 de plan.md). -->
+        <p>Ante Ud. con el debido respeto me presento y DECLARO BAJO JURAMENTO QUE:</p>
+        <ol id="dj-declaraciones">
+          <li>
+            Las copias fotostáticas que adjunto corresponden a documentos válidos y auténticos.
+            (DNI)
+          </li>
+          <li>No tengo ningún tipo de deudas pendientes con la USMP.</li>
+          <li>
+            Conozco y acepto que la asistencia a clases teóricas y prácticas son obligatorias, si
+            acumulo más del 30% de inasistencias, quedaré automáticamente desaprobado del mismo.
+          </li>
+          <li>
+            Acepto que es mi responsabilidad presentar la propuesta del proyecto a desarrollar solo
+            durante la duración del taller de tesis.
+          </li>
+          <li>
+            Acepto que, en el desarrollo del taller de tesis, estaré sujeto a las evaluaciones del
+            avance de la tesis, en caso no se me declare apto o no culmine el proyecto por
+            problemas de asistencia quedaré automáticamente desaprobado del mismo.
+          </li>
+          <li>Acepto que el costo del Taller de Tesis es de S/. 4600.</li>
+          <li>
+            Acepto que solo podré solicitar mi retiro hasta la primera semana de iniciado el taller
+            perdiendo todo derecho de devolución.
+          </li>
+          <li>
+            Acepto que conozco los procedimientos que deberé cumplir para la obtención del grado
+            académico de acuerdo al Reglamento de Grados y Títulos vigente.
+            <ul>
+              <li>Derecho de grado académico: S/.2340 para Maestría.</li>
+              <li>Contar con el Grado académico de Bachiller.</li>
+              <li>
+                Acreditar con un certificado o constancia el dominio de un idioma extranjero o
+                lengua nativa.
+              </li>
+            </ul>
+          </li>
+          <li>
+            Acepto las normas y procedimientos establecidos para la calificación de las
+            evaluaciones del taller, la nota o el informe aprobado del asesor solo lo declara apto
+            para el pase a los jurados evaluadores.
+          </li>
+          <li>
+            Conozco y acepto que mi trabajo será evaluado por los jurados designados por la
+            universidad. En caso de recibir observaciones, me comprometo a subsanarlas dentro de
+            los plazos establecidos. Asimismo, en el caso de la tesis, conozco que la sustentación
+            se realizará ante un jurado evaluador y que, de resultar desaprobado, tendré una
+            segunda oportunidad para levantar las observaciones y/o efectuar las mejoras
+            requeridas en un plazo no mayor de 30 días calendario. De desaprobar nuevamente,
+            deberé optar por otra modalidad de obtención del grado o título, conforme a la
+            normativa vigente.
+          </li>
+          <li>
+            Conozco y acepto que el cronograma de entrega de documentos a los jurados evaluadores
+            podrá ser modificado, por lo que me comprometo a mantener disponibilidad para atender
+            oportunamente los requerimientos que se presenten.
+          </li>
+        </ol>
+        <p>
+          Declaro finalmente, que esta declaración expresa la verdad y admito que cualquier falta
+          de probidad detectada en ella o en el expediente que presento determinará la invalidez de
+          este proceso de inscripción y de los derechos que de él se deriven.
+        </p>
+        <form id="formulario-de-declaracion">
+          <label class="casilla"><input id="acepto" name="acepto" type="checkbox" /> Acepto</label>
+          <button type="submit">Aceptar y continuar</button>
+        </form>
+        <p id="mensaje-de-declaracion" aria-live="polite"></p>
+      </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
         Escríbenos por WhatsApp
@@ -148,6 +237,11 @@
       const formularioDeDatos = document.getElementById('formulario-de-datos')
       const botonDeDatos = formularioDeDatos.querySelector('button')
       const mensajeDeDatos = document.getElementById('mensaje-de-datos')
+      const SIN_REGISTRAR = 'ninguno; escríbelo para continuar'
+      const seccionDeDeclaracion = document.getElementById('declaracion-jurada')
+      const formularioDeDeclaracion = document.getElementById('formulario-de-declaracion')
+      const mensajeDeDeclaracion = document.getElementById('mensaje-de-declaracion')
+      const botonDeDeclaracion = formularioDeDeclaracion.querySelector('button')
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -161,14 +255,32 @@
         formularioDeDatos.elements.nombres.value = datos.nombres
         formularioDeDatos.elements.apellidoPaterno.value = datos.apellidoPaterno
         formularioDeDatos.elements.apellidoMaterno.value = datos.apellidoMaterno
-        document.getElementById('correo-registrado').textContent = datos.correoPersonal
-        document.getElementById('celular-registrado').textContent = datos.celular
+        // Joel (13/12): la DJ siempre lleva el correo y el celular.
+        document.getElementById('correo-registrado').textContent =
+          datos.correoPersonal || SIN_REGISTRAR
+        document.getElementById('celular-registrado').textContent = datos.celular || SIN_REGISTRAR
         seccionDeDatos.hidden = false
+      }
+
+      // Con los datos confirmados, sigue la DJ: el documento, el correo y el celular ya
+      // vienen ocultos.
+      function mostrarDeclaracion(declaracion) {
+        seccionDeDatos.hidden = true
+        // Sin restos de quien usó la página antes: su casilla marcada o su mensaje.
+        formularioDeDeclaracion.reset()
+        mensajeDeDeclaracion.textContent = ''
+        document.getElementById('dj-nombre').textContent = declaracion.nombreCompleto
+        document.getElementById('dj-documento').textContent = declaracion.documento
+        document.getElementById('dj-maestria').textContent = declaracion.maestria
+        document.getElementById('dj-correo').textContent = declaracion.correo
+        document.getElementById('dj-celular').textContent = declaracion.celular
+        seccionDeDeclaracion.hidden = false
       }
 
       // Sin sesión vigente, el egresado vuelve a ingresar con su documento y su fecha.
       function volverAlIngreso(mensajeDelServidor) {
         seccionDeDatos.hidden = true
+        seccionDeDeclaracion.hidden = true
         formulario.hidden = false
         mensaje.textContent = mensajeDelServidor
       }
@@ -202,33 +314,54 @@
           })
       })
 
-      formularioDeDatos.addEventListener('submit', (evento) => {
-        evento.preventDefault()
-        // Un segundo envío mientras se espera guardaría los cambios dos veces.
-        if (botonDeDatos.disabled) return
-        botonDeDatos.disabled = true
-        const campos = formularioDeDatos.elements
-        google.script.run
+      // Los pasos que siguen al ingreso (H4 en adelante) se envían igual: uno a la vez,
+      // con la respuesta como texto y, si la sesión venció, de vuelta al ingreso.
+      function enviarPaso(botonDelPaso, mensajeDelPaso, funcionDelServidor, datos, alResponder) {
+        // Un segundo envío mientras se espera guardaría lo mismo dos veces.
+        if (botonDelPaso.disabled) return
+        botonDelPaso.disabled = true
+        const llamada = google.script.run
           .withSuccessHandler((respuesta) => {
-            botonDeDatos.disabled = false
+            botonDelPaso.disabled = false
             if (respuesta.sesionVencida) {
               volverAlIngreso(respuesta.mensaje)
               return
             }
             // textContent, nunca innerHTML, como en el ingreso.
-            mensajeDeDatos.textContent = respuesta.mensaje
+            mensajeDelPaso.textContent = respuesta.mensaje
+            alResponder(respuesta)
           })
           .withFailureHandler(() => {
-            mensajeDeDatos.textContent = MENSAJE_SIN_CONEXION
-            botonDeDatos.disabled = false
+            mensajeDelPaso.textContent = MENSAJE_SIN_CONEXION
+            botonDelPaso.disabled = false
           })
-          .confirmarDatos({
+        llamada[funcionDelServidor](datos)
+      }
+
+      formularioDeDatos.addEventListener('submit', (evento) => {
+        evento.preventDefault()
+        const campos = formularioDeDatos.elements
+        const datos = {
           sesion,
           nombres: campos.nombres.value,
           apellidoPaterno: campos.apellidoPaterno.value,
           apellidoMaterno: campos.apellidoMaterno.value,
           correoPersonal: campos.correoPersonal.value,
           celular: campos.celular.value,
+        }
+        enviarPaso(botonDeDatos, mensajeDeDatos, 'confirmarDatos', datos, (respuesta) => {
+          if (respuesta.declaracion) mostrarDeclaracion(respuesta.declaracion)
+        })
+      })
+
+      formularioDeDeclaracion.addEventListener('submit', (evento) => {
+        evento.preventDefault()
+        const datos = { sesion, acepto: formularioDeDeclaracion.elements.acepto.checked }
+        enviarPaso(botonDeDeclaracion, mensajeDeDeclaracion, 'aceptarDeclaracion', datos, (respuesta) => {
+          if (!respuesta.aceptado) return
+          // Ya aceptó: sin casilla ni botón, y sin un segundo envío.
+          formularioDeDeclaracion.hidden = true
+          botonDeDeclaracion.disabled = true
         })
       })
     </script>

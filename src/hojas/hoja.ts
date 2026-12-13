@@ -1,6 +1,7 @@
-// Lo que comparten las lecturas de Google Sheets (BD_Egresados, BD_Calendario y las
-// pestañas Deudas y Datos actualizados): la forma de la hoja, la búsqueda de
-// columnas por título y la lectura del número de documento.
+// Lo que comparten las lecturas y escrituras de Google Sheets (BD_Egresados,
+// BD_Calendario y las pestañas Deudas, Datos actualizados y Declaraciones juradas):
+// la forma de la hoja, la búsqueda de columnas por título, la lectura del número de
+// documento y el armado de una fila bajo sus títulos.
 import { normalizarDocumento } from '../ingreso/reconocer-egresado.ts'
 
 export type Hoja = {
@@ -19,6 +20,20 @@ export function columnaConTitulo(
     throw new Error(`A ${nombreDeLaHoja} le falta la columna "${titulo}". Revisa la fila de títulos.`)
   }
   return columna
+}
+
+// La fila que se agrega a una pestaña: cada valor bajo su título, para que no
+// importe el orden de las columnas. Las columnas sin valor quedan vacías.
+export function filaBajoSusTitulos(
+  titulos: readonly unknown[],
+  valoresPorTitulo: Readonly<Record<string, unknown>>,
+  nombreDeLaHoja: string,
+): unknown[] {
+  const fila: unknown[] = titulos.map(() => '')
+  for (const [titulo, valor] of Object.entries(valoresPorTitulo)) {
+    fila[columnaConTitulo(titulos, titulo, nombreDeLaHoja)] = valor
+  }
+  return fila
 }
 
 const DIGITOS_DEL_DNI = 8
