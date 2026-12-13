@@ -934,7 +934,7 @@ Apps Script:
 Página:
 - [x] tras aceptar la DJ, la página deja de mostrar la DJ y muestra "Sube tu documento de
       identidad y tu firma"
-- [ ] la página pide el documento de identidad por ambas caras en un solo archivo
+- [x] la página pide el documento de identidad por ambas caras en un solo archivo
 - [ ] cada selector de archivos ofrece solo los formatos permitidos
 - [ ] la página envía a subirDocumento el código de sesión, cuál documento es y el
       contenido del archivo, sin su nombre

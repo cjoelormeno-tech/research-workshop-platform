@@ -589,6 +589,16 @@ test('tras aceptar la DJ, la página deja de mostrar la DJ y muestra "Sube tu do
   dom.window.close()
 })
 
+test('la página pide el documento de identidad por ambas caras en un solo archivo', () => {
+  // Joel (13/12, pregunta 32): como la copia de DNI que la USMP suele pedir.
+  const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
+
+  const texto = textoDe(dom, 'formulario-de-identidad')?.replace(/\s+/g, ' ')
+
+  assert.match(texto ?? '', /por ambas caras, en un solo archivo/)
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')
