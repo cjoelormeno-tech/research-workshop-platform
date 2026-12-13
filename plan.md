@@ -961,7 +961,7 @@ De la revisión de código y de seguridad (13/12):
 - [x] cuenta las subidas de un egresado en las últimas 24 horas (regla)
 - [x] subirDocumento no guarda más de 10 archivos de un egresado en 24 horas, para que
       nadie llene el Drive de la cuenta dueña, y lo registra sin datos personales
-- [ ] subirDocumento guarda y reemplaza con el candado del script: dos subidas a la vez no
+- [x] subirDocumento guarda y reemplaza con el candado del script: dos subidas a la vez no
       dejan un archivo fuera de la papelera
 - [ ] tras subir un archivo, la página vacía su selector (computadora compartida)
 - [ ] si no se puede leer el archivo elegido, la página pide elegir otro

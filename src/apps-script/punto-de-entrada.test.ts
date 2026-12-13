@@ -551,6 +551,52 @@ test('subirDocumento no guarda más de 10 archivos de un egresado en 24 horas, y
   assert.deepEqual(google.avisos, ['Un egresado llegó al límite de 10 archivos en 24 horas.'])
 })
 
+test('subirDocumento guarda y reemplaza con el candado del script tomado', async () => {
+  // Dos subidas a la vez leerían el mismo archivo anterior: una dejaría su archivo nuevo
+  // fuera de la papelera, aunque ya no es el vigente.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  const subirLaFirma = () =>
+    contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+  subirLaFirma()
+  const pasos: string[] = []
+  const { candado, filasDeDocumentosSubidos } = google
+  const { waitLock, releaseLock } = candado
+  const { getFileById } = google.globales.DriveApp
+  candado.waitLock = (espera: number) => {
+    pasos.push('tomar el candado')
+    waitLock(espera)
+  }
+  candado.releaseLock = () => {
+    pasos.push('soltar el candado')
+    releaseLock()
+  }
+  filasDeDocumentosSubidos.push = (...filas: unknown[][]) => {
+    pasos.push('anotar la fila')
+    return Array.prototype.push.apply(filasDeDocumentosSubidos, filas)
+  }
+  google.globales.DriveApp.getFileById = (id: string) => {
+    pasos.push('buscar el anterior para la papelera')
+    return getFileById(id)
+  }
+  google.lecturasDeLaHojaConCandado.length = 0
+
+  subirLaFirma()
+
+  assert.deepEqual(pasos, [
+    'tomar el candado',
+    'anotar la fila',
+    'buscar el anterior para la papelera',
+    'soltar el candado',
+  ])
+  assert.ok(
+    google.lecturasDeLaHojaConCandado.includes('leer Documentos subidos'),
+    'busca el archivo anterior con el candado tomado',
+  )
+  assert.deepEqual(google.archivosEnLaPapelera, ['archivo-ficticio-1'])
+})
+
 test('subirDocumento con un código vencido o inventado pide volver a ingresar y no guarda', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

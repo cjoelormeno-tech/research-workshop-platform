@@ -404,26 +404,34 @@ function guardarEnLugarDelAnterior(
   exigirCarpetaPrivada(carpeta)
   const pestana = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DOCUMENTOS_SUBIDOS)
   exigirHoraDeLima(pestana)
-  const haceUnDia = new Date(Date.now() - MILISEGUNDOS_EN_24_HORAS)
-  if (subidasDesde(pestana, documento, haceUnDia) >= SUBIDAS_MAXIMAS_EN_24_HORAS) {
-    console.warn(`Un egresado llegó al límite de ${SUBIDAS_MAXIMAS_EN_24_HORAS} archivos en 24 horas.`)
-    return false
-  }
-  const anterior = archivoVigente(pestana, documento, cual)
-  const [titulos = []] = pestana.getDataRange().getValues()
-  const nombre = nombreDelArchivo(cual, formato, Utilities.getUuid())
-  const archivo = carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre))
+  // Dos subidas a la vez leerían el mismo archivo anterior y una dejaría el suyo fuera
+  // de la papelera: de la lectura al reemplazo, de a una subida.
+  const candado = LockService.getScriptLock()
+  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
   try {
-    pestana.appendRow(filaDelDocumentoSubido(titulos, documento, cual, archivo.getId(), new Date()))
-  } catch (error) {
-    // Sin su fila, nadie sabría de quién es el archivo: no se deja en la carpeta.
-    archivo.setTrashed(true)
-    throw error
+    const haceUnDia = new Date(Date.now() - MILISEGUNDOS_EN_24_HORAS)
+    if (subidasDesde(pestana, documento, haceUnDia) >= SUBIDAS_MAXIMAS_EN_24_HORAS) {
+      console.warn(`Un egresado llegó al límite de ${SUBIDAS_MAXIMAS_EN_24_HORAS} archivos en 24 horas.`)
+      return false
+    }
+    const anterior = archivoVigente(pestana, documento, cual)
+    const [titulos = []] = pestana.getDataRange().getValues()
+    const nombre = nombreDelArchivo(cual, formato, Utilities.getUuid())
+    const archivo = carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre))
+    try {
+      pestana.appendRow(filaDelDocumentoSubido(titulos, documento, cual, archivo.getId(), new Date()))
+    } catch (error) {
+      // Sin su fila, nadie sabría de quién es el archivo: no se deja en la carpeta.
+      archivo.setTrashed(true)
+      throw error
+    }
+    // El nuevo reemplaza al anterior: la papelera de Drive lo borra a los 30 días, así
+    // no quedan copias de más del documento de identidad.
+    if (anterior !== undefined) mandarALaPapelera(anterior)
+    return true
+  } finally {
+    candado.releaseLock()
   }
-  // El nuevo reemplaza al anterior: la papelera de Drive lo borra a los 30 días, así
-  // no quedan copias de más del documento de identidad.
-  if (anterior !== undefined) mandarALaPapelera(anterior)
-  return true
 }
 
 // El archivo nuevo ya quedó guardado y anotado: si el anterior no se puede mandar a la
