@@ -14,6 +14,7 @@ import {
   SECRETO_DE_PRUEBA,
   TITULOS_DE_DATOS_ACTUALIZADOS,
   TITULOS_DE_DECLARACIONES_JURADAS,
+  TITULOS_DE_DOCUMENTOS_SUBIDOS,
 } from '../test/dobles-de-google.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
@@ -405,6 +406,382 @@ test('ante un error inesperado, aceptarDeclaracion registra el contexto sin dato
   assert.deepEqual(google.errores, [
     'No se pudo registrar la aceptación de la declaración jurada. Error: A la pestaña ' +
       'Declaraciones juradas le falta la columna "Fecha de aceptación". Revisa la fila de títulos.',
+  ])
+})
+
+// H6: archivos ficticios, con los primeros bytes de cada formato.
+const PDF_FICTICIO = [...Buffer.from('%PDF-1.7\ndocumento de identidad ficticio')]
+const PNG_FICTICIO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('firma ficticia')]
+const enBase64 = (bytes: number[]) => Buffer.from(bytes).toString('base64')
+
+// Como en la página: entra, confirma sus datos y acepta la DJ. Devuelve el código de sesión.
+function aceptarLaDeclaracion(contexto: Awaited<ReturnType<typeof cargarPaquete>>): string {
+  const sesion = verLaDeclaracion(contexto)
+  contexto.aceptarDeclaracion({ sesion, acepto: true })
+  return sesion
+}
+
+test('subirDocumento guarda el archivo en la carpeta privada con un nombre sin datos personales', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  const resultado = contexto.subirDocumento({
+    sesion,
+    cual: 'documentoDeIdentidad',
+    contenido: enBase64(PDF_FICTICIO),
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    subido: true,
+    mensaje: 'Recibimos tu documento de identidad.',
+  })
+  // El nombre lleva el segundo código del doble de Utilities.getUuid (el primero fue la sesión).
+  assert.deepEqual(google.archivosEnDrive, [
+    {
+      id: 'archivo-ficticio-1',
+      carpeta: 'id-de-prueba-de-la-carpeta-de-documentos',
+      nombre: 'documento-de-identidad-sesion-ficticia-2.pdf',
+      tipo: 'application/pdf',
+      bytes: PDF_FICTICIO,
+    },
+  ])
+})
+
+test('subirDocumento registra en "Documentos subidos" el documento, cuál es, el archivo y la fecha y la hora', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  contexto.subirDocumento({ sesion, cual: 'documentoDeIdentidad', contenido: enBase64(PDF_FICTICIO) })
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  // AHORA_DE_PRUEBA es el lunes 21/12/2026 a las 10:00 de Lima.
+  assert.deepEqual(google.filasDeDocumentosSubidos, [
+    TITULOS_DE_DOCUMENTOS_SUBIDOS,
+    ['00000000', 'Documento de identidad', 'archivo-ficticio-1', AHORA_DE_PRUEBA],
+    ['00000000', 'Firma', 'archivo-ficticio-2', AHORA_DE_PRUEBA],
+  ])
+})
+
+test('subirDocumento con un archivo inválido responde el mensaje amable y no guarda nada', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  // Un PDF como firma: la firma tiene que ser una imagen.
+  const resultado = contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PDF_FICTICIO) })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    subido: false,
+    mensaje: 'Tu firma debe ser una imagen PNG o JPG. Elige otro archivo.',
+  })
+  assert.deepEqual(google.archivosEnDrive, [])
+  assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
+})
+
+test('subir otro archivo del mismo tipo manda el anterior a la papelera y deja el nuevo', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  contexto.subirDocumento({ sesion, cual: 'documentoDeIdentidad', contenido: enBase64(PDF_FICTICIO) })
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  const resultado = contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), { subido: true, mensaje: 'Recibimos tu firma.' })
+  // Solo la firma anterior va a la papelera: el documento de identidad sigue igual.
+  assert.deepEqual(google.archivosEnLaPapelera, ['archivo-ficticio-2'])
+  assert.deepEqual(google.filasDeDocumentosSubidos.slice(1), [
+    ['00000000', 'Documento de identidad', 'archivo-ficticio-1', AHORA_DE_PRUEBA],
+    ['00000000', 'Firma', 'archivo-ficticio-2', AHORA_DE_PRUEBA],
+    ['00000000', 'Firma', 'archivo-ficticio-3', AHORA_DE_PRUEBA],
+  ])
+})
+
+test('si no se puede mandar a la papelera el archivo anterior, la subida igual responde que se recibió', async () => {
+  // Por ejemplo, si alguien lo borró a mano: el archivo nuevo ya quedó guardado y anotado.
+  const google = googleEnMemoria()
+  google.filasDeDocumentosSubidos.push(['00000000', 'Firma', 'archivo-borrado-a-mano', AHORA_DE_PRUEBA])
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  const resultado = contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), { subido: true, mensaje: 'Recibimos tu firma.' })
+  assert.equal(google.filasDeDocumentosSubidos.length, 3)
+  // Al registro va solo el ID del archivo, que no dice de quién es.
+  assert.deepEqual(google.avisos, [
+    'No se pudo mandar a la papelera el archivo anterior archivo-borrado-a-mano. ' +
+      'Error: No se encontró el archivo.',
+  ])
+})
+
+test('subirDocumento no guarda más de 10 archivos de un egresado en 24 horas, y lo registra sin datos personales', async () => {
+  // Para que nadie llene el Drive de la cuenta dueña: con el Drive lleno, la app no
+  // podría guardar nada de nadie.
+  const google = googleEnMemoria()
+  const haceUnaHora = new Date(AHORA_DE_PRUEBA.getTime() - 60 * 60 * 1000)
+  const haceUnDiaYUnMinuto = new Date(AHORA_DE_PRUEBA.getTime() - (24 * 60 + 1) * 60 * 1000)
+  google.filasDeDocumentosSubidos.push(
+    ['00000000', 'Documento de identidad', 'identidad-de-ayer', haceUnDiaYUnMinuto],
+    ...Array.from({ length: 9 }, (_, numero) => [
+      '00000000',
+      'Documento de identidad',
+      `identidad-${numero + 1}`,
+      haceUnaHora,
+    ]),
+  )
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  const subirLaFirma = () =>
+    contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  const resultados = [subirLaFirma(), subirLaFirma()]
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultados), [
+    { subido: true, mensaje: 'Recibimos tu firma.' },
+    {
+      subido: false,
+      mensaje:
+        'Llegaste al límite de 10 archivos en 24 horas. Vuelve a intentarlo mañana o escríbenos por WhatsApp.',
+    },
+  ])
+  assert.equal(google.archivosEnDrive.length, 1)
+  assert.deepEqual(google.avisos, ['Un egresado llegó al límite de 10 archivos en 24 horas.'])
+})
+
+test('subirDocumento guarda y reemplaza con el candado del script tomado', async () => {
+  // Dos subidas a la vez leerían el mismo archivo anterior: una dejaría su archivo nuevo
+  // fuera de la papelera, aunque ya no es el vigente.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  const subirLaFirma = () =>
+    contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+  subirLaFirma()
+  const pasos: string[] = []
+  const { candado, filasDeDocumentosSubidos } = google
+  const { waitLock, releaseLock } = candado
+  const { getFileById } = google.globales.DriveApp
+  candado.waitLock = (espera: number) => {
+    pasos.push('tomar el candado')
+    waitLock(espera)
+  }
+  candado.releaseLock = () => {
+    pasos.push('soltar el candado')
+    releaseLock()
+  }
+  filasDeDocumentosSubidos.push = (...filas: unknown[][]) => {
+    pasos.push('anotar la fila')
+    return Array.prototype.push.apply(filasDeDocumentosSubidos, filas)
+  }
+  google.globales.DriveApp.getFileById = (id: string) => {
+    pasos.push('buscar el anterior para la papelera')
+    return getFileById(id)
+  }
+  google.lecturasDeLaHojaConCandado.length = 0
+
+  subirLaFirma()
+
+  assert.deepEqual(pasos, [
+    'tomar el candado',
+    'anotar la fila',
+    'buscar el anterior para la papelera',
+    'soltar el candado',
+  ])
+  assert.ok(
+    google.lecturasDeLaHojaConCandado.includes('leer Documentos subidos'),
+    'busca el archivo anterior con el candado tomado',
+  )
+  assert.deepEqual(google.archivosEnLaPapelera, ['archivo-ficticio-1'])
+})
+
+test('subirDocumento con un código vencido o inventado pide volver a ingresar y no guarda', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.subirDocumento({
+    sesion: 'codigo-inventado',
+    cual: 'firma',
+    contenido: enBase64(PNG_FICTICIO),
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    subido: false,
+    sesionVencida: true,
+    mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+  })
+  assert.deepEqual(google.archivosEnDrive, [])
+  assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
+})
+
+test('subirDocumento no guarda si en esa sesión no se aceptó la DJ', async () => {
+  // Joel (13/12, pregunta 31): primero la DJ y después el documento y la firma.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  // Como quien llama a la función desde la consola del navegador: una sesión solo
+  // entra y otra ve la DJ sin aceptarla.
+  const { sesion: sinDeclaracion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  const sinAceptar = verLaDeclaracion(contexto)
+
+  const resultados = [sinDeclaracion, sinAceptar].map((sesion) =>
+    contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) }),
+  )
+
+  // Vuelve al ingreso: en la página, la DJ solo se ve después de ingresar.
+  const primeroLaDeclaracion = {
+    subido: false,
+    sesionVencida: true,
+    mensaje: 'Primero acepta la declaración jurada para subir tus documentos.',
+  }
+  assert.deepEqual(comoLoRecibeElNavegador(resultados), [primeroLaDeclaracion, primeroLaDeclaracion])
+  assert.deepEqual(google.archivosEnDrive, [])
+  assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
+})
+
+test('si la caché perdió la marca de la DJ aceptada, subirDocumento devuelve al ingreso', async () => {
+  // La caché puede borrar una entrada antes de tiempo. En la página la DJ ya no se ve:
+  // la única forma de volver a aceptarla es ingresar de nuevo.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  google.cache.remove(`declaracion_${sesion}`)
+
+  const resultado = contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    subido: false,
+    sesionVencida: true,
+    mensaje: 'Primero acepta la declaración jurada para subir tus documentos.',
+  })
+  assert.deepEqual(google.archivosEnDrive, [])
+})
+
+test('subirDocumento rechaza datos que no son del tipo esperado o son demasiado largos, sin leer el archivo', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  const firma = enBase64(PNG_FICTICIO)
+  // Más largo que 10 MB en base64. Si se leyera, el mensaje sería el del tamaño.
+  const demasiadoLargo = 'A'.repeat(4 * Math.ceil((10 * 1024 * 1024) / 3) + 4)
+  const ilegibles = [
+    null,
+    'texto suelto',
+    { sesion: 123, cual: 'firma', contenido: firma },
+    { sesion: 'A'.repeat(101), cual: 'firma', contenido: firma },
+    { sesion, cual: 'huella', contenido: firma },
+    { sesion, cual: 'firma', contenido: 123 },
+    { sesion, cual: 'firma', contenido: '<no es base64>' },
+    { sesion, cual: 'firma', contenido: demasiadoLargo },
+    { sesion, cual: 'firma' },
+  ]
+
+  for (const datos of ilegibles) {
+    assert.deepEqual(
+      comoLoRecibeElNavegador(contexto.subirDocumento(datos)),
+      { subido: false, mensaje: 'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.' },
+      JSON.stringify(datos)?.slice(0, 80),
+    )
+  }
+  assert.deepEqual(google.archivosEnDrive, [])
+  assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
+})
+
+test('subirDocumento rechaza como ilegible un contenido cuyo largo no es múltiplo de 4', async () => {
+  // Un base64 completo siempre tiene un largo múltiplo de 4: si no, llegó cortado.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  // 24 bytes dan 32 caracteres sin "=" al final; se corta el último.
+  const completo = enBase64([...PNG_FICTICIO, 0x00, 0x00])
+
+  const resultado = contexto.subirDocumento({ sesion, cual: 'firma', contenido: completo.slice(0, -1) })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    subido: false,
+    mensaje: 'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.',
+  })
+  assert.deepEqual(google.archivosEnDrive, [])
+})
+
+const ERROR_AL_SUBIR = {
+  subido: false,
+  mensaje:
+    'Tuvimos un problema al guardar tu archivo. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.',
+}
+
+test('ante un error inesperado, subirDocumento registra el contexto sin datos personales y muestra un mensaje genérico', async () => {
+  const google = googleEnMemoria()
+  google.filasDeDocumentosSubidos[0] = ['ID', 'Documento', 'ID del archivo', 'Fecha']
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  const resultado = contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), ERROR_AL_SUBIR)
+  assert.deepEqual(google.errores, [
+    'No se pudo guardar un archivo subido. Error: A la pestaña Documentos subidos le falta la ' +
+      'columna "Fecha de subida". Revisa la fila de títulos.',
+  ])
+})
+
+test('si no se puede registrar el archivo en "Documentos subidos", lo manda a la papelera', async () => {
+  // Sin su fila, nadie sabría de quién es el archivo que quedó en la carpeta.
+  const google = googleEnMemoria()
+  // Como si Sheets fallara justo al agregar la fila.
+  google.filasDeDocumentosSubidos.push = () => {
+    throw new Error('Sheets no respondió.')
+  }
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  assert.deepEqual(
+    google.archivosEnDrive.map((archivo) => archivo.id),
+    ['archivo-ficticio-1'],
+  )
+  assert.deepEqual(google.archivosEnLaPapelera, ['archivo-ficticio-1'])
+})
+
+test('subirDocumento no guarda si BD_Inscripciones no está en hora de Lima, y lo registra', async () => {
+  // Sheets guarda la fecha en la zona del archivo: fuera de Lima, la hora de subida saldría corrida.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  google.bdInscripciones.zonaHoraria = 'America/Indianapolis'
+
+  const resultado = contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), ERROR_AL_SUBIR)
+  assert.deepEqual(google.archivosEnDrive, [])
+  assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
+  assert.deepEqual(google.errores, [
+    'No se pudo guardar un archivo subido. Error: BD_Inscripciones está en la zona horaria ' +
+      'America/Indianapolis y debe estar en America/Lima. Cámbiala en Archivo > Configuración.',
+  ])
+})
+
+test('subirDocumento no guarda si la carpeta no es privada, y lo registra', async () => {
+  // Compartida con un enlace o con todo el dominio, cualquiera vería los documentos de identidad.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  const resultados = ['ANYONE_WITH_LINK', 'DOMAIN'].map((acceso) => {
+    google.carpetaDeDocumentos.acceso = acceso
+    return contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultados), [ERROR_AL_SUBIR, ERROR_AL_SUBIR])
+  assert.deepEqual(google.archivosEnDrive, [])
+  assert.deepEqual(google.errores, [
+    'No se pudo guardar un archivo subido. Error: La carpeta de documentos está compartida ' +
+      '(ANYONE_WITH_LINK) y debe ser privada. Deja su acceso general en "Restringido".',
+    'No se pudo guardar un archivo subido. Error: La carpeta de documentos está compartida ' +
+      '(DOMAIN) y debe ser privada. Deja su acceso general en "Restringido".',
   ])
 })
 

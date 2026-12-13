@@ -8,7 +8,13 @@ import { fileURLToPath } from 'node:url'
 
 import { build } from 'esbuild'
 
-const PUNTOS_DE_ENTRADA = ['doGet', 'ingresarALaApp', 'confirmarDatos', 'aceptarDeclaracion'] as const
+const PUNTOS_DE_ENTRADA = [
+  'doGet',
+  'ingresarALaApp',
+  'confirmarDatos',
+  'aceptarDeclaracion',
+  'subirDocumento',
+] as const
 // Una variable (no una función): el navegador no la puede llamar.
 const NOMBRE_DEL_PAQUETE = 'App_'
 // Se copian tal cual: la página y el manifiesto de Apps Script.

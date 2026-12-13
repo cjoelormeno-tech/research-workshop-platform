@@ -54,6 +54,9 @@ export const TITULOS_DE_DATOS_ACTUALIZADOS = [
 // La pestaña "Declaraciones juradas" de BD_Inscripciones (H5).
 export const TITULOS_DE_DECLARACIONES_JURADAS = ['ID', 'Fecha de aceptación']
 
+// La pestaña "Documentos subidos" de BD_Inscripciones (H6).
+export const TITULOS_DE_DOCUMENTOS_SUBIDOS = ['ID', 'Documento', 'ID del archivo', 'Fecha de subida']
+
 // Medianoche en Lima, como entrega Sheets las fechas de una hoja en America/Lima.
 function enLima(dia: string): Date {
   return new Date(`${dia}T00:00:00-05:00`)
@@ -164,11 +167,82 @@ function codigosFicticios(): () => string {
 
 export const SECRETO_DE_PRUEBA = 'secreto-ficticio-solo-para-pruebas'
 
-// Como Utilities.computeHmacSha256Signature: bytes con signo (de -128 a 127).
+// Apps Script entrega los bytes con signo (de -128 a 127).
+function conSigno(byte: number): number {
+  return byte > 127 ? byte - 256 : byte
+}
+
+// Como Utilities.computeHmacSha256Signature: bytes con signo.
 function firmaHmacSha256(valor: string, clave: string): number[] {
-  return [...createHmac('sha256', clave).update(valor, 'utf8').digest()].map((byte) =>
-    byte > 127 ? byte - 256 : byte,
-  )
+  return [...createHmac('sha256', clave).update(valor, 'utf8').digest()].map(conSigno)
+}
+
+// Como Utilities.base64Decode: bytes con signo.
+function decodificarBase64(texto: string): number[] {
+  return [...Buffer.from(texto, 'base64')].map(conSigno)
+}
+
+// Como Utilities.newBlob: los bytes de un archivo, con su tipo y su nombre.
+function blobEnMemoria(bytes: number[], tipo: string, nombre: string) {
+  return { getBytes: () => bytes, getContentType: () => tipo, getName: () => nombre }
+}
+
+type BlobEnMemoria = ReturnType<typeof blobEnMemoria>
+
+// Un archivo que la app guardó en Drive (H6).
+export type ArchivoEnDrive = {
+  readonly id: string
+  readonly carpeta: string
+  readonly nombre: string
+  readonly tipo: string
+  readonly bytes: number[]
+}
+
+// Como DriveApp, con una sola carpeta: la carpeta privada de los documentos (H6).
+// carpeta.acceso es quién más puede abrirla (DriveApp.Access): una prueba puede cambiarlo.
+export function driveEnMemoria(idDeLaCarpeta: string) {
+  const archivos: ArchivoEnDrive[] = []
+  const carpeta = { acceso: 'PRIVATE' }
+  // Los ID de los archivos que la app mandó a la papelera.
+  const enLaPapelera: string[] = []
+  // Como un File de Drive: solo lo que la app usa.
+  const archivoDeDrive = (id: string) => ({
+    getId: () => id,
+    setTrashed(enviar: boolean) {
+      if (enviar) enLaPapelera.push(id)
+    },
+  })
+  const DriveApp = {
+    Access: {
+      ANYONE: 'ANYONE',
+      ANYONE_WITH_LINK: 'ANYONE_WITH_LINK',
+      DOMAIN: 'DOMAIN',
+      DOMAIN_WITH_LINK: 'DOMAIN_WITH_LINK',
+      PRIVATE: 'PRIVATE',
+    },
+    getFileById(id: string) {
+      if (!archivos.some((archivo) => archivo.id === id)) throw new Error('No se encontró el archivo.')
+      return archivoDeDrive(id)
+    },
+    getFolderById(id: string) {
+      if (id !== idDeLaCarpeta) throw new Error('No se encontró la carpeta.')
+      return {
+        getSharingAccess: () => carpeta.acceso,
+        createFile(blob: BlobEnMemoria) {
+          const archivo = {
+            id: `archivo-ficticio-${archivos.length + 1}`,
+            carpeta: id,
+            nombre: blob.getName(),
+            tipo: blob.getContentType(),
+            bytes: blob.getBytes(),
+          }
+          archivos.push(archivo)
+          return archivoDeDrive(archivo.id)
+        },
+      }
+    },
+  }
+  return { archivos, enLaPapelera, carpeta, DriveApp }
 }
 
 // Los servicios de Google que usa ingresarALaApp, con BD_Egresados en memoria.
@@ -187,6 +261,8 @@ export function googleEnMemoria(
   const ID_DE_BD_EGRESADOS = 'id-de-prueba-de-bd-egresados'
   const ID_DE_BD_INSCRIPCIONES = 'id-de-prueba-de-bd-inscripciones'
   const ID_DE_BD_CALENDARIO = 'id-de-prueba-de-bd-calendario'
+  const ID_DE_LA_CARPETA_DE_DOCUMENTOS = 'id-de-prueba-de-la-carpeta-de-documentos'
+  const drive = driveEnMemoria(ID_DE_LA_CARPETA_DE_DOCUMENTOS)
   const candado = candadoEnMemoria()
   const cache = cacheEnMemoria()
   const usosSinCandado: string[] = []
@@ -199,6 +275,7 @@ export function googleEnMemoria(
       ID_BD_EGRESADOS: ID_DE_BD_EGRESADOS,
       ID_BD_INSCRIPCIONES: ID_DE_BD_INSCRIPCIONES,
       ID_BD_CALENDARIO: ID_DE_BD_CALENDARIO,
+      ID_CARPETA_DOCUMENTOS: ID_DE_LA_CARPETA_DE_DOCUMENTOS,
       SECRETO_INTENTOS: SECRETO_DE_PRUEBA,
     },
     (uso, clave) => {
@@ -219,23 +296,31 @@ export function googleEnMemoria(
       },
     }
   }
+  // La zona horaria de BD_Inscripciones, que comparten sus pestañas. Una prueba puede
+  // cambiarla a mitad de camino, como quien cambia la configuración del archivo.
+  const bdInscripciones = { zonaHoraria: zonaHorariaDeBdInscripciones }
+  const pestanaDeBdInscripciones = (nombre: string, filasDeLaHoja: unknown[][]): Hoja => ({
+    ...hojaVigilada(nombre, filasDeLaHoja),
+    getParent: () => ({ getSpreadsheetTimeZone: () => bdInscripciones.zonaHoraria }),
+  })
   // Las pestañas en las que escribe la app: cada fila agregada queda en su arreglo.
   const filasDeDatosActualizados: unknown[][] = [[...TITULOS_DE_DATOS_ACTUALIZADOS]]
   const filasDeDeclaraciones: unknown[][] = [[...TITULOS_DE_DECLARACIONES_JURADAS]]
+  const filasDeDocumentosSubidos: unknown[][] = [[...TITULOS_DE_DOCUMENTOS_SUBIDOS]]
   const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
-    [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: hojaVigilada(
-      'Deudas',
-      filasDeDeudas,
-      zonaHorariaDeBdInscripciones,
-    ),
+    [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: pestanaDeBdInscripciones('Deudas', filasDeDeudas),
     [`${ID_DE_BD_INSCRIPCIONES}/Datos actualizados`]: {
-      ...hojaVigilada('Datos actualizados', filasDeDatosActualizados, zonaHorariaDeBdInscripciones),
+      ...pestanaDeBdInscripciones('Datos actualizados', filasDeDatosActualizados),
       appendRow: (fila: unknown[]) => filasDeDatosActualizados.push(fila),
     },
     [`${ID_DE_BD_INSCRIPCIONES}/Declaraciones juradas`]: {
-      ...hojaVigilada('Declaraciones juradas', filasDeDeclaraciones, zonaHorariaDeBdInscripciones),
+      ...pestanaDeBdInscripciones('Declaraciones juradas', filasDeDeclaraciones),
       appendRow: (fila: unknown[]) => filasDeDeclaraciones.push(fila),
+    },
+    [`${ID_DE_BD_INSCRIPCIONES}/Documentos subidos`]: {
+      ...pestanaDeBdInscripciones('Documentos subidos', filasDeDocumentosSubidos),
+      appendRow: (fila: unknown[]) => filasDeDocumentosSubidos.push(fila),
     },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',
@@ -249,6 +334,7 @@ export function googleEnMemoria(
       warn: (...partes: unknown[]) => avisos.push(unirPartes(partes)),
     },
     CacheService: { getScriptCache: () => cache },
+    DriveApp: drive.DriveApp,
     LockService: { getScriptLock: () => candado },
     PropertiesService: { getScriptProperties: () => propiedades },
     SpreadsheetApp: {
@@ -256,13 +342,23 @@ export function googleEnMemoria(
         getSheetByName: (nombre: string) => hojas[`${id}/${nombre}`] ?? null,
       }),
     },
-    Utilities: { computeHmacSha256Signature: firmaHmacSha256, getUuid: codigosFicticios() },
+    Utilities: {
+      base64Decode: decodificarBase64,
+      computeHmacSha256Signature: firmaHmacSha256,
+      getUuid: codigosFicticios(),
+      newBlob: blobEnMemoria,
+    },
   }
   return {
     propiedades,
     cache,
+    archivosEnDrive: drive.archivos,
+    archivosEnLaPapelera: drive.enLaPapelera,
+    carpetaDeDocumentos: drive.carpeta,
     filasDeDatosActualizados,
     filasDeDeclaraciones,
+    filasDeDocumentosSubidos,
+    bdInscripciones,
     candado,
     usosSinCandado,
     lecturasDeLaHojaConCandado,

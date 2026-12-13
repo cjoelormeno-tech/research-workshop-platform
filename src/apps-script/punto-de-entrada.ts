@@ -33,6 +33,14 @@ import type {
   SolicitudDeIngreso,
 } from '../ingreso/reconocer-egresado.ts'
 import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
+import {
+  archivoVigente,
+  filaDelDocumentoSubido,
+  nombreDelArchivo,
+  subidasDesde,
+} from '../subir-documentos/documentos-subidos.ts'
+import { BYTES_MAXIMOS_POR_ARCHIVO, revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
+import type { CualDocumento, Formato } from '../subir-documentos/revisar-archivo.ts'
 
 type Propiedades = GoogleAppsScript.Properties.Properties
 
@@ -55,6 +63,7 @@ const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DEUDAS = 'Deudas'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
 const PESTANA_DECLARACIONES_JURADAS = 'Declaraciones juradas'
+const PESTANA_DOCUMENTOS_SUBIDOS = 'Documentos subidos'
 const MENSAJE_DECLARACION_ACEPTADA = 'Gracias. Registramos que aceptaste la declaración jurada.'
 // En la caché, por sesión: la DJ que confirmarDatos mostró (H5).
 const PREFIJO_DE_DECLARACION = 'declaracion_'
@@ -64,6 +73,23 @@ const ZONA_HORARIA_DE_LIMA = 'America/Lima'
 const MENSAJE_DECLARACION_NO_MOSTRADA = 'Primero confirma tus datos para ver la declaración jurada.'
 const MENSAJE_ERROR_AL_ACEPTAR =
   'Tuvimos un problema al registrar tu aceptación. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
+// La carpeta privada de Drive donde van el documento de identidad y la firma (H6).
+const PROPIEDAD_ID_CARPETA_DOCUMENTOS = 'ID_CARPETA_DOCUMENTOS'
+const TIPOS_MIME: Readonly<Record<Formato, string>> = {
+  pdf: 'application/pdf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+}
+const MENSAJE_ARCHIVO_ILEGIBLE =
+  'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.'
+const MENSAJE_ERROR_AL_SUBIR =
+  'Tuvimos un problema al guardar tu archivo. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
+const MENSAJE_DECLARACION_SIN_ACEPTAR =
+  'Primero acepta la declaración jurada para subir tus documentos.'
+const MENSAJES_DE_ARCHIVO_RECIBIDO: Readonly<Record<CualDocumento, string>> = {
+  documentoDeIdentidad: 'Recibimos tu documento de identidad.',
+  firma: 'Recibimos tu firma.',
+}
 const PREFIJO_DE_INTENTOS = 'intentos_'
 const PREFIJO_DE_SESION = 'sesion_'
 const SEGUNDOS_DE_SESION = 60 * 60
@@ -308,8 +334,132 @@ function aceptarConLaSesion(leida: SolicitudDeAceptacionConSesion): RespuestaDeA
   return { aceptado: true, mensaje: MENSAJE_DECLARACION_ACEPTADA }
 }
 
-// Sheets guarda la fecha y la hora en la zona del archivo: fuera de Lima, la
-// hora de aceptación de la DJ quedaría corrida.
+type RespuestaDeSubida =
+  | { readonly subido: true; readonly mensaje: string }
+  | { readonly subido: false; readonly mensaje: string; readonly sesionVencida?: true }
+
+type SolicitudDeSubida = {
+  readonly sesion: string
+  readonly cual: CualDocumento
+  // El archivo en base64: el nombre que tenía en la computadora del egresado no llega.
+  readonly contenido: string
+}
+
+// H6: el egresado sube su documento de identidad o su firma. El archivo va a la
+// carpeta privada de Drive con un nombre sin datos personales.
+export function subirDocumento(datos: unknown): RespuestaDeSubida {
+  const solicitud = leerSubida(datos)
+  if (!solicitud) return { subido: false, mensaje: MENSAJE_ARCHIVO_ILEGIBLE }
+  try {
+    return subirConLaSesion(solicitud)
+  } catch (error) {
+    // Al registro va solo el error técnico, nunca el documento ni el archivo.
+    console.error('No se pudo guardar un archivo subido.', String(error))
+    return { subido: false, mensaje: MENSAJE_ERROR_AL_SUBIR }
+  }
+}
+
+function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
+  const { sesion, cual, contenido } = solicitud
+  const documento = documentoDeLaSesion(sesion)
+  if (documento === null) {
+    return { subido: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
+  }
+  // Joel (13/12, pregunta 31): primero la DJ y después el documento y la firma.
+  const estadoDeLaDeclaracion = CacheService.getScriptCache().get(PREFIJO_DE_DECLARACION + sesion)
+  // Si la caché perdió la marca, en la página la DJ ya no se ve: se vuelve al ingreso
+  // para aceptarla de nuevo.
+  if (estadoDeLaDeclaracion !== DECLARACION_ACEPTADA) {
+    return { subido: false, sesionVencida: true, mensaje: MENSAJE_DECLARACION_SIN_ACEPTAR }
+  }
+  const bytes = Utilities.base64Decode(contenido)
+  const revision = revisarArchivo(cual, bytes)
+  if (!revision.valido) return { subido: false, mensaje: revision.mensaje }
+  if (!guardarEnLugarDelAnterior(documento, cual, bytes, revision.formato)) {
+    return { subido: false, mensaje: MENSAJE_LIMITE_DE_SUBIDAS }
+  }
+  return { subido: true, mensaje: MENSAJES_DE_ARCHIVO_RECIBIDO[cual] }
+}
+
+// Los archivos que van a la papelera siguen ocupando el Drive de la cuenta dueña por
+// 30 días: con un tope por egresado, nadie lo llena subiendo una y otra vez.
+const SUBIDAS_MAXIMAS_EN_24_HORAS = 10
+const MILISEGUNDOS_EN_24_HORAS = 24 * 60 * 60 * 1000
+const MENSAJE_LIMITE_DE_SUBIDAS =
+  `Llegaste al límite de ${SUBIDAS_MAXIMAS_EN_24_HORAS} archivos en 24 horas. ` +
+  'Vuelve a intentarlo mañana o escríbenos por WhatsApp.'
+
+// Guarda el archivo en la carpeta privada, lo anota en "Documentos subidos" y manda
+// a la papelera el que reemplaza. false si el egresado ya llegó al tope de subidas.
+function guardarEnLugarDelAnterior(
+  documento: string,
+  cual: CualDocumento,
+  bytes: GoogleAppsScript.Byte[],
+  formato: Formato,
+): boolean {
+  const propiedades = PropertiesService.getScriptProperties()
+  const carpeta = DriveApp.getFolderById(
+    propiedadObligatoria(propiedades, PROPIEDAD_ID_CARPETA_DOCUMENTOS),
+  )
+  exigirCarpetaPrivada(carpeta)
+  const pestana = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DOCUMENTOS_SUBIDOS)
+  exigirHoraDeLima(pestana)
+  // Dos subidas a la vez leerían el mismo archivo anterior y una dejaría el suyo fuera
+  // de la papelera: de la lectura al reemplazo, de a una subida.
+  const candado = LockService.getScriptLock()
+  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
+  try {
+    const haceUnDia = new Date(Date.now() - MILISEGUNDOS_EN_24_HORAS)
+    if (subidasDesde(pestana, documento, haceUnDia) >= SUBIDAS_MAXIMAS_EN_24_HORAS) {
+      console.warn(`Un egresado llegó al límite de ${SUBIDAS_MAXIMAS_EN_24_HORAS} archivos en 24 horas.`)
+      return false
+    }
+    const anterior = archivoVigente(pestana, documento, cual)
+    const [titulos = []] = pestana.getDataRange().getValues()
+    const nombre = nombreDelArchivo(cual, formato, Utilities.getUuid())
+    const archivo = carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre))
+    try {
+      pestana.appendRow(filaDelDocumentoSubido(titulos, documento, cual, archivo.getId(), new Date()))
+    } catch (error) {
+      // Sin su fila, nadie sabría de quién es el archivo: no se deja en la carpeta.
+      archivo.setTrashed(true)
+      throw error
+    }
+    // El nuevo reemplaza al anterior: la papelera de Drive lo borra a los 30 días, así
+    // no quedan copias de más del documento de identidad.
+    if (anterior !== undefined) mandarALaPapelera(anterior)
+    return true
+  } finally {
+    candado.releaseLock()
+  }
+}
+
+// El archivo nuevo ya quedó guardado y anotado: si el anterior no se puede mandar a la
+// papelera (por ejemplo, alguien lo borró a mano), el egresado no tiene por qué saberlo.
+function mandarALaPapelera(idDelArchivo: string): void {
+  try {
+    DriveApp.getFileById(idDelArchivo).setTrashed(true)
+  } catch (error) {
+    // El ID del archivo no dice de quién es.
+    console.warn(`No se pudo mandar a la papelera el archivo anterior ${idDelArchivo}.`, String(error))
+  }
+}
+
+// Los archivos heredan el acceso de la carpeta: compartida con un enlace o con todo
+// el dominio, cualquiera vería los documentos de identidad. Los enumerados de
+// Apps Script se comparan por su nombre.
+function exigirCarpetaPrivada(carpeta: GoogleAppsScript.Drive.Folder): void {
+  const acceso = String(carpeta.getSharingAccess())
+  if (acceso !== String(DriveApp.Access.PRIVATE)) {
+    throw new Error(
+      `La carpeta de documentos está compartida (${acceso}) y debe ser privada. ` +
+        'Deja su acceso general en "Restringido".',
+    )
+  }
+}
+
+// Sheets guarda la fecha y la hora en la zona del archivo: fuera de Lima, la hora
+// de aceptación de la DJ o de subida de un archivo quedaría corrida.
 function exigirHoraDeLima(pestana: GoogleAppsScript.Spreadsheet.Sheet): void {
   const zonaHoraria = pestana.getParent().getSpreadsheetTimeZone()
   if (zonaHoraria !== ZONA_HORARIA_DE_LIMA) {
@@ -389,6 +539,25 @@ function leerAceptacion(datos: unknown): SolicitudDeAceptacionConSesion | null {
   if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)) return null
   if (typeof acepto !== 'boolean') return null
   return { sesion, acepto }
+}
+
+const DOCUMENTOS_QUE_SE_SUBEN: readonly unknown[] = ['documentoDeIdentidad', 'firma']
+// Un archivo de 10 MB ocupa en base64 4 caracteres por cada 3 bytes. Lo que pasa
+// de ahí no se lee: así nadie hace trabajar al servidor con un texto enorme.
+const LONGITUD_MAXIMA_DEL_CONTENIDO = 4 * Math.ceil(BYTES_MAXIMOS_POR_ARCHIVO / 3)
+const SOLO_BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
+
+// Lo que llega del navegador puede venir manipulado: un código de sesión, cuál de
+// los dos documentos es y el archivo en base64, de largo razonable.
+function leerSubida(datos: unknown): SolicitudDeSubida | null {
+  if (typeof datos !== 'object' || datos === null) return null
+  const { sesion, cual, contenido } = datos as Record<string, unknown>
+  if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)) return null
+  if (!DOCUMENTOS_QUE_SE_SUBEN.includes(cual)) return null
+  if (!esTextoCorto(contenido, LONGITUD_MAXIMA_DEL_CONTENIDO)) return null
+  // Un base64 completo tiene un largo múltiplo de 4: si no, llegó cortado.
+  if (!SOLO_BASE64.test(contenido) || contenido.length % 4 !== 0) return null
+  return { sesion, cual: cual as CualDocumento, contenido }
 }
 
 // Los ID de las hojas y el secreto van en las propiedades del script, nunca en

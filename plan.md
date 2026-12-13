@@ -711,7 +711,7 @@ Antes de publicar (no entra en esta historia):
 Demostración: en la copia de prueba, entrar con un egresado ficticio, cambiar su correo, ver
 la fila nueva en "Datos actualizados" y, al volver a entrar, el correo nuevo oculto.
 
-## Historia actual: H5 Aceptar la declaración jurada
+## Historia terminada: H5 Aceptar la declaración jurada
 
 Como egresado, quiero leer la declaración jurada y marcar "Acepto", para cumplir el
 requisito sin imprimir nada.
@@ -850,32 +850,158 @@ Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar
 leer la DJ, intentar seguir sin marcar "Acepto", marcarlo y ver la fila nueva en
 "Declaraciones juradas".
 
-## Próximas historias (por prioridad)
-
-### Para el lanzamiento del 21/12
-
-#### H6 Subir mi DNI y mi firma
+## Historia actual: H6 Subir mi DNI y mi firma
 
 Como egresado, quiero subir mi DNI y la imagen de mi firma, para completar mis documentos
 en línea.
 
 Criterios de aceptación:
-- DNI en PDF, PNG o JPG. Firma en PNG o JPG (hecha a mano y fotografiada, o digital).
+- Dado que aceptó la DJ, entonces la DJ deja de verse y aparece "Sube tu documento de
+  identidad y tu firma".
+- El documento de identidad va en PDF, PNG o JPG, por ambas caras y en un solo archivo
+  (Joel, pregunta 32). La firma, en PNG o JPG (hecha a mano y fotografiada, o digital).
 - Cada archivo pesa como máximo 10 MB. Otros formatos o archivos vacíos se rechazan con un
   mensaje claro.
 - Los archivos se guardan en la carpeta privada con un nombre interno, sin datos
   personales en el nombre.
 - Puedo reemplazar un archivo mientras no confirme la preinscripción.
 
-Pruebas:
-- [ ] acepta el DNI en PDF, PNG o JPG
-- [ ] rechaza el DNI en otro formato con un mensaje amable
-- [ ] acepta la firma en PNG o JPG y la rechaza en PDF
-- [ ] rechaza archivos vacíos o de más de 10 MB
-- [ ] reconoce el tipo por el contenido del archivo y no solo por la extensión
-- [ ] guarda cada archivo en la carpeta privada con un nombre sin datos personales
-- [ ] subir un archivo de nuevo reemplaza el anterior
-- [ ] registra en BD_Inscripciones que el DNI y la firma están subidos
+Decisiones técnicas (en lenguaje llano):
+- La historia dice "DNI", pero también se inscriben personas con carné de extranjería o
+  pasaporte: la página dice "documento de identidad (DNI, carné de extranjería o
+  pasaporte)", como la DJ en línea dice "documento N.º". Joel puede cambiar el texto.
+- El formato se reconoce por el contenido del archivo (sus primeros bytes), no por su
+  nombre: un archivo de Word renombrado a ".pdf" no pasa. El nombre del archivo, que puede
+  traer el nombre del egresado, no se envía al servidor.
+- 10 MB son 10 × 1024 × 1024 bytes (10 485 760), lo que las computadoras suelen mostrar
+  como "10 MB". La página revisa el tamaño antes de enviar, para no hacer esperar a quien
+  sube un archivo que se va a rechazar; el servidor lo revisa todo de nuevo.
+- Cada archivo va a una carpeta de Drive de la cuenta dueña de la app (propiedad del
+  script `ID_CARPETA_DOCUMENTOS`), con un nombre como `firma-<código al azar>.png`. La app
+  no guarda nada si la carpeta no es privada: si se compartió con "cualquier persona con el
+  enlace" o con todo el dominio de USMP Virtual (a diferencia del archivo de egresados,
+  pregunta 27), porque los archivos heredan ese acceso. Las personas agregadas una por una
+  sí pueden verla.
+- La pestaña "Documentos subidos" de BD_Inscripciones anota cada archivo: ID, Documento
+  ("Documento de identidad" o "Firma"), ID del archivo (en Drive) y Fecha de subida.
+- Reemplazar: subir otro archivo del mismo tipo agrega una fila (la más reciente es la que
+  vale) y manda el anterior a la papelera de Drive, que lo borra a los 30 días. Así no
+  quedan copias de más del documento de identidad. Mientras no exista la preinscripción
+  confirmada (H8), siempre se puede reemplazar; H8 agrega el límite.
+- Solo sube archivos quien aceptó la DJ en esa misma sesión, como la DJ exige haber
+  confirmado los datos (pregunta 31).
+- Para enviarlo, la página lee el archivo y lo manda como texto (base64). Apps Script
+  acepta hasta unos 50 MB por llamada; un archivo de 10 MB ocupa unos 14 MB así.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+
+Reglas (`src/subir-documentos/`):
+- [x] acepta el documento de identidad en PDF, PNG o JPG, reconociéndolo por su contenido
+- [x] rechaza el documento de identidad en otro formato con un mensaje amable
+- [x] acepta la firma en PNG o JPG y la rechaza en PDF
+- [x] reconoce el formato con los bytes con signo que entrega Apps Script (-1 en vez de 255)
+- [x] rechaza un archivo vacío
+- [x] rechaza un archivo de más de 10 MB y acepta uno de 10 MB justos
+- [x] nombra cada archivo sin datos personales, con lo que es y su formato
+- [x] arma la fila de "Documentos subidos" con el documento, cuál es, el archivo y la fecha,
+      cada uno bajo su título
+- [x] encuentra el archivo vigente de un egresado: la última fila de ese documento y ese
+      tipo
+- [x] reconoce el documento del egresado aunque la hoja lo guarde como número (sin los
+      ceros a la izquierda), como las demás pestañas
+
+Apps Script:
+- [x] el paquete deja al navegador llamar también a subirDocumento
+- [x] subirDocumento guarda el archivo en la carpeta privada con un nombre sin datos
+      personales
+- [x] subirDocumento registra en "Documentos subidos" el documento, cuál es, el archivo y la
+      fecha y la hora
+- [x] subirDocumento con un archivo inválido responde el mensaje amable y no guarda nada
+      (pasa desde el inicio: esa conexión se escribió con la prueba de guardar el archivo;
+      sin ella, la prueba falla)
+- [x] subir otro archivo del mismo tipo manda el anterior a la papelera y deja el nuevo
+- [x] subirDocumento con un código vencido o inventado pide volver a ingresar y no guarda
+- [x] subirDocumento no guarda si en esa sesión no se aceptó la DJ
+- [x] subirDocumento rechaza datos que no son del tipo esperado o son demasiado largos, sin
+      leer el archivo
+- [x] ante un error inesperado, subirDocumento registra el contexto sin datos personales y
+      muestra un mensaje genérico
+- [x] si no se puede registrar el archivo en "Documentos subidos", lo manda a la papelera
+      para no dejar en la carpeta un archivo que nadie sabe de quién es
+- [x] subirDocumento no guarda si BD_Inscripciones no está en hora de Lima
+- [x] subirDocumento no guarda si la carpeta no es privada, y lo registra
+
+Página:
+- [x] tras aceptar la DJ, la página deja de mostrar la DJ y muestra "Sube tu documento de
+      identidad y tu firma"
+- [x] la página pide el documento de identidad por ambas caras en un solo archivo
+- [x] cada selector de archivos ofrece solo los formatos permitidos
+- [x] la página envía a subirDocumento el código de sesión, cuál documento es y el
+      contenido del archivo, sin su nombre
+- [x] sin un archivo elegido, la página lo pide y no llama al servidor
+- [x] un archivo de más de 10 MB se rechaza en la página, sin enviarlo
+- [x] la página muestra la respuesta de subirDocumento como texto (pasa desde el inicio:
+      la subida usa `enviarPaso`, el mismo envío de los pasos de H4 y H5)
+- [x] si la llamada a subirDocumento falla, muestra un mensaje amable y permite volver a
+      intentar (pasa desde el inicio, por `enviarPaso`)
+- [x] mientras espera la respuesta de subirDocumento, la página no vuelve a enviar y avisa
+      que está subiendo el archivo
+- [x] si la sesión venció, la página vuelve a mostrar el ingreso
+- [x] tras aceptar la DJ y volver al ingreso, la siguiente persona ve la casilla y el botón
+      de la DJ (pendiente de la revisión de H5; va antes que la siguiente, que la necesita)
+- [x] al mostrar "Sube tu documento de identidad y tu firma", la página empieza sin archivos
+      elegidos ni mensajes
+
+De la revisión de código y de seguridad (13/12):
+- [x] si no se puede mandar a la papelera el archivo anterior, la subida igual responde que
+      se recibió y lo registra sin datos personales
+- [x] si la caché perdió la marca de la DJ aceptada, subirDocumento devuelve al ingreso (en
+      la página la DJ ya no se ve y no habría cómo volver a ella)
+- [x] subirDocumento rechaza como ilegible un contenido cuyo largo no es múltiplo de 4
+- [x] cuenta las subidas de un egresado en las últimas 24 horas (regla)
+- [x] subirDocumento no guarda más de 10 archivos de un egresado en 24 horas, para que
+      nadie llene el Drive de la cuenta dueña, y lo registra sin datos personales
+- [x] subirDocumento guarda y reemplaza con el candado del script: dos subidas a la vez no
+      dejan un archivo fuera de la papelera
+- [x] tras subir un archivo, la página vacía su selector (computadora compartida)
+- [x] si no se puede leer el archivo elegido, la página pide elegir otro
+
+Antes de publicar (no entra en esta historia):
+- Crear la carpeta privada en el Drive de la cuenta dueña de la app, con el acceso general
+  en "Restringido", y poner su ID en la propiedad `ID_CARPETA_DOCUMENTOS`. Al agregar
+  Drive, Apps Script pide autorizar de nuevo la app con la cuenta dueña.
+- Crear en BD_Inscripciones la pestaña "Documentos subidos" (ID, Documento, ID del
+  archivo, Fecha de subida), con la columna ID en texto sin formato, y protegerla para que
+  solo la edite la cuenta dueña de la app.
+- En la copia de prueba, subir un archivo de 10 MB desde un celular con datos móviles y
+  medir cuánto tarda; si pasa de un minuto, avisar a Joel.
+- Comprobar en un iPhone que una foto tomada con la cámara (HEIC) llega como JPG y se
+  acepta. Si llega como HEIC, decidir con Joel si se acepta ese formato.
+- (Revisión de seguridad, 13/12) Las fotos del celular pueden traer la ubicación GPS
+  (EXIF), que puede ser el domicilio. Antes de usar datos reales, quitar esos datos de las
+  fotos JPG y PNG al guardarlas (regla pura sobre los bytes, con su prueba).
+- (Revisión de seguridad) Quien atienda los archivos los abre en el visor de Drive, sin
+  descargarlos a un lector de PDF de escritorio: un PDF válido puede traer código.
+- (Revisión de seguridad) Revisar de vez en cuando que la carpeta siga privada: la app solo
+  lo revisa al subir, y si alguien la comparte quedan expuestos los archivos que ya tiene.
+- (Revisión de seguridad) Antes de mandar a la papelera el archivo anterior, comprobar que
+  está en la carpeta de documentos (hoy confía en la pestaña, que solo edita la cuenta
+  dueña).
+- (H8) Un botón "Terminar" que cierre la sesión en el servidor, para que en una computadora
+  compartida nadie reemplace el DNI o la firma de quien se fue sin cerrar la pestaña.
+- (Para la universidad) Plazo de conservación de los DNI, las firmas y las filas de
+  "Documentos subidos"; si basta la papelera de 30 días o se borran del todo; quién tiene
+  acceso a la carpeta; si se avisa al egresado por correo cuando se reemplaza un archivo
+  (enviar correos requiere la aprobación de Joel).
+
+Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar sus datos,
+aceptar la DJ, subir una imagen ficticia como documento de identidad y otra como firma,
+intentar subir un archivo de Word, reemplazar la firma y ver en Drive y en "Documentos
+subidos" los archivos con nombres sin datos personales y el anterior en la papelera.
+
+## Próximas historias (por prioridad)
+
+### Para el lanzamiento del 21/12
 
 #### H7 Descargar mi DJ en PDF con mi firma (holgura)
 
@@ -918,6 +1044,8 @@ Pruebas:
 - [ ] avisa al asistente de pagos que hay un recibo por emitir
 - [ ] confirmar dos veces no repite los correos
 - [ ] al volver a entrar, el egresado ve que su preinscripción está confirmada
+- [ ] después de confirmar la preinscripción, ya no deja reemplazar el documento de
+      identidad ni la firma (criterio de H6)
 
 #### H9 Emitir el recibo desde el panel de pagos
 
@@ -1274,6 +1402,12 @@ Pruebas:
   `src/test/dobles-de-google.ts`.
 - (H5) `ocultarDocumento` (DJ) y `ocultarCelular` (H4) hacen lo mismo con distinta cantidad
   de asteriscos: unirlas si aparece un tercer dato que ocultar así.
+- (H6) `src/apps-script/punto-de-entrada.ts` llegó a unas 570 líneas con un punto de entrada
+  por paso (ingreso, datos, DJ, documentos). Separarlo en un archivo por paso antes de H7.
+- (H6) Al subir un archivo, `guardarEnLugarDelAnterior` lee la pestaña "Documentos subidos"
+  dos veces (para el archivo vigente y para los títulos). Leerla una vez si crece.
+- (H6) Cada paso de la página limpia a mano sus restos de la persona anterior (datos, DJ,
+  documentos). Si llega un cuarto paso, juntar esa limpieza en un solo lugar.
 
 ## Preguntas abiertas para el cliente
 
@@ -1332,11 +1466,18 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     "S/. 4600". ¿Se deja así o se cambia por "Taller Trabajo de Investigación" y
     "S/ 4,600"?
 30. (Respondida el 13/12: ver abajo.)
-31. (H5 y H6) La declaración 1 del Anexo 3 dice que el egresado adjunta la copia de su DNI,
-    pero en la app acepta la DJ antes de subir el DNI (H6). ¿Está bien ese orden?
-    Propuesta: sí, porque el PDF de la DJ (H7) se arma cuando el DNI ya está subido.
+31. (Respondida el 13/12: ver abajo.)
+32. (Respondida el 13/12: ver abajo.)
 
 ### Respondidas
+
+- (Pregunta 32, H6, 13/12) El DNI se pide por ambas caras, en un solo archivo: un PDF con
+  las dos caras (por ejemplo, con el escáner del celular) o una foto de la copia, como la
+  copia de DNI que la USMP suele pedir. La página lo dice al pedir el documento.
+
+- (Pregunta 31, H5 y H6, 13/12) El egresado acepta la DJ antes de subir su documento de
+  identidad y su firma: se mantiene el orden datos, DJ, documento y firma. El PDF de la DJ
+  (H7) se arma al final, con el documento ya subido.
 
 - (Pregunta 30, H5, 13/12) Quien no tiene correo o celular registrado en BD_Egresados debe
   escribirlos en "Confirma tus datos" para seguir a la DJ: la DJ siempre lleva los dos.

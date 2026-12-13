@@ -222,6 +222,40 @@
         </form>
         <p id="mensaje-de-declaracion" aria-live="polite"></p>
       </section>
+      <!-- H6: después de aceptar la DJ, el egresado sube su documento de identidad y su firma. -->
+      <section id="subir-documentos" hidden>
+        <h2>Sube tu documento de identidad y tu firma</h2>
+        <form id="formulario-de-identidad">
+          <label for="archivo-de-identidad">Documento de identidad</label>
+          <!-- Joel (13/12, pregunta 32): el DNI va por ambas caras, en un solo archivo. -->
+          <p class="ayuda">
+            Tu DNI o carné de extranjería por ambas caras, en un solo archivo (por ejemplo, un PDF
+            hecho con el escáner del celular), o la página de datos de tu pasaporte. En PDF, PNG o
+            JPG, de hasta 10 MB.
+          </p>
+          <!-- Con estos tipos, Safari del iPhone entrega sus fotos HEIC como JPG (a comprobar
+               en un iPhone antes de publicar: ver plan.md). -->
+          <input
+            id="archivo-de-identidad"
+            name="archivo"
+            type="file"
+            accept="application/pdf,image/png,image/jpeg"
+          />
+          <button type="submit">Subir documento de identidad</button>
+        </form>
+        <p id="mensaje-de-identidad" aria-live="polite"></p>
+        <!-- La firma va dentro del PDF de la DJ (H7): solo imágenes. -->
+        <form id="formulario-de-firma">
+          <label for="archivo-de-firma">Firma</label>
+          <p class="ayuda">
+            Una foto de tu firma hecha a mano sobre una hoja blanca, o tu firma digital. En PNG o
+            JPG, de hasta 10 MB.
+          </p>
+          <input id="archivo-de-firma" name="archivo" type="file" accept="image/png,image/jpeg" />
+          <button type="submit">Subir firma</button>
+        </form>
+        <p id="mensaje-de-firma" aria-live="polite"></p>
+      </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
         Escríbenos por WhatsApp
@@ -242,6 +276,15 @@
       const formularioDeDeclaracion = document.getElementById('formulario-de-declaracion')
       const mensajeDeDeclaracion = document.getElementById('mensaje-de-declaracion')
       const botonDeDeclaracion = formularioDeDeclaracion.querySelector('button')
+      const seccionDeDocumentos = document.getElementById('subir-documentos')
+      const formularioDeIdentidad = document.getElementById('formulario-de-identidad')
+      const mensajeDeIdentidad = document.getElementById('mensaje-de-identidad')
+      const formularioDeFirma = document.getElementById('formulario-de-firma')
+      const mensajeDeFirma = document.getElementById('mensaje-de-firma')
+      // Como en src/subir-documentos/revisar-archivo.ts: 10 MB son 10 × 1024 × 1024 bytes.
+      const BYTES_MAXIMOS_POR_ARCHIVO = 10 * 1024 * 1024
+      const MENSAJE_ARCHIVO_PESADO =
+        'El archivo pesa más de 10 MB. Elige uno más liviano, por ejemplo una foto con menos resolución.'
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -266,8 +309,11 @@
       // vienen ocultos.
       function mostrarDeclaracion(declaracion) {
         seccionDeDatos.hidden = true
-        // Sin restos de quien usó la página antes: su casilla marcada o su mensaje.
+        // Sin restos de quien usó la página antes: su casilla marcada, su mensaje o su
+        // aceptación, que oculta la casilla y el botón.
         formularioDeDeclaracion.reset()
+        formularioDeDeclaracion.hidden = false
+        botonDeDeclaracion.disabled = false
         mensajeDeDeclaracion.textContent = ''
         document.getElementById('dj-nombre').textContent = declaracion.nombreCompleto
         document.getElementById('dj-documento').textContent = declaracion.documento
@@ -277,10 +323,24 @@
         seccionDeDeclaracion.hidden = false
       }
 
+      // Con la DJ aceptada, siguen el documento de identidad y la firma. La DJ, con los
+      // datos en parte ocultos, deja de verse (computadoras compartidas).
+      function mostrarSubidaDeDocumentos() {
+        seccionDeDeclaracion.hidden = true
+        // Sin restos de quien usó la página antes: sus archivos elegidos o sus mensajes.
+        // El valor vacío suelta el archivo elegido.
+        formularioDeIdentidad.elements.archivo.value = ''
+        formularioDeFirma.elements.archivo.value = ''
+        mensajeDeIdentidad.textContent = ''
+        mensajeDeFirma.textContent = ''
+        seccionDeDocumentos.hidden = false
+      }
+
       // Sin sesión vigente, el egresado vuelve a ingresar con su documento y su fecha.
       function volverAlIngreso(mensajeDelServidor) {
         seccionDeDatos.hidden = true
         seccionDeDeclaracion.hidden = true
+        seccionDeDocumentos.hidden = true
         formulario.hidden = false
         mensaje.textContent = mensajeDelServidor
       }
@@ -362,7 +422,53 @@
           // Ya aceptó: sin casilla ni botón, y sin un segundo envío.
           formularioDeDeclaracion.hidden = true
           botonDeDeclaracion.disabled = true
+          mostrarSubidaDeDocumentos()
         })
+      })
+
+      // H6: cada archivo se sube por separado, así se puede reemplazar uno sin tocar el otro.
+      function subirArchivo(formularioDelArchivo, mensajeDelArchivo, cual) {
+        const archivo = formularioDelArchivo.elements.archivo.files[0]
+        if (!archivo) {
+          mensajeDelArchivo.textContent = 'Elige un archivo antes de subirlo.'
+          return
+        }
+        // El servidor revisa lo mismo; aquí evita esperar a que suba un archivo que se va a
+        // rechazar.
+        if (archivo.size > BYTES_MAXIMOS_POR_ARCHIVO) {
+          mensajeDelArchivo.textContent = MENSAJE_ARCHIVO_PESADO
+          return
+        }
+        // Un archivo grande por datos móviles puede tardar.
+        mensajeDelArchivo.textContent = 'Subiendo tu archivo…'
+        const lector = new FileReader()
+        lector.addEventListener('load', () => {
+          // lector.result es "data:<tipo>;base64,<contenido>". Solo va el contenido: el
+          // nombre del archivo puede traer el nombre del egresado, y el formato lo
+          // reconoce el servidor.
+          const contenido = String(lector.result).split(',')[1] || ''
+          const boton = formularioDelArchivo.querySelector('button')
+          enviarPaso(boton, mensajeDelArchivo, 'subirDocumento', { sesion, cual, contenido }, (respuesta) => {
+            // Ya subido, no queda a la vista el nombre del archivo (computadora compartida).
+            if (respuesta.subido) formularioDelArchivo.elements.archivo.value = ''
+          })
+        })
+        // Por ejemplo, un archivo de la nube que el celular no llegó a descargar.
+        lector.addEventListener('error', () => {
+          mensajeDelArchivo.textContent =
+            'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.'
+        })
+        lector.readAsDataURL(archivo)
+      }
+
+      formularioDeIdentidad.addEventListener('submit', (evento) => {
+        evento.preventDefault()
+        subirArchivo(formularioDeIdentidad, mensajeDeIdentidad, 'documentoDeIdentidad')
+      })
+
+      formularioDeFirma.addEventListener('submit', (evento) => {
+        evento.preventDefault()
+        subirArchivo(formularioDeFirma, mensajeDeFirma, 'firma')
       })
     </script>
   </body>

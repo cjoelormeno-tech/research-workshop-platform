@@ -556,6 +556,383 @@ test('tras aceptar la DJ, la página oculta la casilla y el botón y no deja vol
   dom.window.close()
 })
 
+// H6: lo que responde aceptarDeclaracion cuando registra la aceptación.
+const DECLARACION_ACEPTADA = {
+  aceptado: true,
+  mensaje: 'Gracias. Registramos que aceptaste la declaración jurada.',
+}
+
+// Un servidor en el que el egresado ya puede llegar a "Sube tu documento de identidad y tu firma".
+function servidorHastaLosDocumentos(subirDocumento: Responder = () => ({ subido: true, mensaje: '' })) {
+  return servidorEnMemoria({
+    ingresarALaApp: () => BIENVENIDA,
+    confirmarDatos: () => CONFIRMACION_CON_DJ,
+    aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+    subirDocumento,
+  })
+}
+
+test('tras aceptar la DJ, la página deja de mostrar la DJ y muestra "Sube tu documento de identidad y tu firma"', () => {
+  const dom = abrirPaginaConServidor(servidorHastaLosDocumentos())
+  const { document } = dom.window
+  const seccion = document.querySelector<HTMLElement>('#subir-documentos')
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+  assert.equal(seccion?.hidden, true, 'antes de aceptar la DJ no se ve')
+
+  aceptar(dom, true)
+
+  // En una computadora compartida, la DJ con los datos en parte ocultos no queda a la vista.
+  assert.equal(document.querySelector<HTMLElement>('#declaracion-jurada')?.hidden, true)
+  assert.equal(seccion?.hidden, false)
+  assert.equal(seccion?.querySelector('h2')?.textContent, 'Sube tu documento de identidad y tu firma')
+  dom.window.close()
+})
+
+test('la página pide el documento de identidad por ambas caras en un solo archivo', () => {
+  // Joel (13/12, pregunta 32): como la copia de DNI que la USMP suele pedir.
+  const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
+
+  const texto = textoDe(dom, 'formulario-de-identidad')?.replace(/\s+/g, ' ')
+
+  assert.match(texto ?? '', /por ambas caras, en un solo archivo/)
+  dom.window.close()
+})
+
+test('cada selector de archivos ofrece solo los formatos permitidos', () => {
+  const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
+  const { document } = dom.window
+  const selector = (id: string) => document.querySelector<HTMLInputElement>(`#${id}`)
+
+  const selectores = ['archivo-de-identidad', 'archivo-de-firma'].map((id) => ({
+    tipo: selector(id)?.type,
+    acepta: selector(id)?.accept,
+  }))
+
+  // La firma va dentro del PDF de la DJ (H7): solo imágenes.
+  assert.deepEqual(selectores, [
+    { tipo: 'file', acepta: 'application/pdf,image/png,image/jpeg' },
+    { tipo: 'file', acepta: 'image/png,image/jpeg' },
+  ])
+  dom.window.close()
+})
+
+// Archivos ficticios, con los primeros bytes de cada formato.
+const PDF_FICTICIO = [...Buffer.from('%PDF-1.7\ndocumento de identidad ficticio')]
+const PNG_FICTICIO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('firma ficticia')]
+const enBase64 = (bytes: number[]) => Buffer.from(bytes).toString('base64')
+
+// Como en la página: entra, confirma sus datos y acepta la DJ.
+function llegarALosDocumentos(dom: JSDOM): void {
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+  aceptar(dom, true)
+}
+
+// Como si el egresado eligiera un archivo de su computadora en el selector con ese id.
+// jsdom no deja elegir archivos: el selector los guarda aquí y, como en el navegador,
+// los suelta cuando la página le pone el valor vacío.
+function elegirArchivo(dom: JSDOM, id: string, bytes: number[], nombre: string, tipo: string): void {
+  const archivo = new dom.window.File([new Uint8Array(bytes)], nombre, { type: tipo })
+  const selector = dom.window.document.querySelector<HTMLInputElement>(`#${id}`)!
+  let elegidos = [archivo]
+  Object.defineProperty(selector, 'files', { get: () => elegidos, configurable: true })
+  Object.defineProperty(selector, 'value', {
+    get: () => {
+      const [primero] = elegidos
+      return primero ? `C:\\fakepath\\${primero.name}` : ''
+    },
+    set: (valor: string) => {
+      if (valor === '') elegidos = []
+    },
+    configurable: true,
+  })
+}
+
+function subir(dom: JSDOM, formulario: 'identidad' | 'firma'): void {
+  dom.window.document.querySelector<HTMLFormElement>(`#formulario-de-${formulario}`)!.requestSubmit()
+}
+
+// La página lee el archivo antes de enviarlo, y leer toma un momento: espera a que se
+// cumpla la condición, o falla a los 2 segundos.
+async function esperarHasta(condicion: () => boolean): Promise<void> {
+  const limite = Date.now() + 2000
+  while (!condicion()) {
+    if (Date.now() > limite) throw new Error('La condición no se cumplió a tiempo.')
+    await new Promise((resolver) => setTimeout(resolver, 5))
+  }
+}
+
+test('la página envía a subirDocumento el código de sesión, cuál documento es y el contenido del archivo, sin su nombre', async () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos((datos) => {
+      recibidos.push(datos)
+      return { subido: true, mensaje: 'Respuesta ficticia.' }
+    }),
+  )
+  llegarALosDocumentos(dom)
+
+  elegirArchivo(dom, 'archivo-de-identidad', PDF_FICTICIO, 'DNI de Egresada de Prueba.pdf', 'application/pdf')
+  subir(dom, 'identidad')
+  await esperarHasta(() => recibidos.length === 1)
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'Firma de Egresada de Prueba.png', 'image/png')
+  subir(dom, 'firma')
+  await esperarHasta(() => recibidos.length === 2)
+
+  // El nombre del archivo puede traer el nombre del egresado: no se envía.
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    { sesion: 'sesion-ficticia-1', cual: 'documentoDeIdentidad', contenido: enBase64(PDF_FICTICIO) },
+    { sesion: 'sesion-ficticia-1', cual: 'firma', contenido: enBase64(PNG_FICTICIO) },
+  ])
+  dom.window.close()
+})
+
+test('sin un archivo elegido, la página lo pide y no llama al servidor', async () => {
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return { subido: true, mensaje: 'Respuesta ficticia.' }
+    }),
+  )
+  llegarALosDocumentos(dom)
+
+  subir(dom, 'identidad')
+  subir(dom, 'firma')
+  // Por si la página intentara leer un archivo: leer toma un momento.
+  await new Promise((resolver) => setTimeout(resolver, 50))
+
+  assert.equal(llamadas, 0)
+  assert.deepEqual(
+    [textoDe(dom, 'mensaje-de-identidad'), textoDe(dom, 'mensaje-de-firma')],
+    ['Elige un archivo antes de subirlo.', 'Elige un archivo antes de subirlo.'],
+  )
+  dom.window.close()
+})
+
+test('un archivo de más de 10 MB se rechaza en la página, sin enviarlo', async () => {
+  // Así no espera a que suba por datos móviles un archivo que el servidor va a rechazar.
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return { subido: true, mensaje: 'Respuesta ficticia.' }
+    }),
+  )
+  llegarALosDocumentos(dom)
+  const pesado = [...PNG_FICTICIO, ...new Array<number>(10 * 1024 * 1024).fill(0)]
+
+  elegirArchivo(dom, 'archivo-de-firma', pesado, 'firma.png', 'image/png')
+  subir(dom, 'firma')
+  await new Promise((resolver) => setTimeout(resolver, 50))
+
+  assert.equal(llamadas, 0)
+  assert.equal(
+    textoDe(dom, 'mensaje-de-firma'),
+    'El archivo pesa más de 10 MB. Elige uno más liviano, por ejemplo una foto con menos resolución.',
+  )
+  dom.window.close()
+})
+
+test('la página muestra la respuesta de subirDocumento como texto, sin interpretar HTML', async () => {
+  const mensajeConHtml = '<img src="x" onerror="window.atacado = true">Recibimos tu firma.'
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return { subido: true, mensaje: mensajeConHtml }
+    }),
+  )
+  llegarALosDocumentos(dom)
+
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+  subir(dom, 'firma')
+  await esperarHasta(() => llamadas === 1)
+
+  assert.equal(textoDe(dom, 'mensaje-de-firma'), mensajeConHtml)
+  assert.equal(dom.window.document.querySelector('img'), null)
+  dom.window.close()
+})
+
+test('tras subir un archivo, la página vacía su selector y deja el otro como estaba', async () => {
+  // En una computadora compartida, el nombre del archivo elegido puede decir de quién es.
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return { subido: true, mensaje: 'Recibimos tu firma.' }
+    }),
+  )
+  llegarALosDocumentos(dom)
+  elegirArchivo(dom, 'archivo-de-identidad', PDF_FICTICIO, 'dni.pdf', 'application/pdf')
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+
+  subir(dom, 'firma')
+  await esperarHasta(() => llamadas === 1)
+
+  const elegidos = (id: string) => dom.window.document.querySelector<HTMLInputElement>(`#${id}`)?.files?.length
+  assert.equal(elegidos('archivo-de-firma'), 0)
+  assert.equal(elegidos('archivo-de-identidad'), 1)
+  assert.equal(textoDe(dom, 'mensaje-de-firma'), 'Recibimos tu firma.')
+  dom.window.close()
+})
+
+test('si no se puede leer el archivo elegido, la página pide elegir otro y no llama al servidor', async () => {
+  // Por ejemplo, un archivo de la nube que el celular no llegó a descargar.
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return { subido: true, mensaje: 'Recibimos tu firma.' }
+    }),
+  )
+  const { window } = dom
+  class LectorQueFalla extends window.EventTarget {
+    readAsDataURL(): void {
+      setTimeout(() => this.dispatchEvent(new window.Event('error')))
+    }
+  }
+  Object.defineProperty(window, 'FileReader', { value: LectorQueFalla, configurable: true })
+  llegarALosDocumentos(dom)
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+
+  subir(dom, 'firma')
+
+  const pideOtro = 'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.'
+  await esperarHasta(() => textoDe(dom, 'mensaje-de-firma') === pideOtro)
+  assert.equal(llamadas, 0)
+  dom.window.close()
+})
+
+test('si la llamada a subirDocumento falla, la página muestra un mensaje amable y permite volver a intentar', async () => {
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      throw new Error('NetworkError: Connection failure due to HTTP 0')
+    }),
+  )
+  llegarALosDocumentos(dom)
+  elegirArchivo(dom, 'archivo-de-identidad', PDF_FICTICIO, 'documento.pdf', 'application/pdf')
+
+  subir(dom, 'identidad')
+  await esperarHasta(() => llamadas === 1)
+  subir(dom, 'identidad')
+  await esperarHasta(() => llamadas === 2)
+
+  assert.equal(
+    textoDe(dom, 'mensaje-de-identidad'),
+    'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.',
+  )
+  dom.window.close()
+})
+
+test('mientras espera la respuesta de subirDocumento, la página no vuelve a enviar y avisa que está subiendo el archivo', async () => {
+  const servidor = servidorQueTarda('subirDocumento', {
+    ingresarALaApp: () => BIENVENIDA,
+    confirmarDatos: () => CONFIRMACION_CON_DJ,
+    aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+  })
+  const dom = abrirPaginaConServidor(servidor.run)
+  llegarALosDocumentos(dom)
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+
+  subir(dom, 'firma')
+  await esperarHasta(() => servidor.llamadas.length === 1)
+  // Un archivo grande por datos móviles puede tardar: el egresado sabe que está subiendo.
+  assert.equal(textoDe(dom, 'mensaje-de-firma'), 'Subiendo tu archivo…')
+  subir(dom, 'firma')
+  await new Promise((resolver) => setTimeout(resolver, 50))
+  assert.equal(servidor.llamadas.length, 1, 'un segundo envío guardaría otro archivo')
+
+  servidor.llamadas[0]?.fallar(new Error('NetworkError: Connection failure due to HTTP 0'))
+  subir(dom, 'firma')
+  await esperarHasta(() => servidor.llamadas.length === 2)
+  dom.window.close()
+})
+
+const SESION_VENCIDA_AL_SUBIR = {
+  subido: false,
+  sesionVencida: true,
+  mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+}
+
+test('si la sesión venció al subir un archivo, la página vuelve a mostrar el ingreso con el mensaje del servidor', async () => {
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return SESION_VENCIDA_AL_SUBIR
+    }),
+  )
+  llegarALosDocumentos(dom)
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+
+  subir(dom, 'firma')
+  await esperarHasta(() => llamadas === 1)
+
+  const { document } = dom.window
+  assert.equal(document.querySelector<HTMLElement>('#subir-documentos')?.hidden, true)
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-ingreso')?.hidden, false)
+  assert.equal(textoDe(dom, 'mensaje'), SESION_VENCIDA_AL_SUBIR.mensaje)
+  dom.window.close()
+})
+
+test('tras aceptar la DJ y volver al ingreso, la siguiente persona ve la casilla y el botón de la DJ', async () => {
+  // En una computadora compartida, quien llega después también tiene que poder aceptarla.
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return SESION_VENCIDA_AL_SUBIR
+    }),
+  )
+  llegarALosDocumentos(dom)
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+  subir(dom, 'firma')
+  await esperarHasta(() => llamadas === 1)
+
+  ingresar(dom, '00000001', '16/03/1990')
+  confirmar(dom)
+
+  const { document } = dom.window
+  assert.equal(document.querySelector<HTMLElement>('#declaracion-jurada')?.hidden, false)
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-declaracion')?.hidden, false)
+  assert.equal(document.querySelector<HTMLButtonElement>('#formulario-de-declaracion button')?.disabled, false)
+  dom.window.close()
+})
+
+test('al mostrar "Sube tu documento de identidad y tu firma", la página empieza sin archivos elegidos ni mensajes', async () => {
+  // En una computadora compartida, quien llega después no sube por error el DNI de otro.
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return SESION_VENCIDA_AL_SUBIR
+    }),
+  )
+  llegarALosDocumentos(dom)
+  subir(dom, 'identidad')
+  elegirArchivo(dom, 'archivo-de-identidad', PDF_FICTICIO, 'dni.pdf', 'application/pdf')
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+  subir(dom, 'firma')
+  await esperarHasta(() => llamadas === 1)
+
+  ingresar(dom, '00000001', '16/03/1990')
+  confirmar(dom)
+  aceptar(dom, true)
+
+  const { document } = dom.window
+  const elegidos = (id: string) => document.querySelector<HTMLInputElement>(`#${id}`)?.files?.length
+  assert.equal(document.querySelector<HTMLElement>('#subir-documentos')?.hidden, false)
+  assert.equal(elegidos('archivo-de-identidad'), 0)
+  assert.equal(elegidos('archivo-de-firma'), 0)
+  assert.equal(textoDe(dom, 'mensaje-de-identidad'), '')
+  assert.equal(textoDe(dom, 'mensaje-de-firma'), '')
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')
