@@ -33,7 +33,11 @@ import type {
   SolicitudDeIngreso,
 } from '../ingreso/reconocer-egresado.ts'
 import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
-import { filaDelDocumentoSubido, nombreDelArchivo } from '../subir-documentos/documentos-subidos.ts'
+import {
+  archivoVigente,
+  filaDelDocumentoSubido,
+  nombreDelArchivo,
+} from '../subir-documentos/documentos-subidos.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import type { CualDocumento, Formato } from '../subir-documentos/revisar-archivo.ts'
 
@@ -347,8 +351,12 @@ export function subirDocumento(datos: unknown): RespuestaDeSubida {
   const nombre = nombreDelArchivo(cual, revision.formato, Utilities.getUuid())
   const archivo = carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[revision.formato], nombre))
   const pestana = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DOCUMENTOS_SUBIDOS)
+  const anterior = archivoVigente(pestana, documento, cual)
   const [titulos = []] = pestana.getDataRange().getValues()
   pestana.appendRow(filaDelDocumentoSubido(titulos, documento, cual, archivo.getId(), new Date()))
+  // El nuevo reemplaza al anterior: la papelera de Drive lo borra a los 30 días, así
+  // no quedan copias de más del documento de identidad.
+  if (anterior !== undefined) DriveApp.getFileById(anterior).setTrashed(true)
   return { subido: true, mensaje: MENSAJES_DE_ARCHIVO_RECIBIDO[cual] }
 }
 

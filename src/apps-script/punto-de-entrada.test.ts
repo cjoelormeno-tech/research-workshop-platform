@@ -480,6 +480,25 @@ test('subirDocumento con un archivo inválido responde el mensaje amable y no gu
   assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
 })
 
+test('subir otro archivo del mismo tipo manda el anterior a la papelera y deja el nuevo', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  contexto.subirDocumento({ sesion, cual: 'documentoDeIdentidad', contenido: enBase64(PDF_FICTICIO) })
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  const resultado = contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), { subido: true, mensaje: 'Recibimos tu firma.' })
+  // Solo la firma anterior va a la papelera: el documento de identidad sigue igual.
+  assert.deepEqual(google.archivosEnLaPapelera, ['archivo-ficticio-2'])
+  assert.deepEqual(google.filasDeDocumentosSubidos.slice(1), [
+    ['00000000', 'Documento de identidad', 'archivo-ficticio-1', AHORA_DE_PRUEBA],
+    ['00000000', 'Firma', 'archivo-ficticio-2', AHORA_DE_PRUEBA],
+    ['00000000', 'Firma', 'archivo-ficticio-3', AHORA_DE_PRUEBA],
+  ])
+})
+
 test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
   // La caché borra el código a la hora (o antes): un código vencido ya no está, como uno inventado.
   const google = googleEnMemoria()

@@ -201,7 +201,17 @@ export type ArchivoEnDrive = {
 // Como DriveApp, con una sola carpeta: la carpeta privada de los documentos (H6).
 export function driveEnMemoria(idDeLaCarpeta: string) {
   const archivos: ArchivoEnDrive[] = []
+  // Los ID de los archivos que la app mandó a la papelera.
+  const enLaPapelera: string[] = []
   const DriveApp = {
+    getFileById(id: string) {
+      if (!archivos.some((archivo) => archivo.id === id)) throw new Error('No se encontró el archivo.')
+      return {
+        setTrashed(enviar: boolean) {
+          if (enviar) enLaPapelera.push(id)
+        },
+      }
+    },
     getFolderById(id: string) {
       if (id !== idDeLaCarpeta) throw new Error('No se encontró la carpeta.')
       return {
@@ -219,7 +229,7 @@ export function driveEnMemoria(idDeLaCarpeta: string) {
       }
     },
   }
-  return { archivos, DriveApp }
+  return { archivos, enLaPapelera, DriveApp }
 }
 
 // Los servicios de Google que usa ingresarALaApp, con BD_Egresados en memoria.
@@ -327,6 +337,7 @@ export function googleEnMemoria(
     propiedades,
     cache,
     archivosEnDrive: drive.archivos,
+    archivosEnLaPapelera: drive.enLaPapelera,
     filasDeDatosActualizados,
     filasDeDeclaraciones,
     filasDeDocumentosSubidos,
