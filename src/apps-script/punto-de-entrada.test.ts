@@ -517,6 +517,40 @@ test('si no se puede mandar a la papelera el archivo anterior, la subida igual r
   ])
 })
 
+test('subirDocumento no guarda más de 10 archivos de un egresado en 24 horas, y lo registra sin datos personales', async () => {
+  // Para que nadie llene el Drive de la cuenta dueña: con el Drive lleno, la app no
+  // podría guardar nada de nadie.
+  const google = googleEnMemoria()
+  const haceUnaHora = new Date(AHORA_DE_PRUEBA.getTime() - 60 * 60 * 1000)
+  const haceUnDiaYUnMinuto = new Date(AHORA_DE_PRUEBA.getTime() - (24 * 60 + 1) * 60 * 1000)
+  google.filasDeDocumentosSubidos.push(
+    ['00000000', 'Documento de identidad', 'identidad-de-ayer', haceUnDiaYUnMinuto],
+    ...Array.from({ length: 9 }, (_, numero) => [
+      '00000000',
+      'Documento de identidad',
+      `identidad-${numero + 1}`,
+      haceUnaHora,
+    ]),
+  )
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  const subirLaFirma = () =>
+    contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  const resultados = [subirLaFirma(), subirLaFirma()]
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultados), [
+    { subido: true, mensaje: 'Recibimos tu firma.' },
+    {
+      subido: false,
+      mensaje:
+        'Llegaste al límite de 10 archivos en 24 horas. Vuelve a intentarlo mañana o escríbenos por WhatsApp.',
+    },
+  ])
+  assert.equal(google.archivosEnDrive.length, 1)
+  assert.deepEqual(google.avisos, ['Un egresado llegó al límite de 10 archivos en 24 horas.'])
+})
+
 test('subirDocumento con un código vencido o inventado pide volver a ingresar y no guarda', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
@@ -650,7 +684,10 @@ test('ante un error inesperado, subirDocumento registra el contexto sin datos pe
 test('si no se puede registrar el archivo en "Documentos subidos", lo manda a la papelera', async () => {
   // Sin su fila, nadie sabría de quién es el archivo que quedó en la carpeta.
   const google = googleEnMemoria()
-  google.filasDeDocumentosSubidos[0] = ['ID', 'Documento', 'ID del archivo', 'Fecha']
+  // Como si Sheets fallara justo al agregar la fila.
+  google.filasDeDocumentosSubidos.push = () => {
+    throw new Error('Sheets no respondió.')
+  }
   const contexto = await cargarPaquete(google.globales)
   const sesion = aceptarLaDeclaracion(contexto)
 

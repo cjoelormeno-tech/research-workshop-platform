@@ -37,6 +37,7 @@ import {
   archivoVigente,
   filaDelDocumentoSubido,
   nombreDelArchivo,
+  subidasDesde,
 } from '../subir-documentos/documentos-subidos.ts'
 import { BYTES_MAXIMOS_POR_ARCHIVO, revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import type { CualDocumento, Formato } from '../subir-documentos/revisar-archivo.ts'
@@ -374,18 +375,28 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   const bytes = Utilities.base64Decode(contenido)
   const revision = revisarArchivo(cual, bytes)
   if (!revision.valido) return { subido: false, mensaje: revision.mensaje }
-  guardarEnLugarDelAnterior(documento, cual, bytes, revision.formato)
+  if (!guardarEnLugarDelAnterior(documento, cual, bytes, revision.formato)) {
+    return { subido: false, mensaje: MENSAJE_LIMITE_DE_SUBIDAS }
+  }
   return { subido: true, mensaje: MENSAJES_DE_ARCHIVO_RECIBIDO[cual] }
 }
 
+// Los archivos que van a la papelera siguen ocupando el Drive de la cuenta dueña por
+// 30 días: con un tope por egresado, nadie lo llena subiendo una y otra vez.
+const SUBIDAS_MAXIMAS_EN_24_HORAS = 10
+const MILISEGUNDOS_EN_24_HORAS = 24 * 60 * 60 * 1000
+const MENSAJE_LIMITE_DE_SUBIDAS =
+  `Llegaste al límite de ${SUBIDAS_MAXIMAS_EN_24_HORAS} archivos en 24 horas. ` +
+  'Vuelve a intentarlo mañana o escríbenos por WhatsApp.'
+
 // Guarda el archivo en la carpeta privada, lo anota en "Documentos subidos" y manda
-// a la papelera el que reemplaza.
+// a la papelera el que reemplaza. false si el egresado ya llegó al tope de subidas.
 function guardarEnLugarDelAnterior(
   documento: string,
   cual: CualDocumento,
   bytes: GoogleAppsScript.Byte[],
   formato: Formato,
-): void {
+): boolean {
   const propiedades = PropertiesService.getScriptProperties()
   const carpeta = DriveApp.getFolderById(
     propiedadObligatoria(propiedades, PROPIEDAD_ID_CARPETA_DOCUMENTOS),
@@ -393,6 +404,11 @@ function guardarEnLugarDelAnterior(
   exigirCarpetaPrivada(carpeta)
   const pestana = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DOCUMENTOS_SUBIDOS)
   exigirHoraDeLima(pestana)
+  const haceUnDia = new Date(Date.now() - MILISEGUNDOS_EN_24_HORAS)
+  if (subidasDesde(pestana, documento, haceUnDia) >= SUBIDAS_MAXIMAS_EN_24_HORAS) {
+    console.warn(`Un egresado llegó al límite de ${SUBIDAS_MAXIMAS_EN_24_HORAS} archivos en 24 horas.`)
+    return false
+  }
   const anterior = archivoVigente(pestana, documento, cual)
   const [titulos = []] = pestana.getDataRange().getValues()
   const nombre = nombreDelArchivo(cual, formato, Utilities.getUuid())
@@ -407,6 +423,7 @@ function guardarEnLugarDelAnterior(
   // El nuevo reemplaza al anterior: la papelera de Drive lo borra a los 30 días, así
   // no quedan copias de más del documento de identidad.
   if (anterior !== undefined) mandarALaPapelera(anterior)
+  return true
 }
 
 // El archivo nuevo ya quedó guardado y anotado: si el anterior no se puede mandar a la
