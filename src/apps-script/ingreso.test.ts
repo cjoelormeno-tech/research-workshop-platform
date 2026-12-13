@@ -358,9 +358,10 @@ test('la DJ de la página tiene las once declaraciones del Anexo 3 y el párrafo
     'Las copias fotostáticas que adjunto corresponden a documentos válidos y auténticos. (DNI)',
     'No tengo ningún tipo de deudas pendientes con la USMP.',
     'si acumulo más del 30% de inasistencias, quedaré automáticamente desaprobado',
-    'presentar la propuesta del proyecto a desarrollar solo durante la duración del taller',
+    'presentar la propuesta del proyecto a desarrollar solo durante la duración del Taller',
     'estaré sujeto a las evaluaciones del avance de la tesis',
-    'Acepto que el costo del Taller de Tesis es de S/. 4600.',
+    // Joel (13/12, pregunta 29): el nombre y el precio del taller, no "Taller de Tesis".
+    'Acepto que el costo del Taller Trabajo de Investigación es de S/ 4,600.',
     'solo podré solicitar mi retiro hasta la primera semana de iniciado el taller',
     'Derecho de grado académico: S/.2340 para Maestría.',
     'la nota o el informe aprobado del asesor solo lo declara apto',

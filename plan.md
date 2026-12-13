@@ -1048,7 +1048,7 @@ Reglas (`src/declaracion-jurada/`):
 - [x] coloca la firma en el lugar de la firma, como imagen dentro del documento
 - [x] los datos del egresado no cambian el documento: "<", "&" y las comillas se escriben
       como texto
-- [ ] la DJ nombra el Taller Trabajo de Investigación y su precio, S/ 4,600 (Joel,
+- [x] la DJ nombra el Taller Trabajo de Investigación y su precio, S/ 4,600 (Joel,
       pregunta 29; en `anexo-3.ts`, para la página y el PDF)
 - [ ] nombra el PDF sin datos personales y lo anota en "Documentos subidos" como
       "Declaración jurada"
