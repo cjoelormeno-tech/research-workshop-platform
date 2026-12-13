@@ -513,6 +513,12 @@ Pruebas:
 - [x] al compartir el enlace, se ve la vista previa con el título, la descripción y la
       imagen del taller
 
+Salieron de la revisión de código de las imágenes:
+- [x] los pesos se miden en kB de 1000 bytes, como los muestran las computadoras, y la
+      prueba dice cuánto pesa la imagen que se pasa (la foto de computadora pesaba 122,7 kB)
+- [ ] la foto ocupa el ancho del texto, para que en el celular no se salga de la pantalla
+      (vigila una decisión: pasa desde el inicio y se comprueba que falla sin esa regla)
+
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
   y la app en esa misma dirección, terminada en /inscripcion. Los registros los configura

@@ -36,8 +36,10 @@ function elementoDeSeccion(documento: Document, titulo: string): Element | null 
   return encabezado?.parentElement
 }
 
-function pesoEnKB(archivo: string): number {
-  return statSync(new URL(archivo, import.meta.url)).size / 1024
+// En kB de 1000 bytes, como muestran el peso las computadoras y el navegador.
+function verificarPeso(archivo: string, maximoEnKB: number): void {
+  const pesoEnKB = statSync(new URL(archivo, import.meta.url)).size / 1000
+  assert.ok(pesoEnKB <= maximoEnKB, `${archivo} pesa ${pesoEnKB.toFixed(1)} kB y el máximo es ${maximoEnKB} kB`)
 }
 
 // Fechas ficticias de una convocatoria, como las entrega la app desde BD_Calendario.
@@ -249,8 +251,8 @@ test('"¿A quién está dirigido este taller?" termina con la foto de asesoría 
   // Carga diferida: el navegador arma primero la portada y pide la foto después.
   assert.equal(enCelular?.getAttribute('loading'), 'lazy')
   // Pesos acordados con el especialista, para que cargue rápido con datos móviles.
-  assert.ok(pesoEnKB('imagenes/asesoria-virtual-1408x792.webp') <= 120)
-  assert.ok(pesoEnKB('imagenes/asesoria-virtual-700x525.webp') <= 60)
+  verificarPeso('imagenes/asesoria-virtual-1408x792.webp', 120)
+  verificarPeso('imagenes/asesoria-virtual-700x525.webp', 60)
 })
 
 test('al compartir el enlace, se ve la vista previa con el título, la descripción y la imagen del taller', () => {
@@ -274,7 +276,7 @@ test('al compartir el enlace, se ve la vista previa con el título, la descripci
     vistaPrevia('og:image:alt'),
     'Taller de Trabajo de Investigación de USMP Virtual para egresados de la Maestría en Solución de Conflictos',
   )
-  assert.ok(pesoEnKB('imagenes/vista-previa-1200x630.jpg') <= 300)
+  verificarPeso('imagenes/vista-previa-1200x630.jpg', 300)
 })
 
 test('lo que incluye la asesoría del asesor temático empieza con mayúscula', () => {
