@@ -17,3 +17,17 @@ test('acepta el documento de identidad en PDF, PNG o JPG, reconociéndolo por su
     { valido: true, formato: 'jpg' },
   ])
 })
+
+test('rechaza el documento de identidad en otro formato con un mensaje amable', () => {
+  // Un GIF y un Word (.docx), aunque alguien les cambie el nombre a ".pdf".
+  const GIF = [...Buffer.from('GIF89a contenido ficticio')]
+  const WORD = [0x50, 0x4b, 0x03, 0x04, ...Buffer.from('contenido ficticio')]
+
+  const revisiones = [GIF, WORD].map((bytes) => revisarArchivo('documentoDeIdentidad', bytes))
+
+  const rechazo = {
+    valido: false,
+    mensaje: 'Tu documento de identidad debe estar en PDF, PNG o JPG. Elige otro archivo.',
+  }
+  assert.deepEqual(revisiones, [rechazo, rechazo])
+})

@@ -21,5 +21,11 @@ export function revisarArchivo(_cual: CualDocumento, bytes: readonly number[]): 
   const formato = (Object.keys(INICIOS) as Formato[]).find((candidato) =>
     INICIOS[candidato].every((byte, posicion) => bytes[posicion] === byte),
   )
-  return { valido: true, formato: formato as Formato }
+  if (!formato) {
+    return {
+      valido: false,
+      mensaje: 'Tu documento de identidad debe estar en PDF, PNG o JPG. Elige otro archivo.',
+    }
+  }
+  return { valido: true, formato }
 }
