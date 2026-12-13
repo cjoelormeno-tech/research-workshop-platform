@@ -603,8 +603,8 @@ Decisiones técnicas (en lenguaje llano):
 - El celular se guarda sin espacios ni guiones: 9 dígitos, o "+" con el código de país.
 - Quien figura en dos filas (dos maestrías) tiene los mismos datos de contacto en ambas,
   porque BD_Egresados los busca por ID.
-- La pregunta 10 sigue abierta: hoy, con el documento y la fecha de nacimiento basta para
-  cambiar el correo.
+- Con el documento y la fecha de nacimiento basta para cambiar el correo y el celular:
+  Joel decidió el 13/12 no pedir un código enviado al correo ya registrado (pregunta 10).
 
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
 
@@ -1158,12 +1158,7 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
    el mismo paso y un resumen diario a las 8 de la mañana.
 9. (H15) ¿Se respetan los comprobantes subidos hasta el 03/02 aunque se validen el 04/02?
    Propuesta: sí.
-10. (H1; urgente desde H4, antes de publicar) El documento y la fecha de nacimiento los
-    conocen familiares y compañeros, y con ellos H4 ya permite cambiar el correo y el
-    celular. ¿Se pide además un código enviado al correo que ya figura en BD_Egresados
-    antes de cambiar el correo o el celular, o de descargar la DJ? Otras opciones: avisar
-    al correo anterior cuando cambia, o no usar un correo recién cambiado para avisos de
-    pago hasta verificarlo.
+10. (Respondida el 13/12: ver abajo.)
 11. (H1) Si alguien bloquea a propósito el documento de otro egresado (hasta 6 horas),
     ¿qué le responde Ventas por WhatsApp? Propuesta: pedirle que espere y, si urge, que el
     equipo técnico quite el bloqueo.
@@ -1199,6 +1194,11 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     la Ley N.° 29733) junto al formulario donde el egresado escribe sus datos nuevos?
 
 ### Respondidas
+
+- (Pregunta 10, H4, 13/12) No se pide un código enviado al correo ya registrado antes de
+  cambiar el correo o el celular: Joel considera que agrega complejidad a la experiencia
+  del egresado. Basta con el documento y la fecha de nacimiento. El bloqueo por intentos
+  fallidos (H1) sigue siendo la protección del ingreso.
 
 - (IA, 13/12) La cuenta de la API de Claude ya existe: la creó el equipo de Sistemas con
   una cuenta institucional de administrador y se puede usar desde enero de 2027. Su correo
