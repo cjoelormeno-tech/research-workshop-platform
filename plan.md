@@ -947,10 +947,10 @@ Página:
 - [x] mientras espera la respuesta de subirDocumento, la página no vuelve a enviar y avisa
       que está subiendo el archivo
 - [x] si la sesión venció, la página vuelve a mostrar el ingreso
+- [x] tras aceptar la DJ y volver al ingreso, la siguiente persona ve la casilla y el botón
+      de la DJ (pendiente de la revisión de H5; va antes que la siguiente, que la necesita)
 - [ ] al mostrar "Sube tu documento de identidad y tu firma", la página empieza sin archivos
       elegidos ni mensajes
-- [ ] tras aceptar la DJ y volver al ingreso, la siguiente persona ve la casilla y el botón
-      de la DJ (pendiente de la revisión de H5)
 
 Antes de publicar (no entra en esta historia):
 - Crear la carpeta privada en el Drive de la cuenta dueña de la app, con el acceso general

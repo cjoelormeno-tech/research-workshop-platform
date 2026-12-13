@@ -309,8 +309,11 @@
       // vienen ocultos.
       function mostrarDeclaracion(declaracion) {
         seccionDeDatos.hidden = true
-        // Sin restos de quien usó la página antes: su casilla marcada o su mensaje.
+        // Sin restos de quien usó la página antes: su casilla marcada, su mensaje o su
+        // aceptación, que oculta la casilla y el botón.
         formularioDeDeclaracion.reset()
+        formularioDeDeclaracion.hidden = false
+        botonDeDeclaracion.disabled = false
         mensajeDeDeclaracion.textContent = ''
         document.getElementById('dj-nombre').textContent = declaracion.nombreCompleto
         document.getElementById('dj-documento').textContent = declaracion.documento

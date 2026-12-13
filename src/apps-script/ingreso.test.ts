@@ -829,6 +829,30 @@ test('si la sesión venció al subir un archivo, la página vuelve a mostrar el 
   dom.window.close()
 })
 
+test('tras aceptar la DJ y volver al ingreso, la siguiente persona ve la casilla y el botón de la DJ', async () => {
+  // En una computadora compartida, quien llega después también tiene que poder aceptarla.
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return SESION_VENCIDA_AL_SUBIR
+    }),
+  )
+  llegarALosDocumentos(dom)
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+  subir(dom, 'firma')
+  await esperarHasta(() => llamadas === 1)
+
+  ingresar(dom, '00000001', '16/03/1990')
+  confirmar(dom)
+
+  const { document } = dom.window
+  assert.equal(document.querySelector<HTMLElement>('#declaracion-jurada')?.hidden, false)
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-declaracion')?.hidden, false)
+  assert.equal(document.querySelector<HTMLButtonElement>('#formulario-de-declaracion button')?.disabled, false)
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')
