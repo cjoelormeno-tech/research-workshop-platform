@@ -91,6 +91,19 @@ test('descargarDeclaracion arma la DJ con la firma vigente y los datos que el eg
   )
 })
 
+test('volver a descargar manda a la papelera el PDF anterior', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = subirLosDocumentos(contexto)
+
+  contexto.descargarDeclaracion({ sesion })
+  contexto.descargarDeclaracion({ sesion })
+
+  // Queda un solo PDF de la DJ fuera de la papelera: el último.
+  assert.deepEqual(google.archivosEnLaPapelera, ['archivo-ficticio-3'])
+  assert.equal(google.archivosEnDrive[3]?.nombre, 'declaracion-jurada-sesion-ficticia-5.pdf')
+})
+
 test('descargarDeclaracion entrega el PDF a la página para descargarlo', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
