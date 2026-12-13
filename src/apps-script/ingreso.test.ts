@@ -778,6 +778,33 @@ test('tras subir un archivo, la página vacía su selector y deja el otro como e
   dom.window.close()
 })
 
+test('si no se puede leer el archivo elegido, la página pide elegir otro y no llama al servidor', async () => {
+  // Por ejemplo, un archivo de la nube que el celular no llegó a descargar.
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return { subido: true, mensaje: 'Recibimos tu firma.' }
+    }),
+  )
+  const { window } = dom
+  class LectorQueFalla extends window.EventTarget {
+    readAsDataURL(): void {
+      setTimeout(() => this.dispatchEvent(new window.Event('error')))
+    }
+  }
+  Object.defineProperty(window, 'FileReader', { value: LectorQueFalla, configurable: true })
+  llegarALosDocumentos(dom)
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+
+  subir(dom, 'firma')
+
+  const pideOtro = 'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.'
+  await esperarHasta(() => textoDe(dom, 'mensaje-de-firma') === pideOtro)
+  assert.equal(llamadas, 0)
+  dom.window.close()
+})
+
 test('si la llamada a subirDocumento falla, la página muestra un mensaje amable y permite volver a intentar', async () => {
   let llamadas = 0
   const dom = abrirPaginaConServidor(

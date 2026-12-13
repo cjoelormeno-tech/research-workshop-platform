@@ -453,6 +453,11 @@
             if (respuesta.subido) formularioDelArchivo.elements.archivo.value = ''
           })
         })
+        // Por ejemplo, un archivo de la nube que el celular no llegó a descargar.
+        lector.addEventListener('error', () => {
+          mensajeDelArchivo.textContent =
+            'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.'
+        })
         lector.readAsDataURL(archivo)
       }
 
