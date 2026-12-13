@@ -509,7 +509,7 @@ Decisiones técnicas (en lenguaje llano):
 Pruebas:
 - [x] "¿A quién está dirigido este taller?" termina con la foto de asesoría virtual, en su
       recorte de celular y de computadora, con texto alternativo y dentro del peso acordado
-- [ ] al compartir el enlace, se ve la vista previa con el título, la descripción y la
+- [x] al compartir el enlace, se ve la vista previa con el título, la descripción y la
       imagen del taller
 
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
@@ -532,8 +532,9 @@ Antes de publicar la landing (con la aprobación de Joel, junto con la app):
       falla si la dirección falta o no es válida
 - Publicar esa carpeta en GitHub Pages y comprobar en un celular que los dos botones
   "Inscríbete" abren la app y que los de WhatsApp abren el chat de Ventas.
-- Opcional, si Joel lo pide: la vista previa que muestra WhatsApp al compartir el enlace
-  (título, descripción e imagen).
+- Ya publicada en su dirección, compartir el enlace por WhatsApp y comprobar que aparece la
+  vista previa (título, descripción e imagen). Si la landing se publica antes en otra
+  dirección, la vista previa saldrá sin imagen hasta que se cambie su dirección en la página.
 
 ## Próximas historias (por prioridad)
 

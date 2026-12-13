@@ -253,6 +253,30 @@ test('"¿A quién está dirigido este taller?" termina con la foto de asesoría 
   assert.ok(pesoEnKB('imagenes/asesoria-virtual-700x525.webp') <= 60)
 })
 
+test('al compartir el enlace, se ve la vista previa con el título, la descripción y la imagen del taller', () => {
+  const documento = abrirLanding()
+  const vistaPrevia = (propiedad: string) =>
+    documento.head.querySelector(`meta[property="${propiedad}"]`)?.getAttribute('content')
+  // WhatsApp pide la imagen con su dirección completa: la que Joel eligió para la landing.
+  const direccionDeLaLanding = 'https://taller-trabajo-investigacion.usmpvirtual.edu.pe/'
+
+  assert.equal(vistaPrevia('og:type'), 'website')
+  assert.equal(vistaPrevia('og:url'), direccionDeLaLanding)
+  assert.equal(vistaPrevia('og:title'), 'Taller de Trabajo de Investigación | USMP Virtual')
+  // Sin fechas ni precio: la misma vista previa sirve para todas las convocatorias.
+  assert.equal(
+    vistaPrevia('og:description'),
+    'Culmina tu Trabajo de Investigación con asesoría virtual. Para egresados de la Maestría en Solución de Conflictos de USMP Virtual.',
+  )
+  assert.equal(vistaPrevia('og:image'), `${direccionDeLaLanding}imagenes/vista-previa-1200x630.jpg`)
+  assert.deepEqual([vistaPrevia('og:image:width'), vistaPrevia('og:image:height')], ['1200', '630'])
+  assert.equal(
+    vistaPrevia('og:image:alt'),
+    'Taller de Trabajo de Investigación de USMP Virtual para egresados de la Maestría en Solución de Conflictos',
+  )
+  assert.ok(pesoEnKB('imagenes/vista-previa-1200x630.jpg') <= 300)
+})
+
 test('lo que incluye la asesoría del asesor temático empieza con mayúscula', () => {
   const documento = abrirLanding()
 
