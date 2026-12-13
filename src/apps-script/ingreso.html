@@ -50,7 +50,8 @@
         cursor: pointer;
       }
       #mensaje:not(:empty),
-      #mensaje-de-datos:not(:empty) {
+      #mensaje-de-datos:not(:empty),
+      #mensaje-de-declaracion:not(:empty) {
         margin-top: 1.5rem;
         padding: 0.75rem;
         background: #eff6ff;
@@ -210,6 +211,7 @@
           <label class="casilla"><input id="acepto" name="acepto" type="checkbox" /> Acepto</label>
           <button type="submit">Aceptar y continuar</button>
         </form>
+        <p id="mensaje-de-declaracion" aria-live="polite"></p>
       </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
@@ -228,6 +230,7 @@
       const mensajeDeDatos = document.getElementById('mensaje-de-datos')
       const seccionDeDeclaracion = document.getElementById('declaracion-jurada')
       const formularioDeDeclaracion = document.getElementById('formulario-de-declaracion')
+      const mensajeDeDeclaracion = document.getElementById('mensaje-de-declaracion')
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -326,10 +329,15 @@
 
       formularioDeDeclaracion.addEventListener('submit', (evento) => {
         evento.preventDefault()
-        google.script.run.aceptarDeclaracion({
-          sesion,
-          acepto: formularioDeDeclaracion.elements.acepto.checked,
-        })
+        google.script.run
+          .withSuccessHandler((respuesta) => {
+            // textContent, nunca innerHTML, como en el ingreso.
+            mensajeDeDeclaracion.textContent = respuesta.mensaje
+          })
+          .aceptarDeclaracion({
+            sesion,
+            acepto: formularioDeDeclaracion.elements.acepto.checked,
+          })
       })
     </script>
   </body>

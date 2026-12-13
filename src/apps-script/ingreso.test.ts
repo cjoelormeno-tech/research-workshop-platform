@@ -398,6 +398,25 @@ test('la página envía a aceptarDeclaracion solo el código de sesión y si mar
   dom.window.close()
 })
 
+test('la página muestra la respuesta de aceptarDeclaracion como texto, sin interpretar HTML', () => {
+  const mensajeConHtml = '<img src="x" onerror="window.atacado = true">Gracias'
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => CONFIRMACION_CON_DJ,
+      aceptarDeclaracion: () => ({ aceptado: true, mensaje: mensajeConHtml }),
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+
+  aceptar(dom, true)
+
+  assert.equal(textoDe(dom, 'mensaje-de-declaracion'), mensajeConHtml)
+  assert.equal(dom.window.document.querySelector('img'), null)
+  dom.window.close()
+})
+
 test('tras un ingreso correcto, la página borra el documento y la fecha del formulario de ingreso', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
 
