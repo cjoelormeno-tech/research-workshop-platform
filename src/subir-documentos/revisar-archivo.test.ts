@@ -62,3 +62,22 @@ test('rechaza un archivo vacío', () => {
   const rechazo = { valido: false, mensaje: 'El archivo está vacío. Elige otro archivo.' }
   assert.deepEqual(revisiones, [rechazo, rechazo])
 })
+
+test('rechaza un archivo de más de 10 MB y acepta uno de 10 MB justos', () => {
+  const DIEZ_MB = 10 * 1024 * 1024
+  const pngDe = (bytes: number) => {
+    const archivo = new Uint8Array(bytes)
+    archivo.set(PNG)
+    return archivo
+  }
+
+  const justo = revisarArchivo('firma', pngDe(DIEZ_MB))
+  const demasiado = revisarArchivo('firma', pngDe(DIEZ_MB + 1))
+
+  assert.deepEqual(justo, { valido: true, formato: 'png' })
+  assert.deepEqual(demasiado, {
+    valido: false,
+    mensaje:
+      'El archivo pesa más de 10 MB. Elige uno más liviano, por ejemplo una foto con menos resolución.',
+  })
+})
