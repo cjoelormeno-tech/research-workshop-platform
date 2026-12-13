@@ -900,7 +900,7 @@ Reglas (`src/subir-documentos/`):
 - [x] reconoce el formato con los bytes con signo que entrega Apps Script (-1 en vez de 255)
 - [x] rechaza un archivo vacío
 - [x] rechaza un archivo de más de 10 MB y acepta uno de 10 MB justos
-- [ ] nombra cada archivo sin datos personales, con lo que es y su formato
+- [x] nombra cada archivo sin datos personales, con lo que es y su formato
 - [ ] arma la fila de "Documentos subidos" con el documento, cuál es, el archivo y la fecha,
       cada uno bajo su título
 - [ ] encuentra el archivo vigente de un egresado: la última fila de ese documento y ese
