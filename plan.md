@@ -958,7 +958,7 @@ De la revisión de código y de seguridad (13/12):
 - [x] si la caché perdió la marca de la DJ aceptada, subirDocumento devuelve al ingreso (en
       la página la DJ ya no se ve y no habría cómo volver a ella)
 - [x] subirDocumento rechaza como ilegible un contenido cuyo largo no es múltiplo de 4
-- [ ] cuenta las subidas de un egresado en las últimas 24 horas (regla)
+- [x] cuenta las subidas de un egresado en las últimas 24 horas (regla)
 - [ ] subirDocumento no guarda más de 10 archivos de un egresado en 24 horas, para que
       nadie llene el Drive de la cuenta dueña, y lo registra sin datos personales
 - [ ] subirDocumento guarda y reemplaza con el candado del script: dos subidas a la vez no

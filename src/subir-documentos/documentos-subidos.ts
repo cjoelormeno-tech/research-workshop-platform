@@ -50,6 +50,21 @@ export function filaDelDocumentoSubido(
   )
 }
 
+// Cuántos archivos (de los dos documentos) subió el egresado desde ese momento.
+export function subidasDesde(hoja: Hoja, documento: string, desde: Date): number {
+  const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  const columnaDelDocumento = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)
+  const columnaDeLaFecha = columnaConTitulo(titulos, TITULO_DE_LA_FECHA, NOMBRE_DE_LA_HOJA)
+  return filas.filter((fila) => {
+    const fecha = fila[columnaDeLaFecha]
+    return (
+      documentoDeLaCelda(fila[columnaDelDocumento]) === documento &&
+      fecha instanceof Date &&
+      fecha.getTime() >= desde.getTime()
+    )
+  }).length
+}
+
 // El ID en Drive del archivo que vale hoy: el de la última fila de ese egresado y
 // ese tipo (las filas están en el orden en que se subieron). undefined si aún no
 // subió ninguno.

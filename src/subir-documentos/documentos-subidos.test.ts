@@ -2,7 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { hojaEnMemoria } from '../test/dobles-de-google.ts'
-import { archivoVigente, filaDelDocumentoSubido, nombreDelArchivo } from './documentos-subidos.ts'
+import {
+  archivoVigente,
+  filaDelDocumentoSubido,
+  nombreDelArchivo,
+  subidasDesde,
+} from './documentos-subidos.ts'
 
 const TITULOS = ['ID', 'Documento', 'ID del archivo', 'Fecha de subida']
 const FECHA = new Date('2026-12-21T15:00:00Z')
@@ -59,4 +64,20 @@ test('reconoce el documento del egresado aunque la hoja lo guarde como número, 
   const vigente = archivoVigente(hoja, '00000007', 'firma')
 
   assert.equal(vigente, 'firma-1')
+})
+
+test('cuenta las subidas de un egresado desde un momento dado, de los dos documentos', () => {
+  const desde = new Date('2026-12-20T15:00:00Z')
+  const hoja = hojaEnMemoria([
+    TITULOS,
+    ['00000000', 'Firma', 'firma-de-antes', new Date('2026-12-20T14:59:59Z')],
+    ['00000000', 'Documento de identidad', 'identidad-1', desde],
+    ['00000001', 'Firma', 'firma-de-otra-persona', FECHA],
+    [7, 'Firma', 'firma-de-otra-persona-mas', FECHA],
+    ['00000000', 'Firma', 'firma-1', FECHA],
+  ])
+
+  const subidas = subidasDesde(hoja, '00000000', desde)
+
+  assert.equal(subidas, 2)
 })
