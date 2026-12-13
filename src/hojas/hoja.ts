@@ -21,6 +21,20 @@ export function columnaConTitulo(
   return columna
 }
 
+// La fila que se agrega a una pestaña: cada valor bajo su título, para que no
+// importe el orden de las columnas. Las columnas sin valor quedan vacías.
+export function filaBajoSusTitulos(
+  titulos: readonly unknown[],
+  valoresPorTitulo: Readonly<Record<string, unknown>>,
+  nombreDeLaHoja: string,
+): unknown[] {
+  const fila: unknown[] = titulos.map(() => '')
+  for (const [titulo, valor] of Object.entries(valoresPorTitulo)) {
+    fila[columnaConTitulo(titulos, titulo, nombreDeLaHoja)] = valor
+  }
+  return fila
+}
+
 const DIGITOS_DEL_DNI = 8
 
 // Una columna con formato de número pierde los ceros iniciales del DNI
