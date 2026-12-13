@@ -743,7 +743,7 @@ Reglas (`src/declaracion-jurada/`):
 - [x] la DJ muestra el documento y el celular en parte ocultos
 - [x] el nombre completo de quien no tiene apellido materno no lleva espacios de más
 - [x] no deja continuar sin marcar "Acepto"
-- [ ] pide escribir la dirección cuando llega vacía
+- [x] pide escribir la dirección cuando llega vacía
 - [ ] rechaza una dirección que empieza con un signo (por ejemplo, "=")
 - [ ] acepta una dirección con tildes, ñ, números y signos como N.º, #, / y comas, y la
       guarda sin espacios alrededor

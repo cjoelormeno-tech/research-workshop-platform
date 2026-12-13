@@ -45,9 +45,11 @@ export type RevisionDeAceptacion =
   | { readonly valido: false; readonly mensaje: string }
 
 const MENSAJE_SIN_ACEPTAR = 'Para continuar, lee la declaración jurada y marca "Acepto".'
+const MENSAJE_SIN_DIRECCION = 'Escribe tu dirección: la declaración jurada la pide.'
 
 export function revisarAceptacion(solicitud: SolicitudDeAceptacion): RevisionDeAceptacion {
   if (!solicitud.acepto) return { valido: false, mensaje: MENSAJE_SIN_ACEPTAR }
+  if (solicitud.direccion.trim() === '') return { valido: false, mensaje: MENSAJE_SIN_DIRECCION }
   return { valido: true, direccion: solicitud.direccion }
 }
 

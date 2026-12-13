@@ -51,3 +51,15 @@ test('no deja continuar sin marcar "Acepto"', () => {
     mensaje: 'Para continuar, lee la declaración jurada y marca "Acepto".',
   })
 })
+
+test('pide escribir la dirección cuando llega vacía', () => {
+  for (const direccion of ['', '   ']) {
+    const revision = revisarAceptacion({ acepto: true, direccion })
+
+    assert.deepEqual(
+      revision,
+      { valido: false, mensaje: 'Escribe tu dirección: la declaración jurada la pide.' },
+      JSON.stringify(direccion),
+    )
+  }
+})
