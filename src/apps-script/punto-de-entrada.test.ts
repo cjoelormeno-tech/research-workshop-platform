@@ -608,6 +608,24 @@ test('subirDocumento rechaza datos que no son del tipo esperado o son demasiado 
   assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
 })
 
+test('subirDocumento rechaza como ilegible un contenido cuyo largo no es múltiplo de 4', async () => {
+  // Un base64 completo siempre tiene un largo múltiplo de 4: si no, llegó cortado.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  // 24 bytes dan 32 caracteres sin "=" al final; se corta el último.
+  const completo = enBase64([...PNG_FICTICIO, 0x00, 0x00])
+
+  const resultado = contexto.subirDocumento({ sesion, cual: 'firma', contenido: completo.slice(0, -1) })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    subido: false,
+    mensaje: 'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.',
+  })
+  assert.deepEqual(google.archivosEnDrive, [])
+})
+
 const ERROR_AL_SUBIR = {
   subido: false,
   mensaje:

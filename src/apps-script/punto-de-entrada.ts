@@ -530,7 +530,8 @@ function leerSubida(datos: unknown): SolicitudDeSubida | null {
   if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)) return null
   if (!DOCUMENTOS_QUE_SE_SUBEN.includes(cual)) return null
   if (!esTextoCorto(contenido, LONGITUD_MAXIMA_DEL_CONTENIDO)) return null
-  if (!SOLO_BASE64.test(contenido)) return null
+  // Un base64 completo tiene un largo múltiplo de 4: si no, llegó cortado.
+  if (!SOLO_BASE64.test(contenido) || contenido.length % 4 !== 0) return null
   return { sesion, cual: cual as CualDocumento, contenido }
 }
 
