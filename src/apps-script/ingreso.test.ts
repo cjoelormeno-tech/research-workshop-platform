@@ -347,6 +347,40 @@ test('la DJ de la página tiene las once declaraciones del Anexo 3 y el párrafo
   dom.window.close()
 })
 
+function aceptar(dom: JSDOM, { direccion = '', acepto = false } = {}): void {
+  const { document } = dom.window
+  document.querySelector<HTMLInputElement>('#direccion')!.value = direccion
+  document.querySelector<HTMLInputElement>('#acepto')!.checked = acepto
+  document.querySelector<HTMLFormElement>('#formulario-de-declaracion')!.requestSubmit()
+}
+
+const DIRECCION = 'Av. Ficticia 123, San Isidro, Lima'
+
+test('la página envía a aceptarDeclaracion el código de sesión, si marcó "Acepto" y la dirección', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => CONFIRMACION_CON_DJ,
+      aceptarDeclaracion: (datos) => {
+        recibidos.push(datos)
+        return { aceptado: true, mensaje: 'Gracias. Registramos que aceptaste la declaración jurada.' }
+      },
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+
+  aceptar(dom, { direccion: DIRECCION, acepto: true })
+  aceptar(dom, { direccion: DIRECCION, acepto: false })
+
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    { sesion: 'sesion-ficticia-1', acepto: true, direccion: DIRECCION },
+    { sesion: 'sesion-ficticia-1', acepto: false, direccion: DIRECCION },
+  ])
+  dom.window.close()
+})
+
 test('tras un ingreso correcto, la página borra el documento y la fecha del formulario de ingreso', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
 

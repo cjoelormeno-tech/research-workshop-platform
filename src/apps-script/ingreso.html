@@ -136,11 +136,21 @@
       <!-- H5: después de confirmar sus datos, el egresado lee la DJ (Anexo 3) y la acepta. -->
       <section id="declaracion-jurada" hidden>
         <h2>Declaración jurada de participación del taller de investigación</h2>
+        <form id="formulario-de-declaracion">
         <p>
           Yo, <strong id="dj-nombre"></strong>, identificado(a) con documento N.º
           <span id="dj-documento"></span>, egresado(a) de la <span id="dj-maestria"></span>,
           con teléfono <span id="dj-celular"></span>.
         </p>
+        <!-- La dirección no está en BD_Egresados: la escribe el egresado (pregunta 27). -->
+        <label for="direccion">Dirección</label>
+        <input
+          id="direccion"
+          name="direccion"
+          type="text"
+          maxlength="150"
+          autocomplete="street-address"
+        />
         <!-- Texto del Anexo 3 del documento del taller (pregunta 28 de plan.md). -->
         <p>Ante Ud. con el debido respeto me presento y DECLARO BAJO JURAMENTO QUE:</p>
         <ol id="dj-declaraciones">
@@ -205,6 +215,9 @@
           de probidad detectada en ella o en el expediente que presento determinará la invalidez de
           este proceso de inscripción y de los derechos que de él se deriven.
         </p>
+        <label class="casilla"><input id="acepto" name="acepto" type="checkbox" /> Acepto</label>
+        <button type="submit">Aceptar y continuar</button>
+        </form>
       </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
@@ -222,6 +235,7 @@
       const botonDeDatos = formularioDeDatos.querySelector('button')
       const mensajeDeDatos = document.getElementById('mensaje-de-datos')
       const seccionDeDeclaracion = document.getElementById('declaracion-jurada')
+      const formularioDeDeclaracion = document.getElementById('formulario-de-declaracion')
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -314,6 +328,16 @@
           apellidoMaterno: campos.apellidoMaterno.value,
           correoPersonal: campos.correoPersonal.value,
           celular: campos.celular.value,
+        })
+      })
+
+      formularioDeDeclaracion.addEventListener('submit', (evento) => {
+        evento.preventDefault()
+        const campos = formularioDeDeclaracion.elements
+        google.script.run.aceptarDeclaracion({
+          sesion,
+          acepto: campos.acepto.checked,
+          direccion: campos.direccion.value,
         })
       })
     </script>
