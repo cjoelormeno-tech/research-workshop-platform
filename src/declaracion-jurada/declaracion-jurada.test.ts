@@ -29,3 +29,14 @@ test('la DJ muestra el documento y el celular en parte ocultos', () => {
   assert.equal(datos.documento, '*****789')
   assert.equal(datos.celular, '******123')
 })
+
+test('el nombre completo de quien no tiene apellido materno no lleva espacios de más', () => {
+  // BD_Egresados puede traer espacios alrededor de un nombre (ver H4).
+  const datos = datosDeLaDeclaracion({
+    ...EGRESADA,
+    nombres: ' Egresada de Prueba ',
+    apellidoMaterno: '',
+  })
+
+  assert.equal(datos.nombreCompleto, 'Egresada de Prueba Ficticia')
+})

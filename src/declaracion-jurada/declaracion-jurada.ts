@@ -20,11 +20,19 @@ const CIFRAS_VISIBLES_DEL_DOCUMENTO = 3
 // pantalla nunca muestra completos el documento ni el celular.
 export function datosDeLaDeclaracion(egresado: Egresado): DatosDeLaDeclaracion {
   return {
-    nombreCompleto: `${egresado.nombres} ${egresado.apellidoPaterno} ${egresado.apellidoMaterno}`,
+    nombreCompleto: nombreCompleto(egresado),
     documento: ocultarDocumento(egresado.documento),
     maestria: NOMBRE_DEL_PROGRAMA_DEL_PILOTO,
     celular: ocultarCelular(egresado.celular),
   }
+}
+
+// Sin espacios de más, aunque falte el apellido materno o la hoja traiga espacios.
+function nombreCompleto(egresado: Egresado): string {
+  return [egresado.nombres, egresado.apellidoPaterno, egresado.apellidoMaterno]
+    .map((parte) => parte.trim())
+    .filter((parte) => parte !== '')
+    .join(' ')
 }
 
 // *****789: las tres últimas cifras o letras.
