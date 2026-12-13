@@ -767,7 +767,7 @@ Apps Script:
 Página:
 - [x] tras confirmar sus datos, la página muestra la DJ con el nombre, la maestría y el
       documento y el celular ocultos
-- [ ] la DJ de la página tiene las once declaraciones del Anexo 3 y el párrafo final
+- [x] la DJ de la página tiene las once declaraciones del Anexo 3 y el párrafo final
 - [ ] la página envía a aceptarDeclaracion el código de sesión, si marcó "Acepto" y la
       dirección
 - [ ] la página muestra la respuesta de aceptarDeclaracion como texto

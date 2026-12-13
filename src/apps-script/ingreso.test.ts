@@ -315,6 +315,38 @@ test('tras confirmar sus datos, la página muestra la DJ con el nombre, la maest
   dom.window.close()
 })
 
+test('la DJ de la página tiene las once declaraciones del Anexo 3 y el párrafo final', () => {
+  const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
+  const { document } = dom.window
+  // Un fragmento de cada declaración del Anexo 3 del documento del taller, en orden.
+  const fragmentos = [
+    'Las copias fotostáticas que adjunto corresponden a documentos válidos y auténticos. (DNI)',
+    'No tengo ningún tipo de deudas pendientes con la USMP.',
+    'si acumulo más del 30% de inasistencias, quedaré automáticamente desaprobado',
+    'presentar la propuesta del proyecto a desarrollar solo durante la duración del taller',
+    'estaré sujeto a las evaluaciones del avance de la tesis',
+    'Acepto que el costo del Taller de Tesis es de S/. 4600.',
+    'solo podré solicitar mi retiro hasta la primera semana de iniciado el taller',
+    'Derecho de grado académico: S/.2340 para Maestría.',
+    'la nota o el informe aprobado del asesor solo lo declara apto',
+    'tendré una segunda oportunidad para levantar las observaciones',
+    'el cronograma de entrega de documentos a los jurados evaluadores podrá ser modificado',
+  ]
+  const declaraciones = [...document.querySelectorAll('#dj-declaraciones > li')].map((li) =>
+    li.textContent?.replace(/\s+/g, ' '),
+  )
+
+  assert.equal(declaraciones.length, fragmentos.length)
+  fragmentos.forEach((fragmento, indice) => {
+    assert.ok(declaraciones[indice]?.includes(fragmento), `declaración ${indice + 1}`)
+  })
+  assert.match(
+    document.querySelector('#declaracion-jurada')?.textContent?.replace(/\s+/g, ' ') ?? '',
+    /DECLARO BAJO JURAMENTO QUE:.*Declaro finalmente, que esta declaración expresa la verdad/,
+  )
+  dom.window.close()
+})
+
 test('tras un ingreso correcto, la página borra el documento y la fecha del formulario de ingreso', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
 
