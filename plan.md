@@ -901,7 +901,7 @@ Reglas (`src/subir-documentos/`):
 - [x] rechaza un archivo vacío
 - [x] rechaza un archivo de más de 10 MB y acepta uno de 10 MB justos
 - [x] nombra cada archivo sin datos personales, con lo que es y su formato
-- [ ] arma la fila de "Documentos subidos" con el documento, cuál es, el archivo y la fecha,
+- [x] arma la fila de "Documentos subidos" con el documento, cuál es, el archivo y la fecha,
       cada uno bajo su título
 - [ ] encuentra el archivo vigente de un egresado: la última fila de ese documento y ese
       tipo
