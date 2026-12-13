@@ -821,6 +821,18 @@ Pendientes que dejaron las revisiones (13/12), para historias siguientes:
   llame a la app desde la consola del navegador aún podría sumar una fila más (dos
   llamadas a la vez, o confirmar sus datos de nuevo después de aceptar). Con H8, cuando la
   app sepa en qué paso está cada egresado, revisar que una segunda aceptación no escriba.
+- (revisor-codigo, segunda pasada) Para H6: tras aceptar, el formulario de la DJ queda
+  oculto y su botón desactivado, y `mostrarDeclaracion` no los vuelve a mostrar. Hoy no se
+  vuelve a la DJ después de aceptar; si H6 puede volver al ingreso, agregar la prueba "tras
+  aceptar y volver al ingreso, la siguiente persona ve la casilla y el botón".
+- (ambos revisores, segunda pasada) Si la caché borra antes de tiempo la marca de "DJ
+  mostrada" y la sesión sigue viva, el egresado ve "Primero confirma tus datos" sin forma
+  de volver a ese paso: tendría que recargar. Con H8, responder como sesión vencida.
+- (ambos revisores, segunda pasada) Un correo o un celular de solo espacios en
+  BD_Egresados se muestra con asteriscos en lugar de "ninguno"; el servidor igual pide
+  escribirlo. Que `ocultarCorreo` y `ocultarCelular` lo traten como vacío.
+- (revisor-seguridad, segunda pasada) La comprobación de hora de Lima protege solo la DJ;
+  "Datos actualizados" guarda su fecha sin ella. Extenderla cuando se toque H4.
 - (revisores) Para leer los títulos de "Declaraciones juradas" y "Datos actualizados" la
   app lee toda la pestaña. Con unas 100 filas al año no pesa; si crecen, leer solo la
   primera fila.
