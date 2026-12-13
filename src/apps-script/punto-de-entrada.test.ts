@@ -499,6 +499,25 @@ test('subir otro archivo del mismo tipo manda el anterior a la papelera y deja e
   ])
 })
 
+test('subirDocumento con un código vencido o inventado pide volver a ingresar y no guarda', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.subirDocumento({
+    sesion: 'codigo-inventado',
+    cual: 'firma',
+    contenido: enBase64(PNG_FICTICIO),
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    subido: false,
+    sesionVencida: true,
+    mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+  })
+  assert.deepEqual(google.archivosEnDrive, [])
+  assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
+})
+
 test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
   // La caché borra el código a la hora (o antes): un código vencido ya no está, como uno inventado.
   const google = googleEnMemoria()

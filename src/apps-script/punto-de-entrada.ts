@@ -327,7 +327,9 @@ function aceptarConLaSesion(leida: SolicitudDeAceptacionConSesion): RespuestaDeA
   return { aceptado: true, mensaje: MENSAJE_DECLARACION_ACEPTADA }
 }
 
-type RespuestaDeSubida = { readonly subido: boolean; readonly mensaje: string }
+type RespuestaDeSubida =
+  | { readonly subido: true; readonly mensaje: string }
+  | { readonly subido: false; readonly mensaje: string; readonly sesionVencida?: true }
 
 type SolicitudDeSubida = {
   readonly sesion: string
@@ -340,7 +342,10 @@ type SolicitudDeSubida = {
 // carpeta privada de Drive con un nombre sin datos personales.
 export function subirDocumento(datos: unknown): RespuestaDeSubida {
   const { sesion, cual, contenido } = datos as SolicitudDeSubida
-  const documento = documentoDeLaSesion(sesion) as string
+  const documento = documentoDeLaSesion(sesion)
+  if (documento === null) {
+    return { subido: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
+  }
   const bytes = Utilities.base64Decode(contenido)
   const revision = revisarArchivo(cual, bytes)
   if (!revision.valido) return { subido: false, mensaje: revision.mensaje }
