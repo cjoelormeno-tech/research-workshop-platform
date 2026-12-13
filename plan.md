@@ -1047,7 +1047,7 @@ Reglas (`src/declaracion-jurada/`):
       la página
 - [x] la DJ para imprimir termina con "Atentamente," y la fecha "San Isidro, ..."
 - [x] coloca la firma en el lugar de la firma, como imagen dentro del documento
-- [ ] los datos del egresado no cambian el documento: "<", "&" y las comillas se escriben
+- [x] los datos del egresado no cambian el documento: "<", "&" y las comillas se escriben
       como texto
 - [ ] nombra el PDF sin datos personales y lo anota en "Documentos subidos" como
       "Declaración jurada"

@@ -84,3 +84,15 @@ test('coloca la firma en el lugar de la firma, como imagen dentro del documento'
   // Después de la fecha, sobre la palabra "Firma".
   assert.match(textoDe(html), /San Isidro, 21 de diciembre de 2026 Firma $/)
 })
+
+test('los datos del egresado no cambian el documento: "<", "&" y las comillas se escriben como texto', () => {
+  const html = imprimir({
+    egresado: { ...EGRESADA, nombres: 'Ana <img src="x"> & Lu', apellidoPaterno: "D'Ángelo" },
+    firma: { tipo: 'image/png" title="x', base64: 'iVBORw0KGgo=' },
+  })
+
+  const { document } = new JSDOM(html).window
+  assert.equal(document.querySelectorAll('img').length, 1)
+  assert.equal(document.querySelector('#firma img')?.hasAttribute('title'), false)
+  assert.match(textoDe(html), /Yo, Ana <img src="x"> & Lu D'Ángelo Inventada,/)
+})

@@ -36,19 +36,34 @@ export function declaracionParaImprimir({
   <body>
     <h1>Declaración jurada de participación del taller de investigación</h1>
     <p>
-      Yo, ${nombreCompleto(egresado)}, identificado(a) con documento N.º ${egresado.documento},
-      egresado(a) de la ${NOMBRE_DEL_PROGRAMA_DEL_PILOTO}, con correo electrónico
-      ${egresado.correoPersonal} y teléfono ${egresado.celular}.
+      Yo, ${comoTexto(nombreCompleto(egresado))}, identificado(a) con documento N.º
+      ${comoTexto(egresado.documento)}, egresado(a) de la ${NOMBRE_DEL_PROGRAMA_DEL_PILOTO}, con
+      correo electrónico ${comoTexto(egresado.correoPersonal)} y teléfono
+      ${comoTexto(egresado.celular)}.
     </p>
     ${DECLARACIONES_DEL_ANEXO_3}
     <p>Atentamente,</p>
     <p>${lugarYFecha(fecha)}</p>
     <div id="firma">
-      <img src="data:${firma.tipo};base64,${firma.base64}" alt="" />
+      <img src="data:${comoTexto(firma.tipo)};base64,${comoTexto(firma.base64)}" alt="" />
       <p>Firma</p>
     </div>
   </body>
 </html>`
+}
+
+const CARACTERES_DE_HTML: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}
+
+// Lo que viene de las hojas o de Drive se escribe como texto: un nombre con "<" o
+// comillas no puede agregar nada al documento.
+function comoTexto(valor: string): string {
+  return valor.replace(/[&<>"']/g, (caracter) => CARACTERES_DE_HTML[caracter] ?? caracter)
 }
 
 // "San Isidro, 21 de diciembre de 2026": el día en Lima.
