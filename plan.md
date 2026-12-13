@@ -905,7 +905,7 @@ Reglas (`src/subir-documentos/`):
       cada uno bajo su título
 - [x] encuentra el archivo vigente de un egresado: la última fila de ese documento y ese
       tipo
-- [ ] reconoce el documento del egresado aunque la hoja lo guarde como número (sin los
+- [x] reconoce el documento del egresado aunque la hoja lo guarde como número (sin los
       ceros a la izquierda), como las demás pestañas
 
 Apps Script:

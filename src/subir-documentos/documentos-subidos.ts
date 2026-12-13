@@ -1,7 +1,7 @@
 // Lo que se guarda de cada archivo que sube el egresado (H6): su nombre en la
 // carpeta privada de Drive y su fila en la pestaña "Documentos subidos" de
 // BD_Inscripciones.
-import { columnaConTitulo, filaBajoSusTitulos } from '../hojas/hoja.ts'
+import { columnaConTitulo, documentoDeLaCelda, filaBajoSusTitulos } from '../hojas/hoja.ts'
 import type { Hoja } from '../hojas/hoja.ts'
 import type { CualDocumento, Formato } from './revisar-archivo.ts'
 
@@ -62,7 +62,8 @@ export function archivoVigente(hoja: Hoja, documento: string, cual: CualDocument
   const vigente = filas
     .filter(
       (fila) =>
-        fila[columnaDelDocumento] === documento && fila[columnaDeCual] === NOMBRES_EN_LA_HOJA[cual],
+        documentoDeLaCelda(fila[columnaDelDocumento]) === documento &&
+        fila[columnaDeCual] === NOMBRES_EN_LA_HOJA[cual],
     )
     .pop()
   return vigente === undefined ? undefined : String(vigente[columnaDelArchivo])

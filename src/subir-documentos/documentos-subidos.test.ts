@@ -51,3 +51,12 @@ test('encuentra el archivo vigente de un egresado: la última fila de ese docume
 
   assert.deepEqual(vigentes, ['firma-2', 'identidad-1', undefined])
 })
+
+test('reconoce el documento del egresado aunque la hoja lo guarde como número, sin los ceros a la izquierda', () => {
+  // Si la columna ID no tiene formato de texto, Sheets guarda 00000007 como el número 7.
+  const hoja = hojaEnMemoria([TITULOS, [7, 'Firma', 'firma-1', FECHA]])
+
+  const vigente = archivoVigente(hoja, '00000007', 'firma')
+
+  assert.equal(vigente, 'firma-1')
+})
