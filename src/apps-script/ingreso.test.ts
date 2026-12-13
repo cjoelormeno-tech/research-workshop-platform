@@ -8,31 +8,43 @@ const PAGINA_DE_INGRESO = readFileSync(new URL('./ingreso.html', import.meta.url
 
 type Responder = (datos: unknown) => unknown
 
+type Manejador = (valor: unknown) => void
+
+// Llama al responder de una función del servidor y entrega su resultado. Si el
+// responder lanza un error, la llamada falla como cuando no hay conexión.
+function responderAlInstante(responder: Responder, alTenerExito: Manejador, alFallar: Manejador) {
+  return (datos: unknown) => {
+    let resultado: unknown
+    try {
+      resultado = responder(datos)
+    } catch (error) {
+      alFallar(error)
+      return
+    }
+    alTenerExito(resultado)
+  }
+}
+
+function funcionesAlInstante(
+  funciones: Record<string, Responder>,
+  alTenerExito: Manejador,
+  alFallar: Manejador,
+) {
+  return Object.fromEntries(
+    Object.entries(funciones).map(([nombre, responder]) => [
+      nombre,
+      responderAlInstante(responder, alTenerExito, alFallar),
+    ]),
+  )
+}
+
 // Como google.script.run: se encadena con withSuccessHandler y withFailureHandler
-// y luego se llama a la función del servidor. Si su responder lanza un error, la
-// llamada falla como cuando no hay conexión.
+// y luego se llama a la función del servidor.
 function servidorEnMemoria(funciones: Record<string, Responder>) {
-  const crearLlamada = (
-    alTenerExito: (r: unknown) => void,
-    alFallar: (e: unknown) => void,
-  ): Record<string, unknown> => ({
-    withSuccessHandler: (manejador: (r: unknown) => void) => crearLlamada(manejador, alFallar),
-    withFailureHandler: (manejador: (e: unknown) => void) => crearLlamada(alTenerExito, manejador),
-    ...Object.fromEntries(
-      Object.entries(funciones).map(([nombre, responder]) => [
-        nombre,
-        (datos: unknown) => {
-          let resultado: unknown
-          try {
-            resultado = responder(datos)
-          } catch (error) {
-            alFallar(error)
-            return
-          }
-          alTenerExito(resultado)
-        },
-      ]),
-    ),
+  const crearLlamada = (alTenerExito: Manejador, alFallar: Manejador): Record<string, unknown> => ({
+    withSuccessHandler: (manejador: Manejador) => crearLlamada(manejador, alFallar),
+    withFailureHandler: (manejador: Manejador) => crearLlamada(alTenerExito, manejador),
+    ...funcionesAlInstante(funciones, alTenerExito, alFallar),
   })
   return crearLlamada(
     () => {},
@@ -40,14 +52,18 @@ function servidorEnMemoria(funciones: Record<string, Responder>) {
   )
 }
 
-// Un servidor que todavía no responde: guarda cada llamada para responderla después.
-function servidorQueTarda() {
-  type Manejador = (valor: unknown) => void
+// Un servidor cuya función funcionQueTarda todavía no responde: guarda cada llamada para
+// responderla después. Las funciones de alInstante responden en el momento.
+function servidorQueTarda(
+  funcionQueTarda = 'ingresarALaApp',
+  alInstante: Record<string, Responder> = {},
+) {
   const llamadas: { datos: unknown; responder: Manejador; fallar: Manejador }[] = []
-  const crearLlamada = (alTenerExito: Manejador, alFallar: Manejador) => ({
+  const crearLlamada = (alTenerExito: Manejador, alFallar: Manejador): Record<string, unknown> => ({
     withSuccessHandler: (manejador: Manejador) => crearLlamada(manejador, alFallar),
     withFailureHandler: (manejador: Manejador) => crearLlamada(alTenerExito, manejador),
-    ingresarALaApp: (datos: unknown) =>
+    ...funcionesAlInstante(alInstante, alTenerExito, alFallar),
+    [funcionQueTarda]: (datos: unknown) =>
       llamadas.push({ datos, responder: alTenerExito, fallar: alFallar }),
   })
   return {
