@@ -760,7 +760,7 @@ Apps Script:
 - [x] el paquete deja al navegador llamar también a aceptarDeclaracion
 - [x] confirmarDatos entrega los datos de la DJ, con los nombres ya corregidos
 - [x] aceptarDeclaracion guarda en "Declaraciones juradas" el documento, la fecha y la hora
-      de la aceptación y la dirección
+      de la aceptación y la dirección (se quita: la dirección es el correo)
 - [x] aceptarDeclaracion sin "Acepto" responde el mensaje amable y no escribe (pasa desde
       el inicio: esa conexión se escribió con la prueba de guardar la aceptación; sin ella,
       la prueba falla)
@@ -770,7 +770,7 @@ Apps Script:
 - [x] ante un error inesperado, aceptarDeclaracion registra el contexto sin datos
       personales y muestra un mensaje genérico
 - [x] aceptarDeclaracion guarda en "Declaraciones juradas" solo el documento y la fecha y
-      la hora de la aceptación, sin dirección (quita la dirección de las reglas y de la fila;
+      la hora de la aceptación (quita la dirección de las reglas y de la fila;
       un dato ilegible recibe el mismo mensaje que no marcar "Acepto")
 - [x] aceptarDeclaracion no escribe si en esa sesión no se confirmaron los datos, porque la
       DJ no se mostró (hallazgo de revisor-seguridad; las pruebas anteriores ahora confirman
@@ -785,7 +785,7 @@ Página:
       documento y el celular ocultos
 - [x] la DJ de la página tiene las once declaraciones del Anexo 3 y el párrafo final
 - [x] la página envía a aceptarDeclaracion el código de sesión, si marcó "Acepto" y la
-      dirección
+      dirección (se quita: la dirección es el correo)
 - [x] la DJ de la página muestra el correo electrónico en parte oculto
 - [x] la página envía a aceptarDeclaracion solo el código de sesión y si marcó "Acepto"
       (quita el campo de la dirección)

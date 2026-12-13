@@ -3,6 +3,8 @@
 import { filaBajoSusTitulos } from '../hojas/hoja.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Declaraciones juradas'
+const TITULO_DEL_DOCUMENTO = 'ID'
+const TITULO_DE_LA_FECHA = 'Fecha de aceptación'
 
 // La fila que se agrega cuando el egresado acepta.
 export function filaDeLaDeclaracion(
@@ -12,7 +14,7 @@ export function filaDeLaDeclaracion(
 ): unknown[] {
   return filaBajoSusTitulos(
     titulos,
-    { ID: documento, 'Fecha de aceptación': fecha },
+    { [TITULO_DEL_DOCUMENTO]: documento, [TITULO_DE_LA_FECHA]: fecha },
     NOMBRE_DE_LA_HOJA,
   )
 }

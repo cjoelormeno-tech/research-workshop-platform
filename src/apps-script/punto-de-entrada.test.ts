@@ -274,7 +274,7 @@ function verLaDeclaracion(contexto: Awaited<ReturnType<typeof cargarPaquete>>): 
   return sesion
 }
 
-test('aceptarDeclaracion guarda en "Declaraciones juradas" solo el documento y la fecha y la hora de la aceptación, sin dirección', async () => {
+test('aceptarDeclaracion guarda en "Declaraciones juradas" solo el documento y la fecha y la hora de la aceptación', async () => {
   // Joel (13/12): la "Dirección" del Anexo 3 es el correo, que ya está en los datos confirmados.
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

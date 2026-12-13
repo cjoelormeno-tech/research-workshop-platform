@@ -1,6 +1,7 @@
-// Lo que comparten las lecturas de Google Sheets (BD_Egresados, BD_Calendario y las
-// pestañas Deudas y Datos actualizados): la forma de la hoja, la búsqueda de
-// columnas por título y la lectura del número de documento.
+// Lo que comparten las lecturas y escrituras de Google Sheets (BD_Egresados,
+// BD_Calendario y las pestañas Deudas, Datos actualizados y Declaraciones juradas):
+// la forma de la hoja, la búsqueda de columnas por título, la lectura del número de
+// documento y el armado de una fila bajo sus títulos.
 import { normalizarDocumento } from '../ingreso/reconocer-egresado.ts'
 
 export type Hoja = {

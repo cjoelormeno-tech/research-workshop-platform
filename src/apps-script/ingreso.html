@@ -316,13 +316,13 @@
 
       // Los pasos que siguen al ingreso (H4 en adelante) se envían igual: uno a la vez,
       // con la respuesta como texto y, si la sesión venció, de vuelta al ingreso.
-      function enviarPaso(boton, mensajeDelPaso, funcionDelServidor, datos, alResponder) {
+      function enviarPaso(botonDelPaso, mensajeDelPaso, funcionDelServidor, datos, alResponder) {
         // Un segundo envío mientras se espera guardaría lo mismo dos veces.
-        if (boton.disabled) return
-        boton.disabled = true
+        if (botonDelPaso.disabled) return
+        botonDelPaso.disabled = true
         const llamada = google.script.run
           .withSuccessHandler((respuesta) => {
-            boton.disabled = false
+            botonDelPaso.disabled = false
             if (respuesta.sesionVencida) {
               volverAlIngreso(respuesta.mensaje)
               return
@@ -333,7 +333,7 @@
           })
           .withFailureHandler(() => {
             mensajeDelPaso.textContent = MENSAJE_SIN_CONEXION
-            boton.disabled = false
+            botonDelPaso.disabled = false
           })
         llamada[funcionDelServidor](datos)
       }
