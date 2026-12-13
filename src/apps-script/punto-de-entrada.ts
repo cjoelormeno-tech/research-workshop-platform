@@ -245,7 +245,10 @@ type SolicitudDeAceptacionConSesion = SolicitudDeAceptacion & { readonly sesion:
 // "Acepto". Cada aceptación agrega una fila a "Declaraciones juradas" (BD_Inscripciones).
 export function aceptarDeclaracion(datos: unknown): RespuestaDeAceptacion {
   const { sesion, ...solicitud } = datos as SolicitudDeAceptacionConSesion
-  const documento = CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion) ?? ''
+  const documento = CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)
+  if (documento === null) {
+    return { aceptado: false, sesionVencida: true, mensaje: SESION_VENCIDA.mensaje }
+  }
   const revision = revisarAceptacion(solicitud)
   if (!revision.valido) return { aceptado: false, mensaje: revision.mensaje }
   const pestana = abrirPestana(

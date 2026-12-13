@@ -758,7 +758,7 @@ Apps Script:
 - [x] aceptarDeclaracion sin "Acepto" responde el mensaje amable y no escribe (pasa desde
       el inicio: esa conexión se escribió con la prueba de guardar la aceptación; sin ella,
       la prueba falla)
-- [ ] aceptarDeclaracion con un código vencido o inventado pide volver a ingresar y no
+- [x] aceptarDeclaracion con un código vencido o inventado pide volver a ingresar y no
       escribe
 - [ ] aceptarDeclaracion rechaza datos que no son del tipo esperado o son demasiado largos
 - [ ] ante un error inesperado, aceptarDeclaracion registra el contexto sin datos
