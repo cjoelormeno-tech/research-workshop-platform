@@ -60,3 +60,24 @@ test('da solo los datos que cambiaron', () => {
     cambios: { apellidoMaterno: 'Corregida', correoPersonal: 'nuevo@example.com' },
   })
 })
+
+test('rechaza un correo con formato inválido con un mensaje amable', () => {
+  const invalidos = [
+    'egresada.example.com',
+    'egresada@example',
+    'egresada @example.com',
+    // Sheets tomaría como fórmula un dato que empieza con "=".
+    '=1+1@example.com',
+  ]
+
+  for (const correoPersonal of invalidos) {
+    assert.deepEqual(
+      revisarCambios(EGRESADA, { ...SIN_CAMBIOS, correoPersonal }),
+      {
+        valido: false,
+        mensaje: 'Revisa tu correo personal: debe tener la forma nombre@dominio.com.',
+      },
+      correoPersonal,
+    )
+  }
+})

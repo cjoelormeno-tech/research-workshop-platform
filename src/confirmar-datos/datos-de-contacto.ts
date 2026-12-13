@@ -40,12 +40,21 @@ const CAMPOS: readonly Campo[] = [
 // El egresado solo los vio ocultos, así que los escribe de nuevo: vacíos, no cambian.
 const SE_ESCRIBEN_DE_NUEVO: readonly Campo[] = ['correoPersonal', 'celular']
 
+// Empieza con una letra o un número (así nunca empieza con "=", que Sheets tomaría
+// como fórmula), tiene una sola @ y un dominio con punto.
+const FORMATO_DE_CORREO = /^[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/
+const MENSAJE_CORREO_INVALIDO = 'Revisa tu correo personal: debe tener la forma nombre@dominio.com.'
+
 // Compara lo que manda la página con los datos actuales y da solo los que cambiaron.
+// Solo revisa el formato de los datos que cambian.
 export function revisarCambios(actuales: DatosDeContacto, propuestos: DatosDeContacto): RevisionDeCambios {
   const cambiados = CAMPOS.filter((campo) => cambio(campo, actuales[campo], propuestos[campo]))
   const cambios: Partial<DatosDeContacto> = Object.fromEntries(
     cambiados.map((campo) => [campo, propuestos[campo]]),
   )
+  if (cambios.correoPersonal !== undefined && !FORMATO_DE_CORREO.test(cambios.correoPersonal)) {
+    return { valido: false, mensaje: MENSAJE_CORREO_INVALIDO }
+  }
   return { valido: true, cambios }
 }
 
