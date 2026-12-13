@@ -96,9 +96,11 @@ function sinSeparadores(celular: string): string {
   return celular.replace(/[\s().-]/g, '')
 }
 
+// Lo propuesto ya viene sin espacios alrededor; el dato actual puede traerlos de la
+// hoja, y eso no es un cambio.
 function cambio(campo: Campo, actual: string, propuesto: string): boolean {
   if (propuesto === '' && SE_ESCRIBEN_DE_NUEVO.includes(campo)) return false
-  return propuesto !== actual
+  return propuesto !== actual.trim()
 }
 
 // e*****@example.com: la primera letra y el dominio. Sin correo, nada que ocultar.

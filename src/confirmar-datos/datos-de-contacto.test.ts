@@ -140,6 +140,16 @@ test('quien no tiene apellido materno en BD_Egresados puede confirmar sin él', 
   })
 })
 
+test('un nombre con espacios de más en BD_Egresados no cuenta como cambio si el egresado no lo toca', () => {
+  // Pasa en datos importados: la página muestra "Ficticia " y la manda tal cual.
+  const conEspacios = { ...EGRESADA, apellidoPaterno: 'Ficticia ' }
+
+  assert.deepEqual(revisarCambios(conEspacios, { ...SIN_CAMBIOS, apellidoPaterno: 'Ficticia ' }), {
+    valido: true,
+    cambios: {},
+  })
+})
+
 test('acepta el celular con espacios, guiones o paréntesis y lo guarda sin ellos', () => {
   const escritos = [
     ['900 000 123', '900000123'],
