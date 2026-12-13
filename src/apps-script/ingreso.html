@@ -237,6 +237,7 @@
       const formularioDeDatos = document.getElementById('formulario-de-datos')
       const botonDeDatos = formularioDeDatos.querySelector('button')
       const mensajeDeDatos = document.getElementById('mensaje-de-datos')
+      const SIN_REGISTRAR = 'ninguno; escríbelo para continuar'
       const seccionDeDeclaracion = document.getElementById('declaracion-jurada')
       const formularioDeDeclaracion = document.getElementById('formulario-de-declaracion')
       const mensajeDeDeclaracion = document.getElementById('mensaje-de-declaracion')
@@ -254,8 +255,10 @@
         formularioDeDatos.elements.nombres.value = datos.nombres
         formularioDeDatos.elements.apellidoPaterno.value = datos.apellidoPaterno
         formularioDeDatos.elements.apellidoMaterno.value = datos.apellidoMaterno
-        document.getElementById('correo-registrado').textContent = datos.correoPersonal
-        document.getElementById('celular-registrado').textContent = datos.celular
+        // Joel (13/12): la DJ siempre lleva el correo y el celular.
+        document.getElementById('correo-registrado').textContent =
+          datos.correoPersonal || SIN_REGISTRAR
+        document.getElementById('celular-registrado').textContent = datos.celular || SIN_REGISTRAR
         seccionDeDatos.hidden = false
       }
 

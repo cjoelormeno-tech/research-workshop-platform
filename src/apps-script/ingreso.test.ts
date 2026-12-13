@@ -274,6 +274,21 @@ test('al mostrar "Confirma tus datos", la página empieza con el correo, el celu
   dom.window.close()
 })
 
+test('sin correo o celular registrado, "Confirma tus datos" dice "ninguno" y pide escribirlo', () => {
+  // Joel (13/12): la DJ siempre lleva el correo y el celular.
+  const sinCorreoNiCelular = {
+    ...BIENVENIDA,
+    datos: { ...BIENVENIDA.datos, correoPersonal: '', celular: '' },
+  }
+  const dom = abrirPaginaDeIngreso(() => sinCorreoNiCelular)
+
+  ingresar(dom, '00000000', '15/03/1990')
+
+  assert.equal(textoDe(dom, 'correo-registrado'), 'ninguno; escríbelo para continuar')
+  assert.equal(textoDe(dom, 'celular-registrado'), 'ninguno; escríbelo para continuar')
+  dom.window.close()
+})
+
 // Lo que responde confirmarDatos cuando confirma (H5): los datos que lleva la DJ.
 const CONFIRMACION_CON_DJ = {
   confirmado: true,

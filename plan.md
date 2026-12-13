@@ -799,7 +799,7 @@ Página:
 - [x] tras aceptar la DJ, la página oculta la casilla y el botón y no deja volver a enviarla
       (hallazgo de ambos revisores; las dos pruebas que enviaban después de aceptar ahora
       envían antes sin "Acepto" o reciben un error)
-- [ ] sin correo o celular registrado, "Confirma tus datos" dice "ninguno" y pide escribirlo
+- [x] sin correo o celular registrado, "Confirma tus datos" dice "ninguno" y pide escribirlo
 
 Antes de publicar (no entra en esta historia):
 - Crear en BD_Inscripciones la pestaña "Declaraciones juradas" (ID, Fecha de aceptación),
