@@ -1,8 +1,8 @@
 // Lee la pestaña "Datos actualizados" de BD_Inscripciones, donde la app guarda los
 // datos de contacto que corrigió cada egresado (H4). Cada confirmación con cambios
 // agrega una fila con solo los datos que cambiaron; las demás celdas quedan vacías.
-import { columnaConTitulo, documentoDeLaCelda } from '../ingreso/hoja.ts'
-import type { Hoja } from '../ingreso/hoja.ts'
+import { columnaConTitulo, documentoDeLaCelda } from '../hojas/hoja.ts'
+import type { Hoja } from '../hojas/hoja.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 import type { DatosDeContacto } from './datos-de-contacto.ts'
 

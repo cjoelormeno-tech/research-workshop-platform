@@ -1,7 +1,7 @@
 // Lee BD_Egresados. Recibe la hoja de Google Sheets (en las pruebas, un doble
 // en memoria) y devuelve los egresados como los usa el ingreso.
-import { columnaConTitulo, documentoDeLaCelda } from './hoja.ts'
-import type { Hoja } from './hoja.ts'
+import { columnaConTitulo, documentoDeLaCelda } from '../hojas/hoja.ts'
+import type { Hoja } from '../hojas/hoja.ts'
 import { FORMATO_DE_FECHA } from './reconocer-egresado.ts'
 import type { Egresado } from './reconocer-egresado.ts'
 

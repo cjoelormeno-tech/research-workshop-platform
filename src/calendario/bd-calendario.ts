@@ -1,7 +1,7 @@
 // Lee BD_Calendario: una fila por convocatoria con sus cuatro fechas (Joel, 12/12).
 // Recibe la hoja de Google Sheets (en las pruebas, un doble en memoria).
-import { columnaConTitulo } from '../ingreso/hoja.ts'
-import type { Hoja } from '../ingreso/hoja.ts'
+import { columnaConTitulo } from '../hojas/hoja.ts'
+import type { Hoja } from '../hojas/hoja.ts'
 import type { Convocatoria } from './convocatoria-vigente.ts'
 
 const NOMBRE_DE_LA_HOJA = 'BD_Calendario'

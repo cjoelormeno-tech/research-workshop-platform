@@ -1094,8 +1094,8 @@ Pruebas:
   Gestión de la investigación no usa el sistema.
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")
-- (H3) `src/ingreso/hoja.ts` (la forma de la hoja y la búsqueda de columnas por título) ya
-  lo usa también `src/calendario/`: moverlo a una carpeta común cuando lo use una tercera.
+- (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y
+  `src/confirmar-datos/`, pasó a `src/hojas/`.
 - (H3, revisión) Las cuatro fechas de una convocatoria se nombran a mano varias veces en
   `bd-calendario.ts` y en `convocatoriaEnPalabras`. Recorrerlas sin perder la revisión de
   tipos (que hoy da cada `instanceof Date`).
