@@ -951,6 +951,18 @@ Página:
 - [ ] tras aceptar la DJ y volver al ingreso, la siguiente persona ve la casilla y el botón
       de la DJ (pendiente de la revisión de H5)
 
+Antes de publicar (no entra en esta historia):
+- Crear la carpeta privada en el Drive de la cuenta dueña de la app, con el acceso general
+  en "Restringido", y poner su ID en la propiedad `ID_CARPETA_DOCUMENTOS`. Al agregar
+  Drive, Apps Script pide autorizar de nuevo la app con la cuenta dueña.
+- Crear en BD_Inscripciones la pestaña "Documentos subidos" (ID, Documento, ID del
+  archivo, Fecha de subida), con la columna ID en texto sin formato, y protegerla para que
+  solo la edite la cuenta dueña de la app.
+- En la copia de prueba, subir un archivo de 10 MB desde un celular con datos móviles y
+  medir cuánto tarda; si pasa de un minuto, avisar a Joel.
+- Comprobar en un iPhone que una foto tomada con la cámara (HEIC) llega como JPG y se
+  acepta. Si llega como HEIC, decidir con Joel si se acepta ese formato.
+
 Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar sus datos,
 aceptar la DJ, subir una imagen ficticia como documento de identidad y otra como firma,
 intentar subir un archivo de Word, reemplazar la firma y ver en Drive y en "Documentos
