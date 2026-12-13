@@ -282,6 +282,7 @@ const CONFIRMACION_CON_DJ = {
     nombreCompleto: 'Egresada de Prueba Ficticia Inventada',
     documento: '*****000',
     maestria: 'Maestría en Solución de Conflictos',
+    correo: 'e*****@example.com',
     celular: '******000',
   },
 }
@@ -311,6 +312,23 @@ test('tras confirmar sus datos, la página muestra la DJ con el nombre, la maest
       'Maestría en Solución de Conflictos',
       '******000',
     ],
+  )
+  dom.window.close()
+})
+
+test('la DJ de la página muestra el correo electrónico en parte oculto', () => {
+  // Joel (13/12): la "Dirección" del Anexo 3 es la dirección de correo electrónico.
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({ ingresarALaApp: () => BIENVENIDA, confirmarDatos: () => CONFIRMACION_CON_DJ }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+
+  confirmar(dom)
+
+  assert.equal(textoDe(dom, 'dj-correo'), 'e*****@example.com')
+  assert.match(
+    dom.window.document.querySelector('#declaracion-jurada')?.textContent ?? '',
+    /correo electrónico/,
   )
   dom.window.close()
 })

@@ -774,7 +774,7 @@ Página:
 - [x] la DJ de la página tiene las once declaraciones del Anexo 3 y el párrafo final
 - [x] la página envía a aceptarDeclaracion el código de sesión, si marcó "Acepto" y la
       dirección
-- [ ] la DJ de la página muestra el correo electrónico en parte oculto
+- [x] la DJ de la página muestra el correo electrónico en parte oculto
 - [ ] la página envía a aceptarDeclaracion solo el código de sesión y si marcó "Acepto"
       (quita el campo de la dirección)
 - [ ] la página muestra la respuesta de aceptarDeclaracion como texto

@@ -139,8 +139,9 @@
         <form id="formulario-de-declaracion">
         <p>
           Yo, <strong id="dj-nombre"></strong>, identificado(a) con documento N.º
-          <span id="dj-documento"></span>, egresado(a) de la <span id="dj-maestria"></span>,
-          con teléfono <span id="dj-celular"></span>.
+          <span id="dj-documento"></span>, egresado(a) de la <span id="dj-maestria"></span>, con
+          correo electrónico <span id="dj-correo"></span> y teléfono
+          <span id="dj-celular"></span>.
         </p>
         <!-- La dirección no está en BD_Egresados: la escribe el egresado (pregunta 27). -->
         <label for="direccion">Dirección</label>
@@ -260,6 +261,7 @@
         document.getElementById('dj-nombre').textContent = declaracion.nombreCompleto
         document.getElementById('dj-documento').textContent = declaracion.documento
         document.getElementById('dj-maestria').textContent = declaracion.maestria
+        document.getElementById('dj-correo').textContent = declaracion.correo
         document.getElementById('dj-celular').textContent = declaracion.celular
         seccionDeDeclaracion.hidden = false
       }
