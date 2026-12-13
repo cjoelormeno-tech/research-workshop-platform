@@ -92,6 +92,15 @@ test('pide escribir el correo a quien no tiene uno registrado', () => {
   })
 })
 
+test('pide escribir el celular a quien no tiene uno registrado', () => {
+  const sinCelular = { ...EGRESADA, celular: '' }
+
+  assert.deepEqual(revisarCambios(sinCelular, SIN_CAMBIOS), {
+    valido: false,
+    mensaje: 'Escribe tu celular: lo necesitamos para tu declaración jurada.',
+  })
+})
+
 test('rechaza nombres o apellidos vacíos', () => {
   const vacios = [
     { ...SIN_CAMBIOS, nombres: '' },

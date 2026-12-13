@@ -754,7 +754,7 @@ Reglas (`src/declaracion-jurada/`):
       confirmarDatos, el correo recién actualizado)
 - [x] "Confirma tus datos" pide escribir el correo a quien no tiene uno registrado (Joel,
       13/12: correo y celular obligatorios; en `src/confirmar-datos/`)
-- [ ] "Confirma tus datos" pide escribir el celular a quien no tiene uno registrado
+- [x] "Confirma tus datos" pide escribir el celular a quien no tiene uno registrado
 
 Apps Script:
 - [x] el paquete deja al navegador llamar también a aceptarDeclaracion

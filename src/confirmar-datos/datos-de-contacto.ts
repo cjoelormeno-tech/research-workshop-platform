@@ -59,6 +59,7 @@ const FORMATO_DE_CELULAR = /^(\d{9}|\+\d{8,15})$/
 const MENSAJE_CELULAR_INVALIDO =
   'Revisa tu celular: escribe sus 9 dígitos o, si es de otro país, el número con "+" ' +
   'y el código del país.'
+const MENSAJE_CELULAR_FALTANTE = 'Escribe tu celular: lo necesitamos para tu declaración jurada.'
 
 // Compara lo que manda la página con los datos actuales y da solo los que cambiaron.
 // Solo revisa el formato de los datos que cambian.
@@ -86,6 +87,9 @@ export function revisarCambios(actuales: DatosDeContacto, escritos: DatosDeConta
   // Joel (13/12): la DJ siempre lleva el correo, así que quien no tiene uno lo escribe.
   if (actuales.correoPersonal.trim() === '' && propuestos.correoPersonal === '') {
     return { valido: false, mensaje: MENSAJE_CORREO_FALTANTE }
+  }
+  if (actuales.celular.trim() === '' && propuestos.celular === '') {
+    return { valido: false, mensaje: MENSAJE_CELULAR_FALTANTE }
   }
   if (cambios.correoPersonal !== undefined && !FORMATO_DE_CORREO.test(cambios.correoPersonal)) {
     return { valido: false, mensaje: MENSAJE_CORREO_INVALIDO }
