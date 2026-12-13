@@ -1402,8 +1402,10 @@ Pruebas:
   `src/test/dobles-de-google.ts`.
 - (H5) `ocultarDocumento` (DJ) y `ocultarCelular` (H4) hacen lo mismo con distinta cantidad
   de asteriscos: unirlas si aparece un tercer dato que ocultar así.
-- (H6) `src/apps-script/punto-de-entrada.ts` llegó a unas 570 líneas con un punto de entrada
-  por paso (ingreso, datos, DJ, documentos). Separarlo en un archivo por paso antes de H7.
+- (Hecho antes de H7) `src/apps-script/punto-de-entrada.ts` llegó a unas 600 líneas: ahora
+  cada paso tiene su archivo (`paso-ingreso.ts`, `paso-confirmar-datos.ts`,
+  `paso-declaracion-jurada.ts`, `paso-subir-documentos.ts`) y lo que comparten está en
+  `compartido.ts` y `sesion.ts`.
 - (H6) Al subir un archivo, `guardarEnLugarDelAnterior` lee la pestaña "Documentos subidos"
   dos veces (para el archivo vigente y para los títulos). Leerla una vez si crece.
 - (H6) Cada paso de la página limpia a mano sus restos de la persona anterior (datos, DJ,

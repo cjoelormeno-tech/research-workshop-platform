@@ -1,0 +1,35 @@
+// La sesión del egresado en la caché del script: el código que reciben los pasos
+// siguientes al ingreso y la marca de la DJ que se mostró o se aceptó.
+import type { ResultadoDeIngreso } from '../ingreso/reconocer-egresado.ts'
+
+const PREFIJO_DE_SESION = 'sesion_'
+export const SEGUNDOS_DE_SESION = 60 * 60
+// En la caché, por sesión: la DJ que confirmarDatos mostró (H5).
+export const PREFIJO_DE_DECLARACION = 'declaracion_'
+export const DECLARACION_MOSTRADA = 'mostrada'
+export const DECLARACION_ACEPTADA = 'aceptada'
+
+// Un código vencido (la caché lo borra a la hora, o antes) y uno inventado se tratan igual.
+export const MENSAJE_SESION_VENCIDA =
+  'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.'
+
+// Quien puede inscribirse recibe además un código de sesión para los pasos siguientes.
+export type RespuestaDeIngreso =
+  | ResultadoDeIngreso
+  | (ResultadoDeIngreso & { readonly sesion: string })
+
+// Los pasos siguientes (H4 en adelante) mandan este código y nunca el documento:
+// así nadie puede actuar sobre los datos de otra persona escribiendo su documento.
+// La caché del script guarda a qué documento corresponde. Puede borrarlo antes de
+// tiempo: entonces el egresado vuelve a entrar.
+export function abrirSesion(resultado: ResultadoDeIngreso, documento: string): RespuestaDeIngreso {
+  if (!resultado.reconocido || !resultado.puedeInscribirse) return resultado
+  const sesion = Utilities.getUuid()
+  CacheService.getScriptCache().put(PREFIJO_DE_SESION + sesion, documento, SEGUNDOS_DE_SESION)
+  return { ...resultado, sesion }
+}
+
+// El documento del egresado que abrió la sesión, o null si el código venció o es inventado.
+export function documentoDeLaSesion(sesion: string): string | null {
+  return CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)
+}

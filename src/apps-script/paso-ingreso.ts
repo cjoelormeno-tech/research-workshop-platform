@@ -1,0 +1,143 @@
+// H1: el egresado entra con su documento y su fecha de nacimiento. Quien puede
+// inscribirse recibe un código de sesión para los pasos siguientes.
+import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
+import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
+import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.ts'
+import { normalizarDocumento } from '../ingreso/reconocer-egresado.ts'
+import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
+import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
+import {
+  abrirDatosActualizados,
+  abrirPestana,
+  ESPERA_MAXIMA_POR_EL_CANDADO_MS,
+  esTextoCorto,
+  leerEgresadosAlDia,
+  PROPIEDAD_ID_BD_INSCRIPCIONES,
+  propiedadObligatoria,
+} from './compartido.ts'
+import type { Propiedades } from './compartido.ts'
+import { abrirSesion } from './sesion.ts'
+import type { RespuestaDeIngreso } from './sesion.ts'
+
+const PROPIEDAD_SECRETO_INTENTOS = 'SECRETO_INTENTOS'
+// Solo en la copia de prueba, con "si": abre las inscripciones antes del 21/12
+// para la demostración con datos ficticios. Nunca en la app con datos reales.
+const PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS = 'ABRIR_ANTES_PARA_PRUEBAS'
+const AVISO_APERTURA_ANTICIPADA =
+  'Inscripciones abiertas antes del 21/12/2026 por ABRIR_ANTES_PARA_PRUEBAS: ' +
+  'úsala solo en la copia de prueba, nunca con datos reales.'
+const PESTANA_DEUDAS = 'Deudas'
+const PREFIJO_DE_INTENTOS = 'intentos_'
+const PROPIEDAD_ULTIMA_LIMPIEZA = 'ultima_limpieza_de_intentos'
+const MILISEGUNDOS_ENTRE_LIMPIEZAS = 60 * 60 * 1000
+const MENSAJE_DATOS_ILEGIBLES =
+  'Revisa tus datos: escribe solo tu número de documento y tu fecha de nacimiento.'
+const MENSAJE_ERROR_INESPERADO =
+  'Tuvimos un problema al revisar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
+
+export function ingresarALaApp(datos: unknown): RespuestaDeIngreso {
+  const solicitud = leerSolicitud(datos)
+  if (!solicitud) return { reconocido: false, mensaje: MENSAJE_DATOS_ILEGIBLES }
+  try {
+    return abrirSesion(ingresarConElCandado(solicitud), normalizarDocumento(solicitud.documento))
+  } catch (error) {
+    // Al registro va solo el error técnico, nunca el documento ni la fecha.
+    console.error('No se pudo atender un ingreso.', String(error))
+    return { reconocido: false, mensaje: MENSAJE_ERROR_INESPERADO }
+  }
+}
+
+// Los intentos se leen y guardan de a un ingreso a la vez: si dos llegan juntos
+// con el mismo documento, el segundo debe ver el intento fallido que guardó el
+// primero. Las hojas, que es lo lento, se leen antes, sin el candado.
+function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso {
+  const propiedades = PropertiesService.getScriptProperties()
+  const abrirAntesParaPruebas = propiedades.getProperty(PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS) === 'si'
+  // Fuera de fechas no hace falta abrir las hojas: se ahorra tiempo y cuota, y una
+  // hoja mal configurada no cambia el mensaje de "inscripciones cerradas".
+  const alLlegar = new Date()
+  if (!estanAbiertasLasInscripciones(alLlegar, abrirAntesParaPruebas)) {
+    return { reconocido: false, mensaje: MENSAJE_INSCRIPCIONES_CERRADAS }
+  }
+  // Si la propiedad quedara puesta en la app con datos reales, el registro lo delata.
+  if (!estanAbiertasLasInscripciones(alLlegar)) console.warn(AVISO_APERTURA_ANTICIPADA)
+  const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
+  const conDeuda = leerDocumentosConDeuda(
+    abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DEUDAS),
+    (aviso) => console.warn(aviso),
+  )
+  const candado = LockService.getScriptLock()
+  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
+  try {
+    const ahora = new Date()
+    borrarIntentosVencidos(propiedades, ahora)
+    const intentos = registroEnPropiedades(propiedades)
+    return ingresar(solicitud, { egresados, intentos, ahora, conDeuda, abrirAntesParaPruebas })
+  } finally {
+    candado.releaseLock()
+  }
+}
+
+// Decisión de Joel (12/12): los intentos de un documento se borran 24 horas
+// después de su último fallo, aunque esa persona no vuelva a intentar. Revisar
+// todo el almacén cuesta, así que se hace como mucho una vez por hora.
+function borrarIntentosVencidos(propiedades: Propiedades, ahora: Date): void {
+  const ultimaLimpieza = Number(propiedades.getProperty(PROPIEDAD_ULTIMA_LIMPIEZA))
+  if (ahora.getTime() - ultimaLimpieza < MILISEGUNDOS_ENTRE_LIMPIEZAS) return
+  for (const [clave, valor] of Object.entries(propiedades.getProperties())) {
+    if (clave.startsWith(PREFIJO_DE_INTENTOS) && sePuedeBorrar(valor, ahora)) {
+      propiedades.deleteProperty(clave)
+    }
+  }
+  propiedades.setProperty(PROPIEDAD_ULTIMA_LIMPIEZA, String(ahora.getTime()))
+}
+
+// Un registro que no se puede leer (dañado o editado a mano) se borra como uno
+// vencido: si no, haría fallar la limpieza y nadie podría entrar.
+function sePuedeBorrar(valor: string, ahora: Date): boolean {
+  try {
+    const intentos: unknown = JSON.parse(valor)
+    if (typeof intentos !== 'object' || intentos === null) return true
+    return estaVencido(intentos as IntentosFallidos, ahora)
+  } catch {
+    return true
+  }
+}
+
+// Lo que llega del navegador puede venir manipulado: solo se aceptan dos textos cortos.
+function leerSolicitud(datos: unknown): SolicitudDeIngreso | null {
+  if (typeof datos !== 'object' || datos === null) return null
+  const { documento, fechaNacimiento } = datos as Record<string, unknown>
+  if (!esTextoCorto(documento) || !esTextoCorto(fechaNacimiento)) return null
+  return { documento, fechaNacimiento }
+}
+
+// Los intentos se guardan bajo una firma HMAC del documento, no bajo el documento:
+// una captura o un registro de las propiedades no muestra qué documentos
+// intentaron entrar. No protege de quien edite el proyecto, porque el secreto
+// está en el mismo almacén: por eso la lista de editores debe ser mínima.
+function registroEnPropiedades(propiedades: Propiedades): RegistroDeIntentos {
+  const secreto = propiedadObligatoria(propiedades, PROPIEDAD_SECRETO_INTENTOS)
+  const claveDe = (documento: string) =>
+    PREFIJO_DE_INTENTOS + enHexadecimal(Utilities.computeHmacSha256Signature(documento, secreto))
+  return {
+    leer(documento) {
+      const guardado = propiedades.getProperty(claveDe(documento))
+      return guardado === null ? undefined : JSON.parse(guardado)
+    },
+    // Una cuenta en cero no se guarda: así las propiedades solo crecen con
+    // documentos que fallaron, y no con cada egresado que entró bien.
+    guardar(documento, intentos) {
+      if (intentos.cantidad === 0) {
+        propiedades.deleteProperty(claveDe(documento))
+        return
+      }
+      propiedades.setProperty(claveDe(documento), JSON.stringify(intentos))
+    },
+  }
+}
+
+// Utilities entrega bytes con signo (de -128 a 127).
+function enHexadecimal(bytes: readonly number[]): string {
+  return bytes.map((byte) => (byte & 0xff).toString(16).padStart(2, '0')).join('')
+}
