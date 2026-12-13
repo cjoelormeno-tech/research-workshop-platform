@@ -701,12 +701,14 @@ Antes de publicar (no entra en esta historia):
   (13/12: fórmulas diseñadas y probadas en dos archivos con datos ficticios. Las
   fórmulas, la prueba, los pasos para la hoja real y cómo deshacerlo están en
   `docs/bd-egresados-datos-actualizados.md`. La conexión con BD_Inscripciones espera a que
-  exista la de la app publicada.)
-- El archivo de egresados se puede ver desde cualquier cuenta del dominio de USMP Virtual.
-  Como tiene el documento y la fecha de nacimiento de cada egresado, que son lo que pide
-  la app para entrar, cualquier persona del dominio podría entrar como un egresado y
-  cambiar su correo o su celular. Antes de publicar, dejar el acceso solo a quienes lo
-  necesitan (hallazgo del 13/12, al preparar el ajuste de BD_Egresados; ver pregunta 27).
+  exista la de la app publicada y a la respuesta de la pregunta 27.)
+- Revisar quiénes pueden ver el archivo de egresados: tiene el documento y la fecha de
+  nacimiento de cada egresado, que es lo que pide la app para entrar. Dejar el acceso solo
+  a quienes lo necesitan (pregunta 27).
+- Comprobar en la copia que un celular con código de país (+51...) se guarda con el signo
+  "+" en "Datos actualizados". Al escribir "+51..." con la API de Sheets en una columna con
+  formato de texto, Sheets lo tomó como una fórmula y mostró el número sin el "+" (13/12).
+  Si `appendRow` hace lo mismo, guardar ese dato de forma que quede como texto.
 
 Demostración: en la copia de prueba, entrar con un egresado ficticio, cambiar su correo, ver
 la fila nueva en "Datos actualizados" y, al volver a entrar, el correo nuevo oculto.
@@ -1201,10 +1203,9 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     de contacto corregidos?
 26. (H4, para la universidad) ¿Hace falta un aviso de privacidad (deber de información de
     la Ley N.° 29733) junto al formulario donde el egresado escribe sus datos nuevos?
-27. (13/12) El archivo de egresados se puede ver desde todo el dominio de USMP Virtual, y
-    tiene el documento y la fecha de nacimiento con los que se entra a la app. ¿Quiénes
-    necesitan verlo? Propuesta: solo las áreas que usan el sistema, y quitar el acceso de
-    todo el dominio antes de publicar la app.
+27. (13/12) El archivo de egresados tiene el documento y la fecha de nacimiento con los
+    que se entra a la app. ¿Quiénes necesitan verlo? Propuesta: solo las personas de las
+    áreas que usan el sistema, revisado antes de publicar la app.
 
 ### Respondidas
 

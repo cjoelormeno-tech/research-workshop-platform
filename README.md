@@ -47,7 +47,8 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
   solo lo que cambió (lo demás queda vacío) y la app usa el dato más reciente de cada
   egresado. Da formato de texto sin formato a las columnas `ID` y `Teléfono`, para que
   Sheets no quite ceros a la izquierda ni el signo `+`. Nadie escribe a mano en esta
-  pestaña. BD_Egresados muestra también estos datos corregidos con las fórmulas de
+  pestaña. Una tercera pestaña, `Datos vigentes`, calcula con fórmulas el dato más
+  reciente de cada egresado para que BD_Egresados lo muestre: ver
   `docs/bd-egresados-datos-actualizados.md`.
 - `ID_BD_CALENDARIO`: el ID del Google Sheet que tiene la pestaña `BD_Calendario`, con una
   fila por convocatoria y las columnas de fecha `Inicio de inscripciones y pagos`,
