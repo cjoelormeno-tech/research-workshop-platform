@@ -182,6 +182,7 @@ export function googleEnMemoria(
   filasDeDeudas: unknown[][] = [['ID', 'Deuda']],
   filasDeCalendario: unknown[][] = FILAS_DE_PRUEBA_BD_CALENDARIO,
   zonaHorariaDelCalendario = 'America/Lima',
+  zonaHorariaDeBdInscripciones = 'America/Lima',
 ) {
   const ID_DE_BD_EGRESADOS = 'id-de-prueba-de-bd-egresados'
   const ID_DE_BD_INSCRIPCIONES = 'id-de-prueba-de-bd-inscripciones'
@@ -223,13 +224,17 @@ export function googleEnMemoria(
   const filasDeDeclaraciones: unknown[][] = [[...TITULOS_DE_DECLARACIONES_JURADAS]]
   const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
-    [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: hojaVigilada('Deudas', filasDeDeudas),
+    [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: hojaVigilada(
+      'Deudas',
+      filasDeDeudas,
+      zonaHorariaDeBdInscripciones,
+    ),
     [`${ID_DE_BD_INSCRIPCIONES}/Datos actualizados`]: {
-      ...hojaVigilada('Datos actualizados', filasDeDatosActualizados),
+      ...hojaVigilada('Datos actualizados', filasDeDatosActualizados, zonaHorariaDeBdInscripciones),
       appendRow: (fila: unknown[]) => filasDeDatosActualizados.push(fila),
     },
     [`${ID_DE_BD_INSCRIPCIONES}/Declaraciones juradas`]: {
-      ...hojaVigilada('Declaraciones juradas', filasDeDeclaraciones),
+      ...hojaVigilada('Declaraciones juradas', filasDeDeclaraciones, zonaHorariaDeBdInscripciones),
       appendRow: (fila: unknown[]) => filasDeDeclaraciones.push(fila),
     },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(

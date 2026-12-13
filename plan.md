@@ -772,7 +772,7 @@ Apps Script:
       los datos antes de aceptar, como hace la página)
 - [x] aceptar dos veces la DJ en la misma sesión guarda una sola fila (hallazgo de ambos
       revisores)
-- [ ] aceptarDeclaracion no escribe si BD_Inscripciones no está en hora de Lima, y lo
+- [x] aceptarDeclaracion no escribe si BD_Inscripciones no está en hora de Lima, y lo
       registra (hallazgo de revisor-seguridad)
 
 Página:
@@ -799,7 +799,8 @@ Antes de publicar (no entra en esta historia):
   con la columna ID en texto sin formato, como en "Datos actualizados", y protegerla para
   que solo la edite la cuenta dueña de la app.
 - Poner BD_Inscripciones en la zona horaria de Lima (README) y comprobar en la copia que la
-  fecha de aceptación se ve en hora de Lima.
+  fecha de aceptación se ve en hora de Lima. Si no lo está, la app no guarda la aceptación
+  y lo anota en el registro de ejecuciones.
 
 Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar sus datos,
 leer la DJ, intentar seguir sin marcar "Acepto", marcarlo y ver la fila nueva en

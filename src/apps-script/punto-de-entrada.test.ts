@@ -320,6 +320,27 @@ test('aceptar dos veces la DJ en la misma sesión guarda una sola fila', async (
   ])
 })
 
+test('aceptarDeclaracion no escribe si BD_Inscripciones no está en hora de Lima, y lo registra', async () => {
+  // Sheets guarda la fecha en la zona del archivo: fuera de Lima, la hora de aceptación saldría corrida.
+  const google = googleEnMemoria(undefined, undefined, undefined, undefined, 'America/Indianapolis')
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = verLaDeclaracion(contexto)
+
+  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    aceptado: false,
+    mensaje:
+      'Tuvimos un problema al registrar tu aceptación. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.',
+  })
+  assert.deepEqual(google.filasDeDeclaraciones, [TITULOS_DE_DECLARACIONES_JURADAS])
+  assert.deepEqual(google.errores, [
+    'No se pudo registrar la aceptación de la declaración jurada. Error: BD_Inscripciones está ' +
+      'en la zona horaria America/Indianapolis y debe estar en America/Lima. Cámbiala en ' +
+      'Archivo > Configuración.',
+  ])
+})
+
 test('aceptarDeclaracion sin "Acepto" responde el mensaje amable y no escribe', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

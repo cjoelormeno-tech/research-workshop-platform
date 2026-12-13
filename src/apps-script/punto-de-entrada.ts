@@ -60,6 +60,7 @@ const MENSAJE_DECLARACION_ACEPTADA = 'Gracias. Registramos que aceptaste la decl
 const PREFIJO_DE_DECLARACION = 'declaracion_'
 const DECLARACION_MOSTRADA = 'mostrada'
 const DECLARACION_ACEPTADA = 'aceptada'
+const ZONA_HORARIA_DE_LIMA = 'America/Lima'
 const MENSAJE_DECLARACION_NO_MOSTRADA = 'Primero confirma tus datos para ver la declaración jurada.'
 const MENSAJE_ERROR_AL_ACEPTAR =
   'Tuvimos un problema al registrar tu aceptación. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
@@ -300,10 +301,23 @@ function aceptarConLaSesion(leida: SolicitudDeAceptacionConSesion): RespuestaDeA
     PROPIEDAD_ID_BD_INSCRIPCIONES,
     PESTANA_DECLARACIONES_JURADAS,
   )
+  exigirHoraDeLima(pestana)
   const [titulos = []] = pestana.getDataRange().getValues()
   pestana.appendRow(filaDeLaDeclaracion(titulos, documento, new Date()))
   cache.put(PREFIJO_DE_DECLARACION + sesion, DECLARACION_ACEPTADA, SEGUNDOS_DE_SESION)
   return { aceptado: true, mensaje: MENSAJE_DECLARACION_ACEPTADA }
+}
+
+// Sheets guarda la fecha y la hora en la zona del archivo: fuera de Lima, la
+// hora de aceptación de la DJ quedaría corrida.
+function exigirHoraDeLima(pestana: GoogleAppsScript.Spreadsheet.Sheet): void {
+  const zonaHoraria = pestana.getParent().getSpreadsheetTimeZone()
+  if (zonaHoraria !== ZONA_HORARIA_DE_LIMA) {
+    throw new Error(
+      `BD_Inscripciones está en la zona horaria ${zonaHoraria} y debe estar en ` +
+        `${ZONA_HORARIA_DE_LIMA}. Cámbiala en Archivo > Configuración.`,
+    )
+  }
 }
 
 // Decisión de Joel (12/12): los intentos de un documento se borran 24 horas
