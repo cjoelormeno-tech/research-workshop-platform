@@ -12,7 +12,11 @@ import {
 } from '../confirmar-datos/datos-actualizados.ts'
 import { revisarCambios } from '../confirmar-datos/datos-de-contacto.ts'
 import type { DatosDeContacto } from '../confirmar-datos/datos-de-contacto.ts'
-import { datosDeLaDeclaracion, revisarAceptacion } from '../declaracion-jurada/declaracion-jurada.ts'
+import {
+  datosDeLaDeclaracion,
+  MENSAJE_SIN_ACEPTAR,
+  revisarAceptacion,
+} from '../declaracion-jurada/declaracion-jurada.ts'
 import type {
   DatosDeLaDeclaracion,
   SolicitudDeAceptacion,
@@ -52,9 +56,6 @@ const PESTANA_DEUDAS = 'Deudas'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
 const PESTANA_DECLARACIONES_JURADAS = 'Declaraciones juradas'
 const MENSAJE_DECLARACION_ACEPTADA = 'Gracias. Registramos que aceptaste la declaración jurada.'
-const LONGITUD_MAXIMA_DE_LA_DIRECCION = 150
-const MENSAJE_ACEPTACION_ILEGIBLE =
-  'Revisa tus datos: escribe tu dirección (hasta 150 caracteres) y marca "Acepto".'
 const MENSAJE_ERROR_AL_ACEPTAR =
   'Tuvimos un problema al registrar tu aceptación. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 const PREFIJO_DE_INTENTOS = 'intentos_'
@@ -253,15 +254,15 @@ type RespuestaDeAceptacion =
 
 type SolicitudDeAceptacionConSesion = SolicitudDeAceptacion & { readonly sesion: string }
 
-// H5: el egresado lee la declaración jurada (Anexo 3), escribe su dirección y marca
-// "Acepto". Cada aceptación agrega una fila a "Declaraciones juradas" (BD_Inscripciones).
+// H5: el egresado lee la declaración jurada (Anexo 3) y marca "Acepto". Cada
+// aceptación agrega una fila a "Declaraciones juradas" (BD_Inscripciones).
 export function aceptarDeclaracion(datos: unknown): RespuestaDeAceptacion {
   const leida = leerAceptacion(datos)
-  if (!leida) return { aceptado: false, mensaje: MENSAJE_ACEPTACION_ILEGIBLE }
+  if (!leida) return { aceptado: false, mensaje: MENSAJE_SIN_ACEPTAR }
   try {
     return aceptarConLaSesion(leida)
   } catch (error) {
-    // Al registro va solo el error técnico, nunca la dirección ni el documento.
+    // Al registro va solo el error técnico, nunca el documento.
     console.error('No se pudo registrar la aceptación de la declaración jurada.', String(error))
     return { aceptado: false, mensaje: MENSAJE_ERROR_AL_ACEPTAR }
   }
@@ -281,7 +282,7 @@ function aceptarConLaSesion(leida: SolicitudDeAceptacionConSesion): RespuestaDeA
     PESTANA_DECLARACIONES_JURADAS,
   )
   const [titulos = []] = pestana.getDataRange().getValues()
-  pestana.appendRow(filaDeLaDeclaracion(titulos, documento, new Date(), revision.direccion))
+  pestana.appendRow(filaDeLaDeclaracion(titulos, documento, new Date()))
   return { aceptado: true, mensaje: MENSAJE_DECLARACION_ACEPTADA }
 }
 
@@ -346,15 +347,14 @@ function leerConfirmacion(datos: unknown): SolicitudDeConfirmacion | null {
   ) as SolicitudDeConfirmacion
 }
 
-// Lo que llega del navegador puede venir manipulado: un código de sesión, un sí o
-// un no y una dirección de largo razonable.
+// Lo que llega del navegador puede venir manipulado: solo un código de sesión y un
+// sí o un no.
 function leerAceptacion(datos: unknown): SolicitudDeAceptacionConSesion | null {
   if (typeof datos !== 'object' || datos === null) return null
-  const { sesion, acepto, direccion } = datos as Record<string, unknown>
+  const { sesion, acepto } = datos as Record<string, unknown>
   if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)) return null
   if (typeof acepto !== 'boolean') return null
-  if (!esTextoCorto(direccion, LONGITUD_MAXIMA_DE_LA_DIRECCION)) return null
-  return { sesion, acepto, direccion }
+  return { sesion, acepto }
 }
 
 // Los ID de las hojas y el secreto van en las propiedades del script, nunca en

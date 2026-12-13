@@ -258,24 +258,28 @@ test('confirmarDatos entrega los datos de la DJ, con los nombres ya corregidos',
   })
 })
 
-const DIRECCION = 'Av. Ficticia 123, San Isidro, Lima'
 const DECLARACION_ACEPTADA = {
   aceptado: true,
   mensaje: 'Gracias. Registramos que aceptaste la declaración jurada.',
 }
+const SIN_ACEPTAR = {
+  aceptado: false,
+  mensaje: 'Para continuar, lee la declaración jurada y marca "Acepto".',
+}
 
-test('aceptarDeclaracion guarda en "Declaraciones juradas" el documento, la fecha y la hora de la aceptación y la dirección', async () => {
+test('aceptarDeclaracion guarda en "Declaraciones juradas" solo el documento y la fecha y la hora de la aceptación, sin dirección', async () => {
+  // Joel (13/12): la "Dirección" del Anexo 3 es el correo, que ya está en los datos confirmados.
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
   const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
 
-  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true, direccion: DIRECCION })
+  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true })
 
   assert.deepEqual(comoLoRecibeElNavegador(resultado), DECLARACION_ACEPTADA)
   // AHORA_DE_PRUEBA es el lunes 21/12/2026 a las 10:00 de Lima.
   assert.deepEqual(google.filasDeDeclaraciones, [
     TITULOS_DE_DECLARACIONES_JURADAS,
-    ['00000000', AHORA_DE_PRUEBA, DIRECCION],
+    ['00000000', AHORA_DE_PRUEBA],
   ])
 })
 
@@ -284,12 +288,9 @@ test('aceptarDeclaracion sin "Acepto" responde el mensaje amable y no escribe', 
   const contexto = await cargarPaquete(google.globales)
   const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
 
-  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: false, direccion: DIRECCION })
+  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: false })
 
-  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
-    aceptado: false,
-    mensaje: 'Para continuar, lee la declaración jurada y marca "Acepto".',
-  })
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), SIN_ACEPTAR)
   assert.deepEqual(google.filasDeDeclaraciones, [TITULOS_DE_DECLARACIONES_JURADAS])
 })
 
@@ -297,11 +298,7 @@ test('aceptarDeclaracion con un código vencido o inventado pide volver a ingres
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
 
-  const resultado = contexto.aceptarDeclaracion({
-    sesion: 'codigo-inventado',
-    acepto: true,
-    direccion: DIRECCION,
-  })
+  const resultado = contexto.aceptarDeclaracion({ sesion: 'codigo-inventado', acepto: true })
 
   assert.deepEqual(comoLoRecibeElNavegador(resultado), {
     aceptado: false,
@@ -318,20 +315,16 @@ test('aceptarDeclaracion rechaza datos que no son del tipo esperado o son demasi
   const ilegibles = [
     null,
     'texto suelto',
-    { sesion: 123, acepto: true, direccion: DIRECCION },
-    { sesion, acepto: 'si', direccion: DIRECCION },
-    { sesion, acepto: true },
-    { sesion, acepto: true, direccion: ['Av. Ficticia'] },
-    { sesion, acepto: true, direccion: 'A'.repeat(151) },
+    { sesion: 123, acepto: true },
+    { sesion: 'A'.repeat(101), acepto: true },
+    { sesion, acepto: 'si' },
+    { sesion },
   ]
 
   for (const datos of ilegibles) {
     assert.deepEqual(
       comoLoRecibeElNavegador(contexto.aceptarDeclaracion(datos)),
-      {
-        aceptado: false,
-        mensaje: 'Revisa tus datos: escribe tu dirección (hasta 150 caracteres) y marca "Acepto".',
-      },
+      SIN_ACEPTAR,
       JSON.stringify(datos),
     )
   }
@@ -340,11 +333,11 @@ test('aceptarDeclaracion rechaza datos que no son del tipo esperado o son demasi
 
 test('ante un error inesperado, aceptarDeclaracion registra el contexto sin datos personales y muestra un mensaje genérico', async () => {
   const google = googleEnMemoria()
-  google.filasDeDeclaraciones[0] = ['ID', 'Fecha de aceptación']
+  google.filasDeDeclaraciones[0] = ['ID', 'Fecha']
   const contexto = await cargarPaquete(google.globales)
   const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
 
-  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true, direccion: DIRECCION })
+  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true })
 
   assert.deepEqual(comoLoRecibeElNavegador(resultado), {
     aceptado: false,
@@ -353,7 +346,7 @@ test('ante un error inesperado, aceptarDeclaracion registra el contexto sin dato
   })
   assert.deepEqual(google.errores, [
     'No se pudo registrar la aceptación de la declaración jurada. Error: A la pestaña ' +
-      'Declaraciones juradas le falta la columna "Dirección". Revisa la fila de títulos.',
+      'Declaraciones juradas le falta la columna "Fecha de aceptación". Revisa la fila de títulos.',
   ])
 })
 

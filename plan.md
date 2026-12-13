@@ -746,8 +746,8 @@ Reglas (`src/declaracion-jurada/`):
 - [x] rechaza una dirección que empieza con un signo (se quita: la dirección es el correo)
 - [x] acepta una dirección con tildes, ñ, números y signos como N.º, #, / y comas (se
       quita: la dirección es el correo)
-- [x] arma la fila de "Declaraciones juradas" con el documento, la fecha y la dirección,
-      cada uno bajo su título
+- [x] arma la fila de "Declaraciones juradas" con el documento y la fecha (antes también la
+      dirección), cada uno bajo su título
 - [x] la DJ muestra el correo electrónico en parte oculto (Joel, pregunta 27; en
       confirmarDatos, el correo recién actualizado)
 
@@ -764,8 +764,9 @@ Apps Script:
 - [x] aceptarDeclaracion rechaza datos que no son del tipo esperado o son demasiado largos
 - [x] ante un error inesperado, aceptarDeclaracion registra el contexto sin datos
       personales y muestra un mensaje genérico
-- [ ] aceptarDeclaracion guarda en "Declaraciones juradas" solo el documento y la fecha y
-      la hora de la aceptación, sin dirección (quita la dirección de las reglas y de la fila)
+- [x] aceptarDeclaracion guarda en "Declaraciones juradas" solo el documento y la fecha y
+      la hora de la aceptación, sin dirección (quita la dirección de las reglas y de la fila;
+      un dato ilegible recibe el mismo mensaje que no marcar "Acepto")
 
 Página:
 - [x] tras confirmar sus datos, la página muestra la DJ con el nombre, la maestría y el

@@ -9,11 +9,10 @@ export function filaDeLaDeclaracion(
   titulos: readonly unknown[],
   documento: string,
   fecha: Date,
-  direccion: string,
 ): unknown[] {
   return filaBajoSusTitulos(
     titulos,
-    { ID: documento, 'Fecha de aceptación': fecha, Dirección: direccion },
+    { ID: documento, 'Fecha de aceptación': fecha },
     NOMBRE_DE_LA_HOJA,
   )
 }

@@ -48,50 +48,11 @@ test('el nombre completo de quien no tiene apellido materno no lleva espacios de
   assert.equal(datos.nombreCompleto, 'Egresada de Prueba Ficticia')
 })
 
-const DIRECCION = 'Av. Ficticia 123, San Isidro, Lima'
-
 test('no deja continuar sin marcar "Acepto"', () => {
-  const revision = revisarAceptacion({ acepto: false, direccion: DIRECCION })
+  const revision = revisarAceptacion({ acepto: false })
 
   assert.deepEqual(revision, {
     valido: false,
     mensaje: 'Para continuar, lee la declaración jurada y marca "Acepto".',
-  })
-})
-
-test('pide escribir la dirección cuando llega vacía', () => {
-  for (const direccion of ['', '   ']) {
-    const revision = revisarAceptacion({ acepto: true, direccion })
-
-    assert.deepEqual(
-      revision,
-      { valido: false, mensaje: 'Escribe tu dirección: la declaración jurada la pide.' },
-      JSON.stringify(direccion),
-    )
-  }
-})
-
-test('rechaza una dirección que empieza con un signo (por ejemplo, "=")', () => {
-  // Sheets tomaría como fórmula un texto que empieza con =, +, - o @.
-  for (const direccion of ['=HYPERLINK("https://example.com")', ' +1+1', '-Av. Ficticia', '@Ficticia']) {
-    const revision = revisarAceptacion({ acepto: true, direccion })
-
-    assert.deepEqual(
-      revision,
-      { valido: false, mensaje: 'Revisa tu dirección: debe empezar con una letra o un número.' },
-      direccion,
-    )
-  }
-})
-
-test('acepta una dirección con tildes, ñ, números y signos como N.º, #, / y comas, y la guarda sin espacios alrededor', () => {
-  const revision = revisarAceptacion({
-    acepto: true,
-    direccion: '  Jr. Ñandú Ficticio 456, Dpto. 3/B, Mz. A N.º 7 #2, Urb. Inventada, Pueblo Libre  ',
-  })
-
-  assert.deepEqual(revision, {
-    valido: true,
-    direccion: 'Jr. Ñandú Ficticio 456, Dpto. 3/B, Mz. A N.º 7 #2, Urb. Inventada, Pueblo Libre',
   })
 })

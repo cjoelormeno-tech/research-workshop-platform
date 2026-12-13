@@ -52,7 +52,7 @@ export const TITULOS_DE_DATOS_ACTUALIZADOS = [
 ]
 
 // La pestaña "Declaraciones juradas" de BD_Inscripciones (H5).
-export const TITULOS_DE_DECLARACIONES_JURADAS = ['ID', 'Fecha de aceptación', 'Dirección']
+export const TITULOS_DE_DECLARACIONES_JURADAS = ['ID', 'Fecha de aceptación']
 
 // Medianoche en Lima, como entrega Sheets las fechas de una hoja en America/Lima.
 function enLima(dia: string): Date {
