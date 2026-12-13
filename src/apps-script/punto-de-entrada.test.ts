@@ -22,6 +22,13 @@ const BIENVENIDA = {
   reconocido: true,
   puedeInscribirse: true,
   mensaje: 'Bienvenido(a), Egresada de Prueba',
+  datos: {
+    nombres: 'Egresada de Prueba',
+    apellidoPaterno: 'Ficticia',
+    apellidoMaterno: 'Inventada',
+    correoPersonal: 'e*****@example.com',
+    celular: '******000',
+  },
 }
 const INSCRIPCIONES_CERRADAS = {
   reconocido: false,

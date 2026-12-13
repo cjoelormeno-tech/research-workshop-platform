@@ -217,6 +217,26 @@ test('deja continuar a un egresado de la MSC sin deuda', () => {
     reconocido: true,
     puedeInscribirse: true,
     mensaje: 'Bienvenido(a), Egresada de Prueba',
+    datos: {
+      nombres: 'Egresada de Prueba',
+      apellidoPaterno: 'Ficticia',
+      apellidoMaterno: 'Inventada',
+      correoPersonal: 'e*****@example.com',
+      celular: '******000',
+    },
+  })
+})
+
+test('entrega a quien puede inscribirse sus datos para confirmar, con el correo y el celular ocultos', () => {
+  const resultado = ingresar(DATOS_CORRECTOS, dependenciasCon(EGRESADOS))
+
+  assert.equal(resultado.reconocido && resultado.puedeInscribirse, true)
+  assert.deepEqual(resultado.reconocido && resultado.puedeInscribirse && resultado.datos, {
+    nombres: 'Egresada de Prueba',
+    apellidoPaterno: 'Ficticia',
+    apellidoMaterno: 'Inventada',
+    correoPersonal: 'e*****@example.com',
+    celular: '******000',
   })
 })
 

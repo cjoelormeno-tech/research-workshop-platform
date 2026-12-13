@@ -1,3 +1,5 @@
+import type { DatosDeContacto } from '../confirmar-datos/datos-de-contacto.ts'
+
 export type Egresado = {
   readonly documento: string
   readonly fechaNacimiento: string
@@ -19,11 +21,17 @@ export type Reconocimiento =
   | { readonly reconocido: false; readonly mensaje: string }
   | { readonly reconocido: true; readonly mensaje: string }
 
-// Lo que responde el ingreso: además de reconocerlo, si cumple los requisitos (H2).
+// Lo que responde el ingreso: además de reconocerlo, si cumple los requisitos (H2)
+// y, si los cumple, los datos que debe confirmar (H4), con el correo y el celular ocultos.
 export type ResultadoDeIngreso =
   | { readonly reconocido: false; readonly mensaje: string }
   | { readonly reconocido: true; readonly puedeInscribirse: false; readonly mensaje: string }
-  | { readonly reconocido: true; readonly puedeInscribirse: true; readonly mensaje: string }
+  | {
+      readonly reconocido: true
+      readonly puedeInscribirse: true
+      readonly mensaje: string
+      readonly datos: DatosDeContacto
+    }
 
 // El mismo mensaje para un documento inexistente y para una fecha equivocada:
 // así nadie puede averiguar si un documento está registrado.

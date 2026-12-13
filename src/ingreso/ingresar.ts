@@ -4,6 +4,7 @@
 // Cuenta los intentos de cualquier documento, exista o no, para no revelar
 // cuáles están registrados. Después de reconocer al egresado, revisa los
 // requisitos del piloto (requisitos.ts).
+import { datosParaConfirmar } from '../confirmar-datos/datos-de-contacto.ts'
 import {
   bienvenida,
   buscarEgresados,
@@ -94,7 +95,12 @@ export function ingresar(
 
   const motivo = motivoParaNoInscribirse([egresado, ...otrasFilas], conDeuda.has(documento))
   if (motivo !== null) return { reconocido: true, puedeInscribirse: false, mensaje: motivo }
-  return { reconocido: true, puedeInscribirse: true, mensaje: bienvenida(egresado) }
+  return {
+    reconocido: true,
+    puedeInscribirse: true,
+    mensaje: bienvenida(egresado),
+    datos: datosParaConfirmar(egresado),
+  }
 }
 
 export function estaVencido(intentos: IntentosFallidos, ahora: Date): boolean {
