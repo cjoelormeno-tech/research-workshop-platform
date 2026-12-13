@@ -858,8 +858,8 @@ en línea.
 Criterios de aceptación:
 - Dado que aceptó la DJ, entonces la DJ deja de verse y aparece "Sube tu documento de
   identidad y tu firma".
-- El documento de identidad va en PDF, PNG o JPG. La firma, en PNG o JPG (hecha a mano y
-  fotografiada, o digital).
+- El documento de identidad va en PDF, PNG o JPG, por ambas caras y en un solo archivo
+  (Joel, pregunta 32). La firma, en PNG o JPG (hecha a mano y fotografiada, o digital).
 - Cada archivo pesa como máximo 10 MB. Otros formatos o archivos vacíos se rechazan con un
   mensaje claro.
 - Los archivos se guardan en la carpeta privada con un nombre interno, sin datos
@@ -926,6 +926,7 @@ Apps Script:
 Página:
 - [ ] tras aceptar la DJ, la página deja de mostrar la DJ y muestra "Sube tu documento de
       identidad y tu firma"
+- [ ] la página pide el documento de identidad por ambas caras en un solo archivo
 - [ ] cada selector de archivos ofrece solo los formatos permitidos
 - [ ] la página envía a subirDocumento el código de sesión, cuál documento es y el
       contenido del archivo, sin su nombre
@@ -1408,15 +1409,18 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     "S/. 4600". ¿Se deja así o se cambia por "Taller Trabajo de Investigación" y
     "S/ 4,600"?
 30. (Respondida el 13/12: ver abajo.)
-31. (H5 y H6) La declaración 1 del Anexo 3 dice que el egresado adjunta la copia de su DNI,
-    pero en la app acepta la DJ antes de subir el DNI (H6). ¿Está bien ese orden?
-    Propuesta: sí, porque el PDF de la DJ (H7) se arma cuando el DNI ya está subido.
-    (Preguntada a Joel el 13/12, al empezar H6.)
-32. (H6) ¿Se pide el DNI por ambas caras o solo la cara de adelante? Propuesta: ambas
-    caras en un solo archivo (un PDF con las dos caras o una foto de la copia), como la
-    copia de DNI que la USMP suele pedir. (Preguntada a Joel el 13/12.)
+31. (Respondida el 13/12: ver abajo.)
+32. (Respondida el 13/12: ver abajo.)
 
 ### Respondidas
+
+- (Pregunta 32, H6, 13/12) El DNI se pide por ambas caras, en un solo archivo: un PDF con
+  las dos caras (por ejemplo, con el escáner del celular) o una foto de la copia, como la
+  copia de DNI que la USMP suele pedir. La página lo dice al pedir el documento.
+
+- (Pregunta 31, H5 y H6, 13/12) El egresado acepta la DJ antes de subir su documento de
+  identidad y su firma: se mantiene el orden datos, DJ, documento y firma. El PDF de la DJ
+  (H7) se arma al final, con el documento ya subido.
 
 - (Pregunta 30, H5, 13/12) Quien no tiene correo o celular registrado en BD_Egresados debe
   escribirlos en "Confirma tus datos" para seguir a la DJ: la DJ siempre lleva los dos.
