@@ -631,7 +631,7 @@ Reglas (`src/confirmar-datos/`):
 - [x] rechaza nombres o apellidos con números o símbolos (por ejemplo, "=")
 - [x] acepta nombres con tildes, ñ y apóstrofos
 - [x] lee de la pestaña "Datos actualizados" el dato más reciente de cada egresado
-- [ ] usa los datos actualizados en lugar de los de BD_Egresados
+- [x] usa los datos actualizados en lugar de los de BD_Egresados
 
 Apps Script:
 - [ ] tras un ingreso correcto, ingresarALaApp entrega un código de sesión y los datos para

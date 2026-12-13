@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { hojaEnMemoria } from '../test/dobles-de-google.ts'
-import { leerDatosActualizados } from './datos-actualizados.ts'
+import { CONTACTO_DE_PRUEBA, hojaEnMemoria, MSC } from '../test/dobles-de-google.ts'
+import { aplicarDatosActualizados, leerDatosActualizados } from './datos-actualizados.ts'
 
 const TITULOS = [
   'ID',
@@ -37,4 +37,20 @@ test('lee de la pestaña "Datos actualizados" el dato más reciente de cada egre
       ['00000001', { nombres: 'Egresado Corregido' }],
     ]),
   )
+})
+
+test('usa los datos actualizados en lugar de los de BD_Egresados', () => {
+  const egresada = {
+    documento: '00000000',
+    fechaNacimiento: '15/03/1990',
+    nombres: 'Egresada de Prueba',
+    programa: MSC,
+    ...CONTACTO_DE_PRUEBA,
+  }
+  const otroEgresado = { ...egresada, documento: '00000001', nombres: 'Egresado de Prueba' }
+  const actualizados = new Map([['00000000', { correoPersonal: 'nuevo@example.com' }]])
+
+  const egresados = aplicarDatosActualizados([egresada, otroEgresado], actualizados)
+
+  assert.deepEqual(egresados, [{ ...egresada, correoPersonal: 'nuevo@example.com' }, otroEgresado])
 })

@@ -3,6 +3,7 @@
 // agrega una fila con solo los datos que cambiaron; las demás celdas quedan vacías.
 import { columnaConTitulo, documentoDeLaCelda } from '../ingreso/hoja.ts'
 import type { Hoja } from '../ingreso/hoja.ts'
+import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 import type { DatosDeContacto } from './datos-de-contacto.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Datos actualizados'
@@ -33,4 +34,13 @@ export function leerDatosActualizados(hoja: Hoja): Map<string, Partial<DatosDeCo
     actualizados.set(clave, { ...actualizados.get(clave), ...Object.fromEntries(cambiados) })
   }
   return actualizados
+}
+
+// La app usa siempre el dato más reciente: lo corregido en "Datos actualizados" va
+// por encima de lo que trae BD_Egresados desde Admisión.
+export function aplicarDatosActualizados(
+  egresados: readonly Egresado[],
+  actualizados: ReadonlyMap<string, Partial<DatosDeContacto>>,
+): Egresado[] {
+  return egresados.map((egresado) => ({ ...egresado, ...actualizados.get(egresado.documento) }))
 }
