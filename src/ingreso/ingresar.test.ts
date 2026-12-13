@@ -226,7 +226,7 @@ test('deja continuar a quien figura en BD_Egresados en otra maestría y también
 
   const resultado = ingresar(DATOS_CORRECTOS, dependenciasCon([enOtraMaestria, enLaMsc]))
 
-  assert.equal(resultado.puedeInscribirse, true)
+  assert.equal(resultado.reconocido && resultado.puedeInscribirse, true)
 })
 
 test('no deja continuar a un egresado marcado con deuda y le muestra el correo pagos@usmpvirtual.edu.pe', () => {

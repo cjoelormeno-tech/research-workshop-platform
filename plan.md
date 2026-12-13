@@ -1101,10 +1101,8 @@ Pruebas:
   tipos (que hoy da cada `instanceof Date`).
 - `npm run tipos` revisa solo `src/`: `harness/reglas/` tiene errores de tipos propios.
   Corregirlos es cambiar el harness y requiere la aprobación de Joel.
-- (H2, revisión) `ingresar` busca al egresado dos veces: `reconocerEgresado` y luego
-  `buscarEgresados`. Buscar una sola vez y armar el resultado desde esas filas.
-- (H2, revisión) `ResultadoDeIngreso.puedeInscribirse` es opcional y admite estados
-  incoherentes. Pasarlo a una unión discriminada cuando la página lo use (H4).
+- (Hecho en H4) `ingresar` buscaba al egresado dos veces y `ResultadoDeIngreso` admitía
+  estados incoherentes: ahora busca una sola vez y el resultado es una unión discriminada.
 
 ## Preguntas abiertas para el cliente
 

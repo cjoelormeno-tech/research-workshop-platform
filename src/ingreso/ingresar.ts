@@ -5,9 +5,10 @@
 // cuáles están registrados. Después de reconocer al egresado, revisa los
 // requisitos del piloto (requisitos.ts).
 import {
+  bienvenida,
   buscarEgresados,
+  MENSAJE_NO_ENCONTRADO,
   normalizarDocumento,
-  reconocerEgresado,
   validarSolicitud,
 } from './reconocer-egresado.ts'
 import type { Egresado, ResultadoDeIngreso, SolicitudDeIngreso } from './reconocer-egresado.ts'
@@ -87,14 +88,13 @@ export function ingresar(
   // El intento se cuenta antes de mirar la fecha: si no se puede guardar (por
   // ejemplo, con el almacén lleno), nadie sabe si la fecha era correcta.
   intentos.guardar(documento, sumarFallo(guardados, ahora))
-  const resultado = reconocerEgresado(egresados, solicitud)
   const [egresado, ...otrasFilas] = buscarEgresados(egresados, solicitud)
-  if (!resultado.reconocido || !egresado) return resultado
+  if (!egresado) return { reconocido: false, mensaje: MENSAJE_NO_ENCONTRADO }
   intentos.guardar(documento, SIN_INTENTOS_FALLIDOS)
 
   const motivo = motivoParaNoInscribirse([egresado, ...otrasFilas], conDeuda.has(documento))
   if (motivo !== null) return { reconocido: true, puedeInscribirse: false, mensaje: motivo }
-  return { ...resultado, puedeInscribirse: true }
+  return { reconocido: true, puedeInscribirse: true, mensaje: bienvenida(egresado) }
 }
 
 export function estaVencido(intentos: IntentosFallidos, ahora: Date): boolean {
