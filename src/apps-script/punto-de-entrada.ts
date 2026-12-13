@@ -33,6 +33,9 @@ import type {
   SolicitudDeIngreso,
 } from '../ingreso/reconocer-egresado.ts'
 import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
+import { nombreDelArchivo } from '../subir-documentos/documentos-subidos.ts'
+import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
+import type { CualDocumento, Formato } from '../subir-documentos/revisar-archivo.ts'
 
 type Propiedades = GoogleAppsScript.Properties.Properties
 
@@ -64,6 +67,17 @@ const ZONA_HORARIA_DE_LIMA = 'America/Lima'
 const MENSAJE_DECLARACION_NO_MOSTRADA = 'Primero confirma tus datos para ver la declaración jurada.'
 const MENSAJE_ERROR_AL_ACEPTAR =
   'Tuvimos un problema al registrar tu aceptación. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
+// La carpeta privada de Drive donde van el documento de identidad y la firma (H6).
+const PROPIEDAD_ID_CARPETA_DOCUMENTOS = 'ID_CARPETA_DOCUMENTOS'
+const TIPOS_MIME: Readonly<Record<Formato, string>> = {
+  pdf: 'application/pdf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+}
+const MENSAJES_DE_ARCHIVO_RECIBIDO: Readonly<Record<CualDocumento, string>> = {
+  documentoDeIdentidad: 'Recibimos tu documento de identidad.',
+  firma: 'Recibimos tu firma.',
+}
 const PREFIJO_DE_INTENTOS = 'intentos_'
 const PREFIJO_DE_SESION = 'sesion_'
 const SEGUNDOS_DE_SESION = 60 * 60
@@ -308,9 +322,28 @@ function aceptarConLaSesion(leida: SolicitudDeAceptacionConSesion): RespuestaDeA
   return { aceptado: true, mensaje: MENSAJE_DECLARACION_ACEPTADA }
 }
 
-// H6: el egresado sube su documento de identidad o su firma.
-export function subirDocumento(_datos: unknown): { readonly subido: boolean; readonly mensaje: string } {
-  return { subido: false, mensaje: '' }
+type RespuestaDeSubida = { readonly subido: boolean; readonly mensaje: string }
+
+type SolicitudDeSubida = {
+  readonly sesion: string
+  readonly cual: CualDocumento
+  // El archivo en base64: el nombre que tenía en la computadora del egresado no llega.
+  readonly contenido: string
+}
+
+// H6: el egresado sube su documento de identidad o su firma. El archivo va a la
+// carpeta privada de Drive con un nombre sin datos personales.
+export function subirDocumento(datos: unknown): RespuestaDeSubida {
+  const { cual, contenido } = datos as SolicitudDeSubida
+  const bytes = Utilities.base64Decode(contenido)
+  const revision = revisarArchivo(cual, bytes)
+  if (!revision.valido) return { subido: false, mensaje: revision.mensaje }
+  const carpeta = DriveApp.getFolderById(
+    propiedadObligatoria(PropertiesService.getScriptProperties(), PROPIEDAD_ID_CARPETA_DOCUMENTOS),
+  )
+  const nombre = nombreDelArchivo(cual, revision.formato, Utilities.getUuid())
+  carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[revision.formato], nombre))
+  return { subido: true, mensaje: MENSAJES_DE_ARCHIVO_RECIBIDO[cual] }
 }
 
 // Sheets guarda la fecha y la hora en la zona del archivo: fuera de Lima, la

@@ -164,11 +164,59 @@ function codigosFicticios(): () => string {
 
 export const SECRETO_DE_PRUEBA = 'secreto-ficticio-solo-para-pruebas'
 
-// Como Utilities.computeHmacSha256Signature: bytes con signo (de -128 a 127).
+// Apps Script entrega los bytes con signo (de -128 a 127).
+function conSigno(byte: number): number {
+  return byte > 127 ? byte - 256 : byte
+}
+
+// Como Utilities.computeHmacSha256Signature: bytes con signo.
 function firmaHmacSha256(valor: string, clave: string): number[] {
-  return [...createHmac('sha256', clave).update(valor, 'utf8').digest()].map((byte) =>
-    byte > 127 ? byte - 256 : byte,
-  )
+  return [...createHmac('sha256', clave).update(valor, 'utf8').digest()].map(conSigno)
+}
+
+// Como Utilities.base64Decode: bytes con signo.
+function decodificarBase64(texto: string): number[] {
+  return [...Buffer.from(texto, 'base64')].map(conSigno)
+}
+
+// Como Utilities.newBlob: los bytes de un archivo, con su tipo y su nombre.
+function blobEnMemoria(bytes: number[], tipo: string, nombre: string) {
+  return { getBytes: () => bytes, getContentType: () => tipo, getName: () => nombre }
+}
+
+type BlobEnMemoria = ReturnType<typeof blobEnMemoria>
+
+// Un archivo que la app guardó en Drive (H6).
+export type ArchivoEnDrive = {
+  readonly id: string
+  readonly carpeta: string
+  readonly nombre: string
+  readonly tipo: string
+  readonly bytes: number[]
+}
+
+// Como DriveApp, con una sola carpeta: la carpeta privada de los documentos (H6).
+export function driveEnMemoria(idDeLaCarpeta: string) {
+  const archivos: ArchivoEnDrive[] = []
+  const DriveApp = {
+    getFolderById(id: string) {
+      if (id !== idDeLaCarpeta) throw new Error('No se encontró la carpeta.')
+      return {
+        createFile(blob: BlobEnMemoria) {
+          const archivo = {
+            id: `archivo-ficticio-${archivos.length + 1}`,
+            carpeta: id,
+            nombre: blob.getName(),
+            tipo: blob.getContentType(),
+            bytes: blob.getBytes(),
+          }
+          archivos.push(archivo)
+          return { getId: () => archivo.id }
+        },
+      }
+    },
+  }
+  return { archivos, DriveApp }
 }
 
 // Los servicios de Google que usa ingresarALaApp, con BD_Egresados en memoria.
@@ -187,6 +235,8 @@ export function googleEnMemoria(
   const ID_DE_BD_EGRESADOS = 'id-de-prueba-de-bd-egresados'
   const ID_DE_BD_INSCRIPCIONES = 'id-de-prueba-de-bd-inscripciones'
   const ID_DE_BD_CALENDARIO = 'id-de-prueba-de-bd-calendario'
+  const ID_DE_LA_CARPETA_DE_DOCUMENTOS = 'id-de-prueba-de-la-carpeta-de-documentos'
+  const drive = driveEnMemoria(ID_DE_LA_CARPETA_DE_DOCUMENTOS)
   const candado = candadoEnMemoria()
   const cache = cacheEnMemoria()
   const usosSinCandado: string[] = []
@@ -199,6 +249,7 @@ export function googleEnMemoria(
       ID_BD_EGRESADOS: ID_DE_BD_EGRESADOS,
       ID_BD_INSCRIPCIONES: ID_DE_BD_INSCRIPCIONES,
       ID_BD_CALENDARIO: ID_DE_BD_CALENDARIO,
+      ID_CARPETA_DOCUMENTOS: ID_DE_LA_CARPETA_DE_DOCUMENTOS,
       SECRETO_INTENTOS: SECRETO_DE_PRUEBA,
     },
     (uso, clave) => {
@@ -249,6 +300,7 @@ export function googleEnMemoria(
       warn: (...partes: unknown[]) => avisos.push(unirPartes(partes)),
     },
     CacheService: { getScriptCache: () => cache },
+    DriveApp: drive.DriveApp,
     LockService: { getScriptLock: () => candado },
     PropertiesService: { getScriptProperties: () => propiedades },
     SpreadsheetApp: {
@@ -256,11 +308,17 @@ export function googleEnMemoria(
         getSheetByName: (nombre: string) => hojas[`${id}/${nombre}`] ?? null,
       }),
     },
-    Utilities: { computeHmacSha256Signature: firmaHmacSha256, getUuid: codigosFicticios() },
+    Utilities: {
+      base64Decode: decodificarBase64,
+      computeHmacSha256Signature: firmaHmacSha256,
+      getUuid: codigosFicticios(),
+      newBlob: blobEnMemoria,
+    },
   }
   return {
     propiedades,
     cache,
+    archivosEnDrive: drive.archivos,
     filasDeDatosActualizados,
     filasDeDeclaraciones,
     candado,

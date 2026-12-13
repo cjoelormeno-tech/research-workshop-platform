@@ -408,6 +408,44 @@ test('ante un error inesperado, aceptarDeclaracion registra el contexto sin dato
   ])
 })
 
+// H6: archivos ficticios, con los primeros bytes de cada formato.
+const PDF_FICTICIO = [...Buffer.from('%PDF-1.7\ndocumento de identidad ficticio')]
+const enBase64 = (bytes: number[]) => Buffer.from(bytes).toString('base64')
+
+// Como en la página: entra, confirma sus datos y acepta la DJ. Devuelve el código de sesión.
+function aceptarLaDeclaracion(contexto: Awaited<ReturnType<typeof cargarPaquete>>): string {
+  const sesion = verLaDeclaracion(contexto)
+  contexto.aceptarDeclaracion({ sesion, acepto: true })
+  return sesion
+}
+
+test('subirDocumento guarda el archivo en la carpeta privada con un nombre sin datos personales', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  const resultado = contexto.subirDocumento({
+    sesion,
+    cual: 'documentoDeIdentidad',
+    contenido: enBase64(PDF_FICTICIO),
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    subido: true,
+    mensaje: 'Recibimos tu documento de identidad.',
+  })
+  // El nombre lleva el segundo código del doble de Utilities.getUuid (el primero fue la sesión).
+  assert.deepEqual(google.archivosEnDrive, [
+    {
+      id: 'archivo-ficticio-1',
+      carpeta: 'id-de-prueba-de-la-carpeta-de-documentos',
+      nombre: 'documento-de-identidad-sesion-ficticia-2.pdf',
+      tipo: 'application/pdf',
+      bytes: PDF_FICTICIO,
+    },
+  ])
+})
+
 test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
   // La caché borra el código a la hora (o antes): un código vencido ya no está, como uno inventado.
   const google = googleEnMemoria()

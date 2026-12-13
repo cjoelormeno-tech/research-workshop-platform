@@ -910,7 +910,7 @@ Reglas (`src/subir-documentos/`):
 
 Apps Script:
 - [x] el paquete deja al navegador llamar también a subirDocumento
-- [ ] subirDocumento guarda el archivo en la carpeta privada con un nombre sin datos
+- [x] subirDocumento guarda el archivo en la carpeta privada con un nombre sin datos
       personales
 - [ ] subirDocumento registra en "Documentos subidos" el documento, cuál es, el archivo y la
       fecha y la hora
