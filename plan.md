@@ -755,7 +755,9 @@ Apps Script:
 - [x] confirmarDatos entrega los datos de la DJ, con los nombres ya corregidos
 - [x] aceptarDeclaracion guarda en "Declaraciones juradas" el documento, la fecha y la hora
       de la aceptación y la dirección
-- [ ] aceptarDeclaracion sin "Acepto" responde el mensaje amable y no escribe
+- [x] aceptarDeclaracion sin "Acepto" responde el mensaje amable y no escribe (pasa desde
+      el inicio: esa conexión se escribió con la prueba de guardar la aceptación; sin ella,
+      la prueba falla)
 - [ ] aceptarDeclaracion con un código vencido o inventado pide volver a ingresar y no
       escribe
 - [ ] aceptarDeclaracion rechaza datos que no son del tipo esperado o son demasiado largos

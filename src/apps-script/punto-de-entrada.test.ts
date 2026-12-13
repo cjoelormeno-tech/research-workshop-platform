@@ -274,6 +274,20 @@ test('aceptarDeclaracion guarda en "Declaraciones juradas" el documento, la fech
   ])
 })
 
+test('aceptarDeclaracion sin "Acepto" responde el mensaje amable y no escribe', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: false, direccion: DIRECCION })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    aceptado: false,
+    mensaje: 'Para continuar, lee la declaración jurada y marca "Acepto".',
+  })
+  assert.deepEqual(google.filasDeDeclaraciones, [TITULOS_DE_DECLARACIONES_JURADAS])
+})
+
 test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
   // La caché borra el código a la hora (o antes): un código vencido ya no está, como uno inventado.
   const google = googleEnMemoria()
