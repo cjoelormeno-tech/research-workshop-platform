@@ -1,0 +1,35 @@
+// Datos de contacto que el egresado confirma o corrige después de entrar (H4):
+// nombres, apellidos, correo personal y celular.
+import type { Egresado } from '../ingreso/reconocer-egresado.ts'
+
+export type DatosDeContacto = Pick<
+  Egresado,
+  'nombres' | 'apellidoPaterno' | 'apellidoMaterno' | 'correoPersonal' | 'celular'
+>
+
+// Siempre la misma cantidad de asteriscos, para no revelar cuánto mide el dato.
+const ASTERISCOS_DEL_CORREO = '*****'
+const ASTERISCOS_DEL_CELULAR = '******'
+const CIFRAS_VISIBLES_DEL_CELULAR = 3
+
+// Lo que ve el egresado al entrar: el correo y el celular en parte ocultos, para
+// que nadie más los vea completos.
+export function datosParaConfirmar(egresado: Egresado): DatosDeContacto {
+  return {
+    nombres: egresado.nombres,
+    apellidoPaterno: egresado.apellidoPaterno,
+    apellidoMaterno: egresado.apellidoMaterno,
+    correoPersonal: ocultarCorreo(egresado.correoPersonal),
+    celular: ocultarCelular(egresado.celular),
+  }
+}
+
+// e*****@example.com: la primera letra y el dominio.
+function ocultarCorreo(correo: string): string {
+  return correo.slice(0, 1) + ASTERISCOS_DEL_CORREO + correo.slice(correo.lastIndexOf('@'))
+}
+
+// ******123: las tres últimas cifras.
+function ocultarCelular(celular: string): string {
+  return ASTERISCOS_DEL_CELULAR + celular.slice(-CIFRAS_VISIBLES_DEL_CELULAR)
+}
