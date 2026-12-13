@@ -841,14 +841,17 @@ Investigación". Las reglas que valen para todas están en `docs/ia.md`.
 Decisión de Joel (12/12): el proyecto empieza con herramientas gratuitas, usa la API de
 Claude desde 2027 y no usa Google Cloud por ahora. En diciembre no hay historias de IA:
 Ventas y Marketing usan la app Gemini que ya trae Workspace for Education, sin programar.
-IA1 e IA2 entran en enero y no desplazan a H12-H15 ni a E1-E5.
+IA1 e IA2 entran en enero y no desplazan a H12-H15 ni a E1-E5. IA3 entra con H13 o
+después, cuando Joel confirme las preguntas 8 y 24.
 
 En lenguaje llano:
 
 - La app de Apps Script le pregunta a Claude por internet. La clave de la API va en las
   propiedades del script, nunca en el repositorio. No hace falta Google Cloud.
 - La IA sugiere y redacta; nunca aprueba, rechaza, valida ni anula nada.
-- A Claude solo le llega lo necesario: preguntas sin datos personales o cifras sumadas.
+- A Claude solo le llega lo necesario: preguntas a las que se les quitó el número de
+  documento, el correo y el celular, o cifras sumadas. Igual se le pide al egresado que no
+  escriba datos personales.
 
 Para el equipo técnico:
 
@@ -863,10 +866,17 @@ Para el equipo técnico:
   datos ficticios) van aparte de `npm test`, porque llaman al servicio real y cuestan. Se
   corren antes de cada cambio en las instrucciones o el modelo.
 - Antes de programar, consultar la documentación vigente de la API de Claude.
+- El asistente de IA1 es una página propia de la app de Apps Script, a la que se llega con
+  un botón de la landing. Así la landing sigue sin campos ni formularios, como decidió H3,
+  y su prueba de vigilancia no cambia. Ponerlo dentro de la landing cambiaría esa decisión
+  y necesita la aprobación de Joel.
+- Cualquier función que envíe a la IA datos personales (comprobantes, fotos, celulares)
+  cambia primero las reglas de `docs/ia.md`, con el visto bueno de protección de datos de
+  la USMP.
 
-#### IA1 Preguntarle al asistente del taller desde la landing
+#### IA1 Preguntarle al asistente del taller
 
-Como egresado interesado, quiero preguntar sobre el taller en la landing y recibir una
+Como egresado interesado, quiero preguntar sobre el taller desde la landing y recibir una
 respuesta al momento, para resolver mis dudas a cualquier hora sin esperar a un asesor.
 
 Criterios de aceptación:
@@ -875,30 +885,43 @@ Criterios de aceptación:
   del taller, las preguntas frecuentes aprobadas y las fechas de BD_Calendario.
 - Dada una pregunta cuya respuesta no está en esa información, entonces el asistente dice
   que no la sabe y ofrece el WhatsApp de Ventas con el mensaje ya escrito.
-- Antes de la primera pregunta, la landing avisa que responde un asistente automático con
-  IA (D.S. N.° 115-2025-PCM, transparencia).
+- La landing tiene un botón "Pregúntale al asistente" que abre la página del asistente en
+  la app. La landing sigue sin campos ni formularios.
+- Antes de la primera pregunta, la página avisa que responde un asistente automático con
+  IA (D.S. N.° 115-2025-PCM, transparencia) y pide no escribir datos personales.
 - El asistente no pide DNI, fecha de nacimiento ni datos de pago. Si el egresado escribe un
   número de documento, un correo o un celular, se quitan de la pregunta antes de enviarla a
-  Claude.
+  Claude y antes de registrarla.
 - Una pregunta vacía o de más de 500 caracteres recibe un mensaje amable, sin llamar a
-  Claude.
-- Al llegar al límite diario de preguntas, o si Claude no responde, el asistente dice que
-  no está disponible y ofrece el WhatsApp de Ventas.
-- Cada pregunta queda registrada sin datos personales, con la respuesta, la fecha y si
-  derivó a WhatsApp, para revisar la calidad y armar el mapa de dudas.
+  Claude. Una de 500 caracteres exactos sí se acepta.
+- La respuesta se muestra siempre como texto, nunca como HTML.
+- Al llegar al límite diario de preguntas (una constante con nombre; propuesta: 300 al día,
+  unos US$ 5 diarios como máximo con Opus 5.5), o si Claude no responde o responde en un
+  formato inesperado, el asistente dice que no está disponible y ofrece el WhatsApp de
+  Ventas.
+- Cada pregunta queda registrada, ya sin documento, correo ni celular, con la respuesta, la
+  fecha y si derivó a WhatsApp, para revisar la calidad. Cuánto tiempo se guarda es la
+  pregunta 22.
+- Indicador: preguntas por semana que el asistente respondió sin derivar a WhatsApp.
 
 Pruebas:
 - [ ] rechaza una pregunta vacía con un mensaje amable, sin llamar al modelo
-- [ ] rechaza una pregunta de más de 500 caracteres con un mensaje amable
-- [ ] quita de la pregunta números de documento, correos y celulares antes de enviarla
+- [ ] acepta una pregunta de 500 caracteres y rechaza una de 501 con un mensaje amable
+- [ ] quita de la pregunta los números de documento (DNI, carné de extranjería o pasaporte)
+- [ ] quita de la pregunta los correos
+- [ ] quita de la pregunta los celulares, con o sin el código +51
 - [ ] arma las instrucciones del modelo solo con la información oficial y las fechas vigentes
 - [ ] devuelve al egresado la respuesta del modelo (modelo en memoria)
 - [ ] cuando el modelo no sabe la respuesta, ofrece el WhatsApp de Ventas con el mensaje escrito
+- [ ] si la respuesta del modelo no tiene el formato esperado, ofrece el WhatsApp de Ventas
 - [ ] si el modelo falla o no hay clave configurada, ofrece el WhatsApp de Ventas
 - [ ] deja de llamar al modelo al llegar al límite diario de preguntas
-- [ ] registra la pregunta sin datos personales, la respuesta y si derivó a WhatsApp
-- [ ] la landing avisa que responde un asistente automático antes de la primera pregunta
-- [ ] la landing envía la pregunta a la app y muestra la respuesta (página en jsdom)
+- [ ] cuenta la pregunta con el candado tomado y llama al modelo fuera del candado
+- [ ] registra la pregunta ya limpia, la respuesta, la fecha y si derivó a WhatsApp
+- [ ] la página del asistente avisa que responde una IA y pide no escribir datos personales
+- [ ] la página del asistente muestra la respuesta como texto, sin interpretar HTML
+- [ ] la página del asistente envía la pregunta a la app y muestra la respuesta (jsdom)
+- [ ] la landing enlaza a la página del asistente sin agregar campos ni formularios
 - [ ] el adaptador llama a la API de Claude con la clave de las propiedades del script
 
 #### IA2 Recibir cada lunes el informe narrado de la convocatoria
@@ -917,16 +940,27 @@ Criterios de aceptación:
 - Si un número del párrafo no está en la tabla, o si Claude no responde, el correo sale
   solo con la tabla.
 - Fuera de una convocatoria no sale ningún informe.
+- Si no hay destinatarios configurados, no se envía nada y queda registrado.
 - Necesita los estados de H8 a H11 y la definición de abandono de H13.
+- Indicador: lunes en que el informe salió completo, con párrafo, y la opinión de los jefes
+  en marzo.
 
 Pruebas:
-- [ ] calcula las cifras de la semana desde los estados de BD_Inscripciones (hoja en memoria)
+- [ ] cuenta los preinscritos de la semana
+- [ ] cuenta los que tienen recibo
+- [ ] cuenta los comprobantes en revisión
+- [ ] cuenta los inscritos
+- [ ] calcula el ingreso confirmado con S/ 4,600 por inscrito
+- [ ] cuenta los abandonos por paso
 - [ ] calcula la variación frente a la semana anterior
 - [ ] el pedido al modelo lleva solo cifras sumadas, sin nombres ni documentos
 - [ ] arma el correo con el párrafo del modelo y la tabla de cifras (modelo en memoria)
 - [ ] si un número del párrafo no está en la tabla, envía solo la tabla
 - [ ] si el modelo falla, envía solo la tabla
 - [ ] no envía el informe fuera de una convocatoria
+- [ ] no envía y lo registra si no hay destinatarios configurados
+- [ ] el informe sale de la cuenta no-reply (correo en memoria)
+- [ ] lee los estados desde BD_Inscripciones (hoja en memoria)
 - [ ] el activador de los lunes llama al envío del informe
 
 #### IA3 Mensaje de rescate sugerido en el aviso de abandonos
@@ -939,6 +973,7 @@ Criterios de aceptación:
 - Cada paso tiene un mensaje fijo, redactado con ayuda de IA y aprobado por Joel. El
   sistema no llama a ninguna IA: solo elige el mensaje del paso.
 - Si un paso no tiene mensaje propio, se usa uno general.
+- Indicador: egresados que retoman su inscripción después del mensaje.
 
 Pruebas:
 - [ ] el resumen de abandonos incluye el mensaje sugerido del paso de cada egresado
@@ -946,12 +981,16 @@ Pruebas:
 
 #### Después del piloto (cada una se planifica cuando Joel la priorice)
 
-- **Con el visto bueno de protección de datos de la USMP:** pre-lectura del comprobante
-  de pago (la IA lee monto, fecha y número de operación y el asistente sigue validando en
-  SAP), mapa mensual de dudas del asistente, ayuda dentro de la app según el paso y
-  preguntas sobre la convocatoria en lenguaje natural.
-- **Siguientes convocatorias:** asistente en WhatsApp, revisión previa de la foto del DNI
-  y de la firma, y sugerencia de grupos por tema de investigación.
+- **Febrero a abril, con el visto bueno de protección de datos de la USMP:** pre-lectura
+  del comprobante de pago (la IA lee monto, fecha y número de operación y el asistente
+  sigue validando en SAP), mapa mensual de dudas del asistente y ayuda dentro de la app
+  según el paso.
+- **Cuando haya dos convocatorias para comparar:** preguntas sobre la convocatoria en
+  lenguaje natural, solo con cifras sumadas.
+- **Siguientes convocatorias, también con ese visto bueno:** asistente en WhatsApp y
+  revisión previa de la foto del DNI y de la firma.
+- **Hoy fuera del alcance:** sugerencia de grupos por tema de investigación, porque
+  Gestión de la investigación no usa el sistema.
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (H3) `src/ingreso/hoja.ts` (la forma de la hoja y la búsqueda de columnas por título) ya
@@ -1006,8 +1045,8 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 19. (H3) Cuando ya cerró una convocatoria y BD_Calendario aún no tiene la siguiente, ¿qué
     dice la landing? Propuesta: "Pronto anunciaremos las nuevas fechas" y el WhatsApp de
     Ventas, sin botón "Inscríbete".
-20. (IA) ¿Quién abre la cuenta de la API de Claude en enero y a nombre de quién llega la
-    factura?
+20. (IA) ¿Quién abre la cuenta de la API de Claude en enero, a nombre de quién llega la
+    factura y cuánto se puede gastar al mes como máximo?
 21. (IA1) ¿Qué preguntas frecuentes aprobadas usa el asistente, además del documento del
     taller? Propuesta: las de la landing. ¿Quién revisa cada semana una muestra de sus
     respuestas durante el piloto?

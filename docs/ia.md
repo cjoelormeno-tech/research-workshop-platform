@@ -17,12 +17,15 @@ historias y sus pruebas están en `plan.md`, en "Funciones con IA generativa".
    de la API va en las propiedades del script, nunca en el código.
 5. **Cada función se mide.** Antes de construirla se fija un indicador para mostrar un
    antes y un después.
+6. **Más datos, primero nuevas reglas.** Una función que envíe datos personales a la IA
+   (comprobantes, fotos, celulares) cambia primero este documento, con el visto bueno de
+   protección de datos de la USMP.
 
 ## Qué recibe la IA en cada función
 
 | Historia | Función | Qué recibe la IA | Quién decide |
 | --- | --- | --- | --- |
-| IA1 | Asistente del taller en la landing | La pregunta sin datos personales, el documento del taller, las preguntas frecuentes aprobadas y las fechas de la convocatoria | El egresado; lo que el asistente no sabe pasa a Ventas por WhatsApp |
+| IA1 | Asistente del taller, enlazado desde la landing | La pregunta sin número de documento, correo ni celular; el documento del taller, las preguntas frecuentes aprobadas y las fechas de la convocatoria | El egresado; lo que el asistente no sabe pasa a Ventas por WhatsApp |
 | IA2 | Informe semanal narrado | Cifras sumadas de la convocatoria | El sistema calcula las cifras; si el párrafo no coincide con ellas, sale solo la tabla |
 | IA3 | Mensajes de rescate por paso | Nada en vivo: los textos se redactan una vez con ayuda de IA | El cliente aprueba los textos y el asesor decide si los envía |
 
