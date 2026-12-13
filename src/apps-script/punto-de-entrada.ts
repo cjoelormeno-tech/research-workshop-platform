@@ -54,6 +54,10 @@ const LONGITUD_MAXIMA_DE_UN_DATO = 30
 const MENSAJE_DATOS_ILEGIBLES =
   'Revisa tus datos: escribe solo tu número de documento y tu fecha de nacimiento.'
 const MENSAJE_DATOS_CONFIRMADOS = 'Gracias. Tus datos están confirmados.'
+// Alcanza para nombres compuestos y correos largos; el código de sesión mide 36.
+const LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO = 100
+const MENSAJE_DATOS_DE_CONTACTO_ILEGIBLES =
+  'Revisa tus datos: escribe solo tus nombres, tus apellidos, tu correo y tu celular.'
 const MENSAJE_ERROR_INESPERADO =
   'Tuvimos un problema al revisar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 
@@ -181,7 +185,9 @@ type SolicitudDeConfirmacion = DatosDeContacto & { readonly sesion: string }
 // guardan en "Datos actualizados" (BD_Inscripciones) y no en BD_Egresados, que se
 // arma con fórmulas desde Admisión: escribir encima las rompería.
 export function confirmarDatos(datos: unknown): RespuestaDeConfirmacion {
-  const { sesion, ...propuestos } = datos as SolicitudDeConfirmacion
+  const solicitud = leerConfirmacion(datos)
+  if (!solicitud) return { confirmado: false, mensaje: MENSAJE_DATOS_DE_CONTACTO_ILEGIBLES }
+  const { sesion, ...propuestos } = solicitud
   const documento = CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)
   if (documento === null) return SESION_VENCIDA
   const propiedades = PropertiesService.getScriptProperties()
@@ -234,8 +240,31 @@ function leerSolicitud(datos: unknown): SolicitudDeIngreso | null {
   return { documento, fechaNacimiento }
 }
 
-function esTextoCorto(valor: unknown): valor is string {
-  return typeof valor === 'string' && valor.length <= LONGITUD_MAXIMA_DE_UN_DATO
+function esTextoCorto(valor: unknown, longitudMaxima = LONGITUD_MAXIMA_DE_UN_DATO): valor is string {
+  return typeof valor === 'string' && valor.length <= longitudMaxima
+}
+
+const CAMPOS_DE_LA_CONFIRMACION = [
+  'sesion',
+  'nombres',
+  'apellidoPaterno',
+  'apellidoMaterno',
+  'correoPersonal',
+  'celular',
+] as const
+
+// Lo que llega del navegador puede venir manipulado: solo se aceptan textos de
+// largo razonable en cada campo.
+function leerConfirmacion(datos: unknown): SolicitudDeConfirmacion | null {
+  if (typeof datos !== 'object' || datos === null) return null
+  const recibidos = datos as Record<string, unknown>
+  const sonTextos = CAMPOS_DE_LA_CONFIRMACION.every((campo) =>
+    esTextoCorto(recibidos[campo], LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO),
+  )
+  if (!sonTextos) return null
+  return Object.fromEntries(
+    CAMPOS_DE_LA_CONFIRMACION.map((campo) => [campo, recibidos[campo]]),
+  ) as SolicitudDeConfirmacion
 }
 
 // Los ID de las hojas y el secreto van en las propiedades del script, nunca en

@@ -648,7 +648,7 @@ Apps Script:
 - [x] confirmarDatos con un dato inválido responde el mensaje amable y no escribe (pasa
       desde el inicio: esa conexión se escribió con la prueba de guardar los cambios; sin
       ella, la prueba falla)
-- [ ] confirmarDatos rechaza datos que no son texto o son demasiado largos
+- [x] confirmarDatos rechaza datos que no son texto o son demasiado largos
 - [ ] ante un error inesperado, confirmarDatos registra el contexto sin datos personales y
       muestra un mensaje genérico
 

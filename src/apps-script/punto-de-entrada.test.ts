@@ -251,6 +251,32 @@ test('confirmarDatos con un dato inválido responde el mensaje amable y no escri
   assert.deepEqual(google.filasDeDatosActualizados, [TITULOS_DE_DATOS_ACTUALIZADOS])
 })
 
+test('confirmarDatos rechaza datos que no son texto o son demasiado largos', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  const ilegibles = [
+    null,
+    'texto suelto',
+    { ...SIN_CAMBIOS, sesion: 123 },
+    { sesion, ...SIN_CAMBIOS, celular: undefined },
+    { sesion, ...SIN_CAMBIOS, nombres: ['Egresada'] },
+    { sesion, ...SIN_CAMBIOS, nombres: 'A'.repeat(101) },
+  ]
+
+  for (const datos of ilegibles) {
+    assert.deepEqual(
+      comoLoRecibeElNavegador(contexto.confirmarDatos(datos)),
+      {
+        confirmado: false,
+        mensaje: 'Revisa tus datos: escribe solo tus nombres, tus apellidos, tu correo y tu celular.',
+      },
+      JSON.stringify(datos),
+    )
+  }
+  assert.deepEqual(google.filasDeDatosActualizados, [TITULOS_DE_DATOS_ACTUALIZADOS])
+})
+
 test('al volver a entrar, el egresado ve sus datos actualizados', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
