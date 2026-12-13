@@ -63,3 +63,16 @@ test('pide escribir la dirección cuando llega vacía', () => {
     )
   }
 })
+
+test('rechaza una dirección que empieza con un signo (por ejemplo, "=")', () => {
+  // Sheets tomaría como fórmula un texto que empieza con =, +, - o @.
+  for (const direccion of ['=HYPERLINK("https://example.com")', ' +1+1', '-Av. Ficticia', '@Ficticia']) {
+    const revision = revisarAceptacion({ acepto: true, direccion })
+
+    assert.deepEqual(
+      revision,
+      { valido: false, mensaje: 'Revisa tu dirección: debe empezar con una letra o un número.' },
+      direccion,
+    )
+  }
+})

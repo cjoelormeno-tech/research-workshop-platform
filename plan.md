@@ -744,7 +744,7 @@ Reglas (`src/declaracion-jurada/`):
 - [x] el nombre completo de quien no tiene apellido materno no lleva espacios de más
 - [x] no deja continuar sin marcar "Acepto"
 - [x] pide escribir la dirección cuando llega vacía
-- [ ] rechaza una dirección que empieza con un signo (por ejemplo, "=")
+- [x] rechaza una dirección que empieza con un signo (por ejemplo, "=")
 - [ ] acepta una dirección con tildes, ñ, números y signos como N.º, #, / y comas, y la
       guarda sin espacios alrededor
 - [ ] arma la fila de "Declaraciones juradas" con el documento, la fecha y la dirección,

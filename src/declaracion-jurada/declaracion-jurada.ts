@@ -46,10 +46,18 @@ export type RevisionDeAceptacion =
 
 const MENSAJE_SIN_ACEPTAR = 'Para continuar, lee la declaración jurada y marca "Acepto".'
 const MENSAJE_SIN_DIRECCION = 'Escribe tu dirección: la declaración jurada la pide.'
+// Empieza con una letra o un número: así nunca con =, +, - o @, que Sheets tomaría
+// como fórmula.
+const COMIENZO_DE_DIRECCION = /^[\p{L}\p{N}]/u
+const MENSAJE_DIRECCION_CON_SIGNO = 'Revisa tu dirección: debe empezar con una letra o un número.'
 
 export function revisarAceptacion(solicitud: SolicitudDeAceptacion): RevisionDeAceptacion {
   if (!solicitud.acepto) return { valido: false, mensaje: MENSAJE_SIN_ACEPTAR }
-  if (solicitud.direccion.trim() === '') return { valido: false, mensaje: MENSAJE_SIN_DIRECCION }
+  const direccion = solicitud.direccion.trim()
+  if (direccion === '') return { valido: false, mensaje: MENSAJE_SIN_DIRECCION }
+  if (!COMIENZO_DE_DIRECCION.test(direccion)) {
+    return { valido: false, mensaje: MENSAJE_DIRECCION_CON_SIGNO }
+  }
   return { valido: true, direccion: solicitud.direccion }
 }
 
