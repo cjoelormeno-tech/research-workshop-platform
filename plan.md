@@ -709,7 +709,7 @@ requisito sin imprimir nada.
 
 Criterios de aceptación:
 - Dado que confirmó sus datos, entonces ve el texto del Anexo 3 con su nombre completo, su
-  documento, su maestría, su dirección y su celular.
+  documento, su maestría, su correo electrónico y su celular.
 - Dado que no marca "Acepto", cuando quiere seguir, entonces ve un mensaje amable y no se
   guarda nada.
 - Dado que marca "Acepto", entonces BD_Inscripciones guarda la fecha y la hora de la
@@ -718,19 +718,18 @@ Criterios de aceptación:
 Decisiones técnicas (en lenguaje llano):
 - La DJ en pantalla copia el texto del Anexo 3 del documento del taller. Los datos del
   egresado salen de BD_Egresados con lo que corrigió en H4.
-- Como en H4, el documento y el celular se ven en parte ocultos (`*****000`): la pantalla
-  nunca muestra completos el documento, el correo ni el celular. El PDF de H7 los llevará
-  completos.
+- Joel aclaró (13/12, pregunta 27) que la "Dirección" del Anexo 3 es la dirección de correo
+  electrónico: la DJ dice "Correo electrónico" y lleva el correo que el egresado confirmó o
+  actualizó en "Confirma tus datos". El PDF de H7 se completa con ese correo. No se pide
+  una dirección postal.
+- Como en H4, el documento, el correo y el celular se ven en parte ocultos (`*****000`): la
+  pantalla nunca los muestra completos. El PDF de H7 los llevará completos.
 - El Anexo 3 dice "Identificado con DNI Nº", pero también se inscriben personas con carné de
   extranjería o pasaporte: la versión en línea dice "identificado(a) con documento N.º". Y
   "Egresado de la Maestría con mención en" pasa a "egresado(a) de la Maestría en Solución
   de Conflictos", porque el piloto es solo para la MSC. Joel puede cambiar estos textos.
-- La dirección no está en BD_Egresados (pregunta 27). Mientras Joel decide, se sigue la
-  opción recomendada: el egresado la escribe en la DJ antes de marcar "Acepto". Debe empezar
-  con una letra o un número (nunca con "=", que Sheets tomaría como fórmula) y mide como
-  máximo 150 caracteres.
 - La aceptación se guarda en la pestaña "Declaraciones juradas" de BD_Inscripciones, con
-  las columnas ID, Fecha de aceptación y Dirección. Cada aceptación agrega una fila. La fecha
+  las columnas ID y Fecha de aceptación. Cada aceptación agrega una fila. La fecha
   se guarda como fecha y hora de Sheets: el archivo BD_Inscripciones debe estar en la zona
   horaria de Lima (README).
 - Al volver a entrar, el egresado vuelve a pasar por sus datos y por la DJ. Saltar los
@@ -743,12 +742,13 @@ Reglas (`src/declaracion-jurada/`):
 - [x] la DJ muestra el documento y el celular en parte ocultos
 - [x] el nombre completo de quien no tiene apellido materno no lleva espacios de más
 - [x] no deja continuar sin marcar "Acepto"
-- [x] pide escribir la dirección cuando llega vacía
-- [x] rechaza una dirección que empieza con un signo (por ejemplo, "=")
-- [x] acepta una dirección con tildes, ñ, números y signos como N.º, #, / y comas, y la
-      guarda sin espacios alrededor
+- [x] pide escribir la dirección cuando llega vacía (se quita: la dirección es el correo)
+- [x] rechaza una dirección que empieza con un signo (se quita: la dirección es el correo)
+- [x] acepta una dirección con tildes, ñ, números y signos como N.º, #, / y comas (se
+      quita: la dirección es el correo)
 - [x] arma la fila de "Declaraciones juradas" con el documento, la fecha y la dirección,
       cada uno bajo su título
+- [ ] la DJ muestra el correo electrónico en parte oculto (Joel, pregunta 27)
 
 Apps Script:
 - [x] el paquete deja al navegador llamar también a aceptarDeclaracion
@@ -763,6 +763,8 @@ Apps Script:
 - [x] aceptarDeclaracion rechaza datos que no son del tipo esperado o son demasiado largos
 - [x] ante un error inesperado, aceptarDeclaracion registra el contexto sin datos
       personales y muestra un mensaje genérico
+- [ ] aceptarDeclaracion guarda en "Declaraciones juradas" solo el documento y la fecha y
+      la hora de la aceptación, sin dirección (quita la dirección de las reglas y de la fila)
 
 Página:
 - [x] tras confirmar sus datos, la página muestra la DJ con el nombre, la maestría y el
@@ -770,13 +772,16 @@ Página:
 - [x] la DJ de la página tiene las once declaraciones del Anexo 3 y el párrafo final
 - [x] la página envía a aceptarDeclaracion el código de sesión, si marcó "Acepto" y la
       dirección
+- [ ] la DJ de la página muestra el correo electrónico en parte oculto
+- [ ] la página envía a aceptarDeclaracion solo el código de sesión y si marcó "Acepto"
+      (quita el campo de la dirección)
 - [ ] la página muestra la respuesta de aceptarDeclaracion como texto
 - [ ] si la llamada a aceptarDeclaracion falla, muestra un mensaje amable y permite volver
       a intentar
 - [ ] mientras espera la respuesta de aceptarDeclaracion, la página no vuelve a enviar
 - [ ] si la sesión venció, la página vuelve a mostrar el ingreso
-- [ ] al mostrar la DJ, la página empieza con la casilla sin marcar, la dirección vacía y
-      sin mensaje
+- [ ] al mostrar la DJ, la página empieza con la casilla sin marcar y sin mensaje
+- [ ] la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho
 
 Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar sus datos,
 leer la DJ, intentar seguir sin marcar "Acepto", marcarlo y ver la fila nueva en
@@ -1256,14 +1261,16 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     de contacto corregidos?
 26. (H4, para la universidad) ¿Hace falta un aviso de privacidad (deber de información de
     la Ley N.° 29733) junto al formulario donde el egresado escribe sus datos nuevos?
-27. (H5) La DJ pide la dirección y BD_Egresados no la tiene. ¿El egresado la escribe en la
-    DJ, se quita de la versión en línea o se trae de Admisión? Propuesta: la escribe en la
-    DJ.
+27. (Respondida el 13/12: ver abajo.)
 28. (H5) La DJ en línea copia el Anexo 3 tal cual, que habla de "taller de tesis" y de
     "S/. 4600". ¿Se deja así o se cambia por "Taller Trabajo de Investigación" y
     "S/ 4,600"?
 
 ### Respondidas
+
+- (Pregunta 27, H5, 13/12) En la DJ del Anexo 3, "Dirección" se refiere a la dirección de
+  correo electrónico. La DJ en línea dice "Correo electrónico" y lleva el correo que el
+  egresado confirmó o actualizó; el PDF de H7 se completa con ese correo.
 
 - (Pregunta 10, H4, 13/12) No se pide un código enviado al correo ya registrado antes de
   cambiar el correo o el celular: Joel considera que agrega complejidad a la experiencia
