@@ -143,15 +143,6 @@
           correo electrónico <span id="dj-correo"></span> y teléfono
           <span id="dj-celular"></span>.
         </p>
-        <!-- La dirección no está en BD_Egresados: la escribe el egresado (pregunta 27). -->
-        <label for="direccion">Dirección</label>
-        <input
-          id="direccion"
-          name="direccion"
-          type="text"
-          maxlength="150"
-          autocomplete="street-address"
-        />
         <!-- Texto del Anexo 3 del documento del taller (pregunta 28 de plan.md). -->
         <p>Ante Ud. con el debido respeto me presento y DECLARO BAJO JURAMENTO QUE:</p>
         <ol id="dj-declaraciones">
@@ -335,11 +326,9 @@
 
       formularioDeDeclaracion.addEventListener('submit', (evento) => {
         evento.preventDefault()
-        const campos = formularioDeDeclaracion.elements
         google.script.run.aceptarDeclaracion({
           sesion,
-          acepto: campos.acepto.checked,
-          direccion: campos.direccion.value,
+          acepto: formularioDeDeclaracion.elements.acepto.checked,
         })
       })
     </script>

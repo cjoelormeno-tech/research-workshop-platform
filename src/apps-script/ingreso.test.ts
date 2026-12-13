@@ -365,16 +365,13 @@ test('la DJ de la página tiene las once declaraciones del Anexo 3 y el párrafo
   dom.window.close()
 })
 
-function aceptar(dom: JSDOM, { direccion = '', acepto = false } = {}): void {
+function aceptar(dom: JSDOM, acepto: boolean): void {
   const { document } = dom.window
-  document.querySelector<HTMLInputElement>('#direccion')!.value = direccion
   document.querySelector<HTMLInputElement>('#acepto')!.checked = acepto
   document.querySelector<HTMLFormElement>('#formulario-de-declaracion')!.requestSubmit()
 }
 
-const DIRECCION = 'Av. Ficticia 123, San Isidro, Lima'
-
-test('la página envía a aceptarDeclaracion el código de sesión, si marcó "Acepto" y la dirección', () => {
+test('la página envía a aceptarDeclaracion solo el código de sesión y si marcó "Acepto"', () => {
   const recibidos: unknown[] = []
   const dom = abrirPaginaConServidor(
     servidorEnMemoria({
@@ -389,13 +386,15 @@ test('la página envía a aceptarDeclaracion el código de sesión, si marcó "A
   ingresar(dom, '00000000', '15/03/1990')
   confirmar(dom)
 
-  aceptar(dom, { direccion: DIRECCION, acepto: true })
-  aceptar(dom, { direccion: DIRECCION, acepto: false })
+  aceptar(dom, true)
+  aceptar(dom, false)
 
+  // La "Dirección" del Anexo 3 es el correo, que ya se confirmó: no hay campo de dirección.
   assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
-    { sesion: 'sesion-ficticia-1', acepto: true, direccion: DIRECCION },
-    { sesion: 'sesion-ficticia-1', acepto: false, direccion: DIRECCION },
+    { sesion: 'sesion-ficticia-1', acepto: true },
+    { sesion: 'sesion-ficticia-1', acepto: false },
   ])
+  assert.equal(dom.window.document.querySelector('#direccion'), null)
   dom.window.close()
 })
 

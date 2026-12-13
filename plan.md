@@ -775,7 +775,7 @@ Página:
 - [x] la página envía a aceptarDeclaracion el código de sesión, si marcó "Acepto" y la
       dirección
 - [x] la DJ de la página muestra el correo electrónico en parte oculto
-- [ ] la página envía a aceptarDeclaracion solo el código de sesión y si marcó "Acepto"
+- [x] la página envía a aceptarDeclaracion solo el código de sesión y si marcó "Acepto"
       (quita el campo de la dirección)
 - [ ] la página muestra la respuesta de aceptarDeclaracion como texto
 - [ ] si la llamada a aceptarDeclaracion falla, muestra un mensaje amable y permite volver
