@@ -914,7 +914,9 @@ Apps Script:
       personales
 - [x] subirDocumento registra en "Documentos subidos" el documento, cuál es, el archivo y la
       fecha y la hora
-- [ ] subirDocumento con un archivo inválido responde el mensaje amable y no guarda nada
+- [x] subirDocumento con un archivo inválido responde el mensaje amable y no guarda nada
+      (pasa desde el inicio: esa conexión se escribió con la prueba de guardar el archivo;
+      sin ella, la prueba falla)
 - [ ] subir otro archivo del mismo tipo manda el anterior a la papelera y deja el nuevo
 - [ ] subirDocumento con un código vencido o inventado pide volver a ingresar y no guarda
 - [ ] subirDocumento no guarda si en esa sesión no se aceptó la DJ

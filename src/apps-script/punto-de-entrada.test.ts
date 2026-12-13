@@ -464,6 +464,22 @@ test('subirDocumento registra en "Documentos subidos" el documento, cuál es, el
   ])
 })
 
+test('subirDocumento con un archivo inválido responde el mensaje amable y no guarda nada', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  // Un PDF como firma: la firma tiene que ser una imagen.
+  const resultado = contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PDF_FICTICIO) })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    subido: false,
+    mensaje: 'Tu firma debe ser una imagen PNG o JPG. Elige otro archivo.',
+  })
+  assert.deepEqual(google.archivosEnDrive, [])
+  assert.deepEqual(google.filasDeDocumentosSubidos, [TITULOS_DE_DOCUMENTOS_SUBIDOS])
+})
+
 test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
   // La caché borra el código a la hora (o antes): un código vencido ya no está, como uno inventado.
   const google = googleEnMemoria()
