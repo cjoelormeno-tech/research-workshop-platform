@@ -8,6 +8,7 @@ import type { DatosDeContacto } from './datos-de-contacto.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Datos actualizados'
 const TITULO_DEL_DOCUMENTO = 'ID'
+const TITULO_DE_LA_FECHA = 'Fecha'
 // Los mismos títulos que en BD_Egresados.
 const TITULOS_DE_LOS_DATOS: Readonly<Record<keyof DatosDeContacto, string>> = {
   nombres: 'Nombres',
@@ -34,6 +35,24 @@ export function leerDatosActualizados(hoja: Hoja): Map<string, Partial<DatosDeCo
     actualizados.set(clave, { ...actualizados.get(clave), ...Object.fromEntries(cambiados) })
   }
   return actualizados
+}
+
+// La fila que se agrega a "Datos actualizados" cuando el egresado cambia algo: el
+// documento, la fecha y solo los datos que cambiaron, cada uno bajo su título.
+export function filaDeDatosActualizados(
+  titulos: readonly unknown[],
+  documento: string,
+  fecha: Date,
+  cambios: Partial<DatosDeContacto>,
+): unknown[] {
+  const fila: unknown[] = titulos.map(() => '')
+  fila[columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)] = documento
+  fila[columnaConTitulo(titulos, TITULO_DE_LA_FECHA, NOMBRE_DE_LA_HOJA)] = fecha
+  for (const [campo, titulo] of Object.entries(TITULOS_DE_LOS_DATOS)) {
+    const valor = cambios[campo as keyof DatosDeContacto]
+    if (valor !== undefined) fila[columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA)] = valor
+  }
+  return fila
 }
 
 // La app usa siempre el dato más reciente: lo corregido en "Datos actualizados" va

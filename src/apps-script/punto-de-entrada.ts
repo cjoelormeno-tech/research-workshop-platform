@@ -5,6 +5,13 @@ import { leerConvocatorias } from '../calendario/bd-calendario.ts'
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
 import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import type { FechasEnPalabras } from '../calendario/fecha-en-palabras.ts'
+import {
+  aplicarDatosActualizados,
+  filaDeDatosActualizados,
+  leerDatosActualizados,
+} from '../confirmar-datos/datos-actualizados.ts'
+import { revisarCambios } from '../confirmar-datos/datos-de-contacto.ts'
+import type { DatosDeContacto } from '../confirmar-datos/datos-de-contacto.ts'
 import { leerEgresados } from '../ingreso/bd-egresados.ts'
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
@@ -32,6 +39,7 @@ const AVISO_APERTURA_ANTICIPADA =
   'úsala solo en la copia de prueba, nunca con datos reales.'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DEUDAS = 'Deudas'
+const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
 const PREFIJO_DE_INTENTOS = 'intentos_'
 const PREFIJO_DE_SESION = 'sesion_'
 const SEGUNDOS_DE_SESION = 60 * 60
@@ -139,8 +147,34 @@ function abrirSesion(resultado: ResultadoDeIngreso, documento: string): Respuest
 
 type RespuestaDeConfirmacion = { readonly confirmado: boolean; readonly mensaje: string }
 
-// H4: el egresado confirma o corrige sus datos de contacto.
-export function confirmarDatos(_datos: unknown): RespuestaDeConfirmacion {
+type SolicitudDeConfirmacion = DatosDeContacto & { readonly sesion: string }
+
+// H4: el egresado confirma o corrige sus datos de contacto. Los datos corregidos se
+// guardan en "Datos actualizados" (BD_Inscripciones) y no en BD_Egresados, que se
+// arma con fórmulas desde Admisión: escribir encima las rompería.
+export function confirmarDatos(datos: unknown): RespuestaDeConfirmacion {
+  const { sesion, ...propuestos } = datos as SolicitudDeConfirmacion
+  const documento = CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)
+  const propiedades = PropertiesService.getScriptProperties()
+  const pestanaDeDatosActualizados = abrirPestana(
+    propiedades,
+    PROPIEDAD_ID_BD_INSCRIPCIONES,
+    PESTANA_DATOS_ACTUALIZADOS,
+  )
+  const egresados = aplicarDatosActualizados(
+    leerEgresados(abrirPestana(propiedades, PROPIEDAD_ID_BD_EGRESADOS, PESTANA_BD_EGRESADOS)),
+    leerDatosActualizados(pestanaDeDatosActualizados),
+  )
+  const egresado = egresados.find((candidato) => candidato.documento === documento)
+  if (!egresado || documento === null) throw new Error('Sin egresado para la sesión.')
+  const revision = revisarCambios(egresado, propuestos)
+  if (!revision.valido) return { confirmado: false, mensaje: revision.mensaje }
+  if (Object.keys(revision.cambios).length > 0) {
+    const [titulos = []] = pestanaDeDatosActualizados.getDataRange().getValues()
+    pestanaDeDatosActualizados.appendRow(
+      filaDeDatosActualizados(titulos, documento, new Date(), revision.cambios),
+    )
+  }
   return { confirmado: true, mensaje: MENSAJE_DATOS_CONFIRMADOS }
 }
 

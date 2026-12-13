@@ -641,7 +641,7 @@ Apps Script:
 - [x] guarda el código en la caché del script por 1 hora, con el documento
 - [x] el paquete deja al navegador llamar también a confirmarDatos
 - [x] confirmarDatos sin cambios no escribe en las hojas
-- [ ] confirmarDatos guarda en "Datos actualizados" solo los datos que cambiaron, con el
+- [x] confirmarDatos guarda en "Datos actualizados" solo los datos que cambiaron, con el
       documento y la fecha
 - [ ] al volver a entrar, el egresado ve sus datos actualizados
 - [ ] confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe

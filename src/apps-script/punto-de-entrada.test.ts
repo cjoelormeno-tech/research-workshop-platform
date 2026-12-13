@@ -197,6 +197,25 @@ test('confirmarDatos sin cambios no escribe en las hojas', async () => {
   assert.deepEqual(google.filasDeDatosActualizados, [TITULOS_DE_DATOS_ACTUALIZADOS])
 })
 
+test('confirmarDatos guarda en "Datos actualizados" solo los datos que cambiaron, con el documento y la fecha', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const resultado = contexto.confirmarDatos({
+    sesion,
+    ...SIN_CAMBIOS,
+    apellidoMaterno: 'Corregida',
+    correoPersonal: 'nuevo@example.com',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), DATOS_CONFIRMADOS)
+  assert.deepEqual(google.filasDeDatosActualizados, [
+    TITULOS_DE_DATOS_ACTUALIZADOS,
+    ['00000000', AHORA_DE_PRUEBA, '', '', 'Corregida', 'nuevo@example.com', ''],
+  ])
+})
+
 test('ingresarALaApp reconoce a un egresado cuya fecha de nacimiento llega como texto dd/mm/aaaa, como la entrega BD_Admisión', async () => {
   // En la hoja real, BD_Admisión convierte la fecha con TEXT(...;"dd/mm/yyyy") y
   // BD_Egresados la trae con XLOOKUP: Sheets la entrega como texto, no como fecha.
