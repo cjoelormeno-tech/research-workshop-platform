@@ -13,15 +13,15 @@ import { documentoDeLaSesion } from './sesion.ts'
 const PESTANA_DOCUMENTOS_SUBIDOS = 'Documentos subidos'
 const TIPO_PDF = 'application/pdf'
 const MENSAJE_DECLARACION_LISTA = 'Tu declaración jurada está lista.'
+const MENSAJE_FALTAN_DOCUMENTOS =
+  'Primero sube tu documento de identidad y tu firma para armar tu declaración jurada.'
 
 type SolicitudDeDescarga = { readonly sesion: string }
 
 // El PDF va en base64: la página lo descarga sin que el egresado necesite acceso a Drive.
-type RespuestaDeDescarga = {
-  readonly descargado: true
-  readonly mensaje: string
-  readonly contenido: string
-}
+type RespuestaDeDescarga =
+  | { readonly descargado: true; readonly mensaje: string; readonly contenido: string }
+  | { readonly descargado: false; readonly mensaje: string }
 
 // Arma la DJ con los datos del egresado y su firma vigente, la convierte en PDF, la
 // guarda en la carpeta privada, en lugar de la anterior, y la entrega a la página.
@@ -35,8 +35,12 @@ export function descargarDeclaracion(datos: unknown): RespuestaDeDescarga | unde
   )
   if (!egresado) throw new Error('No se encontró en BD_Egresados al egresado de la sesión.')
   const pestana = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DOCUMENTOS_SUBIDOS)
+  // Joel (13/12, pregunta 31): la DJ se arma al final, con los dos archivos ya subidos.
   const idDeLaFirma = archivoVigente(pestana, documento, 'firma')
-  if (idDeLaFirma === undefined) return
+  const idDelDocumentoDeIdentidad = archivoVigente(pestana, documento, 'documentoDeIdentidad')
+  if (idDeLaFirma === undefined || idDelDocumentoDeIdentidad === undefined) {
+    return { descargado: false, mensaje: MENSAJE_FALTAN_DOCUMENTOS }
+  }
   const firma = DriveApp.getFileById(idDeLaFirma).getBlob()
   const html = declaracionParaImprimir({
     egresado,

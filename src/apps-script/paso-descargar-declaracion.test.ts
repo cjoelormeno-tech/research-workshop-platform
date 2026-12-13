@@ -104,6 +104,29 @@ test('volver a descargar manda a la papelera el PDF anterior', async () => {
   assert.equal(google.archivosEnDrive[3]?.nombre, 'declaracion-jurada-sesion-ficticia-5.pdf')
 })
 
+const FALTAN_DOCUMENTOS = {
+  descargado: false,
+  mensaje: 'Primero sube tu documento de identidad y tu firma para armar tu declaración jurada.',
+}
+
+test('sin documento de identidad o sin firma subidos, descargarDeclaracion pide subirlos y no arma nada', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  const sinNada = contexto.descargarDeclaracion({ sesion })
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+  const soloConLaFirma = contexto.descargarDeclaracion({ sesion })
+
+  // Pregunta 31: la DJ se arma al final, con el documento de identidad ya subido.
+  assert.deepEqual(comoLoRecibeElNavegador(sinNada), FALTAN_DOCUMENTOS)
+  assert.deepEqual(comoLoRecibeElNavegador(soloConLaFirma), FALTAN_DOCUMENTOS)
+  assert.deepEqual(
+    google.archivosEnDrive.map((archivo) => archivo.nombre),
+    ['firma-sesion-ficticia-2.png'],
+  )
+})
+
 test('descargarDeclaracion entrega el PDF a la página para descargarlo', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

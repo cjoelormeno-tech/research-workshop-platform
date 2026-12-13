@@ -1063,7 +1063,7 @@ Apps Script:
       DJ así; con la primera firma en lugar de la vigente, falla)
 - [x] volver a descargar manda a la papelera el PDF anterior (pasa desde el inicio: la DJ se
       guarda con el mismo reemplazo de H6)
-- [ ] sin documento de identidad o sin firma subidos, pide subirlos y no arma nada
+- [x] sin documento de identidad o sin firma subidos, pide subirlos y no arma nada
 - [ ] descargarDeclaracion con un código vencido o inventado pide volver a ingresar
 - [ ] descargarDeclaracion no arma la DJ si en esa sesión no se aceptó la DJ
 - [ ] descargarDeclaracion rechaza datos que no son del tipo esperado
