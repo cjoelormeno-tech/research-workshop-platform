@@ -8,7 +8,7 @@ import {
   PROPIEDAD_ID_BD_INSCRIPCIONES,
 } from './compartido.ts'
 import { guardarEnLugarDelAnterior } from './paso-subir-documentos.ts'
-import { documentoDeLaSesion } from './sesion.ts'
+import { documentoDeLaSesion, MENSAJE_SESION_VENCIDA } from './sesion.ts'
 
 const PESTANA_DOCUMENTOS_SUBIDOS = 'Documentos subidos'
 const TIPO_PDF = 'application/pdf'
@@ -21,14 +21,16 @@ type SolicitudDeDescarga = { readonly sesion: string }
 // El PDF va en base64: la página lo descarga sin que el egresado necesite acceso a Drive.
 type RespuestaDeDescarga =
   | { readonly descargado: true; readonly mensaje: string; readonly contenido: string }
-  | { readonly descargado: false; readonly mensaje: string }
+  | { readonly descargado: false; readonly mensaje: string; readonly sesionVencida?: true }
 
 // Arma la DJ con los datos del egresado y su firma vigente, la convierte en PDF, la
 // guarda en la carpeta privada, en lugar de la anterior, y la entrega a la página.
-export function descargarDeclaracion(datos: unknown): RespuestaDeDescarga | undefined {
+export function descargarDeclaracion(datos: unknown): RespuestaDeDescarga {
   const { sesion } = datos as SolicitudDeDescarga
   const documento = documentoDeLaSesion(sesion)
-  if (documento === null) return
+  if (documento === null) {
+    return { descargado: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
+  }
   const propiedades = PropertiesService.getScriptProperties()
   const egresado = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades)).find(
     (candidato) => candidato.documento === documento,

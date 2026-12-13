@@ -127,6 +127,21 @@ test('sin documento de identidad o sin firma subidos, descargarDeclaracion pide 
   )
 })
 
+test('descargarDeclaracion con un código vencido o inventado pide volver a ingresar y no arma nada', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  subirLosDocumentos(contexto)
+
+  const resultado = contexto.descargarDeclaracion({ sesion: 'codigo-inventado' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    descargado: false,
+    sesionVencida: true,
+    mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+  })
+  assert.equal(google.archivosEnDrive.length, 2)
+})
+
 test('descargarDeclaracion entrega el PDF a la página para descargarlo', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
