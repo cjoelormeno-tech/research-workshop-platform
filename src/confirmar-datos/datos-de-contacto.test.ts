@@ -23,3 +23,11 @@ test('oculta en parte el correo y el celular al mostrarlos', () => {
     celular: '******123',
   })
 })
+
+test('si BD_Egresados no tiene su correo o su celular, los muestra vacíos, sin asteriscos', () => {
+  const egresada = { ...EGRESADA, correoPersonal: '', celular: '' }
+
+  const { correoPersonal, celular } = datosParaConfirmar(egresada)
+
+  assert.deepEqual({ correoPersonal, celular }, { correoPersonal: '', celular: '' })
+})

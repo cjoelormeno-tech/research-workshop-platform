@@ -24,12 +24,14 @@ export function datosParaConfirmar(egresado: Egresado): DatosDeContacto {
   }
 }
 
-// e*****@example.com: la primera letra y el dominio.
+// e*****@example.com: la primera letra y el dominio. Sin correo, nada que ocultar.
 function ocultarCorreo(correo: string): string {
+  if (correo === '') return ''
   return correo.slice(0, 1) + ASTERISCOS_DEL_CORREO + correo.slice(correo.lastIndexOf('@'))
 }
 
-// ******123: las tres últimas cifras.
+// ******123: las tres últimas cifras. Sin celular, nada que ocultar.
 function ocultarCelular(celular: string): string {
+  if (celular === '') return ''
   return ASTERISCOS_DEL_CELULAR + celular.slice(-CIFRAS_VISIBLES_DEL_CELULAR)
 }
