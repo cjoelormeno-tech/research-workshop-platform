@@ -789,6 +789,33 @@ test('mientras espera la respuesta de subirDocumento, la página no vuelve a env
   dom.window.close()
 })
 
+const SESION_VENCIDA_AL_SUBIR = {
+  subido: false,
+  sesionVencida: true,
+  mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+}
+
+test('si la sesión venció al subir un archivo, la página vuelve a mostrar el ingreso con el mensaje del servidor', async () => {
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorHastaLosDocumentos(() => {
+      llamadas += 1
+      return SESION_VENCIDA_AL_SUBIR
+    }),
+  )
+  llegarALosDocumentos(dom)
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+
+  subir(dom, 'firma')
+  await esperarHasta(() => llamadas === 1)
+
+  const { document } = dom.window
+  assert.equal(document.querySelector<HTMLElement>('#subir-documentos')?.hidden, true)
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-ingreso')?.hidden, false)
+  assert.equal(textoDe(dom, 'mensaje'), SESION_VENCIDA_AL_SUBIR.mensaje)
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')

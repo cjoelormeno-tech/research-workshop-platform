@@ -946,7 +946,7 @@ Página:
       intentar (pasa desde el inicio, por `enviarPaso`)
 - [x] mientras espera la respuesta de subirDocumento, la página no vuelve a enviar y avisa
       que está subiendo el archivo
-- [ ] si la sesión venció, la página vuelve a mostrar el ingreso
+- [x] si la sesión venció, la página vuelve a mostrar el ingreso
 - [ ] al mostrar "Sube tu documento de identidad y tu firma", la página empieza sin archivos
       elegidos ni mensajes
 - [ ] tras aceptar la DJ y volver al ingreso, la siguiente persona ve la casilla y el botón
