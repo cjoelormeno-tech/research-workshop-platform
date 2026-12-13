@@ -1058,8 +1058,9 @@ Apps Script:
 - [x] descargarDeclaracion guarda el PDF en la carpeta privada y lo anota en "Documentos
       subidos"
 - [x] descargarDeclaracion entrega el PDF a la página para descargarlo
-- [ ] descargarDeclaracion arma la DJ con la firma vigente y los datos que el egresado
-      confirmó en la sesión
+- [x] descargarDeclaracion arma la DJ con la firma vigente y los datos que el egresado
+      confirmó en la sesión (pasa desde el inicio: la prueba de guardar el PDF ya armaba la
+      DJ así; con la primera firma en lugar de la vigente, falla)
 - [ ] volver a descargar manda a la papelera el PDF anterior
 - [ ] sin documento de identidad o sin firma subidos, pide subirlos y no arma nada
 - [ ] descargarDeclaracion con un código vencido o inventado pide volver a ingresar

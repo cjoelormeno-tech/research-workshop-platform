@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { JSDOM } from 'jsdom'
+
 import {
   comoLoRecibeElNavegador,
   googleEnMemoria,
+  htmlDelPdf,
   TITULOS_DE_DOCUMENTOS_SUBIDOS,
 } from '../test/dobles-de-google.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
@@ -22,6 +25,7 @@ const SIN_CAMBIOS = {
 // Archivos ficticios, con los primeros bytes de cada formato.
 const PDF_FICTICIO = [...Buffer.from('%PDF-1.7\ndocumento de identidad ficticio')]
 const PNG_FICTICIO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('firma ficticia')]
+const JPG_FICTICIO = [0xff, 0xd8, 0xff, ...Buffer.from('foto de una firma ficticia')]
 const enBase64 = (bytes: number[]) => Buffer.from(bytes).toString('base64')
 
 // Como en la página: entra, confirma sus datos y acepta la DJ. Devuelve el código de sesión.
@@ -60,6 +64,31 @@ test('descargarDeclaracion guarda el PDF en la carpeta privada y lo anota en "Do
     ['00000000', 'Firma', 'archivo-ficticio-2', AHORA_DE_PRUEBA],
     ['00000000', 'Declaración jurada', 'archivo-ficticio-3', AHORA_DE_PRUEBA],
   ])
+})
+
+test('descargarDeclaracion arma la DJ con la firma vigente y los datos que el egresado confirmó en la sesión', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS, apellidoMaterno: 'Corregida', celular: '900000456' })
+  contexto.aceptarDeclaracion({ sesion, acepto: true })
+  contexto.subirDocumento({ sesion, cual: 'documentoDeIdentidad', contenido: enBase64(PDF_FICTICIO) })
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+  // Reemplaza la firma por una foto: vale la última.
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(JPG_FICTICIO) })
+
+  contexto.descargarDeclaracion({ sesion })
+
+  const html = htmlDelPdf(google.archivosEnDrive[3]?.bytes ?? [])
+  const { document } = new JSDOM(html).window
+  assert.match(
+    document.body.textContent?.replace(/\s+/g, ' ') ?? '',
+    /Yo, Egresada de Prueba Ficticia Corregida, identificado\(a\) con documento N\.º 00000000, .* con correo electrónico egresada@example\.com y teléfono 900000456\./,
+  )
+  assert.equal(
+    document.querySelector('#firma img')?.getAttribute('src'),
+    `data:image/jpeg;base64,${enBase64(JPG_FICTICIO)}`,
+  )
 })
 
 test('descargarDeclaracion entrega el PDF a la página para descargarlo', async () => {
