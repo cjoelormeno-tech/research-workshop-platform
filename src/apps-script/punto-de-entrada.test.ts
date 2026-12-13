@@ -333,6 +333,25 @@ test('aceptarDeclaracion rechaza datos que no son del tipo esperado o son demasi
   assert.deepEqual(google.filasDeDeclaraciones, [TITULOS_DE_DECLARACIONES_JURADAS])
 })
 
+test('ante un error inesperado, aceptarDeclaracion registra el contexto sin datos personales y muestra un mensaje genérico', async () => {
+  const google = googleEnMemoria()
+  google.filasDeDeclaraciones[0] = ['ID', 'Fecha de aceptación']
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const resultado = contexto.aceptarDeclaracion({ sesion, acepto: true, direccion: DIRECCION })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    aceptado: false,
+    mensaje:
+      'Tuvimos un problema al registrar tu aceptación. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.',
+  })
+  assert.deepEqual(google.errores, [
+    'No se pudo registrar la aceptación de la declaración jurada. Error: A la pestaña ' +
+      'Declaraciones juradas le falta la columna "Dirección". Revisa la fila de títulos.',
+  ])
+})
+
 test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
   // La caché borra el código a la hora (o antes): un código vencido ya no está, como uno inventado.
   const google = googleEnMemoria()

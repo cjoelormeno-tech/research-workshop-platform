@@ -761,7 +761,7 @@ Apps Script:
 - [x] aceptarDeclaracion con un código vencido o inventado pide volver a ingresar y no
       escribe
 - [x] aceptarDeclaracion rechaza datos que no son del tipo esperado o son demasiado largos
-- [ ] ante un error inesperado, aceptarDeclaracion registra el contexto sin datos
+- [x] ante un error inesperado, aceptarDeclaracion registra el contexto sin datos
       personales y muestra un mensaje genérico
 
 Página:

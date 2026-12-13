@@ -55,6 +55,8 @@ const MENSAJE_DECLARACION_ACEPTADA = 'Gracias. Registramos que aceptaste la decl
 const LONGITUD_MAXIMA_DE_LA_DIRECCION = 150
 const MENSAJE_ACEPTACION_ILEGIBLE =
   'Revisa tus datos: escribe tu dirección (hasta 150 caracteres) y marca "Acepto".'
+const MENSAJE_ERROR_AL_ACEPTAR =
+  'Tuvimos un problema al registrar tu aceptación. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 const PREFIJO_DE_INTENTOS = 'intentos_'
 const PREFIJO_DE_SESION = 'sesion_'
 const SEGUNDOS_DE_SESION = 60 * 60
@@ -249,6 +251,16 @@ type SolicitudDeAceptacionConSesion = SolicitudDeAceptacion & { readonly sesion:
 export function aceptarDeclaracion(datos: unknown): RespuestaDeAceptacion {
   const leida = leerAceptacion(datos)
   if (!leida) return { aceptado: false, mensaje: MENSAJE_ACEPTACION_ILEGIBLE }
+  try {
+    return aceptarConLaSesion(leida)
+  } catch (error) {
+    // Al registro va solo el error técnico, nunca la dirección ni el documento.
+    console.error('No se pudo registrar la aceptación de la declaración jurada.', String(error))
+    return { aceptado: false, mensaje: MENSAJE_ERROR_AL_ACEPTAR }
+  }
+}
+
+function aceptarConLaSesion(leida: SolicitudDeAceptacionConSesion): RespuestaDeAceptacion {
   const { sesion, ...solicitud } = leida
   const documento = CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)
   if (documento === null) {
