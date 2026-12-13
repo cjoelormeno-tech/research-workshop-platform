@@ -66,7 +66,7 @@ export function revisarCambios(actuales: DatosDeContacto, escritos: DatosDeConta
     nombres: escritos.nombres.trim(),
     apellidoPaterno: escritos.apellidoPaterno.trim(),
     apellidoMaterno: escritos.apellidoMaterno.trim(),
-    correoPersonal: escritos.correoPersonal,
+    correoPersonal: escritos.correoPersonal.trim(),
     celular: sinSeparadores(escritos.celular),
   }
   const cambiados = CAMPOS.filter((campo) => cambio(campo, actuales[campo], propuestos[campo]))

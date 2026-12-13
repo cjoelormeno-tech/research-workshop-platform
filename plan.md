@@ -669,7 +669,7 @@ Página:
       revisor-seguridad)
 - [x] al mostrar "Confirma tus datos", la página empieza con el correo, el celular y el
       mensaje vacíos (no quedan los que escribió otra persona antes)
-- [ ] acepta el correo con espacios alrededor y lo guarda sin ellos (hallazgo de
+- [x] acepta el correo con espacios alrededor y lo guarda sin ellos (hallazgo de
       revisor-codigo)
 - [ ] un nombre con espacios de más en BD_Egresados no cuenta como cambio si el egresado
       no lo toca

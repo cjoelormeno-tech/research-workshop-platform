@@ -156,6 +156,22 @@ test('acepta el celular con espacios, guiones o paréntesis y lo guarda sin ello
   }
 })
 
+test('acepta el correo con espacios alrededor y lo guarda sin ellos', () => {
+  // El teclado del celular suele dejar un espacio al final al elegir una sugerencia.
+  const escritos = [
+    ['nuevo@example.com ', { correoPersonal: 'nuevo@example.com' }],
+    ['   ', {}],
+  ] as const
+
+  for (const [correoPersonal, cambios] of escritos) {
+    assert.deepEqual(
+      revisarCambios(EGRESADA, { ...SIN_CAMBIOS, correoPersonal }),
+      { valido: true, cambios },
+      JSON.stringify(correoPersonal),
+    )
+  }
+})
+
 test('rechaza un celular que no tiene 9 dígitos ni código de país', () => {
   const invalidos = ['90000000', '9000000000', 'novecientos', '+51', '51900000000']
 
