@@ -572,11 +572,12 @@ datos de nadie):
 - Escribir encima en BD_Egresados borraría la fórmula de esa celda y, como la lista se
   reordena cuando aparece un egresado nuevo, el dato escrito quedaría en la fila de otra
   persona. Escribir en BD_Admisión rompería la importación.
-- Por eso, los datos corregidos se guardan solo en la pestaña "Datos actualizados" de
-  BD_Inscripciones y la app usa siempre el dato más reciente. Es la opción recomendada a
-  Joel el 13/12 (decisión pendiente); la otra opción agrega, después, ajustar las fórmulas
-  de BD_Egresados para que también muestren el dato corregido. El código es el mismo en
-  las dos.
+- Por eso, los datos corregidos se guardan en la pestaña "Datos actualizados" de
+  BD_Inscripciones y la app usa siempre el dato más reciente. Joel eligió (13/12) que
+  además BD_Egresados muestre el dato corregido: cuando exista la BD_Inscripciones de la
+  app publicada, se ajustan las fórmulas de BD_Egresados para que busquen primero en
+  "Datos actualizados" (probado antes en la copia, y avisando a Joel antes de tocar su
+  hoja). El código de la app no cambia por eso.
 - La fecha de nacimiento llega a BD_Egresados como texto "dd/mm/aaaa" (BD_Admisión la
   convierte con TEXT), no como fecha. La lectura de H1 solo aceptaba fechas: con la hoja
   real, nadie podía entrar. Se corrige primero, empezando por una prueba a nivel de la app.
@@ -659,6 +660,13 @@ Antes de publicar (no entra en esta historia):
   columnas necesarias o guardar la lectura un rato.
 - Dar formato de texto sin formato a las columnas ID y Teléfono de "Datos actualizados",
   para que Sheets no quite ceros ni el signo "+".
+- Decisión de Joel (13/12): ajustar las fórmulas de BD_Egresados para que muestren el dato
+  corregido. Como "Datos actualizados" está en otro archivo y guarda solo lo que cambió,
+  conviene una pestaña auxiliar en el archivo de egresados que traiga esa pestaña con
+  IMPORTRANGE y calcule una vez el dato más reciente de cada ID y campo; las fórmulas de
+  cada fila de BD_Egresados lo buscan ahí primero y, si no hay, en BD_Admisión. Las
+  fórmulas fila por fila sobre la pestaña completa harían lenta la hoja (unas 100.000
+  filas). Probar en la copia y avisar a Joel antes de cambiar la hoja real.
 
 Demostración: en la copia de prueba, entrar con un egresado ficticio, cambiar su correo, ver
 la fila nueva en "Datos actualizados" y, al volver a entrar, el correo nuevo oculto.
