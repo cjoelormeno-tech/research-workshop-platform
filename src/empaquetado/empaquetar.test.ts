@@ -8,7 +8,7 @@ import { test } from 'node:test'
 import { cargarPaquete } from '../test/paquete.ts'
 import { empaquetar, escribirPaquete } from './empaquetar.ts'
 
-test('el paquete para Apps Script solo deja al navegador llamar a doGet, ingresarALaApp, confirmarDatos y aceptarDeclaracion', async () => {
+test('el paquete para Apps Script solo deja al navegador llamar a doGet, ingresarALaApp, confirmarDatos, aceptarDeclaracion y subirDocumento', async () => {
   const contexto = await cargarPaquete()
 
   const funcionesVisibles = Object.keys(contexto).filter(
@@ -20,6 +20,7 @@ test('el paquete para Apps Script solo deja al navegador llamar a doGet, ingresa
     'confirmarDatos',
     'doGet',
     'ingresarALaApp',
+    'subirDocumento',
   ])
 })
 

@@ -308,6 +308,11 @@ function aceptarConLaSesion(leida: SolicitudDeAceptacionConSesion): RespuestaDeA
   return { aceptado: true, mensaje: MENSAJE_DECLARACION_ACEPTADA }
 }
 
+// H6: el egresado sube su documento de identidad o su firma.
+export function subirDocumento(_datos: unknown): { readonly subido: boolean; readonly mensaje: string } {
+  return { subido: false, mensaje: '' }
+}
+
 // Sheets guarda la fecha y la hora en la zona del archivo: fuera de Lima, la
 // hora de aceptación de la DJ quedaría corrida.
 function exigirHoraDeLima(pestana: GoogleAppsScript.Spreadsheet.Sheet): void {
