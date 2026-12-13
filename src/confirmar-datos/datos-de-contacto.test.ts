@@ -45,3 +45,18 @@ const SIN_CAMBIOS = {
 test('confirmar sin cambios no da ningún dato para guardar', () => {
   assert.deepEqual(revisarCambios(EGRESADA, SIN_CAMBIOS), { valido: true, cambios: {} })
 })
+
+test('da solo los datos que cambiaron', () => {
+  const propuestos = {
+    ...SIN_CAMBIOS,
+    apellidoMaterno: 'Corregida',
+    correoPersonal: 'nuevo@example.com',
+    // Escribir el mismo celular que ya tenía no es un cambio.
+    celular: '900000000',
+  }
+
+  assert.deepEqual(revisarCambios(EGRESADA, propuestos), {
+    valido: true,
+    cambios: { apellidoMaterno: 'Corregida', correoPersonal: 'nuevo@example.com' },
+  })
+})

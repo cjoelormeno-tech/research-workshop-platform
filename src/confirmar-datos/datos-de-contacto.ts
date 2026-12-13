@@ -28,10 +28,30 @@ export type RevisionDeCambios =
   | { readonly valido: true; readonly cambios: Partial<DatosDeContacto> }
   | { readonly valido: false; readonly mensaje: string }
 
-// Compara lo que manda la página con los datos actuales. El correo y el celular
-// llegan vacíos cuando no cambian, porque el egresado solo los vio ocultos.
-export function revisarCambios(_actuales: DatosDeContacto, _propuestos: DatosDeContacto): RevisionDeCambios {
-  return { valido: true, cambios: {} }
+type Campo = keyof DatosDeContacto
+
+const CAMPOS: readonly Campo[] = [
+  'nombres',
+  'apellidoPaterno',
+  'apellidoMaterno',
+  'correoPersonal',
+  'celular',
+]
+// El egresado solo los vio ocultos, así que los escribe de nuevo: vacíos, no cambian.
+const SE_ESCRIBEN_DE_NUEVO: readonly Campo[] = ['correoPersonal', 'celular']
+
+// Compara lo que manda la página con los datos actuales y da solo los que cambiaron.
+export function revisarCambios(actuales: DatosDeContacto, propuestos: DatosDeContacto): RevisionDeCambios {
+  const cambiados = CAMPOS.filter((campo) => cambio(campo, actuales[campo], propuestos[campo]))
+  const cambios: Partial<DatosDeContacto> = Object.fromEntries(
+    cambiados.map((campo) => [campo, propuestos[campo]]),
+  )
+  return { valido: true, cambios }
+}
+
+function cambio(campo: Campo, actual: string, propuesto: string): boolean {
+  if (propuesto === '' && SE_ESCRIBEN_DE_NUEVO.includes(campo)) return false
+  return propuesto !== actual
 }
 
 // e*****@example.com: la primera letra y el dominio. Sin correo, nada que ocultar.
