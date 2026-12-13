@@ -120,6 +120,42 @@ test('tras ingresar, la página muestra "Confirma tus datos" con los nombres y a
   dom.window.close()
 })
 
+function confirmar(dom: JSDOM, cambios: Record<string, string> = {}): void {
+  const { document } = dom.window
+  for (const [id, valor] of Object.entries(cambios)) {
+    document.querySelector<HTMLInputElement>(`#${id}`)!.value = valor
+  }
+  document.querySelector<HTMLFormElement>('#formulario-de-datos')!.requestSubmit()
+}
+
+test('la página envía a confirmarDatos el código de sesión y los datos del formulario', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: (datos) => {
+        recibidos.push(datos)
+        return { confirmado: true, mensaje: 'Gracias. Tus datos están confirmados.' }
+      },
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+
+  confirmar(dom, { 'apellido-materno': 'Corregida', 'correo-personal': 'nuevo@example.com' })
+
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    {
+      sesion: 'sesion-ficticia-1',
+      nombres: 'Egresada de Prueba',
+      apellidoPaterno: 'Ficticia',
+      apellidoMaterno: 'Corregida',
+      correoPersonal: 'nuevo@example.com',
+      celular: '',
+    },
+  ])
+  dom.window.close()
+})
+
 test('la página envía al servidor el documento y la fecha que escribió el egresado', () => {
   const recibidos: unknown[] = []
   const dom = abrirPaginaDeIngreso((datos) => {

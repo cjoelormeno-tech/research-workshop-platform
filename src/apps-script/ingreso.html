@@ -145,6 +145,9 @@
       const seccionDeDatos = document.getElementById('confirmar-datos')
       const formularioDeDatos = document.getElementById('formulario-de-datos')
 
+      // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
+      let sesion = null
+
       // Quien puede inscribirse recibe sus datos: el correo y el celular ya vienen ocultos.
       function mostrarDatosParaConfirmar(datos) {
         formulario.hidden = true
@@ -167,7 +170,10 @@
             // textContent, nunca innerHTML: el mensaje se muestra tal cual, sin interpretar HTML.
             mensaje.textContent = resultado.mensaje
             boton.disabled = false
-            if (resultado.sesion) mostrarDatosParaConfirmar(resultado.datos)
+            if (resultado.sesion) {
+              sesion = resultado.sesion
+              mostrarDatosParaConfirmar(resultado.datos)
+            }
           })
           .withFailureHandler(() => {
             mensaje.textContent = MENSAJE_SIN_CONEXION
@@ -177,6 +183,19 @@
             documento: formulario.elements.documento.value,
             fechaNacimiento: formulario.elements.fechaNacimiento.value,
           })
+      })
+
+      formularioDeDatos.addEventListener('submit', (evento) => {
+        evento.preventDefault()
+        const campos = formularioDeDatos.elements
+        google.script.run.confirmarDatos({
+          sesion,
+          nombres: campos.nombres.value,
+          apellidoPaterno: campos.apellidoPaterno.value,
+          apellidoMaterno: campos.apellidoMaterno.value,
+          correoPersonal: campos.correoPersonal.value,
+          celular: campos.celular.value,
+        })
       })
     </script>
   </body>
