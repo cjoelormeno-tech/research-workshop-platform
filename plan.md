@@ -638,7 +638,7 @@ Apps Script:
       el celular ocultos
 - [x] tras un ingreso correcto, ingresarALaApp entrega un código de sesión y los datos para
       confirmar, sin el documento ni la fecha
-- [ ] guarda el código en la caché del script por 1 hora, con el documento
+- [x] guarda el código en la caché del script por 1 hora, con el documento
 - [ ] confirmarDatos sin cambios no escribe en las hojas
 - [ ] confirmarDatos guarda en "Datos actualizados" solo los datos que cambiaron, con el
       documento y la fecha

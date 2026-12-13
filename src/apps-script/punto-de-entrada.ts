@@ -9,6 +9,7 @@ import { leerEgresados } from '../ingreso/bd-egresados.ts'
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
 import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.ts'
+import { normalizarDocumento } from '../ingreso/reconocer-egresado.ts'
 import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
 import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
 
@@ -32,6 +33,8 @@ const AVISO_APERTURA_ANTICIPADA =
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DEUDAS = 'Deudas'
 const PREFIJO_DE_INTENTOS = 'intentos_'
+const PREFIJO_DE_SESION = 'sesion_'
+const SEGUNDOS_DE_SESION = 60 * 60
 const PROPIEDAD_ULTIMA_LIMPIEZA = 'ultima_limpieza_de_intentos'
 const MILISEGUNDOS_ENTRE_LIMPIEZAS = 60 * 60 * 1000
 const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
@@ -80,7 +83,7 @@ export function ingresarALaApp(datos: unknown): RespuestaDeIngreso {
   const solicitud = leerSolicitud(datos)
   if (!solicitud) return { reconocido: false, mensaje: MENSAJE_DATOS_ILEGIBLES }
   try {
-    return abrirSesion(ingresarConElCandado(solicitud))
+    return abrirSesion(ingresarConElCandado(solicitud), normalizarDocumento(solicitud.documento))
   } catch (error) {
     // Al registro va solo el error técnico, nunca el documento ni la fecha.
     console.error('No se pudo atender un ingreso.', String(error))
@@ -124,9 +127,13 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
 
 // Los pasos siguientes (H4 en adelante) mandan este código y nunca el documento:
 // así nadie puede actuar sobre los datos de otra persona escribiendo su documento.
-function abrirSesion(resultado: ResultadoDeIngreso): RespuestaDeIngreso {
+// La caché del script guarda a qué documento corresponde. Puede borrarlo antes de
+// tiempo: entonces el egresado vuelve a entrar.
+function abrirSesion(resultado: ResultadoDeIngreso, documento: string): RespuestaDeIngreso {
   if (!resultado.reconocido || !resultado.puedeInscribirse) return resultado
-  return { ...resultado, sesion: Utilities.getUuid() }
+  const sesion = Utilities.getUuid()
+  CacheService.getScriptCache().put(PREFIJO_DE_SESION + sesion, documento, SEGUNDOS_DE_SESION)
+  return { ...resultado, sesion }
 }
 
 // Decisión de Joel (12/12): los intentos de un documento se borran 24 horas

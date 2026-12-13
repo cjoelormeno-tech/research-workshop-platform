@@ -163,6 +163,18 @@ test('tras un ingreso correcto, ingresarALaApp entrega un código de sesión y l
   assert.equal(loQueRecibeElNavegador.includes('egresada@'), false, 'sin el correo completo')
 })
 
+test('guarda el código de sesión en la caché del script por 1 hora, con el documento', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp({ documento: '00.000.000', fechaNacimiento: '15/03/1990' })
+
+  assert.deepEqual(
+    [...google.cache.valores],
+    [['sesion_sesion-ficticia-1', { valor: '00000000', segundos: 3600 }]],
+  )
+})
+
 test('ingresarALaApp reconoce a un egresado cuya fecha de nacimiento llega como texto dd/mm/aaaa, como la entrega BD_Admisión', async () => {
   // En la hoja real, BD_Admisión convierte la fecha con TEXT(...;"dd/mm/yyyy") y
   // BD_Egresados la trae con XLOOKUP: Sheets la entrega como texto, no como fecha.
