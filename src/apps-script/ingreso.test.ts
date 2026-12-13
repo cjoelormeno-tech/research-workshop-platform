@@ -515,6 +515,16 @@ test('al mostrar la DJ, la página empieza con la casilla sin marcar y sin mensa
   dom.window.close()
 })
 
+test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
+  const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
+  const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')
+
+  const estilo = dom.window.getComputedStyle(casilla!)
+
+  assert.equal(estilo.width, 'auto')
+  dom.window.close()
+})
+
 test('tras un ingreso correcto, la página borra el documento y la fecha del formulario de ingreso', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
 

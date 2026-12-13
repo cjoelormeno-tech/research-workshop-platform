@@ -783,7 +783,7 @@ Página:
 - [x] mientras espera la respuesta de aceptarDeclaracion, la página no vuelve a enviar
 - [x] si la sesión venció, la página vuelve a mostrar el ingreso
 - [x] al mostrar la DJ, la página empieza con la casilla sin marcar y sin mensaje
-- [ ] la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho
+- [x] la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho
 
 Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar sus datos,
 leer la DJ, intentar seguir sin marcar "Acepto", marcarlo y ver la fila nueva en
