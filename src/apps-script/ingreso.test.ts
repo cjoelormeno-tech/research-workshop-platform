@@ -249,6 +249,15 @@ test('si la sesión venció, la página vuelve a mostrar el ingreso con el mensa
   dom.window.close()
 })
 
+test('tras un ingreso correcto, la página borra el documento y la fecha del formulario de ingreso', () => {
+  const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
+
+  ingresar(dom, '00000000', '15/03/1990')
+
+  assert.deepEqual([valorDe(dom, 'documento'), valorDe(dom, 'fecha-de-nacimiento')], ['', ''])
+  dom.window.close()
+})
+
 test('la página envía al servidor el documento y la fecha que escribió el egresado', () => {
   const recibidos: unknown[] = []
   const dom = abrirPaginaDeIngreso((datos) => {

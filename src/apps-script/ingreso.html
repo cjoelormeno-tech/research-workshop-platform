@@ -183,6 +183,9 @@
             boton.disabled = false
             if (resultado.sesion) {
               sesion = resultado.sesion
+              // El documento y la fecha son la llave del egresado: en una computadora
+              // compartida no deben quedar escritos para quien llegue después.
+              formulario.reset()
               mostrarDatosParaConfirmar(resultado.datos)
             }
           })

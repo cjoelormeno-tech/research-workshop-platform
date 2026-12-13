@@ -664,6 +664,16 @@ Página:
       amable y permite volver a intentar
 - [x] mientras espera la respuesta de confirmarDatos, la página no vuelve a enviar
 - [x] si la sesión venció, la página vuelve a mostrar el ingreso
+- [x] tras un ingreso correcto, la página borra el documento y la fecha del formulario de
+      ingreso (en una computadora compartida, quien llegue después no los ve; hallazgo de
+      revisor-seguridad)
+- [ ] al mostrar "Confirma tus datos", la página empieza con el correo, el celular y el
+      mensaje vacíos (no quedan los que escribió otra persona antes)
+- [ ] acepta el correo con espacios alrededor y lo guarda sin ellos (hallazgo de
+      revisor-codigo)
+- [ ] un nombre con espacios de más en BD_Egresados no cuenta como cambio si el egresado
+      no lo toca
+- [ ] el mensaje de nombres inválidos menciona también los puntos
 
 Antes de publicar (no entra en esta historia):
 - BD_Egresados tiene unas 100.000 filas con fórmulas y la app las lee todas en cada
