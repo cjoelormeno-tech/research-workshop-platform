@@ -898,7 +898,7 @@ Reglas (`src/subir-documentos/`):
 - [x] rechaza el documento de identidad en otro formato con un mensaje amable
 - [x] acepta la firma en PNG o JPG y la rechaza en PDF
 - [x] reconoce el formato con los bytes con signo que entrega Apps Script (-1 en vez de 255)
-- [ ] rechaza un archivo vacío
+- [x] rechaza un archivo vacío
 - [ ] rechaza un archivo de más de 10 MB y acepta uno de 10 MB justos
 - [ ] nombra cada archivo sin datos personales, con lo que es y su formato
 - [ ] arma la fila de "Documentos subidos" con el documento, cuál es, el archivo y la fecha,

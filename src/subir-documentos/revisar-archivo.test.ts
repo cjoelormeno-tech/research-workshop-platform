@@ -53,3 +53,12 @@ test('reconoce el formato con los bytes con signo que entrega Apps Script (-1 en
     { valido: true, formato: 'jpg' },
   ])
 })
+
+test('rechaza un archivo vacío', () => {
+  const revisiones = (['documentoDeIdentidad', 'firma'] as const).map((cual) =>
+    revisarArchivo(cual, []),
+  )
+
+  const rechazo = { valido: false, mensaje: 'El archivo está vacío. Elige otro archivo.' }
+  assert.deepEqual(revisiones, [rechazo, rechazo])
+})

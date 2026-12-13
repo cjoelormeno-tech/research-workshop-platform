@@ -28,7 +28,10 @@ const MENSAJES_DE_FORMATO: Readonly<Record<CualDocumento, string>> = {
   firma: 'Tu firma debe ser una imagen PNG o JPG. Elige otro archivo.',
 }
 
+const MENSAJE_ARCHIVO_VACIO = 'El archivo está vacío. Elige otro archivo.'
+
 export function revisarArchivo(cual: CualDocumento, bytes: readonly number[]): RevisionDeArchivo {
+  if (bytes.length === 0) return { valido: false, mensaje: MENSAJE_ARCHIVO_VACIO }
   const formato = FORMATOS_PERMITIDOS[cual].find((candidato) =>
     empiezaCon(bytes, INICIOS[candidato]),
   )
