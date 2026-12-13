@@ -146,6 +146,7 @@
         'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.'
       const seccionDeDatos = document.getElementById('confirmar-datos')
       const formularioDeDatos = document.getElementById('formulario-de-datos')
+      const botonDeDatos = formularioDeDatos.querySelector('button')
       const mensajeDeDatos = document.getElementById('mensaje-de-datos')
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
@@ -190,14 +191,19 @@
 
       formularioDeDatos.addEventListener('submit', (evento) => {
         evento.preventDefault()
+        // Un segundo envío mientras se espera guardaría los cambios dos veces.
+        if (botonDeDatos.disabled) return
+        botonDeDatos.disabled = true
         const campos = formularioDeDatos.elements
         google.script.run
           .withSuccessHandler((respuesta) => {
             // textContent, nunca innerHTML, como en el ingreso.
             mensajeDeDatos.textContent = respuesta.mensaje
+            botonDeDatos.disabled = false
           })
           .withFailureHandler(() => {
             mensajeDeDatos.textContent = MENSAJE_SIN_CONEXION
+            botonDeDatos.disabled = false
           })
           .confirmarDatos({
           sesion,

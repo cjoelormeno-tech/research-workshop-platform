@@ -214,6 +214,21 @@ test('si la llamada a confirmarDatos falla, la página muestra un mensaje amable
   dom.window.close()
 })
 
+test('mientras espera la respuesta de confirmarDatos, la página no vuelve a enviar', () => {
+  const servidor = servidorQueTarda('confirmarDatos', { ingresarALaApp: () => BIENVENIDA })
+  const dom = abrirPaginaConServidor(servidor.run)
+  ingresar(dom, '00000000', '15/03/1990')
+
+  confirmar(dom, { celular: '12' })
+  confirmar(dom, { celular: '12' })
+  assert.equal(servidor.llamadas.length, 1)
+
+  servidor.llamadas[0]?.responder({ confirmado: false, mensaje: 'Revisa tu celular.' })
+  confirmar(dom, { celular: '900000001' })
+  assert.equal(servidor.llamadas.length, 2, 'con la respuesta, puede corregir y volver a enviar')
+  dom.window.close()
+})
+
 test('la página envía al servidor el documento y la fecha que escribió el egresado', () => {
   const recibidos: unknown[] = []
   const dom = abrirPaginaDeIngreso((datos) => {
