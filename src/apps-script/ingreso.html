@@ -253,6 +253,9 @@
       // Con los datos confirmados, sigue la DJ: el documento y el celular ya vienen ocultos.
       function mostrarDeclaracion(declaracion) {
         seccionDeDatos.hidden = true
+        // Sin restos de quien usó la página antes: su casilla marcada o su mensaje.
+        formularioDeDeclaracion.reset()
+        mensajeDeDeclaracion.textContent = ''
         document.getElementById('dj-nombre').textContent = declaracion.nombreCompleto
         document.getElementById('dj-documento').textContent = declaracion.documento
         document.getElementById('dj-maestria').textContent = declaracion.maestria

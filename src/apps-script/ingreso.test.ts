@@ -487,6 +487,34 @@ test('si la sesión venció al aceptar la DJ, la página vuelve a mostrar el ing
   dom.window.close()
 })
 
+test('al mostrar la DJ, la página empieza con la casilla sin marcar y sin mensaje', () => {
+  // En una computadora compartida, quien llega después no encuentra la aceptación de otro.
+  const respuestas = [
+    { aceptado: true, mensaje: 'Gracias. Registramos que aceptaste la declaración jurada.' },
+    { aceptado: false, sesionVencida: true, mensaje: 'Tu sesión venció.' },
+  ]
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => CONFIRMACION_CON_DJ,
+      aceptarDeclaracion: () => respuestas.shift(),
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+  aceptar(dom, true)
+  aceptar(dom, true)
+
+  ingresar(dom, '00000001', '16/03/1990')
+  confirmar(dom)
+
+  const { document } = dom.window
+  assert.equal(document.querySelector<HTMLElement>('#declaracion-jurada')?.hidden, false)
+  assert.equal(document.querySelector<HTMLInputElement>('#acepto')?.checked, false)
+  assert.equal(textoDe(dom, 'mensaje-de-declaracion'), '')
+  dom.window.close()
+})
+
 test('tras un ingreso correcto, la página borra el documento y la fecha del formulario de ingreso', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
 
