@@ -39,7 +39,13 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
 - `ID_BD_INSCRIPCIONES`: el ID del Google Sheet BD_Inscripciones, de la cuenta dueña de la
   app. Tiene la pestaña `Deudas`, con las columnas `ID` (número de documento) y `Deuda`
   (lista desplegable: `con deuda` / `sin deuda`). Protege la pestaña para que solo Pagos
-  la edite.
+  la edite. También tiene la pestaña `Datos actualizados`, donde la app anota los datos
+  de contacto que corrige el egresado, con las columnas `ID`, `Fecha`, `Nombres`,
+  `Apellido Paterno`, `Apellido Materno`, `Correo personal` y `Teléfono`. Cada fila guarda
+  solo lo que cambió (lo demás queda vacío) y la app usa el dato más reciente de cada
+  egresado. Da formato de texto sin formato a las columnas `ID` y `Teléfono`, para que
+  Sheets no quite ceros a la izquierda ni el signo `+`. Nadie escribe a mano en esta
+  pestaña.
 - `ID_BD_CALENDARIO`: el ID del Google Sheet que tiene la pestaña `BD_Calendario`, con una
   fila por convocatoria y las columnas de fecha `Inicio de inscripciones y pagos`,
   `Cierre de inscripciones y pagos`, `Anulación de recibos` e `Inicio del taller`. Desde el

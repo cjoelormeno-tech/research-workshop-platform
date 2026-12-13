@@ -4,6 +4,7 @@ import { test } from 'node:test'
 
 import {
   comoLoRecibeElNavegador,
+  CONTACTO_EN_LA_HOJA,
   contentServiceEnMemoria,
   FILAS_DE_PRUEBA_BD_CALENDARIO,
   FILAS_DE_PRUEBA_BD_EGRESADOS,
@@ -11,6 +12,7 @@ import {
   htmlServiceEnMemoria,
   MSC,
   SECRETO_DE_PRUEBA,
+  TITULOS_DE_DATOS_ACTUALIZADOS,
 } from '../test/dobles-de-google.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
@@ -21,6 +23,15 @@ const BIENVENIDA = {
   reconocido: true,
   puedeInscribirse: true,
   mensaje: 'Bienvenido(a), Egresada de Prueba',
+  datos: {
+    nombres: 'Egresada de Prueba',
+    apellidoPaterno: 'Ficticia',
+    apellidoMaterno: 'Inventada',
+    correoPersonal: 'e*****@example.com',
+    celular: '******000',
+  },
+  // El primer código que da el doble de Utilities.getUuid.
+  sesion: 'sesion-ficticia-1',
 }
 const INSCRIPCIONES_CERRADAS = {
   reconocido: false,
@@ -139,6 +150,203 @@ test('ingresarALaApp reconoce a un egresado de BD_Egresados', async () => {
   const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
 
   assert.deepEqual(comoLoRecibeElNavegador(resultado), BIENVENIDA)
+})
+
+test('tras un ingreso correcto, ingresarALaApp entrega un código de sesión y los datos para confirmar, sin el documento ni la fecha', async () => {
+  const contexto = await cargarPaquete(googleEnMemoria().globales)
+
+  const resultado = comoLoRecibeElNavegador(contexto.ingresarALaApp(DATOS_CORRECTOS))
+
+  assert.deepEqual(resultado, BIENVENIDA)
+  const loQueRecibeElNavegador = JSON.stringify(resultado)
+  assert.equal(loQueRecibeElNavegador.includes('00000000'), false, 'sin el documento')
+  assert.equal(loQueRecibeElNavegador.includes('15/03/1990'), false, 'sin la fecha de nacimiento')
+  assert.equal(loQueRecibeElNavegador.includes('egresada@'), false, 'sin el correo completo')
+})
+
+test('guarda el código de sesión en la caché del script por 1 hora, con el documento', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.ingresarALaApp({ documento: '00.000.000', fechaNacimiento: '15/03/1990' })
+
+  assert.deepEqual(
+    [...google.cache.valores],
+    [['sesion_sesion-ficticia-1', { valor: '00000000', segundos: 3600 }]],
+  )
+})
+
+// Lo que manda la página cuando el egresado confirma sin tocar nada.
+const SIN_CAMBIOS = {
+  nombres: 'Egresada de Prueba',
+  apellidoPaterno: 'Ficticia',
+  apellidoMaterno: 'Inventada',
+  correoPersonal: '',
+  celular: '',
+}
+const DATOS_CONFIRMADOS = { confirmado: true, mensaje: 'Gracias. Tus datos están confirmados.' }
+
+test('confirmarDatos sin cambios no escribe en las hojas', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const resultado = contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), DATOS_CONFIRMADOS)
+  assert.deepEqual(google.filasDeDatosActualizados, [TITULOS_DE_DATOS_ACTUALIZADOS])
+})
+
+test('confirmarDatos guarda en "Datos actualizados" solo los datos que cambiaron, con el documento y la fecha', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const resultado = contexto.confirmarDatos({
+    sesion,
+    ...SIN_CAMBIOS,
+    apellidoMaterno: 'Corregida',
+    correoPersonal: 'nuevo@example.com',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), DATOS_CONFIRMADOS)
+  assert.deepEqual(google.filasDeDatosActualizados, [
+    TITULOS_DE_DATOS_ACTUALIZADOS,
+    ['00000000', AHORA_DE_PRUEBA, '', '', 'Corregida', 'nuevo@example.com', ''],
+  ])
+})
+
+test('confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe', async () => {
+  // La caché borra el código a la hora (o antes): un código vencido ya no está, como uno inventado.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.confirmarDatos({
+    sesion: 'codigo-inventado',
+    ...SIN_CAMBIOS,
+    correoPersonal: 'nuevo@example.com',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    confirmado: false,
+    sesionVencida: true,
+    mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+  })
+  assert.deepEqual(google.filasDeDatosActualizados, [TITULOS_DE_DATOS_ACTUALIZADOS])
+})
+
+test('confirmarDatos con un dato inválido responde el mensaje amable y no escribe', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  const resultado = contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS, celular: '12345' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    confirmado: false,
+    mensaje:
+      'Revisa tu celular: escribe sus 9 dígitos o, si es de otro país, el número con "+" ' +
+      'y el código del país.',
+  })
+  assert.deepEqual(google.filasDeDatosActualizados, [TITULOS_DE_DATOS_ACTUALIZADOS])
+})
+
+test('confirmarDatos rechaza datos que no son texto o son demasiado largos', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  const ilegibles = [
+    null,
+    'texto suelto',
+    { ...SIN_CAMBIOS, sesion: 123 },
+    { sesion, ...SIN_CAMBIOS, celular: undefined },
+    { sesion, ...SIN_CAMBIOS, nombres: ['Egresada'] },
+    { sesion, ...SIN_CAMBIOS, nombres: 'A'.repeat(101) },
+  ]
+
+  for (const datos of ilegibles) {
+    assert.deepEqual(
+      comoLoRecibeElNavegador(contexto.confirmarDatos(datos)),
+      {
+        confirmado: false,
+        mensaje: 'Revisa tus datos: escribe solo tus nombres, tus apellidos, tu correo y tu celular.',
+      },
+      JSON.stringify(datos),
+    )
+  }
+  assert.deepEqual(google.filasDeDatosActualizados, [TITULOS_DE_DATOS_ACTUALIZADOS])
+})
+
+test('ante un error inesperado, confirmarDatos registra el contexto sin datos personales y muestra un mensaje genérico', async () => {
+  const [titulos = [], fila = []] = FILAS_DE_PRUEBA_BD_EGRESADOS
+  const sinCorreo = titulos.map((titulo) => (titulo === 'Correo personal' ? 'Otro título' : titulo))
+  const google = googleEnMemoria([sinCorreo, fila])
+  google.cache.put('sesion_codigo-valido', '00000000', 3600)
+  const contexto = await cargarPaquete(google.globales)
+
+  const resultado = contexto.confirmarDatos({
+    sesion: 'codigo-valido',
+    ...SIN_CAMBIOS,
+    correoPersonal: 'nuevo@example.com',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    confirmado: false,
+    mensaje:
+      'Tuvimos un problema al guardar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.',
+  })
+  assert.deepEqual(google.errores, [
+    'No se pudieron confirmar los datos. Error: A BD_Egresados le falta la columna "Correo personal". Revisa la fila de títulos.',
+  ])
+})
+
+test('al volver a entrar, el egresado ve sus datos actualizados', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  contexto.confirmarDatos({
+    sesion,
+    ...SIN_CAMBIOS,
+    nombres: 'Egresada Corregida',
+    correoPersonal: 'nuevo@example.com',
+  })
+
+  const alVolver = comoLoRecibeElNavegador(contexto.ingresarALaApp(DATOS_CORRECTOS))
+
+  assert.deepEqual(alVolver, {
+    ...BIENVENIDA,
+    mensaje: 'Bienvenido(a), Egresada Corregida',
+    datos: { ...BIENVENIDA.datos, nombres: 'Egresada Corregida', correoPersonal: 'n*****@example.com' },
+    sesion: 'sesion-ficticia-2',
+  })
+})
+
+test('ingresarALaApp reconoce a un egresado cuya fecha de nacimiento llega como texto dd/mm/aaaa, como la entrega BD_Admisión', async () => {
+  // En la hoja real, BD_Admisión convierte la fecha con TEXT(...;"dd/mm/yyyy") y
+  // BD_Egresados la trae con XLOOKUP: Sheets la entrega como texto, no como fecha.
+  const [titulos = [], fila = []] = FILAS_DE_PRUEBA_BD_EGRESADOS
+  const fechaComoTexto = fila.map((celda) => (celda instanceof Date ? '15/03/1990' : celda))
+  const contexto = await cargarPaquete(googleEnMemoria([titulos, fechaComoTexto]).globales)
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), BIENVENIDA)
+})
+
+test('ingresarALaApp no deja entrar con 30/12/1899, que es como TEXT escribe una fecha de nacimiento vacía', async () => {
+  // TEXT(celda vacía;"dd/mm/yyyy") da "30/12/1899": quien conociera solo el documento
+  // de alguien sin fecha registrada podría entrar con esa fecha.
+  const [titulos = [], fila = []] = FILAS_DE_PRUEBA_BD_EGRESADOS
+  const fechaVaciaConvertida = fila.map((celda) => (celda instanceof Date ? '30/12/1899' : celda))
+  const contexto = await cargarPaquete(googleEnMemoria([titulos, fechaVaciaConvertida]).globales)
+
+  const resultado = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: '30/12/1899' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    reconocido: false,
+    mensaje:
+      'No encontramos tus datos. Revisa tu documento y tu fecha de nacimiento, o escríbenos por WhatsApp',
+  })
 })
 
 test('ingresarALaApp cuenta los intentos fallidos en las propiedades del script con una clave HMAC, sin el documento', async () => {
@@ -318,8 +526,9 @@ test('ante un error inesperado, ingresarALaApp registra el contexto sin document
 test('ingresarALaApp registra cuántas filas de BD_Egresados no tienen fecha, sin datos personales', async () => {
   const conDosFilasSinFecha = [
     ...FILAS_DE_PRUEBA_BD_EGRESADOS,
-    ['00000001', '', 'Egresado Sin Fecha', MSC],
-    ['00000002', '15/03/1990', 'Egresada Con Fecha En Texto', MSC],
+    ['00000001', '', 'Egresado Sin Fecha', MSC, ...CONTACTO_EN_LA_HOJA],
+    // El texto dd/mm/aaaa sí vale (así llega de BD_Admisión); otro formato, no.
+    ['00000002', '1990-03-15', 'Egresada Con Fecha En Otro Formato', MSC, ...CONTACTO_EN_LA_HOJA],
   ]
   const google = googleEnMemoria(conDosFilasSinFecha)
   const contexto = await cargarPaquete(google.globales)

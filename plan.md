@@ -243,6 +243,8 @@ aún no la necesita; H4 es el primer paso que vuelve a llamar al servidor.) La h
 está en la zona horaria America/Indianapolis, no en la de Lima, y el código ya lee las
 fechas en la zona de la hoja. En la copia de prueba, revisar si alguna fecha está guardada
 como texto y cuántos dígitos tienen los carnés de extranjería guardados como número.
+(Resuelto en H4: la sesión se decidió allí, y en la hoja real todas las fechas de
+nacimiento llegan como texto.)
 
 ## Historia terminada: H2 Avisar a quien no puede inscribirse
 
@@ -316,7 +318,7 @@ Con las respuestas de Joel (12/12):
 Demostración: en la copia de prueba, entrar con un egresado ficticio de otra maestría, con
 uno marcado "con deuda" y con uno sin deuda, y ver los tres mensajes.
 
-## Historia actual: H3 Landing del taller
+## Historia terminada: H3 Landing del taller
 
 Como egresado que recibe el enlace, quiero ver en una página qué es el taller y tener
 botones para inscribirme o escribir por WhatsApp, para decidir e inscribirme en el momento.
@@ -546,11 +548,7 @@ Antes de publicar la landing (con la aprobación de Joel, junto con la app):
   publica antes en otra dirección, cambiar a la vez og:url y og:image en la página; si no,
   la vista previa puede fallar entera.
 
-## Próximas historias (por prioridad)
-
-### Para el lanzamiento del 21/12
-
-#### H4 Confirmar o actualizar mis datos de contacto
+## Historia actual: H4 Confirmar o actualizar mis datos de contacto
 
 Como egresado reconocido, quiero confirmar o corregir mis nombres, apellidos, correo
 personal y celular, para que la USMP me escriba al lugar correcto.
@@ -559,20 +557,154 @@ Criterios de aceptación:
 - Dado que entra, cuando ve sus datos, entonces el correo y el celular aparecen en parte
   ocultos (por ejemplo, `e*****@example.com`), para que nadie más los vea completos.
 - Dado que confirma sin cambios, entonces sigue al paso siguiente y no se escribe nada.
-- Dado que cambia un dato, entonces se actualiza en BD_Egresados y BD_Inscripciones guarda
-  solo los datos que cambiaron, con la fecha.
+- Dado que cambia un dato, entonces BD_Inscripciones guarda solo los datos que cambiaron,
+  con la fecha, y desde entonces la app usa el dato nuevo. (Antes decía "se actualiza en
+  BD_Egresados": ver "Lo que se encontró en BD_Egresados".)
 - Dado un correo o un celular con formato inválido, entonces ve un mensaje amable.
   El celular acepta 9 dígitos de Perú o un número con código de país.
 
-Pruebas:
-- [ ] oculta en parte el correo y el celular al mostrarlos
-- [ ] confirmar sin cambios no escribe en las hojas
-- [ ] guarda en BD_Inscripciones solo los datos que cambiaron, con la fecha
-- [ ] actualiza el dato cambiado en la fila del egresado en BD_Egresados
-- [ ] rechaza un correo con formato inválido con un mensaje amable
-- [ ] rechaza un celular que no tiene 9 dígitos ni código de país
-- [ ] acepta nombres con tildes, ñ y apóstrofos
-- [ ] rechaza nombres o apellidos vacíos
+Lo que se encontró en BD_Egresados (13/12, revisando solo sus fórmulas y títulos, sin leer
+datos de nadie):
+- BD_Egresados no tiene datos escritos a mano. Programa, ID, Año y Periodo_SAP salen de una
+  fórmula que calcula y ordena a los egresados desde BD_Historial Académico. Nombres,
+  apellidos, teléfono, correos y fecha de nacimiento se buscan por ID en BD_Admisión, que a
+  su vez los importa del archivo de Admisión.
+- Escribir encima en BD_Egresados borraría la fórmula de esa celda y, como la lista se
+  reordena cuando aparece un egresado nuevo, el dato escrito quedaría en la fila de otra
+  persona. Escribir en BD_Admisión rompería la importación.
+- Por eso, los datos corregidos se guardan en la pestaña "Datos actualizados" de
+  BD_Inscripciones y la app usa siempre el dato más reciente. Joel eligió (13/12) que
+  además BD_Egresados muestre el dato corregido: cuando exista la BD_Inscripciones de la
+  app publicada, se ajustan las fórmulas de BD_Egresados para que busquen primero en
+  "Datos actualizados" (probado antes en la copia, y avisando a Joel antes de tocar su
+  hoja). El código de la app no cambia por eso.
+- La fecha de nacimiento llega a BD_Egresados como texto "dd/mm/aaaa" (BD_Admisión la
+  convierte con TEXT), no como fecha. La lectura de H1 solo aceptaba fechas: con la hoja
+  real, nadie podía entrar. Se corrige primero, empezando por una prueba a nivel de la app.
+
+Decisiones técnicas (en lenguaje llano):
+- Sesión: al entrar, la app entrega al navegador un código al azar y guarda en la caché
+  del script, por 1 hora, a qué documento corresponde. Los pasos siguientes mandan ese
+  código, nunca el documento: así nadie puede cambiar los datos de otra persona
+  escribiendo su documento. Si la caché lo borra antes (puede pasar), el egresado vuelve a
+  entrar. Solo recibe código quien puede inscribirse.
+- Al navegador nunca llegan el documento, la fecha de nacimiento ni el correo o el celular
+  completos.
+- El correo y el celular se muestran ocultos y los nuevos se escriben en campos vacíos:
+  dejarlos vacíos es "no cambia". Nombres y apellidos aparecen completos para corregirlos.
+- La pestaña "Datos actualizados" tiene las columnas ID, Fecha, Nombres, Apellido Paterno,
+  Apellido Materno, Correo personal y Teléfono. Cada confirmación con cambios agrega una
+  fila; las celdas de los datos que no cambiaron quedan vacías.
+- Un dato que cambia no puede quedar vacío. Quien no tiene apellido materno en
+  BD_Egresados puede seguir sin él.
+- Nombres y apellidos solo admiten letras (con tildes y ñ), espacios, apóstrofos, guiones y
+  puntos, y el correo debe empezar con una letra o un número. Así ningún dato empieza con
+  "=" y Sheets nunca lo toma como fórmula.
+- El celular se guarda sin espacios ni guiones: 9 dígitos, o "+" con el código de país.
+- Quien figura en dos filas (dos maestrías) tiene los mismos datos de contacto en ambas,
+  porque BD_Egresados los busca por ID.
+- Con el documento y la fecha de nacimiento basta para cambiar el correo y el celular:
+  Joel decidió el 13/12 no pedir un código enviado al correo ya registrado (pregunta 10).
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+
+Defecto de H1: la fecha de nacimiento llega como texto.
+- [x] ingresarALaApp reconoce a un egresado cuya fecha de nacimiento llega como texto
+      dd/mm/aaaa, como la entrega BD_Admisión
+- [x] lee la fecha de nacimiento escrita como texto dd/mm/aaaa
+- [x] una fecha escrita como texto con otro formato cuenta como fila sin fecha válida
+      (la prueba de H1 que contaba filas sin fecha usaba "15/03/1990" en texto como fecha
+      inválida; ahora usa "1990-03-15")
+- [x] ingresarALaApp no deja entrar con 30/12/1899, que es como TEXT escribe una fecha de
+      nacimiento vacía (hallazgo de revisor-codigo)
+- [x] una fecha 30/12/1899 cuenta como fila sin fecha válida
+
+Reglas (`src/confirmar-datos/`):
+- [x] lee de BD_Egresados los apellidos, el teléfono y el correo personal de cada egresado
+- [x] oculta en parte el correo y el celular al mostrarlos
+- [x] si BD_Egresados no tiene su correo o su celular, los muestra vacíos, sin asteriscos
+- [x] confirmar sin cambios no da ningún dato para guardar
+- [x] da solo los datos que cambiaron
+- [x] rechaza un correo con formato inválido con un mensaje amable
+- [x] rechaza un celular que no tiene 9 dígitos ni código de país
+- [x] acepta el celular con espacios, guiones o paréntesis y lo guarda sin ellos
+- [x] rechaza nombres o apellidos vacíos
+- [x] quien no tiene apellido materno en BD_Egresados puede confirmar sin él (vigila una
+      decisión: pasa desde el inicio y falla si se rechaza todo apellido vacío)
+- [x] rechaza nombres o apellidos con números o símbolos (por ejemplo, "=")
+- [x] acepta nombres con tildes, ñ y apóstrofos
+- [x] lee de la pestaña "Datos actualizados" el dato más reciente de cada egresado
+- [x] usa los datos actualizados en lugar de los de BD_Egresados
+
+Apps Script:
+- [x] ingresar entrega a quien puede inscribirse sus datos para confirmar, con el correo y
+      el celular ocultos
+- [x] tras un ingreso correcto, ingresarALaApp entrega un código de sesión y los datos para
+      confirmar, sin el documento ni la fecha
+- [x] guarda el código en la caché del script por 1 hora, con el documento
+- [x] el paquete deja al navegador llamar también a confirmarDatos
+- [x] confirmarDatos sin cambios no escribe en las hojas
+- [x] confirmarDatos guarda en "Datos actualizados" solo los datos que cambiaron, con el
+      documento y la fecha
+- [x] al volver a entrar, el egresado ve sus datos actualizados
+- [x] confirmarDatos con un código vencido o inventado pide volver a ingresar y no escribe
+- [x] confirmarDatos con un dato inválido responde el mensaje amable y no escribe (pasa
+      desde el inicio: esa conexión se escribió con la prueba de guardar los cambios; sin
+      ella, la prueba falla)
+- [x] confirmarDatos rechaza datos que no son texto o son demasiado largos
+- [x] ante un error inesperado, confirmarDatos registra el contexto sin datos personales y
+      muestra un mensaje genérico
+
+Página:
+- [x] tras ingresar, la página muestra "Confirma tus datos" con los nombres y apellidos para
+      corregir y el correo y el celular ocultos
+- [x] la página envía a confirmarDatos el código de sesión y los datos del formulario
+- [x] la página muestra la respuesta de confirmarDatos como texto
+- [x] si la llamada a confirmarDatos falla (por ejemplo, sin conexión), muestra un mensaje
+      amable y permite volver a intentar
+- [x] mientras espera la respuesta de confirmarDatos, la página no vuelve a enviar
+- [x] si la sesión venció, la página vuelve a mostrar el ingreso
+- [x] tras un ingreso correcto, la página borra el documento y la fecha del formulario de
+      ingreso (en una computadora compartida, quien llegue después no los ve; hallazgo de
+      revisor-seguridad)
+- [x] al mostrar "Confirma tus datos", la página empieza con el correo, el celular y el
+      mensaje vacíos (no quedan los que escribió otra persona antes)
+- [x] acepta el correo con espacios alrededor y lo guarda sin ellos (hallazgo de
+      revisor-codigo)
+- [x] un nombre con espacios de más en BD_Egresados no cuenta como cambio si el egresado
+      no lo toca
+- [x] el mensaje de nombres inválidos menciona también los puntos
+
+Antes de publicar (no entra en esta historia):
+- BD_Egresados tiene unas 100.000 filas con fórmulas y la app las lee todas en cada
+  ingreso y en cada confirmación de datos. Medir en la copia de prueba cuánto tarda y, si
+  hace falta, leer solo las columnas necesarias o guardar la lectura un rato.
+- Dar formato de texto sin formato a todas las columnas de datos de "Datos actualizados"
+  (ID, Nombres, apellidos, Correo personal y Teléfono). Sin él, Sheets convierte un carné
+  como 001234567 en el número 1234567: sus correcciones se aplicarían a otra persona.
+  Agregar una protección en el código que no escriba si esas columnas no tienen formato de
+  texto, y probarlo en la copia con un carné ficticio con ceros a la izquierda (hallazgo de
+  revisor-seguridad).
+- Limitar cuántas veces se pueden confirmar datos en una misma sesión (por ejemplo, 5),
+  para que nadie llene la pestaña ni vuelva lenta la app (revisor-seguridad).
+- Proteger la pestaña "Datos actualizados" para que solo la edite la cuenta dueña de la
+  app: el dato vigente depende del orden de las filas (revisor-seguridad).
+- Considerar una sesión más corta que se renueve con el uso y un botón "Salir"
+  (revisor-seguridad; puede ir en una historia posterior).
+- Decisión de Joel (13/12): ajustar las fórmulas de BD_Egresados para que muestren el dato
+  corregido. Como "Datos actualizados" está en otro archivo y guarda solo lo que cambió,
+  conviene una pestaña auxiliar en el archivo de egresados que traiga esa pestaña con
+  IMPORTRANGE y calcule una vez el dato más reciente de cada ID y campo; las fórmulas de
+  cada fila de BD_Egresados lo buscan ahí primero y, si no hay, en BD_Admisión. Las
+  fórmulas fila por fila sobre la pestaña completa harían lenta la hoja (unas 100.000
+  filas). Probar en la copia y avisar a Joel antes de cambiar la hoja real.
+
+Demostración: en la copia de prueba, entrar con un egresado ficticio, cambiar su correo, ver
+la fila nueva en "Datos actualizados" y, al volver a entrar, el correo nuevo oculto.
+
+## Próximas historias (por prioridad)
+
+### Para el lanzamiento del 21/12
 
 #### H5 Aceptar la declaración jurada
 
@@ -993,17 +1125,21 @@ Pruebas:
   Gestión de la investigación no usa el sistema.
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")
-- (H3) `src/ingreso/hoja.ts` (la forma de la hoja y la búsqueda de columnas por título) ya
-  lo usa también `src/calendario/`: moverlo a una carpeta común cuando lo use una tercera.
+- (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y
+  `src/confirmar-datos/`, pasó a `src/hojas/`.
 - (H3, revisión) Las cuatro fechas de una convocatoria se nombran a mano varias veces en
   `bd-calendario.ts` y en `convocatoriaEnPalabras`. Recorrerlas sin perder la revisión de
   tipos (que hoy da cada `instanceof Date`).
 - `npm run tipos` revisa solo `src/`: `harness/reglas/` tiene errores de tipos propios.
   Corregirlos es cambiar el harness y requiere la aprobación de Joel.
-- (H2, revisión) `ingresar` busca al egresado dos veces: `reconocerEgresado` y luego
-  `buscarEgresados`. Buscar una sola vez y armar el resultado desde esas filas.
-- (H2, revisión) `ResultadoDeIngreso.puedeInscribirse` es opcional y admite estados
-  incoherentes. Pasarlo a una unión discriminada cuando la página lo use (H4).
+- (Hecho en H4) `ingresar` buscaba al egresado dos veces y `ResultadoDeIngreso` admitía
+  estados incoherentes: ahora busca una sola vez y el resultado es una unión discriminada.
+- (H4, revisión) `reconocerEgresado` y el tipo `Reconocimiento` quedaron sin uso fuera de
+  las pruebas desde que `ingresar` busca una sola vez. Quitarlos obliga a reescribir esas
+  pruebas sobre `ingresar` o `buscarEgresados`: avisar a Joel antes.
+- (H4, revisión) Datos de prueba repetidos: los títulos de "Datos actualizados",
+  `SIN_CAMBIOS` y la egresada base están en varios archivos de prueba. Llevarlos a
+  `src/test/dobles-de-google.ts`.
 
 ## Preguntas abiertas para el cliente
 
@@ -1022,10 +1158,7 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
    el mismo paso y un resumen diario a las 8 de la mañana.
 9. (H15) ¿Se respetan los comprobantes subidos hasta el 03/02 aunque se validen el 04/02?
    Propuesta: sí.
-10. (H1, antes de H4) El documento y la fecha de nacimiento los conocen familiares y
-    compañeros. Cuando la app muestre dirección, celular, firma y deuda, ¿se pide además un
-    código enviado al correo que ya figura en BD_Egresados antes de cambiar el correo o el
-    celular, o de descargar la DJ?
+10. (Respondida el 13/12: ver abajo.)
 11. (H1) Si alguien bloquea a propósito el documento de otro egresado (hasta 6 horas),
     ¿qué le responde Ventas por WhatsApp? Propuesta: pedirle que espere y, si urge, que el
     equipo técnico quite el bloqueo.
@@ -1054,8 +1187,18 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 23. (IA2) ¿Quiénes reciben el informe de los lunes? Sus correos van en las propiedades del
     script, no en el repositorio.
 24. (IA3) El texto del mensaje de rescate de cada paso.
+25. (H4, para la universidad) ¿Cuánto tiempo se conserva el historial de la pestaña
+    "Datos actualizados"? ¿Quiénes pueden ver BD_Inscripciones, que ahora guarda los datos
+    de contacto corregidos?
+26. (H4, para la universidad) ¿Hace falta un aviso de privacidad (deber de información de
+    la Ley N.° 29733) junto al formulario donde el egresado escribe sus datos nuevos?
 
 ### Respondidas
+
+- (Pregunta 10, H4, 13/12) No se pide un código enviado al correo ya registrado antes de
+  cambiar el correo o el celular: Joel considera que agrega complejidad a la experiencia
+  del egresado. Basta con el documento y la fecha de nacimiento. El bloqueo por intentos
+  fallidos (H1) sigue siendo la protección del ingreso.
 
 - (IA, 13/12) La cuenta de la API de Claude ya existe: la creó el equipo de Sistemas con
   una cuenta institucional de administrador y se puede usar desde enero de 2027. Su correo

@@ -8,23 +8,43 @@ const PAGINA_DE_INGRESO = readFileSync(new URL('./ingreso.html', import.meta.url
 
 type Responder = (datos: unknown) => unknown
 
+type Manejador = (valor: unknown) => void
+
+// Llama al responder de una función del servidor y entrega su resultado. Si el
+// responder lanza un error, la llamada falla como cuando no hay conexión.
+function responderAlInstante(responder: Responder, alTenerExito: Manejador, alFallar: Manejador) {
+  return (datos: unknown) => {
+    let resultado: unknown
+    try {
+      resultado = responder(datos)
+    } catch (error) {
+      alFallar(error)
+      return
+    }
+    alTenerExito(resultado)
+  }
+}
+
+function funcionesAlInstante(
+  funciones: Record<string, Responder>,
+  alTenerExito: Manejador,
+  alFallar: Manejador,
+) {
+  return Object.fromEntries(
+    Object.entries(funciones).map(([nombre, responder]) => [
+      nombre,
+      responderAlInstante(responder, alTenerExito, alFallar),
+    ]),
+  )
+}
+
 // Como google.script.run: se encadena con withSuccessHandler y withFailureHandler
-// y luego se llama a la función del servidor. Si responder lanza un error, la
-// llamada falla como cuando no hay conexión.
-function servidorEnMemoria(responder: Responder) {
-  const crearLlamada = (alTenerExito: (r: unknown) => void, alFallar: (e: unknown) => void) => ({
-    withSuccessHandler: (manejador: (r: unknown) => void) => crearLlamada(manejador, alFallar),
-    withFailureHandler: (manejador: (e: unknown) => void) => crearLlamada(alTenerExito, manejador),
-    ingresarALaApp(datos: unknown) {
-      let resultado: unknown
-      try {
-        resultado = responder(datos)
-      } catch (error) {
-        alFallar(error)
-        return
-      }
-      alTenerExito(resultado)
-    },
+// y luego se llama a la función del servidor.
+function servidorEnMemoria(funciones: Record<string, Responder>) {
+  const crearLlamada = (alTenerExito: Manejador, alFallar: Manejador): Record<string, unknown> => ({
+    withSuccessHandler: (manejador: Manejador) => crearLlamada(manejador, alFallar),
+    withFailureHandler: (manejador: Manejador) => crearLlamada(alTenerExito, manejador),
+    ...funcionesAlInstante(funciones, alTenerExito, alFallar),
   })
   return crearLlamada(
     () => {},
@@ -32,14 +52,18 @@ function servidorEnMemoria(responder: Responder) {
   )
 }
 
-// Un servidor que todavía no responde: guarda cada llamada para responderla después.
-function servidorQueTarda() {
-  type Manejador = (valor: unknown) => void
+// Un servidor cuya función funcionQueTarda todavía no responde: guarda cada llamada para
+// responderla después. Las funciones de alInstante responden en el momento.
+function servidorQueTarda(
+  funcionQueTarda = 'ingresarALaApp',
+  alInstante: Record<string, Responder> = {},
+) {
   const llamadas: { datos: unknown; responder: Manejador; fallar: Manejador }[] = []
-  const crearLlamada = (alTenerExito: Manejador, alFallar: Manejador) => ({
+  const crearLlamada = (alTenerExito: Manejador, alFallar: Manejador): Record<string, unknown> => ({
     withSuccessHandler: (manejador: Manejador) => crearLlamada(manejador, alFallar),
     withFailureHandler: (manejador: Manejador) => crearLlamada(alTenerExito, manejador),
-    ingresarALaApp: (datos: unknown) =>
+    ...funcionesAlInstante(alInstante, alTenerExito, alFallar),
+    [funcionQueTarda]: (datos: unknown) =>
       llamadas.push({ datos, responder: alTenerExito, fallar: alFallar }),
   })
   return {
@@ -52,7 +76,7 @@ function servidorQueTarda() {
 }
 
 function abrirPaginaDeIngreso(responder: Responder) {
-  return abrirPaginaConServidor(servidorEnMemoria(responder))
+  return abrirPaginaConServidor(servidorEnMemoria({ ingresarALaApp: responder }))
 }
 
 function abrirPaginaConServidor(run: unknown) {
@@ -70,6 +94,194 @@ function ingresar(dom: JSDOM, documento: string, fechaNacimiento: string): void 
   document.querySelector<HTMLInputElement>('#fecha-de-nacimiento')!.value = fechaNacimiento
   document.querySelector('form')!.requestSubmit()
 }
+
+// Lo que responde ingresarALaApp a quien puede inscribirse (H4).
+const BIENVENIDA = {
+  reconocido: true,
+  puedeInscribirse: true,
+  mensaje: 'Bienvenido(a), Egresada de Prueba',
+  datos: {
+    nombres: 'Egresada de Prueba',
+    apellidoPaterno: 'Ficticia',
+    apellidoMaterno: 'Inventada',
+    correoPersonal: 'e*****@example.com',
+    celular: '******000',
+  },
+  sesion: 'sesion-ficticia-1',
+}
+
+function valorDe(dom: JSDOM, id: string): string | undefined {
+  return dom.window.document.querySelector<HTMLInputElement>(`#${id}`)?.value
+}
+
+test('tras ingresar, la página muestra "Confirma tus datos" con los nombres y apellidos para corregir y el correo y el celular ocultos', () => {
+  const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
+  const { document } = dom.window
+  const seccion = document.querySelector<HTMLElement>('#confirmar-datos')
+  assert.equal(seccion?.hidden, true, 'antes de ingresar no se ve')
+
+  ingresar(dom, '00000000', '15/03/1990')
+
+  assert.equal(seccion?.hidden, false)
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-ingreso')?.hidden, true)
+  assert.equal(seccion?.querySelector('h2')?.textContent, 'Confirma tus datos')
+  assert.deepEqual(
+    ['nombres', 'apellido-paterno', 'apellido-materno', 'correo-personal', 'celular'].map((id) =>
+      valorDe(dom, id),
+    ),
+    ['Egresada de Prueba', 'Ficticia', 'Inventada', '', ''],
+  )
+  assert.equal(document.querySelector('#correo-registrado')?.textContent, 'e*****@example.com')
+  assert.equal(document.querySelector('#celular-registrado')?.textContent, '******000')
+  dom.window.close()
+})
+
+function confirmar(dom: JSDOM, cambios: Record<string, string> = {}): void {
+  const { document } = dom.window
+  for (const [id, valor] of Object.entries(cambios)) {
+    document.querySelector<HTMLInputElement>(`#${id}`)!.value = valor
+  }
+  document.querySelector<HTMLFormElement>('#formulario-de-datos')!.requestSubmit()
+}
+
+test('la página envía a confirmarDatos el código de sesión y los datos del formulario', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: (datos) => {
+        recibidos.push(datos)
+        return { confirmado: true, mensaje: 'Gracias. Tus datos están confirmados.' }
+      },
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+
+  confirmar(dom, { 'apellido-materno': 'Corregida', 'correo-personal': 'nuevo@example.com' })
+
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    {
+      sesion: 'sesion-ficticia-1',
+      nombres: 'Egresada de Prueba',
+      apellidoPaterno: 'Ficticia',
+      apellidoMaterno: 'Corregida',
+      correoPersonal: 'nuevo@example.com',
+      celular: '',
+    },
+  ])
+  dom.window.close()
+})
+
+test('la página muestra la respuesta de confirmarDatos como texto, sin interpretar HTML', () => {
+  const mensajeConHtml = '<img src="x" onerror="window.atacado = true">Gracias'
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => ({ confirmado: true, mensaje: mensajeConHtml }),
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+
+  confirmar(dom)
+
+  const { document } = dom.window
+  assert.equal(document.querySelector('#mensaje-de-datos')?.textContent, mensajeConHtml)
+  assert.equal(document.querySelector('img'), null)
+  dom.window.close()
+})
+
+test('si la llamada a confirmarDatos falla, la página muestra un mensaje amable y permite volver a intentar', () => {
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => {
+        llamadas += 1
+        throw new Error('NetworkError: Connection failure due to HTTP 0')
+      },
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+
+  confirmar(dom)
+  confirmar(dom)
+
+  assert.equal(
+    dom.window.document.querySelector('#mensaje-de-datos')?.textContent,
+    'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.',
+  )
+  assert.equal(llamadas, 2)
+  dom.window.close()
+})
+
+test('mientras espera la respuesta de confirmarDatos, la página no vuelve a enviar', () => {
+  const servidor = servidorQueTarda('confirmarDatos', { ingresarALaApp: () => BIENVENIDA })
+  const dom = abrirPaginaConServidor(servidor.run)
+  ingresar(dom, '00000000', '15/03/1990')
+
+  confirmar(dom, { celular: '12' })
+  confirmar(dom, { celular: '12' })
+  assert.equal(servidor.llamadas.length, 1)
+
+  servidor.llamadas[0]?.responder({ confirmado: false, mensaje: 'Revisa tu celular.' })
+  confirmar(dom, { celular: '900000001' })
+  assert.equal(servidor.llamadas.length, 2, 'con la respuesta, puede corregir y volver a enviar')
+  dom.window.close()
+})
+
+test('si la sesión venció, la página vuelve a mostrar el ingreso con el mensaje del servidor', () => {
+  const sesionVencida = {
+    confirmado: false,
+    sesionVencida: true,
+    mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+  }
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({ ingresarALaApp: () => BIENVENIDA, confirmarDatos: () => sesionVencida }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+
+  confirmar(dom)
+
+  const { document } = dom.window
+  assert.equal(document.querySelector<HTMLElement>('#confirmar-datos')?.hidden, true)
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-ingreso')?.hidden, false)
+  assert.equal(document.querySelector('#mensaje')?.textContent, sesionVencida.mensaje)
+  dom.window.close()
+})
+
+test('al mostrar "Confirma tus datos", la página empieza con el correo, el celular y el mensaje vacíos', () => {
+  const respuestas = [
+    { confirmado: true, mensaje: 'Gracias. Tus datos están confirmados.' },
+    { confirmado: false, sesionVencida: true, mensaje: 'Tu sesión venció.' },
+  ]
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({ ingresarALaApp: () => BIENVENIDA, confirmarDatos: () => respuestas.shift() }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom, { 'correo-personal': 'nuevo@example.com', celular: '900000001' })
+  confirmar(dom)
+
+  ingresar(dom, '00000001', '16/03/1990')
+
+  assert.deepEqual(
+    [
+      valorDe(dom, 'correo-personal'),
+      valorDe(dom, 'celular'),
+      dom.window.document.querySelector('#mensaje-de-datos')?.textContent,
+    ],
+    ['', '', ''],
+  )
+  dom.window.close()
+})
+
+test('tras un ingreso correcto, la página borra el documento y la fecha del formulario de ingreso', () => {
+  const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
+
+  ingresar(dom, '00000000', '15/03/1990')
+
+  assert.deepEqual([valorDe(dom, 'documento'), valorDe(dom, 'fecha-de-nacimiento')], ['', ''])
+  dom.window.close()
+})
 
 test('la página envía al servidor el documento y la fecha que escribió el egresado', () => {
   const recibidos: unknown[] = []

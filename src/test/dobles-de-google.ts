@@ -1,7 +1,7 @@
 // Dobles en memoria de los servicios de Google: solo lo que el sistema usa.
 import { createHmac } from 'node:crypto'
 
-import type { Hoja } from '../ingreso/hoja.ts'
+import type { Hoja } from '../hojas/hoja.ts'
 
 export function hojaEnMemoria(filas: unknown[][], zonaHoraria = 'America/Lima'): Hoja {
   return {
@@ -16,9 +16,39 @@ const QUINCE_DE_MARZO_DE_1990_EN_LIMA = new Date('1990-03-15T04:00:00Z')
 // Como aparece la maestría en la columna Programa de BD_Egresados (Joel, 12/12).
 export const MSC = 'MAESTRÍA EN SOLUCIÓN DE CONFLICTOS (A DISTANCIA)'
 
+// Datos de contacto ficticios, en el orden de las últimas columnas de FILAS_DE_PRUEBA_BD_EGRESADOS.
+export const CONTACTO_EN_LA_HOJA = ['Ficticia', 'Inventada', '900000000', 'egresada@example.com']
+// Los mismos datos, como los lee la app.
+export const CONTACTO_DE_PRUEBA = {
+  apellidoPaterno: 'Ficticia',
+  apellidoMaterno: 'Inventada',
+  celular: '900000000',
+  correoPersonal: 'egresada@example.com',
+}
+
 export const FILAS_DE_PRUEBA_BD_EGRESADOS: unknown[][] = [
-  ['ID', 'Fecha de nacimiento', 'Nombres', 'Programa'],
-  ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC],
+  [
+    'ID',
+    'Fecha de nacimiento',
+    'Nombres',
+    'Programa',
+    'Apellido Paterno',
+    'Apellido Materno',
+    'Teléfono',
+    'Correo personal',
+  ],
+  ['00000000', QUINCE_DE_MARZO_DE_1990_EN_LIMA, 'Egresada de Prueba', MSC, ...CONTACTO_EN_LA_HOJA],
+]
+
+// La pestaña "Datos actualizados" de BD_Inscripciones (H4).
+export const TITULOS_DE_DATOS_ACTUALIZADOS = [
+  'ID',
+  'Fecha',
+  'Nombres',
+  'Apellido Paterno',
+  'Apellido Materno',
+  'Correo personal',
+  'Teléfono',
 ]
 
 // Medianoche en Lima, como entrega Sheets las fechas de una hoja en America/Lima.
@@ -105,6 +135,30 @@ export function candadoEnMemoria() {
   return candado
 }
 
+// Como la caché del script de Apps Script: guarda textos con un vencimiento en
+// segundos, que aquí solo se anota.
+export function cacheEnMemoria() {
+  const valores = new Map<string, { valor: string; segundos: number }>()
+  return {
+    valores,
+    put(clave: string, valor: string, segundos: number) {
+      valores.set(clave, { valor, segundos })
+    },
+    get(clave: string) {
+      return valores.get(clave)?.valor ?? null
+    },
+    remove(clave: string) {
+      valores.delete(clave)
+    },
+  }
+}
+
+// Como Utilities.getUuid: un código distinto en cada llamada (aquí, predecible).
+function codigosFicticios(): () => string {
+  let siguiente = 1
+  return () => `sesion-ficticia-${siguiente++}`
+}
+
 export const SECRETO_DE_PRUEBA = 'secreto-ficticio-solo-para-pruebas'
 
 // Como Utilities.computeHmacSha256Signature: bytes con signo (de -128 a 127).
@@ -130,6 +184,7 @@ export function googleEnMemoria(
   const ID_DE_BD_INSCRIPCIONES = 'id-de-prueba-de-bd-inscripciones'
   const ID_DE_BD_CALENDARIO = 'id-de-prueba-de-bd-calendario'
   const candado = candadoEnMemoria()
+  const cache = cacheEnMemoria()
   const usosSinCandado: string[] = []
   const lecturasDeLaHojaConCandado: string[] = []
   const errores: string[] = []
@@ -160,9 +215,15 @@ export function googleEnMemoria(
       },
     }
   }
-  const hojas: Record<string, Hoja> = {
+  // La única pestaña en la que escribe la app: cada fila agregada queda en este arreglo.
+  const filasDeDatosActualizados: unknown[][] = [[...TITULOS_DE_DATOS_ACTUALIZADOS]]
+  const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: hojaVigilada('Deudas', filasDeDeudas),
+    [`${ID_DE_BD_INSCRIPCIONES}/Datos actualizados`]: {
+      ...hojaVigilada('Datos actualizados', filasDeDatosActualizados),
+      appendRow: (fila: unknown[]) => filasDeDatosActualizados.push(fila),
+    },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',
       filasDeCalendario,
@@ -174,6 +235,7 @@ export function googleEnMemoria(
       error: (...partes: unknown[]) => errores.push(unirPartes(partes)),
       warn: (...partes: unknown[]) => avisos.push(unirPartes(partes)),
     },
+    CacheService: { getScriptCache: () => cache },
     LockService: { getScriptLock: () => candado },
     PropertiesService: { getScriptProperties: () => propiedades },
     SpreadsheetApp: {
@@ -181,10 +243,12 @@ export function googleEnMemoria(
         getSheetByName: (nombre: string) => hojas[`${id}/${nombre}`] ?? null,
       }),
     },
-    Utilities: { computeHmacSha256Signature: firmaHmacSha256 },
+    Utilities: { computeHmacSha256Signature: firmaHmacSha256, getUuid: codigosFicticios() },
   }
   return {
     propiedades,
+    cache,
+    filasDeDatosActualizados,
     candado,
     usosSinCandado,
     lecturasDeLaHojaConCandado,

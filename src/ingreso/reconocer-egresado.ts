@@ -1,8 +1,14 @@
+import type { DatosDeContacto } from '../confirmar-datos/datos-de-contacto.ts'
+
 export type Egresado = {
   readonly documento: string
   readonly fechaNacimiento: string
   readonly nombres: string
   readonly programa: string
+  readonly apellidoPaterno: string
+  readonly apellidoMaterno: string
+  readonly celular: string
+  readonly correoPersonal: string
 }
 
 export type SolicitudDeIngreso = {
@@ -10,15 +16,26 @@ export type SolicitudDeIngreso = {
   readonly fechaNacimiento: string
 }
 
-export type ResultadoDeIngreso = {
-  readonly reconocido: boolean
-  readonly puedeInscribirse?: boolean
-  readonly mensaje: string
-}
+// Si los datos coinciden con un egresado de BD_Egresados (H1).
+export type Reconocimiento =
+  | { readonly reconocido: false; readonly mensaje: string }
+  | { readonly reconocido: true; readonly mensaje: string }
+
+// Lo que responde el ingreso: además de reconocerlo, si cumple los requisitos (H2)
+// y, si los cumple, los datos que debe confirmar (H4), con el correo y el celular ocultos.
+export type ResultadoDeIngreso =
+  | { readonly reconocido: false; readonly mensaje: string }
+  | { readonly reconocido: true; readonly puedeInscribirse: false; readonly mensaje: string }
+  | {
+      readonly reconocido: true
+      readonly puedeInscribirse: true
+      readonly mensaje: string
+      readonly datos: DatosDeContacto
+    }
 
 // El mismo mensaje para un documento inexistente y para una fecha equivocada:
 // así nadie puede averiguar si un documento está registrado.
-const MENSAJE_NO_ENCONTRADO =
+export const MENSAJE_NO_ENCONTRADO =
   'No encontramos tus datos. Revisa tu documento y tu fecha de nacimiento, o escríbenos por WhatsApp'
 const MENSAJE_DOCUMENTO_VACIO =
   'Escribe tu número de documento (DNI, carné de extranjería o pasaporte).'
@@ -27,18 +44,22 @@ const MENSAJE_FORMATO_DE_FECHA =
 const MENSAJE_FECHA_INEXISTENTE =
   'Esa fecha no existe. Revisa el día y el mes de tu fecha de nacimiento.'
 
-const FORMATO_DE_FECHA = /^\d{2}\/\d{2}\/\d{4}$/
+export const FORMATO_DE_FECHA = /^\d{2}\/\d{2}\/\d{4}$/
 
 export function reconocerEgresado(
   egresados: readonly Egresado[],
   solicitud: SolicitudDeIngreso,
-): ResultadoDeIngreso {
+): Reconocimiento {
   const errorDeFormato = validarSolicitud(solicitud)
   if (errorDeFormato !== null) return { reconocido: false, mensaje: errorDeFormato }
 
   const [egresado] = buscarEgresados(egresados, solicitud)
   if (!egresado) return { reconocido: false, mensaje: MENSAJE_NO_ENCONTRADO }
-  return { reconocido: true, mensaje: `Bienvenido(a), ${egresado.nombres}` }
+  return { reconocido: true, mensaje: bienvenida(egresado) }
+}
+
+export function bienvenida(egresado: Egresado): string {
+  return `Bienvenido(a), ${egresado.nombres}`
 }
 
 // Todas las filas de la persona: quien egresó de dos maestrías figura dos veces.

@@ -5,11 +5,23 @@ import { leerConvocatorias } from '../calendario/bd-calendario.ts'
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
 import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import type { FechasEnPalabras } from '../calendario/fecha-en-palabras.ts'
+import {
+  aplicarDatosActualizados,
+  filaDeDatosActualizados,
+  leerDatosActualizados,
+} from '../confirmar-datos/datos-actualizados.ts'
+import { revisarCambios } from '../confirmar-datos/datos-de-contacto.ts'
+import type { DatosDeContacto } from '../confirmar-datos/datos-de-contacto.ts'
 import { leerEgresados } from '../ingreso/bd-egresados.ts'
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
 import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.ts'
-import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
+import { normalizarDocumento } from '../ingreso/reconocer-egresado.ts'
+import type {
+  Egresado,
+  ResultadoDeIngreso,
+  SolicitudDeIngreso,
+} from '../ingreso/reconocer-egresado.ts'
 import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
 
 type Propiedades = GoogleAppsScript.Properties.Properties
@@ -31,13 +43,23 @@ const AVISO_APERTURA_ANTICIPADA =
   'úsala solo en la copia de prueba, nunca con datos reales.'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DEUDAS = 'Deudas'
+const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
 const PREFIJO_DE_INTENTOS = 'intentos_'
+const PREFIJO_DE_SESION = 'sesion_'
+const SEGUNDOS_DE_SESION = 60 * 60
 const PROPIEDAD_ULTIMA_LIMPIEZA = 'ultima_limpieza_de_intentos'
 const MILISEGUNDOS_ENTRE_LIMPIEZAS = 60 * 60 * 1000
 const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
 const LONGITUD_MAXIMA_DE_UN_DATO = 30
 const MENSAJE_DATOS_ILEGIBLES =
   'Revisa tus datos: escribe solo tu número de documento y tu fecha de nacimiento.'
+const MENSAJE_DATOS_CONFIRMADOS = 'Gracias. Tus datos están confirmados.'
+const MENSAJE_ERROR_AL_CONFIRMAR =
+  'Tuvimos un problema al guardar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
+// Alcanza para nombres compuestos y correos largos; el código de sesión mide 36.
+const LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO = 100
+const MENSAJE_DATOS_DE_CONTACTO_ILEGIBLES =
+  'Revisa tus datos: escribe solo tus nombres, tus apellidos, tu correo y tu celular.'
 const MENSAJE_ERROR_INESPERADO =
   'Tuvimos un problema al revisar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 
@@ -73,11 +95,14 @@ function leerFechasParaLaLanding(): Partial<FechasEnPalabras> {
   }
 }
 
-export function ingresarALaApp(datos: unknown): ResultadoDeIngreso {
+// Quien puede inscribirse recibe además un código de sesión para los pasos siguientes.
+type RespuestaDeIngreso = ResultadoDeIngreso | (ResultadoDeIngreso & { readonly sesion: string })
+
+export function ingresarALaApp(datos: unknown): RespuestaDeIngreso {
   const solicitud = leerSolicitud(datos)
   if (!solicitud) return { reconocido: false, mensaje: MENSAJE_DATOS_ILEGIBLES }
   try {
-    return ingresarConElCandado(solicitud)
+    return abrirSesion(ingresarConElCandado(solicitud), normalizarDocumento(solicitud.documento))
   } catch (error) {
     // Al registro va solo el error técnico, nunca el documento ni la fecha.
     console.error('No se pudo atender un ingreso.', String(error))
@@ -99,10 +124,7 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
   }
   // Si la propiedad quedara puesta en la app con datos reales, el registro lo delata.
   if (!estanAbiertasLasInscripciones(alLlegar)) console.warn(AVISO_APERTURA_ANTICIPADA)
-  const egresados = leerEgresados(
-    abrirPestana(propiedades, PROPIEDAD_ID_BD_EGRESADOS, PESTANA_BD_EGRESADOS),
-    (aviso) => console.warn(aviso),
-  )
+  const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
   const conDeuda = leerDocumentosConDeuda(
     abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DEUDAS),
     (aviso) => console.warn(aviso),
@@ -117,6 +139,83 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
   } finally {
     candado.releaseLock()
   }
+}
+
+// BD_Egresados con lo que cada egresado corrigió (H4) por encima de lo que trae de Admisión.
+function leerEgresadosAlDia(
+  propiedades: Propiedades,
+  pestanaDeDatosActualizados: GoogleAppsScript.Spreadsheet.Sheet,
+): Egresado[] {
+  return aplicarDatosActualizados(
+    leerEgresados(
+      abrirPestana(propiedades, PROPIEDAD_ID_BD_EGRESADOS, PESTANA_BD_EGRESADOS),
+      (aviso) => console.warn(aviso),
+    ),
+    leerDatosActualizados(pestanaDeDatosActualizados),
+  )
+}
+
+function abrirDatosActualizados(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DATOS_ACTUALIZADOS)
+}
+
+// Los pasos siguientes (H4 en adelante) mandan este código y nunca el documento:
+// así nadie puede actuar sobre los datos de otra persona escribiendo su documento.
+// La caché del script guarda a qué documento corresponde. Puede borrarlo antes de
+// tiempo: entonces el egresado vuelve a entrar.
+function abrirSesion(resultado: ResultadoDeIngreso, documento: string): RespuestaDeIngreso {
+  if (!resultado.reconocido || !resultado.puedeInscribirse) return resultado
+  const sesion = Utilities.getUuid()
+  CacheService.getScriptCache().put(PREFIJO_DE_SESION + sesion, documento, SEGUNDOS_DE_SESION)
+  return { ...resultado, sesion }
+}
+
+type RespuestaDeConfirmacion =
+  | { readonly confirmado: true; readonly mensaje: string }
+  | { readonly confirmado: false; readonly mensaje: string; readonly sesionVencida?: true }
+
+// Un código vencido (la caché lo borra a la hora, o antes) y uno inventado se tratan igual.
+const SESION_VENCIDA: RespuestaDeConfirmacion = {
+  confirmado: false,
+  sesionVencida: true,
+  mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+}
+
+type SolicitudDeConfirmacion = DatosDeContacto & { readonly sesion: string }
+
+// H4: el egresado confirma o corrige sus datos de contacto. Los datos corregidos se
+// guardan en "Datos actualizados" (BD_Inscripciones) y no en BD_Egresados, que se
+// arma con fórmulas desde Admisión: escribir encima las rompería.
+export function confirmarDatos(datos: unknown): RespuestaDeConfirmacion {
+  const solicitud = leerConfirmacion(datos)
+  if (!solicitud) return { confirmado: false, mensaje: MENSAJE_DATOS_DE_CONTACTO_ILEGIBLES }
+  try {
+    return confirmarConLaSesion(solicitud)
+  } catch (error) {
+    // Al registro va solo el error técnico, nunca los datos del egresado.
+    console.error('No se pudieron confirmar los datos.', String(error))
+    return { confirmado: false, mensaje: MENSAJE_ERROR_AL_CONFIRMAR }
+  }
+}
+
+function confirmarConLaSesion(solicitud: SolicitudDeConfirmacion): RespuestaDeConfirmacion {
+  const { sesion, ...propuestos } = solicitud
+  const documento = CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)
+  if (documento === null) return SESION_VENCIDA
+  const propiedades = PropertiesService.getScriptProperties()
+  const pestanaDeDatosActualizados = abrirDatosActualizados(propiedades)
+  const egresados = leerEgresadosAlDia(propiedades, pestanaDeDatosActualizados)
+  const egresado = egresados.find((candidato) => candidato.documento === documento)
+  if (!egresado) return SESION_VENCIDA
+  const revision = revisarCambios(egresado, propuestos)
+  if (!revision.valido) return { confirmado: false, mensaje: revision.mensaje }
+  if (Object.keys(revision.cambios).length > 0) {
+    const [titulos = []] = pestanaDeDatosActualizados.getDataRange().getValues()
+    pestanaDeDatosActualizados.appendRow(
+      filaDeDatosActualizados(titulos, documento, new Date(), revision.cambios),
+    )
+  }
+  return { confirmado: true, mensaje: MENSAJE_DATOS_CONFIRMADOS }
 }
 
 // Decisión de Joel (12/12): los intentos de un documento se borran 24 horas
@@ -153,8 +252,31 @@ function leerSolicitud(datos: unknown): SolicitudDeIngreso | null {
   return { documento, fechaNacimiento }
 }
 
-function esTextoCorto(valor: unknown): valor is string {
-  return typeof valor === 'string' && valor.length <= LONGITUD_MAXIMA_DE_UN_DATO
+function esTextoCorto(valor: unknown, longitudMaxima = LONGITUD_MAXIMA_DE_UN_DATO): valor is string {
+  return typeof valor === 'string' && valor.length <= longitudMaxima
+}
+
+const CAMPOS_DE_LA_CONFIRMACION = [
+  'sesion',
+  'nombres',
+  'apellidoPaterno',
+  'apellidoMaterno',
+  'correoPersonal',
+  'celular',
+] as const
+
+// Lo que llega del navegador puede venir manipulado: solo se aceptan textos de
+// largo razonable en cada campo.
+function leerConfirmacion(datos: unknown): SolicitudDeConfirmacion | null {
+  if (typeof datos !== 'object' || datos === null) return null
+  const recibidos = datos as Record<string, unknown>
+  const sonTextos = CAMPOS_DE_LA_CONFIRMACION.every((campo) =>
+    esTextoCorto(recibidos[campo], LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO),
+  )
+  if (!sonTextos) return null
+  return Object.fromEntries(
+    CAMPOS_DE_LA_CONFIRMACION.map((campo) => [campo, recibidos[campo]]),
+  ) as SolicitudDeConfirmacion
 }
 
 // Los ID de las hojas y el secreto van en las propiedades del script, nunca en

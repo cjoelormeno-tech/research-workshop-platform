@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { MSC } from '../test/dobles-de-google.ts'
+import { CONTACTO_DE_PRUEBA, MSC } from '../test/dobles-de-google.ts'
 import { estaVencido, ingresar } from './ingresar.ts'
 import type { IntentosFallidos, RegistroDeIntentos } from './ingresar.ts'
 
 const EGRESADOS = [
-  { documento: '00000000', fechaNacimiento: '15/03/1990', nombres: 'Egresada de Prueba', programa: MSC },
+  {
+    documento: '00000000',
+    fechaNacimiento: '15/03/1990',
+    nombres: 'Egresada de Prueba',
+    programa: MSC,
+    ...CONTACTO_DE_PRUEBA,
+  },
 ]
 const DATOS_CORRECTOS = { documento: '00000000', fechaNacimiento: '15/03/1990' }
 const FECHA_EQUIVOCADA = { documento: '00000000', fechaNacimiento: '16/03/1990' }
@@ -211,6 +217,26 @@ test('deja continuar a un egresado de la MSC sin deuda', () => {
     reconocido: true,
     puedeInscribirse: true,
     mensaje: 'Bienvenido(a), Egresada de Prueba',
+    datos: {
+      nombres: 'Egresada de Prueba',
+      apellidoPaterno: 'Ficticia',
+      apellidoMaterno: 'Inventada',
+      correoPersonal: 'e*****@example.com',
+      celular: '******000',
+    },
+  })
+})
+
+test('entrega a quien puede inscribirse sus datos para confirmar, con el correo y el celular ocultos', () => {
+  const resultado = ingresar(DATOS_CORRECTOS, dependenciasCon(EGRESADOS))
+
+  assert.equal(resultado.reconocido && resultado.puedeInscribirse, true)
+  assert.deepEqual(resultado.reconocido && resultado.puedeInscribirse && resultado.datos, {
+    nombres: 'Egresada de Prueba',
+    apellidoPaterno: 'Ficticia',
+    apellidoMaterno: 'Inventada',
+    correoPersonal: 'e*****@example.com',
+    celular: '******000',
   })
 })
 
@@ -220,7 +246,7 @@ test('deja continuar a quien figura en BD_Egresados en otra maestría y también
 
   const resultado = ingresar(DATOS_CORRECTOS, dependenciasCon([enOtraMaestria, enLaMsc]))
 
-  assert.equal(resultado.puedeInscribirse, true)
+  assert.equal(resultado.reconocido && resultado.puedeInscribirse, true)
 })
 
 test('no deja continuar a un egresado marcado con deuda y le muestra el correo pagos@usmpvirtual.edu.pe', () => {
