@@ -84,13 +84,11 @@ export function revisarCambios(actuales: DatosDeContacto, escritos: DatosDeConta
   if (nombresCambiados.some((nombre) => !FORMATO_DE_NOMBRE.test(nombre))) {
     return { valido: false, mensaje: MENSAJE_NOMBRE_CON_SIMBOLOS }
   }
-  // Joel (13/12): la DJ siempre lleva el correo, así que quien no tiene uno lo escribe.
-  if (actuales.correoPersonal.trim() === '' && propuestos.correoPersonal === '') {
-    return { valido: false, mensaje: MENSAJE_CORREO_FALTANTE }
-  }
-  if (actuales.celular.trim() === '' && propuestos.celular === '') {
-    return { valido: false, mensaje: MENSAJE_CELULAR_FALTANTE }
-  }
+  // Joel (13/12): la DJ siempre lleva el correo y el celular, así que quien no
+  // tiene uno registrado lo escribe.
+  const falta = (campo: Campo) => actuales[campo].trim() === '' && propuestos[campo] === ''
+  if (falta('correoPersonal')) return { valido: false, mensaje: MENSAJE_CORREO_FALTANTE }
+  if (falta('celular')) return { valido: false, mensaje: MENSAJE_CELULAR_FALTANTE }
   if (cambios.correoPersonal !== undefined && !FORMATO_DE_CORREO.test(cambios.correoPersonal)) {
     return { valido: false, mensaje: MENSAJE_CORREO_INVALIDO }
   }
