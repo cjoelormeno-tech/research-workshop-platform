@@ -1156,7 +1156,8 @@ Decisiones técnicas (en lenguaje llano):
   dos (las dos caras): así un escáner del celular que guarda cada cara en una página también
   queda en una sola hoja. Si el PDF tuviera más de dos páginas, las demás siguen en las
   hojas 3, 4..., de dos en dos, para no perder nada.
-- Si la DJ ocupara más de una hoja, el documento va en la hoja que sigue a la DJ.
+- Si la DJ ocupara más de una hoja, el documento va en la hoja que sigue a la DJ. Las hojas
+  del documento tienen el tamaño de las de la DJ (el que use Apps Script al convertirla).
 - Si el PDF del documento no se puede leer (dañado o con contraseña), se guarda la DJ sola,
   el egresado la descarga igual y queda en el registro, sin datos personales, para que el
   equipo lo revise: el documento sigue en la carpeta tal como se subió.
@@ -1171,12 +1172,12 @@ Decisiones técnicas (en lenguaje llano):
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
 
 Reglas (`src/declaracion-jurada/`):
-- [ ] une la DJ y el documento de identidad en PDF: primero las hojas de la DJ y después el
-      documento, en una hoja A4
+- [x] une la DJ y el documento de identidad en PDF: primero las hojas de la DJ y después el
+      documento, en una hoja del mismo tamaño que las de la DJ
 - [ ] el documento en PDF de dos páginas (una por cara) queda en una sola hoja, una cara
       debajo de la otra
 - [ ] un documento en PDF de más de dos páginas sigue en las hojas siguientes, de dos en dos
-- [ ] pone la foto del documento en JPG en la hoja que sigue a la DJ, en una hoja A4
+- [ ] pone la foto del documento en JPG en la hoja que sigue a la DJ, del mismo tamaño
 - [ ] pone también la foto en PNG
 - [ ] la foto o la página del documento entra completa en la hoja, con margen y sin
       deformarse
