@@ -94,9 +94,18 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
 // 30 días: con un tope por egresado, nadie lo llena subiendo una y otra vez.
 export const SUBIDAS_MAXIMAS_EN_24_HORAS = 10
 const MILISEGUNDOS_EN_24_HORAS = 24 * 60 * 60 * 1000
-export const MENSAJE_LIMITE_DE_SUBIDAS =
+const MENSAJE_LIMITE_DE_SUBIDAS =
   `Llegaste al límite de ${SUBIDAS_MAXIMAS_EN_24_HORAS} archivos en 24 horas. ` +
   'Vuelve a intentarlo mañana o escríbenos por WhatsApp.'
+
+// Cuenta lo que el egresado guardó en las últimas 24 horas: archivos subidos y DJ.
+export function llegoAlTopeDeSubidas(
+  pestana: GoogleAppsScript.Spreadsheet.Sheet,
+  documento: string,
+): boolean {
+  const haceUnDia = new Date(Date.now() - MILISEGUNDOS_EN_24_HORAS)
+  return subidasDesde(pestana, documento, haceUnDia) >= SUBIDAS_MAXIMAS_EN_24_HORAS
+}
 
 // Guarda el archivo en la carpeta privada, lo anota en "Documentos subidos" y manda
 // a la papelera el que reemplaza. false si el egresado ya llegó al tope de subidas.
@@ -119,8 +128,7 @@ export function guardarEnLugarDelAnterior(
   const candado = LockService.getScriptLock()
   candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
   try {
-    const haceUnDia = new Date(Date.now() - MILISEGUNDOS_EN_24_HORAS)
-    if (subidasDesde(pestana, documento, haceUnDia) >= SUBIDAS_MAXIMAS_EN_24_HORAS) {
+    if (llegoAlTopeDeSubidas(pestana, documento)) {
       console.warn(`Un egresado llegó al límite de ${SUBIDAS_MAXIMAS_EN_24_HORAS} archivos en 24 horas.`)
       return false
     }
