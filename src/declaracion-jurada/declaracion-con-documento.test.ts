@@ -48,3 +48,15 @@ test('une la DJ y el documento de identidad en PDF: primero las hojas de la DJ y
     { medida: [612, 792], dibujosTraidos: 1 },
   ])
 })
+
+test('el documento en PDF de dos páginas (una por cara) queda en una sola hoja', async () => {
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+  const documento = { formato: 'pdf', bytes: await pdfFicticio(CARA_DEL_DNI, CARA_DEL_DNI) } as const
+
+  const unido = await unirDeclaracionYDocumento(declaracion, documento)
+
+  assert.deepEqual(await hojasDe(unido), [
+    { medida: [612, 792], dibujosTraidos: 0 },
+    { medida: [612, 792], dibujosTraidos: 2 },
+  ])
+})

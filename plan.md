@@ -1174,13 +1174,13 @@ Decisiones técnicas (en lenguaje llano):
 Reglas (`src/declaracion-jurada/`):
 - [x] une la DJ y el documento de identidad en PDF: primero las hojas de la DJ y después el
       documento, en una hoja del mismo tamaño que las de la DJ
-- [ ] el documento en PDF de dos páginas (una por cara) queda en una sola hoja, una cara
-      debajo de la otra
+- [x] el documento en PDF de dos páginas (una por cara) queda en una sola hoja
 - [ ] un documento en PDF de más de dos páginas sigue en las hojas siguientes, de dos en dos
 - [ ] pone la foto del documento en JPG en la hoja que sigue a la DJ, del mismo tamaño
 - [ ] pone también la foto en PNG
 - [ ] la foto o la página del documento entra completa en la hoja, con margen y sin
       deformarse
+- [ ] las dos caras van una debajo de la otra, cada una en su mitad de la hoja
 - [ ] une sin usar `setTimeout`, que Apps Script no tiene (con un documento de muchas
       páginas)
 - [ ] si el PDF del documento no se puede leer, lo dice con un error propio

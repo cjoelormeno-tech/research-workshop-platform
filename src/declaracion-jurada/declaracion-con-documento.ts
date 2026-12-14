@@ -14,7 +14,9 @@ export async function unirDeclaracionYDocumento(
   const unido = await PDFDocument.load(declaracion)
   // Las hojas del documento, del tamaño de las de la DJ.
   const { width, height } = unido.getPage(0).getSize()
-  const [pagina] = await unido.embedPdf(documento.bytes)
-  if (pagina) unido.addPage([width, height]).drawPage(pagina)
+  const original = await PDFDocument.load(documento.bytes)
+  const paginas = await unido.embedPdf(original, original.getPageIndices())
+  const hoja = unido.addPage([width, height])
+  for (const pagina of paginas) hoja.drawPage(pagina)
   return unido.save()
 }
