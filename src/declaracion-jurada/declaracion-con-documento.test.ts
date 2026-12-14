@@ -344,6 +344,21 @@ test('una página del documento cuyo contenido descomprimido pasa de 2 MB no se 
   })
 })
 
+test('una página con varias partes que juntas pasan de 2 MB no se une', async () => {
+  // Cada parte, de 1,5 MB descomprimida, pasa sola; el tope es para toda la página.
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+  const pesado = await PDFDocument.create()
+  const parte = () =>
+    pesado.context.register(pesado.context.flateStream(new Uint8Array(1.5 * 1024 * 1024).fill(0x20)))
+  pesado.addPage([...CARA_DEL_DNI]).node.set(PDFName.of('Contents'), pesado.context.obj([parte(), parte()]))
+  const documento = { formato: 'pdf', bytes: await pesado.save() } as const
+
+  await assert.rejects(unirDeclaracionYDocumento(declaracion, documento), {
+    name: 'DocumentoIlegible',
+    motivo: 'tiene una página demasiado pesada',
+  })
+})
+
 test('una foto PNG de más de 16 megapíxeles no se une; una de 12, como la de un celular, sí', async () => {
   // Para dibujarla, pdf-lib lleva cada píxel a memoria, tres veces: un PNG de 2,6 MB que
   // dice medir 30.000 × 30.000 píxeles pide varios GB. El JPG no se descomprime.
