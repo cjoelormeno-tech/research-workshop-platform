@@ -1183,7 +1183,8 @@ Reglas (`src/declaracion-jurada/`):
 - [x] las dos caras van una debajo de la otra, cada una en su mitad de la hoja
 - [x] une sin usar `setTimeout`, que Apps Script no tiene (con un documento de muchas
       páginas)
-- [ ] si el PDF del documento no se puede leer, lo dice con un error propio
+- [x] si el documento no se puede leer (PDF dañado o con contraseña, o una foto dañada), lo
+      dice con un error propio
 
 Apps Script:
 - [ ] descargarDeclaracion guarda en la carpeta privada un solo PDF: la DJ y después el

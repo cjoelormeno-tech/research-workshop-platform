@@ -251,3 +251,31 @@ test('une sin usar setTimeout, que Apps Script no tiene, aunque el documento ten
 
   assert.equal(pausas, 0)
 })
+
+// Un PDF mínimo, con una hoja, que dice estar protegido con contraseña (lleva /Encrypt).
+const PDF_CON_CONTRASENA = [
+  '%PDF-1.4',
+  '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+  '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+  '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 243 153] >> endobj',
+  '4 0 obj << /Filter /Standard /V 1 /R 2 /O (x) /U (y) /P -4 >> endobj',
+  'trailer << /Root 1 0 R /Encrypt 4 0 R /Size 5 >>',
+  '%%EOF',
+].join('\n')
+
+test('si el documento no se puede leer (PDF dañado o con contraseña, o una foto dañada), lo dice con un error propio', async () => {
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+  // Empiezan como un PDF o un JPG, que es lo que revisa H6 al subirlos.
+  const ilegibles = [
+    { formato: 'pdf', bytes: new Uint8Array(Buffer.from('%PDF-1.7\nun documento dañado')) },
+    { formato: 'pdf', bytes: new Uint8Array(Buffer.from(PDF_CON_CONTRASENA)) },
+    { formato: 'jpg', bytes: new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3]) },
+  ] as const
+
+  for (const documento of ilegibles) {
+    await assert.rejects(unirDeclaracionYDocumento(declaracion, documento), {
+      name: 'DocumentoIlegible',
+      message: 'No se pudo leer el documento de identidad para unirlo a la declaración jurada.',
+    })
+  }
+})

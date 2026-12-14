@@ -16,9 +16,25 @@ export async function unirDeclaracionYDocumento(
   documento: DocumentoDeIdentidad,
 ): Promise<Uint8Array> {
   const unido = await PDFDocument.load(declaracion, SIN_PAUSAS_AL_LEER)
-  if (documento.formato === 'pdf') await agregarLasPaginas(unido, documento.bytes)
-  else await agregarLaFoto(unido, documento)
+  try {
+    if (documento.formato === 'pdf') await agregarLasPaginas(unido, documento.bytes)
+    else await agregarLaFoto(unido, documento)
+  } catch (error) {
+    throw new DocumentoIlegible(error)
+  }
   return unido.save(SIN_PAUSAS_AL_GUARDAR)
+}
+
+// H6 reconoce el formato por los primeros bytes, pero el resto del archivo puede estar
+// dañado, o el PDF, protegido con contraseña. Quien llama decide qué hacer sin él.
+export class DocumentoIlegible extends Error {
+  name = 'DocumentoIlegible'
+
+  constructor(causa: unknown) {
+    super('No se pudo leer el documento de identidad para unirlo a la declaración jurada.', {
+      cause: causa,
+    })
+  }
 }
 
 // pdf-lib hace pausas con setTimeout para no trabar un navegador. Apps Script no tiene
