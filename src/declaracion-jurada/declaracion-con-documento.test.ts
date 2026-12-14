@@ -190,11 +190,19 @@ test('las dos caras van una debajo de la otra, cada una en su mitad de la hoja',
   ])
 })
 
-test('une sin usar setTimeout, que Apps Script no tiene, aunque el documento tenga muchas páginas', async () => {
-  const declaracion = await pdfFicticio(HOJA_CARTA)
-  // pdf-lib hace una pausa cada 50 o 100 partes del PDF: así no traba un navegador.
-  const muchasPaginas = Array.from({ length: 60 }, () => CARA_DEL_DNI)
-  const documento = { formato: 'pdf', bytes: await pdfFicticio(...muchasPaginas) } as const
+// El mismo PDF con 300 partes sueltas más: flujos de PDF que no se dibujan.
+async function conMuchasPartes(bytes: Uint8Array): Promise<Uint8Array> {
+  const pdf = await PDFDocument.load(bytes)
+  for (let parte = 0; parte < 300; parte++) pdf.context.register(pdf.context.stream('% parte suelta'))
+  return pdf.save()
+}
+
+test('une sin usar setTimeout, que Apps Script no tiene, aunque los PDF tengan muchas partes', async () => {
+  // pdf-lib hace una pausa cada 50 o 100 partes del PDF al leerlo y al guardarlo: así no
+  // traba un navegador.
+  const declaracion = await conMuchasPartes(await pdfFicticio(HOJA_CARTA))
+  const bytes = await conMuchasPartes(await pdfFicticio(CARA_DEL_DNI, CARA_DEL_DNI))
+  const documento = { formato: 'pdf', bytes } as const
   const setTimeoutReal = globalThis.setTimeout
   let pausas = 0
   globalThis.setTimeout = ((alCumplirse: () => void) => {

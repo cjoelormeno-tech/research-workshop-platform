@@ -1201,6 +1201,24 @@ Apps Script:
 - [x] si el documento no se puede unir, guarda la DJ sola, la entrega al egresado y registra
       el problema sin datos personales
 
+Tras la revisión de código y de seguridad (14/12). La de seguridad encontró que un archivo
+de 1 KB armado a propósito (un árbol de páginas que se repite, contenido muy comprimido o un
+PNG que dice medir 30.000 × 30.000 píxeles) hace trabajar a pdf-lib sin fin y deja la app
+sin servicio. Decisión técnica: topes antes de unir. Si el documento pasa un tope, se trata
+como uno que no se puede leer: se guarda la DJ sola y el original queda en la carpeta.
+- [x] (estructural antes) la prueba de `setTimeout` usa un documento de pocas páginas con
+      muchas partes, porque el tope de páginas no deja usar uno de 60 (ahora también falla
+      si se guarda con pausas, cosa que la de 60 páginas no notaba)
+- [ ] un documento en PDF de más de 10 páginas no se une: lo dice con el error propio y su
+      motivo (un DNI, carné o pasaporte tiene 1 o 2)
+- [ ] un PDF armado a propósito con una página repetida en su árbol de páginas no se une
+- [ ] una página del documento cuyo contenido descomprimido pasa de 2 MB no se une
+- [ ] una foto PNG de más de 16 megapíxeles no se une (una foto de celular de 12 MP sí)
+- [ ] el registro dice el motivo cuando el documento no se puede leer (por ejemplo, con
+      contraseña), sin datos personales
+- [ ] si el documento guardado ya no es PDF, PNG ni JPG (alguien lo cambió a mano en
+      Drive), guarda la DJ sola
+
 Antes de publicar (no entra en esta historia):
 - En la copia de prueba, comprobar que la página recibe la DJ de `descargarDeclaracion`
   ahora que es asíncrona. Si no la recibe, la salida es que la página pida la DJ en dos
