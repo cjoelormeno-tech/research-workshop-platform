@@ -384,6 +384,15 @@ test('una foto PNG que esconde una segunda cabecera con más de 16 megapíxeles 
   })
 })
 
+test('una foto PNG con bytes de más después del cierre sí se une (pdf-lib no los lee)', async () => {
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+  const conBytesDeMas = new Uint8Array([...pngLiso(40, 30), 0, 0, 0])
+
+  const unido = await unirDeclaracionYDocumento(declaracion, { formato: 'png', bytes: conBytesDeMas })
+
+  assert.deepEqual(await hojasDe(unido), [hojaCarta(0), hojaCarta(1)])
+})
+
 test('una foto PNG animada no se une', async () => {
   // pdf-lib guarda una copia completa de la foto por cada cuadro de la animación: unos
   // cuadros chicos sobre una foto de 4000 × 4000 piden varios GB. Un DNI no es animado.

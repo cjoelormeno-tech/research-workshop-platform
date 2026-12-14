@@ -1234,7 +1234,7 @@ Pasan desde el inicio; cada una se vio en rojo quitando un momento esa línea.
 - [x] un PDF que repite una página dentro de un grupo de páginas (más adentro del árbol)
       no se une
 - [x] una página con varias partes que juntas pasan de 2 MB no se une
-- [ ] una foto PNG con bytes de más después del cierre sí se une (pdf-lib no los lee)
+- [x] una foto PNG con bytes de más después del cierre sí se une (pdf-lib no los lee)
 
 Antes de publicar (no entra en esta historia):
 - En la copia de prueba, comprobar que la página recibe la DJ de `descargarDeclaracion`
