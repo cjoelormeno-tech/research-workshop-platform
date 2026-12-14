@@ -1185,6 +1185,9 @@ Reglas (`src/declaracion-jurada/`):
       páginas)
 - [x] si el documento no se puede leer (PDF dañado o con contraseña, o una foto dañada), lo
       dice con un error propio
+- [x] un PDF del documento con una página sin contenido también se avisa con el error
+      propio (defecto encontrado al preparar las pruebas de Apps Script: pdf-lib copia las
+      páginas recién al guardar)
 
 Apps Script:
 - [ ] descargarDeclaracion guarda en la carpeta privada un solo PDF: la DJ y después el

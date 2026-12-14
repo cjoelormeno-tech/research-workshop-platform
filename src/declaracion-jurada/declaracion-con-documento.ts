@@ -19,6 +19,9 @@ export async function unirDeclaracionYDocumento(
   try {
     if (documento.formato === 'pdf') await agregarLasPaginas(unido, documento.bytes)
     else await agregarLaFoto(unido, documento)
+    // pdf-lib copia las páginas y las fotos recién al guardar: se copian aquí, para saber
+    // si el documento se pudo leer.
+    await unido.flush()
   } catch (error) {
     throw new DocumentoIlegible(error)
   }

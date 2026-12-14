@@ -279,3 +279,15 @@ test('si el documento no se puede leer (PDF dañado o con contraseña, o una fot
     })
   }
 })
+
+test('un PDF del documento con una página sin contenido también se avisa con el error propio', async () => {
+  // pdf-lib copia las páginas recién al guardar el PDF unido: ahí aparece el problema.
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+  const sinContenido = await PDFDocument.create()
+  sinContenido.addPage([...CARA_DEL_DNI])
+  const documento = { formato: 'pdf', bytes: await sinContenido.save() } as const
+
+  await assert.rejects(unirDeclaracionYDocumento(declaracion, documento), {
+    name: 'DocumentoIlegible',
+  })
+})
