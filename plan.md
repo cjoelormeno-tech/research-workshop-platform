@@ -1227,6 +1227,14 @@ Antes de publicar (no entra en esta historia):
 - En la copia de prueba, unir una DJ con un documento en PDF de 10 MB y con una foto de 12
   MP: medir cuánto tarda (Apps Script corta a los 6 minutos) y revisar que el paquete, más
   grande con pdf-lib, se suba bien con clasp.
+- Una página del documento girada dentro del PDF (marca /Rotate, común en escaneos) queda
+  de costado en la hoja 2. Se ve igual, pero conviene enderezarla en una historia aparte si
+  la universidad la pide derecha.
+- La revisión de seguridad sugiere contar también los intentos de descarga que fallan o
+  llegan a la vez (hoy el tope de 10 en 24 horas cuenta solo los archivos guardados). Con
+  los topes de páginas, contenido y foto pesa menos; queda para antes de los datos reales.
+- pdf-lib no recibe cambios desde 2021: en cada verificación antes de un PR, correr
+  `npm audit --omit=dev` y revisar que siga sin avisos.
 
 Demostración: en la copia de prueba, subir un documento ficticio en PDF de dos páginas y
 una firma, descargar la DJ y ver en Drive el PDF con la DJ en la hoja 1 y las dos caras en
@@ -1709,6 +1717,10 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     (hoy la anterior va a la papelera y Drive la borra a los 30 días)? ¿Tiene valor de firma
     la imagen pegada en el PDF?
 36. (Respondida el 14/12: ver abajo.)
+37. (H7b, para la universidad) El documento de identidad queda dos veces en la carpeta
+    privada: como lo subió el egresado y dentro del PDF único. ¿Se conservan los dos? Cuando
+    el egresado lo reemplaza, el anterior va a la papelera y Drive lo borra a los 30 días:
+    ¿es suficiente? ¿Hasta cuántas páginas puede tener el documento (hoy, 10)?
 
 ### Respondidas
 
