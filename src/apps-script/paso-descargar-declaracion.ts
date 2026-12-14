@@ -11,8 +11,8 @@ import {
 } from './compartido.ts'
 import {
   guardarEnLugarDelAnterior,
-  MENSAJE_LIMITE_DE_SUBIDAS,
   PESTANA_DOCUMENTOS_SUBIDOS,
+  SUBIDAS_MAXIMAS_EN_24_HORAS,
 } from './paso-subir-documentos.ts'
 import {
   DECLARACION_ACEPTADA,
@@ -26,6 +26,10 @@ const MENSAJE_DECLARACION_LISTA = 'Tu declaración jurada está lista.'
 const MENSAJE_DECLARACION_SIN_ACEPTAR = 'Primero acepta la declaración jurada para descargarla.'
 const MENSAJE_FALTAN_DOCUMENTOS =
   'Primero sube tu documento de identidad y tu firma para armar tu declaración jurada.'
+// Quien descargó varias veces no subió "archivos": se le dice qué cuenta para el límite.
+const MENSAJE_LIMITE_DE_DESCARGAS =
+  'Hoy ya no podemos armar otra declaración jurada: cada descarga cuenta para el límite de ' +
+  `${SUBIDAS_MAXIMAS_EN_24_HORAS} archivos en 24 horas. Vuelve a intentarlo mañana o escríbenos por WhatsApp.`
 const MENSAJE_ERROR_AL_DESCARGAR =
   'Tuvimos un problema al armar tu declaración jurada. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 
@@ -86,7 +90,7 @@ function descargarConLaSesion({ sesion }: SolicitudDeDescarga): RespuestaDeDesca
   const pdf = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
   // Sin guardarla, la USMP no tendría la DJ firmada: tampoco se entrega.
   if (!guardarEnLugarDelAnterior(documento, 'declaracionJurada', pdf, 'pdf')) {
-    return { descargado: false, mensaje: MENSAJE_LIMITE_DE_SUBIDAS }
+    return { descargado: false, mensaje: MENSAJE_LIMITE_DE_DESCARGAS }
   }
   return {
     descargado: true,

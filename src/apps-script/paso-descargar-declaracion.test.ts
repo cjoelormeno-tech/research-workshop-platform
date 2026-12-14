@@ -202,21 +202,25 @@ test('ante un error inesperado, descargarDeclaracion registra el contexto sin da
   ])
 })
 
+const MENSAJE_LIMITE_DE_DESCARGAS =
+  'Hoy ya no podemos armar otra declaración jurada: cada descarga cuenta para el límite de 10 archivos en 24 horas. Vuelve a intentarlo mañana o escríbenos por WhatsApp.'
+
 test('descargarDeclaracion no guarda ni entrega la DJ si el egresado llegó al tope de 10 archivos en 24 horas', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
   const sesion = subirLosDocumentos(contexto)
-  for (let vez = 0; vez < 8; vez++) {
+  for (let vez = 0; vez < 7; vez++) {
     contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
   }
+  // Con 9 archivos, esta DJ es el décimo.
+  contexto.descargarDeclaracion({ sesion })
 
   const resultado = contexto.descargarDeclaracion({ sesion })
 
   // El PDF de la DJ cuenta como un archivo más en la carpeta (H6).
   assert.deepEqual(comoLoRecibeElNavegador(resultado), {
     descargado: false,
-    mensaje:
-      'Llegaste al límite de 10 archivos en 24 horas. Vuelve a intentarlo mañana o escríbenos por WhatsApp.',
+    mensaje: MENSAJE_LIMITE_DE_DESCARGAS,
   })
   assert.equal(google.archivosEnDrive.length, 10)
 })
