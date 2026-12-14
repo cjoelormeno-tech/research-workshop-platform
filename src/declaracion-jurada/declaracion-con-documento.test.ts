@@ -49,6 +49,11 @@ async function hojasDe(bytes: Uint8Array) {
   }))
 }
 
+// Una hoja carta del PDF unido, con esa cantidad de dibujos traídos.
+function hojaCarta(dibujosTraidos: number) {
+  return { medida: [...HOJA_CARTA], dibujosTraidos }
+}
+
 function dibujosTraidos(hoja: PDFPage): number {
   return hoja.node.Resources()?.lookupMaybe(PDFName.of('XObject'), PDFDict)?.keys().length ?? 0
 }
@@ -60,9 +65,9 @@ test('une la DJ y el documento de identidad en PDF: primero las hojas de la DJ y
   const unido = await unirDeclaracionYDocumento(declaracion, documento)
 
   assert.deepEqual(await hojasDe(unido), [
-    { medida: [612, 792], dibujosTraidos: 0 },
-    { medida: [612, 792], dibujosTraidos: 0 },
-    { medida: [612, 792], dibujosTraidos: 1 },
+    hojaCarta(0),
+    hojaCarta(0),
+    hojaCarta(1),
   ])
 })
 
@@ -73,8 +78,8 @@ test('el documento en PDF de dos páginas (una por cara) queda en una sola hoja'
   const unido = await unirDeclaracionYDocumento(declaracion, documento)
 
   assert.deepEqual(await hojasDe(unido), [
-    { medida: [612, 792], dibujosTraidos: 0 },
-    { medida: [612, 792], dibujosTraidos: 2 },
+    hojaCarta(0),
+    hojaCarta(2),
   ])
 })
 
@@ -86,10 +91,10 @@ test('un documento en PDF de más de dos páginas sigue en las hojas siguientes,
   const unido = await unirDeclaracionYDocumento(declaracion, documento)
 
   assert.deepEqual(await hojasDe(unido), [
-    { medida: [612, 792], dibujosTraidos: 0 },
-    { medida: [612, 792], dibujosTraidos: 2 },
-    { medida: [612, 792], dibujosTraidos: 2 },
-    { medida: [612, 792], dibujosTraidos: 1 },
+    hojaCarta(0),
+    hojaCarta(2),
+    hojaCarta(2),
+    hojaCarta(1),
   ])
 })
 
@@ -99,8 +104,8 @@ test('pone la foto del documento en JPG en la hoja que sigue a la DJ, del mismo 
   const unido = await unirDeclaracionYDocumento(declaracion, { formato: 'jpg', bytes: FOTO_JPG })
 
   assert.deepEqual(await hojasDe(unido), [
-    { medida: [612, 792], dibujosTraidos: 0 },
-    { medida: [612, 792], dibujosTraidos: 1 },
+    hojaCarta(0),
+    hojaCarta(1),
   ])
 })
 
@@ -110,7 +115,7 @@ test('pone también la foto del documento en PNG', async () => {
   const unido = await unirDeclaracionYDocumento(declaracion, { formato: 'png', bytes: FOTO_PNG })
 
   assert.deepEqual(await hojasDe(unido), [
-    { medida: [612, 792], dibujosTraidos: 0 },
-    { medida: [612, 792], dibujosTraidos: 1 },
+    hojaCarta(0),
+    hojaCarta(1),
   ])
 })
