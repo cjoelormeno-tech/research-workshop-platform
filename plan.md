@@ -1206,6 +1206,8 @@ de 1 KB armado a propósito (un árbol de páginas que se repite, contenido muy 
 PNG que dice medir 30.000 × 30.000 píxeles) hace trabajar a pdf-lib sin fin y deja la app
 sin servicio. Decisión técnica: topes antes de unir. Si el documento pasa un tope, se trata
 como uno que no se puede leer: se guarda la DJ sola y el original queda en la carpeta.
+Los topes cierran el trabajo sin fin, no todo el gasto de memoria: lo que queda abierto está
+en "Antes de publicar" de esta historia.
 - [x] (estructural antes) la prueba de `setTimeout` usa un documento de pocas páginas con
       muchas partes, porque el tope de páginas no deja usar uno de 60 (ahora también falla
       si se guarda con pausas, cosa que la de 60 páginas no notaba)
@@ -1220,6 +1222,12 @@ como uno que no se puede leer: se guarda la DJ sola y el original queda en la ca
 - [x] si el documento guardado ya no es PDF, PNG ni JPG (alguien lo cambió a mano en
       Drive), guarda la DJ sola
 
+Tras la segunda pasada de seguridad (14/12): la medida del PNG se leía solo en su primera
+cabecera, pero pdf-lib usa la última, y una foto animada guarda una copia completa por cada
+cuadro. Se revisan todas las cabeceras, como las lee pdf-lib.
+- [ ] una foto PNG que esconde una segunda cabecera con más de 16 megapíxeles no se une
+- [ ] una foto PNG animada no se une
+
 Antes de publicar (no entra en esta historia):
 - En la copia de prueba, comprobar que la página recibe la DJ de `descargarDeclaracion`
   ahora que es asíncrona. Si no la recibe, la salida es que la página pida la DJ en dos
@@ -1230,9 +1238,14 @@ Antes de publicar (no entra en esta historia):
 - Una página del documento girada dentro del PDF (marca /Rotate, común en escaneos) queda
   de costado en la hoja 2. Se ve igual, pero conviene enderezarla en una historia aparte si
   la universidad la pide derecha.
-- La revisión de seguridad sugiere contar también los intentos de descarga que fallan o
-  llegan a la vez (hoy el tope de 10 en 24 horas cuenta solo los archivos guardados). Con
-  los topes de páginas, contenido y foto pesa menos; queda para antes de los datos reales.
+- Requisito antes de los datos reales (revisión de seguridad): contar cada intento de
+  descarga antes de armar el PDF, aunque falle, y una descarga a la vez por egresado (hoy
+  el tope de 10 en 24 horas cuenta solo los archivos guardados). Motivo: los topes de esta
+  historia cierran el trabajo sin fin, pero un PDF de 2 KB armado a propósito todavía puede
+  pedir 1 GB de memoria al leerlo (flujos de objetos /ObjStm o /XRef, que pdf-lib
+  descomprime enteros) o saltar el tope de 2 MB con un bloque comprimido escrito a mano. Si
+  Apps Script corta por memoria, el intento no se cuenta y se puede repetir sin límite. No
+  conviene tapar cada ruta dentro de pdf-lib: contar el intento antes las acota todas.
 - pdf-lib no recibe cambios desde 2021: en cada verificación antes de un PR, correr
   `npm audit --omit=dev` y revisar que siga sin avisos.
 
