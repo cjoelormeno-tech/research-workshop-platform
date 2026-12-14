@@ -23,22 +23,30 @@ export async function unirDeclaracionYDocumento(
     // si el documento se pudo leer.
     await unido.flush()
   } catch (error) {
-    throw new DocumentoIlegible(error)
+    if (error instanceof DocumentoIlegible) throw error
+    throw new DocumentoIlegible('está dañado', error)
   }
   return unido.save(SIN_PAUSAS_AL_GUARDAR)
 }
 
 // H6 reconoce el formato por los primeros bytes, pero el resto del archivo puede estar
-// dañado, o el PDF, protegido con contraseña. Quien llama decide qué hacer sin él.
+// dañado, el PDF protegido con contraseña, o el archivo armado a propósito para hacer
+// trabajar sin fin al servidor (revisión de seguridad). Quien llama decide qué hacer sin
+// él. motivo es un texto fijo de la app, nunca algo leído del archivo.
 export class DocumentoIlegible extends Error {
   name = 'DocumentoIlegible'
+  readonly motivo: string
 
-  constructor(causa: unknown) {
+  constructor(motivo: string, causa?: unknown) {
     super('No se pudo leer el documento de identidad para unirlo a la declaración jurada.', {
       cause: causa,
     })
+    this.motivo = motivo
   }
 }
+
+// Un DNI, un carné o un pasaporte tiene 1 o 2 páginas.
+const PAGINAS_MAXIMAS_DEL_DOCUMENTO = 10
 
 // pdf-lib hace pausas con setTimeout para no trabar un navegador. Apps Script no tiene
 // setTimeout (ni navegador que trabar): se le pide trabajar de una vez.
@@ -55,6 +63,9 @@ async function agregarLaFoto(unido: PDFDocument, foto: DocumentoDeIdentidad): Pr
 
 async function agregarLasPaginas(unido: PDFDocument, documento: Uint8Array): Promise<void> {
   const original = await PDFDocument.load(documento, SIN_PAUSAS_AL_LEER)
+  if (original.getPageCount() > PAGINAS_MAXIMAS_DEL_DOCUMENTO) {
+    throw new DocumentoIlegible(`tiene más de ${PAGINAS_MAXIMAS_DEL_DOCUMENTO} páginas`)
+  }
   const paginas = await unido.embedPdf(original, original.getPageIndices())
   for (const par of deADos(paginas)) {
     const hoja = agregarHojaComoLaDeLaDeclaracion(unido)

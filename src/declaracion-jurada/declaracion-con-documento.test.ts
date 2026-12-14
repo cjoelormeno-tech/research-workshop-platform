@@ -247,6 +247,22 @@ test('si el documento no se puede leer (PDF dañado o con contraseña, o una fot
   }
 })
 
+test('un documento en PDF de más de 10 páginas no se une: lo dice con el error propio y su motivo', async () => {
+  // Un DNI, un carné o un pasaporte tiene 1 o 2 páginas; un PDF armado a propósito, miles.
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+  const diez = await pdfFicticio(...Array.from({ length: 10 }, () => CARA_DEL_DNI))
+  const once = await pdfFicticio(...Array.from({ length: 11 }, () => CARA_DEL_DNI))
+
+  const conDiez = await unirDeclaracionYDocumento(declaracion, { formato: 'pdf', bytes: diez })
+
+  // Con 10 sí: la DJ y cinco hojas de dos caras.
+  assert.equal((await hojasDe(conDiez)).length, 6)
+  await assert.rejects(unirDeclaracionYDocumento(declaracion, { formato: 'pdf', bytes: once }), {
+    name: 'DocumentoIlegible',
+    motivo: 'tiene más de 10 páginas',
+  })
+})
+
 test('un PDF del documento con una página sin contenido también se avisa con el error propio', async () => {
   // pdf-lib copia las páginas recién al guardar el PDF unido: ahí aparece el problema.
   const declaracion = await pdfFicticio(HOJA_CARTA)

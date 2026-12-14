@@ -1155,7 +1155,7 @@ Decisiones técnicas (en lenguaje llano):
   documento es un PDF, sus páginas se dibujan en la hoja 2 una debajo de otra, de dos en
   dos (las dos caras): así un escáner del celular que guarda cada cara en una página también
   queda en una sola hoja. Si el PDF tuviera más de dos páginas, las demás siguen en las
-  hojas 3, 4..., de dos en dos, para no perder nada.
+  hojas 3, 4..., de dos en dos, para no perder nada, hasta 10 páginas (ver los topes abajo).
 - Si la DJ ocupara más de una hoja, el documento va en la hoja que sigue a la DJ. Las hojas
   del documento tienen el tamaño de las de la DJ (el que use Apps Script al convertirla).
 - Si el PDF del documento no se puede leer (dañado o con contraseña), se guarda la DJ sola,
@@ -1209,7 +1209,7 @@ como uno que no se puede leer: se guarda la DJ sola y el original queda en la ca
 - [x] (estructural antes) la prueba de `setTimeout` usa un documento de pocas páginas con
       muchas partes, porque el tope de páginas no deja usar uno de 60 (ahora también falla
       si se guarda con pausas, cosa que la de 60 páginas no notaba)
-- [ ] un documento en PDF de más de 10 páginas no se une: lo dice con el error propio y su
+- [x] un documento en PDF de más de 10 páginas no se une: lo dice con el error propio y su
       motivo (un DNI, carné o pasaporte tiene 1 o 2)
 - [ ] un PDF armado a propósito con una página repetida en su árbol de páginas no se une
 - [ ] una página del documento cuyo contenido descomprimido pasa de 2 MB no se une
