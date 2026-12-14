@@ -936,6 +936,21 @@ test('al mostrar "Sube tu documento de identidad y tu firma", la página empieza
   dom.window.close()
 })
 
+// H7: el egresado descarga su DJ en PDF.
+test('en el paso de documentos hay un botón "Descargar mi declaración jurada"', () => {
+  const dom = abrirPaginaConServidor(servidorHastaLosDocumentos())
+
+  llegarALosDocumentos(dom)
+
+  const seccion = dom.window.document.querySelector<HTMLElement>('#subir-documentos')
+  assert.equal(seccion?.hidden, false)
+  assert.equal(
+    seccion?.querySelector('#formulario-de-descarga button')?.textContent,
+    'Descargar mi declaración jurada',
+  )
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')
