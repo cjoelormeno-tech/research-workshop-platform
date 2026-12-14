@@ -1087,7 +1087,10 @@ Página:
 - [x] si la llamada a descargarDeclaracion falla, muestra un mensaje amable y permite volver
       a intentar (pasa desde el inicio, como la anterior)
 - [x] mientras espera, la página no vuelve a pedir la DJ y avisa que la está armando
-- [ ] si la sesión venció, la página vuelve a mostrar el ingreso
+- [x] si la sesión venció, la página vuelve a mostrar el ingreso (pasa desde el inicio,
+      como las anteriores)
+- [ ] al mostrar el paso de documentos, la página empieza sin el mensaje de descarga de la
+      persona anterior (computadora compartida)
 
 Antes de publicar (no entra en esta historia):
 - En la copia de prueba, descargar la DJ con una firma PNG y otra JPG de varios MB y revisar

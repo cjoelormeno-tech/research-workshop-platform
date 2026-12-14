@@ -1079,6 +1079,26 @@ test('mientras espera, la página no vuelve a pedir la DJ y avisa que la está a
   dom.window.close()
 })
 
+test('si la sesión venció al descargar la DJ, la página vuelve a mostrar el ingreso con el mensaje del servidor', () => {
+  const sesionVencida = {
+    descargado: false,
+    sesionVencida: true,
+    mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+  }
+  const dom = abrirPaginaConServidor(servidorConLaDescarga(() => sesionVencida))
+  const { descargas } = anotarDescargas(dom)
+  llegarALosDocumentos(dom)
+
+  descargar(dom)
+
+  const { document } = dom.window
+  assert.equal(document.querySelector<HTMLElement>('#subir-documentos')?.hidden, true)
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-ingreso')?.hidden, false)
+  assert.equal(textoDe(dom, 'mensaje'), sesionVencida.mensaje)
+  assert.deepEqual(descargas, [])
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')
