@@ -20,6 +20,7 @@ import {
   hojasDe,
   PDF_CON_CONTRASENA,
   pdfFicticio,
+  pngAnimado,
   pngConMedidaEscondida,
   pngLiso,
 } from '../test/archivos-ficticios.ts'
@@ -340,6 +341,17 @@ test('una foto PNG que esconde una segunda cabecera con más de 16 megapíxeles 
     name: 'DocumentoIlegible',
     motivo: 'es una foto de más de 16 megapíxeles',
   })
+})
+
+test('una foto PNG animada no se une', async () => {
+  // pdf-lib guarda una copia completa de la foto por cada cuadro de la animación: unos
+  // cuadros chicos sobre una foto de 4000 × 4000 piden varios GB. Un DNI no es animado.
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+
+  await assert.rejects(
+    unirDeclaracionYDocumento(declaracion, { formato: 'png', bytes: pngAnimado(40, 30) }),
+    { name: 'DocumentoIlegible', motivo: 'es una foto animada' },
+  )
 })
 
 test('un PDF del documento con una página sin contenido también se avisa con el error propio', async () => {

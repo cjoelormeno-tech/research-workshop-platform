@@ -85,6 +85,8 @@ function exigirFotoPngMediana(bytes: Uint8Array): void {
     const largo = png.getUint32(posicion)
     const tipo = String.fromCharCode(...bytes.subarray(posicion + 4, posicion + 8))
     if (tipo === 'IEND') return
+    // Sin acTL, pdf-lib no arma los cuadros de una animación.
+    if (tipo === 'acTL') throw new DocumentoIlegible('es una foto animada')
     if (tipo === 'IHDR') exigirMedidaMediana(png.getUint32(posicion + 8), png.getUint32(posicion + 12))
     posicion += largo + 12
   }

@@ -41,10 +41,21 @@ export function pngConMedidaEscondida(ancho: number, alto: number): Uint8Array {
   )
 }
 
+// Un PNG animado (APNG): después de la cabecera lleva el trozo acTL, que anuncia los
+// cuadros de la animación (aquí uno solo y se repite sin fin).
+export function pngAnimado(ancho: number, alto: number): Uint8Array {
+  const [cabecera, ...resto] = trozosDePngLiso(ancho, alto)
+  const animacion = Buffer.alloc(8)
+  animacion.writeUInt32BE(1, 0) // cuántos cuadros
+  return new Uint8Array(
+    Buffer.concat([FIRMA_DE_PNG, cabecera, trozoDePng('acTL', animacion), ...resto]),
+  )
+}
+
 const FIRMA_DE_PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
 // Los trozos de un PNG liso: su cabecera (IHDR), sus píxeles (IDAT) y el cierre (IEND).
-function trozosDePngLiso(ancho: number, alto: number): Buffer[] {
+function trozosDePngLiso(ancho: number, alto: number): [cabecera: Buffer, ...resto: Buffer[]] {
   const fila = Buffer.alloc(1 + Math.ceil(ancho / 8)) // un byte de filtro y los píxeles
   const pixeles = deflateSync(Buffer.concat(Array.from({ length: alto }, () => fila)))
   return [
