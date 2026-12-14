@@ -1037,6 +1037,27 @@ test('la página muestra el mensaje de descargarDeclaracion cuando no hay PDF', 
   dom.window.close()
 })
 
+test('si la llamada a descargarDeclaracion falla, la página muestra un mensaje amable y permite volver a intentar', () => {
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorConLaDescarga(() => {
+      llamadas += 1
+      throw new Error('NetworkError: Connection failure due to HTTP 0')
+    }),
+  )
+  llegarALosDocumentos(dom)
+
+  descargar(dom)
+  descargar(dom)
+
+  assert.equal(llamadas, 2)
+  assert.equal(
+    textoDe(dom, 'mensaje-de-descarga'),
+    'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.',
+  )
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')

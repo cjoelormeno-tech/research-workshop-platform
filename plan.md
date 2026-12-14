@@ -1084,8 +1084,8 @@ Página:
 - [x] la página descarga el PDF que recibe, como declaracion-jurada.pdf
 - [x] la página muestra el mensaje de descargarDeclaracion cuando no hay PDF (pasa desde
       el inicio: los pasos muestran la respuesta del servidor igual que en H4 a H6)
-- [ ] si la llamada a descargarDeclaracion falla, muestra un mensaje amable y permite volver
-      a intentar
+- [x] si la llamada a descargarDeclaracion falla, muestra un mensaje amable y permite volver
+      a intentar (pasa desde el inicio, como la anterior)
 - [ ] mientras espera, la página no vuelve a pedir la DJ y avisa que la está armando
 - [ ] si la sesión venció, la página vuelve a mostrar el ingreso
 
