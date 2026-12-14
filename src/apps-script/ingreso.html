@@ -198,6 +198,7 @@
         <form id="formulario-de-descarga">
           <button type="submit">Descargar mi declaración jurada</button>
         </form>
+        <p id="mensaje-de-descarga" aria-live="polite"></p>
       </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
@@ -224,6 +225,8 @@
       const mensajeDeIdentidad = document.getElementById('mensaje-de-identidad')
       const formularioDeFirma = document.getElementById('formulario-de-firma')
       const mensajeDeFirma = document.getElementById('mensaje-de-firma')
+      const formularioDeDescarga = document.getElementById('formulario-de-descarga')
+      const mensajeDeDescarga = document.getElementById('mensaje-de-descarga')
       // Como en src/subir-documentos/revisar-archivo.ts: 10 MB son 10 × 1024 × 1024 bytes.
       const BYTES_MAXIMOS_POR_ARCHIVO = 10 * 1024 * 1024
       const MENSAJE_ARCHIVO_PESADO =
@@ -412,6 +415,13 @@
       formularioDeFirma.addEventListener('submit', (evento) => {
         evento.preventDefault()
         subirArchivo(formularioDeFirma, mensajeDeFirma, 'firma')
+      })
+
+      // H7: el servidor arma la DJ en PDF con los archivos ya subidos.
+      formularioDeDescarga.addEventListener('submit', (evento) => {
+        evento.preventDefault()
+        const boton = formularioDeDescarga.querySelector('button')
+        enviarPaso(boton, mensajeDeDescarga, 'descargarDeclaracion', { sesion }, () => {})
       })
     </script>
   </body>

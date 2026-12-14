@@ -951,6 +951,37 @@ test('en el paso de documentos hay un botón "Descargar mi declaración jurada"'
   dom.window.close()
 })
 
+function descargar(dom: JSDOM): void {
+  dom.window.document.querySelector<HTMLFormElement>('#formulario-de-descarga')!.requestSubmit()
+}
+
+// Un servidor en el que el egresado llega a los documentos y descarga su DJ.
+function servidorConLaDescarga(descargarDeclaracion: Responder) {
+  return servidorEnMemoria({
+    ingresarALaApp: () => BIENVENIDA,
+    confirmarDatos: () => CONFIRMACION_CON_DJ,
+    aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+    descargarDeclaracion,
+  })
+}
+
+test('la página pide la DJ a descargarDeclaracion con el código de sesión', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPaginaConServidor(
+    servidorConLaDescarga((datos) => {
+      recibidos.push(datos)
+      return { descargado: false, mensaje: '' }
+    }),
+  )
+  llegarALosDocumentos(dom)
+
+  descargar(dom)
+
+  // Solo el código: el servidor sabe de quién es y qué archivos subió.
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [{ sesion: 'sesion-ficticia-1' }])
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')

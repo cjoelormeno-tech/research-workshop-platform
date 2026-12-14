@@ -1080,7 +1080,7 @@ Apps Script:
 
 Página:
 - [x] en el paso de documentos hay un botón "Descargar mi declaración jurada"
-- [ ] la página pide la DJ a descargarDeclaracion con el código de sesión
+- [x] la página pide la DJ a descargarDeclaracion con el código de sesión
 - [ ] la página descarga el PDF que recibe, como declaracion-jurada.pdf
 - [ ] la página muestra el mensaje de descargarDeclaracion cuando no hay PDF
 - [ ] si la llamada a descargarDeclaracion falla, muestra un mensaje amable y permite volver
