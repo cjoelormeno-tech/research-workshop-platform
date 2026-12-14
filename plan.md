@@ -1102,8 +1102,9 @@ Tras la revisión de código y de seguridad (14/12):
       descargarDeclaracion pide subir otra vez la firma y no arma la DJ. Reemplaza a la
       prueba "al volver a entrar, el egresado descarga su DJ con los archivos que ya había
       subido"
-- [ ] al volver a entrar y subir otra vez la firma, descarga la DJ sin subir de nuevo el
-      documento de identidad
+- [x] al volver a entrar y subir otra vez la firma, descarga la DJ sin subir de nuevo el
+      documento de identidad (pasa desde el inicio: la marca de la sesión es solo de la
+      firma)
 
 Antes de publicar (no entra en esta historia):
 - En la copia de prueba, descargar la DJ con una firma PNG y otra JPG de varios MB (y una

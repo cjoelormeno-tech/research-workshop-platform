@@ -293,6 +293,21 @@ test('al volver a entrar, descargarDeclaracion pide subir otra vez la firma y no
   assert.equal(google.archivosEnDrive.length, 2)
 })
 
+test('al volver a entrar y subir otra vez la firma, descarga la DJ sin subir de nuevo el documento de identidad', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  subirLosDocumentos(contexto)
+  const sesion = aceptarLaDeclaracion(contexto)
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(JPG_FICTICIO) })
+
+  const resultado = comoLoRecibeElNavegador(contexto.descargarDeclaracion({ sesion }))
+
+  assert.equal((resultado as { descargado: boolean }).descargado, true)
+  // Con la firma que acaba de subir. En Drive: documento, firma, firma nueva y DJ.
+  const html = htmlDelPdf(google.archivosEnDrive[3]?.bytes ?? [])
+  assert.ok(html.includes(`data:image/jpeg;base64,${enBase64(JPG_FICTICIO)}`))
+})
+
 test('descargarDeclaracion entrega el PDF a la página para descargarlo', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
