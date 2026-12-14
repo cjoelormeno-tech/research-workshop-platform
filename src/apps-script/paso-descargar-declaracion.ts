@@ -110,11 +110,11 @@ async function descargarConLaSesion({ sesion }: SolicitudDeDescarga): Promise<Re
   const declaracion = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
   // H7b (Joel, 14/12): en la carpeta queda un solo PDF, la DJ y después el documento.
   const documentoDeIdentidad = DriveApp.getFileById(idDelDocumentoDeIdentidad).getBlob().getBytes()
-  const pdf = conSigno(
+  const declaracionConDocumento = conSigno(
     await unirDeclaracionYDocumento(sinSigno(declaracion), paraUnir(documentoDeIdentidad)),
   )
   // Sin guardarla, la USMP no tendría la DJ firmada: tampoco se entrega.
-  if (!guardarEnLugarDelAnterior(documento, 'declaracionJurada', pdf, 'pdf')) {
+  if (!guardarEnLugarDelAnterior(documento, 'declaracionJurada', declaracionConDocumento, 'pdf')) {
     return { descargado: false, mensaje: MENSAJE_LIMITE_DE_DESCARGAS }
   }
   // Joel (pregunta 36): el egresado descarga solo su DJ. Así, quien conozca el DNI y la
