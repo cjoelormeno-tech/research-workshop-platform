@@ -1068,7 +1068,7 @@ Apps Script:
 - [x] descargarDeclaracion no arma la DJ si en esa sesión no se aceptó la DJ
 - [x] descargarDeclaracion rechaza datos que no son del tipo esperado, como un código
       inventado
-- [ ] ante un error inesperado, descargarDeclaracion registra el contexto sin datos
+- [x] ante un error inesperado, descargarDeclaracion registra el contexto sin datos
       personales y muestra un mensaje genérico
 - [ ] descargarDeclaracion no guarda si la carpeta no es privada, si BD_Inscripciones no
       está en hora de Lima o si el egresado llegó al tope de 10 archivos en 24 horas

@@ -180,6 +180,28 @@ test('descargarDeclaracion rechaza datos que no son del tipo esperado como un c�
   assert.equal(google.archivosEnDrive.length, 2)
 })
 
+test('ante un error inesperado, descargarDeclaracion registra el contexto sin datos personales y muestra un mensaje genérico', async () => {
+  const google = googleEnMemoria()
+  const sinConversiones = {
+    createHtmlOutput() {
+      throw new Error('Se superó la cuota diaria de conversiones.')
+    },
+  }
+  const contexto = await cargarPaquete({ ...google.globales, HtmlService: sinConversiones })
+  const sesion = subirLosDocumentos(contexto)
+
+  const resultado = contexto.descargarDeclaracion({ sesion })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    descargado: false,
+    mensaje:
+      'Tuvimos un problema al armar tu declaración jurada. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.',
+  })
+  assert.deepEqual(google.errores, [
+    'No se pudo armar la declaración jurada en PDF. Error: Se superó la cuota diaria de conversiones.',
+  ])
+})
+
 test('descargarDeclaracion entrega el PDF a la página para descargarlo', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

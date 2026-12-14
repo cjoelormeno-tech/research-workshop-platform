@@ -23,6 +23,8 @@ const MENSAJE_DECLARACION_LISTA = 'Tu declaración jurada está lista.'
 const MENSAJE_DECLARACION_SIN_ACEPTAR = 'Primero acepta la declaración jurada para descargarla.'
 const MENSAJE_FALTAN_DOCUMENTOS =
   'Primero sube tu documento de identidad y tu firma para armar tu declaración jurada.'
+const MENSAJE_ERROR_AL_DESCARGAR =
+  'Tuvimos un problema al armar tu declaración jurada. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 
 type SolicitudDeDescarga = { readonly sesion: string }
 
@@ -31,15 +33,30 @@ type RespuestaDeDescarga =
   | { readonly descargado: true; readonly mensaje: string; readonly contenido: string }
   | { readonly descargado: false; readonly mensaje: string; readonly sesionVencida?: true }
 
+// Un código vencido (la caché lo borra a la hora, o antes) y uno inventado se tratan igual.
+const SESION_VENCIDA = {
+  descargado: false,
+  sesionVencida: true,
+  mensaje: MENSAJE_SESION_VENCIDA,
+} as const
+
 // Arma la DJ con los datos del egresado y su firma vigente, la convierte en PDF, la
 // guarda en la carpeta privada, en lugar de la anterior, y la entrega a la página.
 export function descargarDeclaracion(datos: unknown): RespuestaDeDescarga {
   const solicitud = leerDescarga(datos)
-  const documento = solicitud === null ? null : documentoDeLaSesion(solicitud.sesion)
-  if (solicitud === null || documento === null) {
-    return { descargado: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
+  if (solicitud === null) return SESION_VENCIDA
+  try {
+    return descargarConLaSesion(solicitud)
+  } catch (error) {
+    // Al registro va solo el error técnico, nunca el documento ni los datos de la DJ.
+    console.error('No se pudo armar la declaración jurada en PDF.', String(error))
+    return { descargado: false, mensaje: MENSAJE_ERROR_AL_DESCARGAR }
   }
-  const { sesion } = solicitud
+}
+
+function descargarConLaSesion({ sesion }: SolicitudDeDescarga): RespuestaDeDescarga {
+  const documento = documentoDeLaSesion(sesion)
+  if (documento === null) return SESION_VENCIDA
   // Solo descarga la DJ quien la aceptó en esta misma sesión. Si la caché perdió la
   // marca, en la página la DJ ya no se ve: se vuelve al ingreso para aceptarla de nuevo.
   if (CacheService.getScriptCache().get(PREFIJO_DE_DECLARACION + sesion) !== DECLARACION_ACEPTADA) {
