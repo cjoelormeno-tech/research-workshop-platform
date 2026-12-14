@@ -21,6 +21,11 @@ const FOTO_JPG = bytesDe(
   '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAeACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD0iiiigAooooAKKKKACiiigAooooAKKKKAP//Z',
 )
 
+// La misma foto en PNG.
+const FOTO_PNG = bytesDe(
+  'iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAK0lEQVR4nO3NMQEAAAgDILV/sMWygp8PFKCT1Id5WcVisVgsFovFYrFYfLLwsAKUvwAPwQAAAABJRU5ErkJggg==',
+)
+
 function bytesDe(base64: string): Uint8Array {
   return new Uint8Array(Buffer.from(base64, 'base64'))
 }
@@ -92,6 +97,17 @@ test('pone la foto del documento en JPG en la hoja que sigue a la DJ, del mismo 
   const declaracion = await pdfFicticio(HOJA_CARTA)
 
   const unido = await unirDeclaracionYDocumento(declaracion, { formato: 'jpg', bytes: FOTO_JPG })
+
+  assert.deepEqual(await hojasDe(unido), [
+    { medida: [612, 792], dibujosTraidos: 0 },
+    { medida: [612, 792], dibujosTraidos: 1 },
+  ])
+})
+
+test('pone también la foto del documento en PNG', async () => {
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+
+  const unido = await unirDeclaracionYDocumento(declaracion, { formato: 'png', bytes: FOTO_PNG })
 
   assert.deepEqual(await hojasDe(unido), [
     { medida: [612, 792], dibujosTraidos: 0 },

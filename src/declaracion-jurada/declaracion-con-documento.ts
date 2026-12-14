@@ -17,8 +17,11 @@ export async function unirDeclaracionYDocumento(
   const unido = await PDFDocument.load(declaracion)
   // Las hojas del documento, del tamaño de las de la DJ.
   const { width, height } = unido.getPage(0).getSize()
-  if (documento.formato === 'jpg') {
-    const foto = await unido.embedJpg(documento.bytes)
+  if (documento.formato !== 'pdf') {
+    const foto =
+      documento.formato === 'jpg'
+        ? await unido.embedJpg(documento.bytes)
+        : await unido.embedPng(documento.bytes)
     unido.addPage([width, height]).drawImage(foto)
     return unido.save()
   }
