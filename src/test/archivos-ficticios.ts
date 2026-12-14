@@ -30,20 +30,28 @@ function bytesDe(base64: string): Uint8Array {
 // Una foto PNG lisa, en blanco y negro, de esa medida en píxeles. Pesa pocos KB aunque
 // tenga millones de píxeles: se comprime muy bien.
 export function pngLiso(ancho: number, alto: number): Uint8Array {
+  return new Uint8Array(Buffer.concat([FIRMA_DE_PNG, ...trozosDePngLiso(ancho, alto)]))
+}
+
+const FIRMA_DE_PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+
+// Los trozos de un PNG liso: su cabecera (IHDR), sus píxeles (IDAT) y el cierre (IEND).
+function trozosDePngLiso(ancho: number, alto: number): Buffer[] {
+  const fila = Buffer.alloc(1 + Math.ceil(ancho / 8)) // un byte de filtro y los píxeles
+  const pixeles = deflateSync(Buffer.concat(Array.from({ length: alto }, () => fila)))
+  return [
+    cabeceraDePng(ancho, alto),
+    trozoDePng('IDAT', pixeles),
+    trozoDePng('IEND', Buffer.alloc(0)),
+  ]
+}
+
+function cabeceraDePng(ancho: number, alto: number): Buffer {
   const cabecera = Buffer.alloc(13)
   cabecera.writeUInt32BE(ancho, 0)
   cabecera.writeUInt32BE(alto, 4)
   cabecera[8] = 1 // un bit por píxel, en escala de grises (tipo 0)
-  const fila = Buffer.alloc(1 + Math.ceil(ancho / 8)) // un byte de filtro y los píxeles
-  const pixeles = deflateSync(Buffer.concat(Array.from({ length: alto }, () => fila)))
-  return new Uint8Array(
-    Buffer.concat([
-      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-      trozoDePng('IHDR', cabecera),
-      trozoDePng('IDAT', pixeles),
-      trozoDePng('IEND', Buffer.alloc(0)),
-    ]),
-  )
+  return trozoDePng('IHDR', cabecera)
 }
 
 // Un trozo de PNG: largo, tipo, datos y su código de control (CRC-32 del tipo y los datos).
