@@ -1065,7 +1065,7 @@ Apps Script:
       guarda con el mismo reemplazo de H6)
 - [x] sin documento de identidad o sin firma subidos, pide subirlos y no arma nada
 - [x] descargarDeclaracion con un código vencido o inventado pide volver a ingresar
-- [ ] descargarDeclaracion no arma la DJ si en esa sesión no se aceptó la DJ
+- [x] descargarDeclaracion no arma la DJ si en esa sesión no se aceptó la DJ
 - [ ] descargarDeclaracion rechaza datos que no son del tipo esperado
 - [ ] ante un error inesperado, descargarDeclaracion registra el contexto sin datos
       personales y muestra un mensaje genérico

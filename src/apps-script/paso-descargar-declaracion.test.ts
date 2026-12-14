@@ -142,6 +142,25 @@ test('descargarDeclaracion con un código vencido o inventado pide volver a ingr
   assert.equal(google.archivosEnDrive.length, 2)
 })
 
+test('descargarDeclaracion no arma la DJ si en esa sesión no se aceptó la DJ', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  subirLosDocumentos(contexto)
+  // Otra sesión, que solo confirmó los datos: como quien llama desde la consola del navegador.
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS })
+
+  const resultado = contexto.descargarDeclaracion({ sesion })
+
+  // En la página la DJ ya no se ve: vuelve al ingreso para aceptarla de nuevo.
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    descargado: false,
+    sesionVencida: true,
+    mensaje: 'Primero acepta la declaración jurada para descargarla.',
+  })
+  assert.equal(google.archivosEnDrive.length, 2)
+})
+
 test('descargarDeclaracion entrega el PDF a la página para descargarlo', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

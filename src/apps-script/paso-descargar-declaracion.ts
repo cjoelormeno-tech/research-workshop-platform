@@ -8,11 +8,17 @@ import {
   PROPIEDAD_ID_BD_INSCRIPCIONES,
 } from './compartido.ts'
 import { guardarEnLugarDelAnterior } from './paso-subir-documentos.ts'
-import { documentoDeLaSesion, MENSAJE_SESION_VENCIDA } from './sesion.ts'
+import {
+  DECLARACION_ACEPTADA,
+  documentoDeLaSesion,
+  MENSAJE_SESION_VENCIDA,
+  PREFIJO_DE_DECLARACION,
+} from './sesion.ts'
 
 const PESTANA_DOCUMENTOS_SUBIDOS = 'Documentos subidos'
 const TIPO_PDF = 'application/pdf'
 const MENSAJE_DECLARACION_LISTA = 'Tu declaración jurada está lista.'
+const MENSAJE_DECLARACION_SIN_ACEPTAR = 'Primero acepta la declaración jurada para descargarla.'
 const MENSAJE_FALTAN_DOCUMENTOS =
   'Primero sube tu documento de identidad y tu firma para armar tu declaración jurada.'
 
@@ -30,6 +36,11 @@ export function descargarDeclaracion(datos: unknown): RespuestaDeDescarga {
   const documento = documentoDeLaSesion(sesion)
   if (documento === null) {
     return { descargado: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
+  }
+  // Solo descarga la DJ quien la aceptó en esta misma sesión. Si la caché perdió la
+  // marca, en la página la DJ ya no se ve: se vuelve al ingreso para aceptarla de nuevo.
+  if (CacheService.getScriptCache().get(PREFIJO_DE_DECLARACION + sesion) !== DECLARACION_ACEPTADA) {
+    return { descargado: false, sesionVencida: true, mensaje: MENSAJE_DECLARACION_SIN_ACEPTAR }
   }
   const propiedades = PropertiesService.getScriptProperties()
   const egresado = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades)).find(
