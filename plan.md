@@ -1228,6 +1228,14 @@ cuadro. Se revisan todas las cabeceras, como las lee pdf-lib.
 - [x] una foto PNG que esconde una segunda cabecera con más de 16 megapíxeles no se une
 - [x] una foto PNG animada no se une
 
+Tras la segunda pasada de código (14/12): tres defensas ya escritas no tenían una prueba que
+avisara si alguien las rompe sin querer (se borraba la línea y la suite seguía en verde).
+Pasan desde el inicio; cada una se vio en rojo quitando un momento esa línea.
+- [x] un PDF que repite una página dentro de un grupo de páginas (más adentro del árbol)
+      no se une
+- [ ] una página con varias partes que juntas pasan de 2 MB no se une
+- [ ] una foto PNG con bytes de más después del cierre sí se une (pdf-lib no los lee)
+
 Antes de publicar (no entra en esta historia):
 - En la copia de prueba, comprobar que la página recibe la DJ de `descargarDeclaracion`
   ahora que es asíncrona. Si no la recibe, la salida es que la página pida la DJ en dos

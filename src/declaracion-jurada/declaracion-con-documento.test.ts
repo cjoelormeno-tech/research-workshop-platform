@@ -303,6 +303,32 @@ test('un PDF armado a propósito con una página repetida en su árbol de págin
   })
 })
 
+// Como el anterior, pero la página repetida está dentro de un grupo de páginas: el ataque
+// real repite así un nodo en cada nivel del árbol.
+const PDF_CON_PAGINA_REPETIDA_MAS_ADENTRO = [
+  '%PDF-1.4',
+  '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+  '2 0 obj << /Type /Pages /Kids [5 0 R] /Count 2 >> endobj',
+  '5 0 obj << /Type /Pages /Parent 2 0 R /Kids [3 0 R 3 0 R] /Count 2 >> endobj',
+  '3 0 obj << /Type /Page /Parent 5 0 R /MediaBox [0 0 243 153] /Contents 4 0 R >> endobj',
+  `4 0 obj << /Length ${CONTENIDO_DE_LA_PAGINA.length} >>`,
+  'stream',
+  `${CONTENIDO_DE_LA_PAGINA}endstream`,
+  'endobj',
+  'trailer << /Root 1 0 R /Size 6 >>',
+  '%%EOF',
+].join('\n')
+
+test('un PDF que repite una página dentro de un grupo de páginas (más adentro del árbol) no se une', async () => {
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+  const bytes = new Uint8Array(Buffer.from(PDF_CON_PAGINA_REPETIDA_MAS_ADENTRO))
+
+  await assert.rejects(unirDeclaracionYDocumento(declaracion, { formato: 'pdf', bytes }), {
+    name: 'DocumentoIlegible',
+    motivo: 'repite páginas',
+  })
+})
+
 test('una página del documento cuyo contenido descomprimido pasa de 2 MB no se une', async () => {
   // Un PDF de pocos KB cuyas órdenes de dibujo, comprimidas, se inflan a más de 2 MB. Con
   // 10 MB comprimidos, la revisión de seguridad llegó a unos 10 GB.
