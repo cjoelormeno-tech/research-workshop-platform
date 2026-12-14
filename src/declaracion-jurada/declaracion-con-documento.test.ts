@@ -20,6 +20,7 @@ import {
   hojasDe,
   PDF_CON_CONTRASENA,
   pdfFicticio,
+  pngConMedidaEscondida,
   pngLiso,
 } from '../test/archivos-ficticios.ts'
 import type { Medida } from '../test/archivos-ficticios.ts'
@@ -328,6 +329,17 @@ test('una foto PNG de más de 16 megapíxeles no se une; una de 12, como la de u
     unirDeclaracionYDocumento(declaracion, { formato: 'png', bytes: pngLiso(4001, 4000) }),
     { name: 'DocumentoIlegible', motivo: 'es una foto de más de 16 megapíxeles' },
   )
+})
+
+test('una foto PNG que esconde una segunda cabecera con más de 16 megapíxeles no se une', async () => {
+  // pdf-lib lee todas las cabeceras del PNG y se queda con la última.
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+  const escondida = pngConMedidaEscondida(4001, 4000)
+
+  await assert.rejects(unirDeclaracionYDocumento(declaracion, { formato: 'png', bytes: escondida }), {
+    name: 'DocumentoIlegible',
+    motivo: 'es una foto de más de 16 megapíxeles',
+  })
 })
 
 test('un PDF del documento con una página sin contenido también se avisa con el error propio', async () => {

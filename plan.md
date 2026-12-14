@@ -1225,7 +1225,7 @@ en "Antes de publicar" de esta historia.
 Tras la segunda pasada de seguridad (14/12): la medida del PNG se leía solo en su primera
 cabecera, pero pdf-lib usa la última, y una foto animada guarda una copia completa por cada
 cuadro. Se revisan todas las cabeceras, como las lee pdf-lib.
-- [ ] una foto PNG que esconde una segunda cabecera con más de 16 megapíxeles no se une
+- [x] una foto PNG que esconde una segunda cabecera con más de 16 megapíxeles no se une
 - [ ] una foto PNG animada no se une
 
 Antes de publicar (no entra en esta historia):

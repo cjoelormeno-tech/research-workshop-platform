@@ -33,6 +33,14 @@ export function pngLiso(ancho: number, alto: number): Uint8Array {
   return new Uint8Array(Buffer.concat([FIRMA_DE_PNG, ...trozosDePngLiso(ancho, alto)]))
 }
 
+// Un PNG armado a propósito: su primera cabecera dice 1 × 1 píxel, pero trae otra, más
+// adelante, con la medida de verdad, que es la que usa pdf-lib.
+export function pngConMedidaEscondida(ancho: number, alto: number): Uint8Array {
+  return new Uint8Array(
+    Buffer.concat([FIRMA_DE_PNG, cabeceraDePng(1, 1), ...trozosDePngLiso(ancho, alto)]),
+  )
+}
+
 const FIRMA_DE_PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
 // Los trozos de un PNG liso: su cabecera (IHDR), sus píxeles (IDAT) y el cierre (IEND).

@@ -76,12 +76,22 @@ async function agregarLaFoto(unido: PDFDocument, foto: DocumentoDeIdentidad): Pr
   hoja.drawImage(imagen, lugar)
 }
 
-// pdf-lib descomprime toda la foto PNG en memoria: el ancho y el alto vienen al inicio del
-// archivo (cabecera IHDR, bytes 16 a 23) y se revisan antes.
+// pdf-lib descomprime toda la foto PNG en memoria, con la medida de su última cabecera
+// (IHDR). Antes se recorren los trozos del PNG como los recorre pdf-lib: largo (4 bytes),
+// tipo (4), datos y código de control (4), hasta el cierre (IEND).
 function exigirFotoPngMediana(bytes: Uint8Array): void {
-  const cabecera = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  const pixeles = cabecera.getUint32(16) * cabecera.getUint32(20)
-  if (pixeles > PIXELES_MAXIMOS_DE_LA_FOTO) {
+  const png = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  for (let posicion = 8; posicion < bytes.length; ) {
+    const largo = png.getUint32(posicion)
+    const tipo = String.fromCharCode(...bytes.subarray(posicion + 4, posicion + 8))
+    if (tipo === 'IEND') return
+    if (tipo === 'IHDR') exigirMedidaMediana(png.getUint32(posicion + 8), png.getUint32(posicion + 12))
+    posicion += largo + 12
+  }
+}
+
+function exigirMedidaMediana(ancho: number, alto: number): void {
+  if (ancho * alto > PIXELES_MAXIMOS_DE_LA_FOTO) {
     throw new DocumentoIlegible('es una foto de más de 16 megapíxeles')
   }
 }
