@@ -1009,7 +1009,8 @@ Criterios de aceptación:
   correo y celular), la fecha ("San Isidro, 21 de diciembre de 2026") y mi firma en el lugar
   de la firma.
 - Se guarda en la carpeta privada y queda anotado en BD_Inscripciones.
-- Si vuelvo a entrar, puedo descargarlo otra vez.
+- Si vuelvo a entrar, puedo descargarlo otra vez, después de subir de nuevo mi firma
+  (pregunta 34: opción recomendada, a la espera de la respuesta de Joel).
 
 Decisiones técnicas (en lenguaje llano):
 - El PDF se arma cuando el egresado pulsa "Descargar mi declaración jurada", en el paso de
@@ -1129,8 +1130,8 @@ Antes de publicar (no entra en esta historia):
 Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar sus datos,
 aceptar la DJ, intentar descargarla antes de subir la firma, subir un documento y una firma
 ficticios, descargar la DJ y ver el PDF con los datos y la firma, y en Drive y en
-"Documentos subidos" la DJ guardada con un nombre sin datos personales. Volver a entrar y
-descargarla otra vez.
+"Documentos subidos" la DJ guardada con un nombre sin datos personales. Volver a entrar,
+ver que pide subir otra vez la firma, subirla y descargar la DJ otra vez.
 
 ## Próximas historias (por prioridad)
 
