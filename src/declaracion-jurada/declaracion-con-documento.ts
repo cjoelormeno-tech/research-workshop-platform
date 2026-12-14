@@ -1,6 +1,7 @@
 // El PDF único que guarda la USMP (H7b, Joel, 14/12): la DJ firmada y, en la hoja que
 // sigue, el documento de identidad del egresado por ambas caras.
 import { PDFDocument } from 'pdf-lib'
+import type { PDFPage } from 'pdf-lib'
 
 import type { Formato } from '../subir-documentos/revisar-archivo.ts'
 
@@ -15,26 +16,33 @@ export async function unirDeclaracionYDocumento(
   documento: DocumentoDeIdentidad,
 ): Promise<Uint8Array> {
   const unido = await PDFDocument.load(declaracion)
-  // Las hojas del documento, del tamaño de las de la DJ.
-  const medidaDeLaHoja = unido.getPage(0).getSize()
-  const { width, height } = medidaDeLaHoja
-  if (documento.formato !== 'pdf') {
-    const foto =
-      documento.formato === 'jpg'
-        ? await unido.embedJpg(documento.bytes)
-        : await unido.embedPng(documento.bytes)
-    const [lugar] = lugaresEnLaHoja(medidaDeLaHoja, [foto])
-    unido.addPage([width, height]).drawImage(foto, lugar)
-    return unido.save()
-  }
-  const original = await PDFDocument.load(documento.bytes)
+  if (documento.formato === 'pdf') await agregarLasPaginas(unido, documento.bytes)
+  else await agregarLaFoto(unido, documento)
+  return unido.save()
+}
+
+async function agregarLaFoto(unido: PDFDocument, foto: DocumentoDeIdentidad): Promise<void> {
+  const imagen =
+    foto.formato === 'jpg' ? await unido.embedJpg(foto.bytes) : await unido.embedPng(foto.bytes)
+  const hoja = agregarHojaComoLaDeLaDeclaracion(unido)
+  const [lugar] = lugaresEnLaHoja(hoja.getSize(), [imagen])
+  hoja.drawImage(imagen, lugar)
+}
+
+async function agregarLasPaginas(unido: PDFDocument, documento: Uint8Array): Promise<void> {
+  const original = await PDFDocument.load(documento)
   const paginas = await unido.embedPdf(original, original.getPageIndices())
   for (const par of deADos(paginas)) {
-    const hoja = unido.addPage([width, height])
-    const lugares = lugaresEnLaHoja(medidaDeLaHoja, par)
+    const hoja = agregarHojaComoLaDeLaDeclaracion(unido)
+    const lugares = lugaresEnLaHoja(hoja.getSize(), par)
     par.forEach((pagina, posicion) => hoja.drawPage(pagina, lugares[posicion]))
   }
-  return unido.save()
+}
+
+// Las hojas del documento, del tamaño de las de la DJ.
+function agregarHojaComoLaDeLaDeclaracion(unido: PDFDocument): PDFPage {
+  const { width, height } = unido.getPage(0).getSize()
+  return unido.addPage([width, height])
 }
 
 // Media pulgada, en puntos (1/72 de pulgada), como mide un PDF.
