@@ -289,6 +289,21 @@ test('un PDF armado a propósito con una página repetida en su árbol de págin
   })
 })
 
+test('una página del documento cuyo contenido descomprimido pasa de 2 MB no se une', async () => {
+  // Un PDF de pocos KB cuyas órdenes de dibujo, comprimidas, se inflan a más de 2 MB. Con
+  // 10 MB comprimidos, la revisión de seguridad llegó a unos 10 GB.
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+  const pesado = await PDFDocument.create()
+  const ordenes = pesado.context.flateStream(new Uint8Array(2 * 1024 * 1024 + 1).fill(0x20))
+  pesado.addPage([...CARA_DEL_DNI]).node.set(PDFName.of('Contents'), pesado.context.register(ordenes))
+  const documento = { formato: 'pdf', bytes: await pesado.save() } as const
+
+  await assert.rejects(unirDeclaracionYDocumento(declaracion, documento), {
+    name: 'DocumentoIlegible',
+    motivo: 'tiene una página demasiado pesada',
+  })
+})
+
 test('un PDF del documento con una página sin contenido también se avisa con el error propio', async () => {
   // pdf-lib copia las páginas recién al guardar el PDF unido: ahí aparece el problema.
   const declaracion = await pdfFicticio(HOJA_CARTA)

@@ -1,6 +1,15 @@
 // El PDF único que guarda la USMP (H7b, Joel, 14/12): la DJ firmada y, en la hoja que
 // sigue, el documento de identidad del egresado por ambas caras.
-import { ParseSpeeds, PDFDocument, PDFPageLeaf, PDFPageTree, PDFRef } from 'pdf-lib'
+import {
+  decodePDFRawStream,
+  ParseSpeeds,
+  PDFArray,
+  PDFDocument,
+  PDFPageLeaf,
+  PDFPageTree,
+  PDFRawStream,
+  PDFRef,
+} from 'pdf-lib'
 import type { PDFPage } from 'pdf-lib'
 
 import type { Formato } from '../subir-documentos/revisar-archivo.ts'
@@ -47,6 +56,9 @@ export class DocumentoIlegible extends Error {
 
 // Un DNI, un carné o un pasaporte tiene 1 o 2 páginas.
 const PAGINAS_MAXIMAS_DEL_DOCUMENTO = 10
+// Las órdenes de dibujo de una página, ya descomprimidas: 2 MB como los muestran la
+// mayoría de las computadoras, 2 × 1024 × 1024 bytes.
+const BYTES_MAXIMOS_DE_CONTENIDO_POR_PAGINA = 2 * 1024 * 1024
 
 // pdf-lib hace pausas con setTimeout para no trabar un navegador. Apps Script no tiene
 // setTimeout (ni navegador que trabar): se le pide trabajar de una vez.
@@ -64,6 +76,7 @@ async function agregarLaFoto(unido: PDFDocument, foto: DocumentoDeIdentidad): Pr
 async function agregarLasPaginas(unido: PDFDocument, documento: Uint8Array): Promise<void> {
   const original = await PDFDocument.load(documento, SIN_PAUSAS_AL_LEER)
   exigirPocasPaginasSinRepetir(original)
+  for (const pagina of original.getPages()) exigirContenidoLiviano(pagina)
   const paginas = await unido.embedPdf(original, original.getPageIndices())
   for (const par of deADos(paginas)) {
     const hoja = agregarHojaComoLaDeLaDeclaracion(unido)
@@ -88,6 +101,23 @@ function exigirPocasPaginasSinRepetir(original: PDFDocument): void {
     else if (nodo instanceof PDFPageLeaf) paginas += 1
     if (paginas > PAGINAS_MAXIMAS_DEL_DOCUMENTO) {
       throw new DocumentoIlegible(`tiene más de ${PAGINAS_MAXIMAS_DEL_DOCUMENTO} páginas`)
+    }
+  }
+}
+
+// Para dibujar una página traída, pdf-lib descomprime todas sus órdenes de dibujo: unos KB
+// comprimidos pueden inflarse a GB. Se descomprimen aquí de a poco, solo hasta el tope.
+// Una página escaneada lleva pocas órdenes: el escaneo va aparte, como imagen.
+function exigirContenidoLiviano(pagina: PDFPage): void {
+  const contenido = pagina.node.Contents()
+  const partes = contenido instanceof PDFArray ? contenido.asArray() : [contenido]
+  let bytes = 0
+  for (const parte of partes) {
+    const flujo = parte === undefined ? undefined : pagina.doc.context.lookup(parte)
+    if (!(flujo instanceof PDFRawStream)) continue
+    bytes += decodePDFRawStream(flujo).getBytes(BYTES_MAXIMOS_DE_CONTENIDO_POR_PAGINA + 1 - bytes).length
+    if (bytes > BYTES_MAXIMOS_DE_CONTENIDO_POR_PAGINA) {
+      throw new DocumentoIlegible('tiene una página demasiado pesada')
     }
   }
 }
