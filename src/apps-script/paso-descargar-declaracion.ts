@@ -1,6 +1,12 @@
 // H7: el egresado descarga su declaración jurada en PDF, con sus datos y su firma.
+import {
+  DocumentoIlegible,
+  unirDeclaracionYDocumento,
+} from '../declaracion-jurada/declaracion-con-documento.ts'
+import type { DocumentoDeIdentidad } from '../declaracion-jurada/declaracion-con-documento.ts'
 import { declaracionParaImprimir } from '../declaracion-jurada/declaracion-para-imprimir.ts'
 import { archivoVigente } from '../subir-documentos/documentos-subidos.ts'
+import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import {
   abrirDatosActualizados,
   abrirPestana,
@@ -54,11 +60,13 @@ const SESION_VENCIDA = {
 
 // Arma la DJ con los datos del egresado y su firma vigente, la convierte en PDF, la
 // guarda en la carpeta privada, en lugar de la anterior, y la entrega a la página.
-export function descargarDeclaracion(datos: unknown): RespuestaDeDescarga {
+// Es asíncrona porque pdf-lib lo es (H7b). Apps Script procesa las tareas pendientes al
+// vaciarse la pila, antes de responder a la página.
+export async function descargarDeclaracion(datos: unknown): Promise<RespuestaDeDescarga> {
   const solicitud = leerDescarga(datos)
   if (solicitud === null) return SESION_VENCIDA
   try {
-    return descargarConLaSesion(solicitud)
+    return await descargarConLaSesion(solicitud)
   } catch (error) {
     // Al registro va solo el error técnico, nunca el documento ni los datos de la DJ.
     console.error('No se pudo armar la declaración jurada en PDF.', String(error))
@@ -66,7 +74,7 @@ export function descargarDeclaracion(datos: unknown): RespuestaDeDescarga {
   }
 }
 
-function descargarConLaSesion({ sesion }: SolicitudDeDescarga): RespuestaDeDescarga {
+async function descargarConLaSesion({ sesion }: SolicitudDeDescarga): Promise<RespuestaDeDescarga> {
   const documento = documentoDeLaSesion(sesion)
   if (documento === null) return SESION_VENCIDA
   // Solo descarga la DJ quien la aceptó en esta misma sesión. Si la caché perdió la
@@ -102,16 +110,62 @@ function descargarConLaSesion({ sesion }: SolicitudDeDescarga): RespuestaDeDesca
     fecha: new Date(),
     firma: { tipo: firma.getContentType() ?? '', base64: Utilities.base64Encode(firma.getBytes()) },
   })
-  const pdf = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
+  const declaracion = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
+  // H7b (Joel, 14/12): en la carpeta queda un solo PDF, la DJ y después el documento.
+  const declaracionConDocumento = await conElDocumentoSiSePuede(declaracion, idDelDocumentoDeIdentidad)
   // Sin guardarla, la USMP no tendría la DJ firmada: tampoco se entrega.
-  if (!guardarEnLugarDelAnterior(documento, 'declaracionJurada', pdf, 'pdf')) {
+  if (!guardarEnLugarDelAnterior(documento, 'declaracionJurada', declaracionConDocumento, 'pdf')) {
     return { descargado: false, mensaje: MENSAJE_LIMITE_DE_DESCARGAS }
   }
+  // Joel (pregunta 36): el egresado descarga solo su DJ. Así, quien conozca el DNI y la
+  // fecha de nacimiento de otro no se lleva la imagen de su documento.
   return {
     descargado: true,
     mensaje: MENSAJE_DECLARACION_LISTA,
-    contenido: Utilities.base64Encode(pdf),
+    contenido: Utilities.base64Encode(declaracion),
   }
+}
+
+// La DJ con el documento de identidad. Si el documento no se puede leer (dañado, o un PDF
+// con contraseña), la DJ sola: el egresado no tiene por qué quedarse sin su DJ, y el
+// documento sigue en la carpeta tal como lo subió, para que el equipo lo revise.
+async function conElDocumentoSiSePuede(
+  declaracion: GoogleAppsScript.Byte[],
+  idDelDocumentoDeIdentidad: string,
+): Promise<GoogleAppsScript.Byte[]> {
+  const documentoDeIdentidad = DriveApp.getFileById(idDelDocumentoDeIdentidad).getBlob().getBytes()
+  try {
+    return conSigno(
+      await unirDeclaracionYDocumento(sinSigno(declaracion), paraUnir(documentoDeIdentidad)),
+    )
+  } catch (error) {
+    if (!(error instanceof DocumentoIlegible)) throw error
+    // El motivo es un texto fijo de la app y el archivo va por su ID en Drive: nunca el
+    // número de documento ni el nombre.
+    console.error(
+      `Se guardó la DJ sin el documento de identidad, que no se pudo leer (${error.motivo}). Archivo:`,
+      idDelDocumentoDeIdentidad,
+    )
+    return declaracion
+  }
+}
+
+// El documento de identidad, con el formato que reconoció H6 por sus primeros bytes. Si
+// alguien lo cambió a mano en Drive, puede que ya no sea ninguno de los tres.
+function paraUnir(bytes: GoogleAppsScript.Byte[]): DocumentoDeIdentidad {
+  const revision = revisarArchivo('documentoDeIdentidad', bytes)
+  if (!revision.valido) throw new DocumentoIlegible('no es PDF, PNG ni JPG')
+  return { formato: revision.formato, bytes: sinSigno(bytes) }
+}
+
+// Apps Script entrega y recibe los bytes con signo (de -128 a 127); pdf-lib, sin signo
+// (de 0 a 255).
+function sinSigno(bytes: GoogleAppsScript.Byte[]): Uint8Array {
+  return Uint8Array.from(bytes, (byte) => byte & 0xff)
+}
+
+function conSigno(bytes: Uint8Array): GoogleAppsScript.Byte[] {
+  return Array.from(new Int8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength))
 }
 
 // Lo que llega del navegador puede venir manipulado: solo un código de sesión de largo

@@ -70,7 +70,11 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
   con un enlace o con el dominio, la app no guarda los archivos y lo anota en el registro
   de ejecuciones. Los archivos se llaman `documento-de-identidad-<código>`,
   `firma-<código>` y `declaracion-jurada-<código>.pdf`, sin el nombre del egresado: la
-  pestaña `Documentos subidos` dice de quién es cada uno. Al agregar
+  pestaña `Documentos subidos` dice de quién es cada uno. Cada `declaracion-jurada-<código>.pdf`
+  lleva la DJ firmada en la hoja 1 y el documento de identidad en la hoja 2 (H7b); el
+  egresado descarga solo la DJ. Si el documento de identidad no se puede leer (dañado o un
+  PDF con contraseña), ese PDF lleva solo la DJ y el registro de ejecuciones dice el ID del
+  archivo del documento, para revisarlo en la carpeta. Al agregar
   Drive, Apps Script pide autorizar de nuevo la app con la cuenta dueña.
 - `ID_BD_CALENDARIO`: el ID del Google Sheet que tiene la pestaña `BD_Calendario`, con una
   fila por convocatoria y las columnas de fecha `Inicio de inscripciones y pagos`,

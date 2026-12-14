@@ -999,7 +999,7 @@ aceptar la DJ, subir una imagen ficticia como documento de identidad y otra como
 intentar subir un archivo de Word, reemplazar la firma y ver en Drive y en "Documentos
 subidos" los archivos con nombres sin datos personales y el anterior en la papelera.
 
-## Historia actual: H7 Descargar mi DJ en PDF con mi firma (holgura)
+## Historia terminada: H7 Descargar mi DJ en PDF con mi firma (holgura)
 
 Como egresado, quiero descargar mi declaración jurada en PDF, completa y con mi firma, para
 tener mi copia y que la USMP tenga el documento firmado.
@@ -1133,6 +1133,134 @@ ficticios, descargar la DJ y ver el PDF con los datos y la firma, y en Drive y e
 "Documentos subidos" la DJ guardada con un nombre sin datos personales. Volver a entrar,
 ver que pide subir otra vez la firma, subirla y descargar la DJ otra vez.
 
+## Historia actual: H7b Guardar la DJ y el documento de identidad en un solo PDF
+
+Como USMP Virtual, quiero un solo PDF por egresado con su DJ firmada y su documento de
+identidad por ambas caras, para revisar y archivar su inscripción en un solo archivo.
+
+Criterios de aceptación (Joel, 14/12):
+- En la carpeta privada de Drive queda un solo PDF por egresado: la DJ firmada en la hoja 1
+  y el documento de identidad por ambas caras en la hoja 2.
+- Funciona con el documento en PDF, PNG o JPG, los formatos que acepta H6.
+- El egresado sigue descargando solo su DJ, sin el documento (pregunta 36).
+
+Decisiones técnicas (en lenguaje llano):
+- El PDF único se arma y se guarda cada vez que el egresado descarga su DJ, como en H7: en
+  lugar de guardar la DJ sola, se guarda la DJ con el documento. Se anota igual en
+  "Documentos subidos" ("Declaración jurada") y el anterior va a la papelera. El documento
+  de identidad sigue guardado también por separado, como lo subió el egresado.
+- Para unir los dos se usa pdf-lib (licencia MIT), una librería gratuita que va dentro del
+  paquete de Apps Script: Apps Script convierte HTML en PDF, pero no une PDF.
+- Una foto del documento ocupa la hoja 2 completa, con margen y sin deformarse. Si el
+  documento es un PDF, sus páginas se dibujan en la hoja 2 una debajo de otra, de dos en
+  dos (las dos caras): así un escáner del celular que guarda cada cara en una página también
+  queda en una sola hoja. Si el PDF tuviera más de dos páginas, las demás siguen en las
+  hojas 3, 4..., de dos en dos, para no perder nada, hasta 10 páginas (ver los topes abajo).
+- Si la DJ ocupara más de una hoja, el documento va en la hoja que sigue a la DJ. Las hojas
+  del documento tienen el tamaño de las de la DJ (el que use Apps Script al convertirla).
+- Si el PDF del documento no se puede leer (dañado o con contraseña), se guarda la DJ sola,
+  el egresado la descarga igual y queda en el registro, sin datos personales, para que el
+  equipo lo revise: el documento sigue en la carpeta tal como se subió.
+- Apps Script no tiene `setTimeout`, que pdf-lib usa para no trabar el navegador: se le
+  pide trabajar de una vez (sin pausas) y las pruebas corren el paquete sin `setTimeout`,
+  como en Apps Script.
+- `descargarDeclaracion` pasa a ser asíncrona, porque pdf-lib lo es. Apps Script termina el
+  trabajo asíncrono antes de responder (procesa las tareas pendientes al vaciarse la pila);
+  falta comprobar en la copia de prueba que la página recibe la respuesta (ver "Antes de
+  publicar").
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+
+Reglas (`src/declaracion-jurada/`):
+- [x] une la DJ y el documento de identidad en PDF: primero las hojas de la DJ y después el
+      documento, en una hoja del mismo tamaño que las de la DJ
+- [x] el documento en PDF de dos páginas (una por cara) queda en una sola hoja
+- [x] un documento en PDF de más de dos páginas sigue en las hojas siguientes, de dos en dos
+- [x] pone la foto del documento en JPG en la hoja que sigue a la DJ, del mismo tamaño
+- [x] pone también la foto en PNG
+- [x] la foto o la página del documento entra completa en la hoja, con margen y sin
+      deformarse
+- [x] las dos caras van una debajo de la otra, cada una en su mitad de la hoja
+- [x] une sin usar `setTimeout`, que Apps Script no tiene (con un documento de muchas
+      páginas)
+- [x] si el documento no se puede leer (PDF dañado o con contraseña, o una foto dañada), lo
+      dice con un error propio
+- [x] un PDF del documento con una página sin contenido también se avisa con el error
+      propio (defecto encontrado al preparar las pruebas de Apps Script: pdf-lib copia las
+      páginas recién al guardar)
+
+Apps Script:
+- [x] descargarDeclaracion guarda en la carpeta privada un solo PDF: la DJ y después el
+      documento de identidad
+- [x] la descarga del egresado lleva solo la DJ (Joel, pregunta 36). Reemplaza a la prueba
+      de H7 "descargarDeclaracion entrega el PDF a la página para descargarlo", que pedía
+      entregar el mismo PDF que queda en la carpeta
+- [x] con una foto del documento, también guarda la DJ y el documento en un solo PDF (pasa
+      desde el inicio: el formato ya se reconocía por los primeros bytes, como en H6; si se
+      ignora el formato, falla)
+- [x] si el documento no se puede unir, guarda la DJ sola, la entrega al egresado y registra
+      el problema sin datos personales
+
+Tras la revisión de código y de seguridad (14/12). La de seguridad encontró que un archivo
+de 1 KB armado a propósito (un árbol de páginas que se repite, contenido muy comprimido o un
+PNG que dice medir 30.000 × 30.000 píxeles) hace trabajar a pdf-lib sin fin y deja la app
+sin servicio. Decisión técnica: topes antes de unir. Si el documento pasa un tope, se trata
+como uno que no se puede leer: se guarda la DJ sola y el original queda en la carpeta.
+Los topes cierran el trabajo sin fin, no todo el gasto de memoria: lo que queda abierto está
+en "Antes de publicar" de esta historia.
+- [x] (estructural antes) la prueba de `setTimeout` usa un documento de pocas páginas con
+      muchas partes, porque el tope de páginas no deja usar uno de 60 (ahora también falla
+      si se guarda con pausas, cosa que la de 60 páginas no notaba)
+- [x] un documento en PDF de más de 10 páginas no se une: lo dice con el error propio y su
+      motivo (un DNI, carné o pasaporte tiene 1 o 2)
+- [x] un PDF armado a propósito con una página repetida en su árbol de páginas no se une
+      (el árbol de 30 niveles de la revisión, de 2 KB, se rechaza en milisegundos)
+- [x] una página del documento cuyo contenido descomprimido pasa de 2 MB no se une
+- [x] una foto PNG de más de 16 megapíxeles no se une (una foto de celular de 12 MP sí)
+- [x] el registro dice el motivo cuando el documento no se puede leer (por ejemplo, con
+      contraseña), sin datos personales
+- [x] si el documento guardado ya no es PDF, PNG ni JPG (alguien lo cambió a mano en
+      Drive), guarda la DJ sola
+
+Tras la segunda pasada de seguridad (14/12): la medida del PNG se leía solo en su primera
+cabecera, pero pdf-lib usa la última, y una foto animada guarda una copia completa por cada
+cuadro. Se revisan todas las cabeceras, como las lee pdf-lib.
+- [x] una foto PNG que esconde una segunda cabecera con más de 16 megapíxeles no se une
+- [x] una foto PNG animada no se une
+
+Tras la segunda pasada de código (14/12): tres defensas ya escritas no tenían una prueba que
+avisara si alguien las rompe sin querer (se borraba la línea y la suite seguía en verde).
+Pasan desde el inicio; cada una se vio en rojo quitando un momento esa línea.
+- [x] un PDF que repite una página dentro de un grupo de páginas (más adentro del árbol)
+      no se une
+- [x] una página con varias partes que juntas pasan de 2 MB no se une
+- [x] una foto PNG con bytes de más después del cierre sí se une (pdf-lib no los lee)
+
+Antes de publicar (no entra en esta historia):
+- En la copia de prueba, comprobar que la página recibe la DJ de `descargarDeclaracion`
+  ahora que es asíncrona. Si no la recibe, la salida es que la página pida la DJ en dos
+  llamadas: una que arma y guarda, y otra que la entrega.
+- En la copia de prueba, unir una DJ con un documento en PDF de 10 MB y con una foto de 12
+  MP: medir cuánto tarda (Apps Script corta a los 6 minutos) y revisar que el paquete, más
+  grande con pdf-lib, se suba bien con clasp.
+- Una página del documento girada dentro del PDF (marca /Rotate, común en escaneos) queda
+  de costado en la hoja 2. Se ve igual, pero conviene enderezarla en una historia aparte si
+  la universidad la pide derecha.
+- Requisito antes de los datos reales (revisión de seguridad): contar cada intento de
+  descarga antes de armar el PDF, aunque falle, y una descarga a la vez por egresado (hoy
+  el tope de 10 en 24 horas cuenta solo los archivos guardados). Motivo: los topes de esta
+  historia cierran el trabajo sin fin, pero un PDF de 2 KB armado a propósito todavía puede
+  pedir 1 GB de memoria al leerlo (flujos de objetos /ObjStm o /XRef, que pdf-lib
+  descomprime enteros) o saltar el tope de 2 MB con un bloque comprimido escrito a mano. Si
+  Apps Script corta por memoria, el intento no se cuenta y se puede repetir sin límite. No
+  conviene tapar cada ruta dentro de pdf-lib: contar el intento antes las acota todas.
+- pdf-lib no recibe cambios desde 2021: en cada verificación antes de un PR, correr
+  `npm audit --omit=dev` y revisar que siga sin avisos.
+
+Demostración: en la copia de prueba, subir un documento ficticio en PDF de dos páginas y
+una firma, descargar la DJ y ver en Drive el PDF con la DJ en la hoja 1 y las dos caras en
+la hoja 2; luego repetir con una foto del documento.
+
 ## Próximas historias (por prioridad)
 
 ### Para el lanzamiento del 21/12
@@ -1162,6 +1290,9 @@ Pruebas:
 - [ ] al volver a entrar, el egresado ve que su preinscripción está confirmada
 - [ ] después de confirmar la preinscripción, ya no deja reemplazar el documento de
       identidad ni la firma (criterio de H6)
+- [ ] al confirmar, guarda el PDF único de H7b (DJ y documento) con los archivos vigentes,
+      aunque el egresado no haya descargado su DJ: así la carpeta siempre lo tiene
+      (Joel pidió que se guarde automáticamente, 14/12)
 
 #### H9 Emitir el recibo desde el panel de pagos
 
@@ -1606,8 +1737,18 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     documento con la firma y los datos completos? ¿Cuánto tiempo se conserva cada DJ firmada
     (hoy la anterior va a la papelera y Drive la borra a los 30 días)? ¿Tiene valor de firma
     la imagen pegada en el PDF?
+36. (Respondida el 14/12: ver abajo.)
+37. (H7b, para la universidad) El documento de identidad queda dos veces en la carpeta
+    privada: como lo subió el egresado y dentro del PDF único. ¿Se conservan los dos? Cuando
+    el egresado lo reemplaza, el anterior va a la papelera y Drive lo borra a los 30 días:
+    ¿es suficiente? ¿Hasta cuántas páginas puede tener el documento (hoy, 10)?
 
 ### Respondidas
+
+- (Pregunta 36, H7b, 14/12) El egresado descarga solo su DJ, como en H7. El PDF único con
+  la DJ y el documento de identidad queda solo en la carpeta privada: el egresado ya tiene
+  su documento, y así quien conozca el DNI y la fecha de nacimiento de otro no se lleva la
+  imagen de su DNI.
 
 - (Pregunta 34, H7, 14/12) Al volver a entrar, el egresado sube su firma otra vez para
   descargar la DJ: la DJ solo se descarga en la sesión en que se subió la firma. Así, quien
