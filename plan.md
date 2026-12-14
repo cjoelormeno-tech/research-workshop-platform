@@ -1175,7 +1175,7 @@ Reglas (`src/declaracion-jurada/`):
 - [x] une la DJ y el documento de identidad en PDF: primero las hojas de la DJ y después el
       documento, en una hoja del mismo tamaño que las de la DJ
 - [x] el documento en PDF de dos páginas (una por cara) queda en una sola hoja
-- [ ] un documento en PDF de más de dos páginas sigue en las hojas siguientes, de dos en dos
+- [x] un documento en PDF de más de dos páginas sigue en las hojas siguientes, de dos en dos
 - [ ] pone la foto del documento en JPG en la hoja que sigue a la DJ, del mismo tamaño
 - [ ] pone también la foto en PNG
 - [ ] la foto o la página del documento entra completa en la hoja, con margen y sin

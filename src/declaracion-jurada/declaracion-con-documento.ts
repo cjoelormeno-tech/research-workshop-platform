@@ -4,6 +4,9 @@ import { PDFDocument } from 'pdf-lib'
 
 import type { Formato } from '../subir-documentos/revisar-archivo.ts'
 
+// Las dos caras del documento (Joel, 14/12: "ID ambas caras en la hoja 2").
+const CARAS_POR_HOJA = 2
+
 // El documento de identidad tal como lo subió el egresado (H6).
 export type DocumentoDeIdentidad = { readonly formato: Formato; readonly bytes: Uint8Array }
 
@@ -16,7 +19,18 @@ export async function unirDeclaracionYDocumento(
   const { width, height } = unido.getPage(0).getSize()
   const original = await PDFDocument.load(documento.bytes)
   const paginas = await unido.embedPdf(original, original.getPageIndices())
-  const hoja = unido.addPage([width, height])
-  for (const pagina of paginas) hoja.drawPage(pagina)
+  for (const par of deADos(paginas)) {
+    const hoja = unido.addPage([width, height])
+    for (const pagina of par) hoja.drawPage(pagina)
+  }
   return unido.save()
+}
+
+// Las dos caras van en la misma hoja; si hubiera más páginas, siguen de dos en dos.
+function deADos<T>(elementos: readonly T[]): T[][] {
+  const pares: T[][] = []
+  for (let inicio = 0; inicio < elementos.length; inicio += CARAS_POR_HOJA) {
+    pares.push(elementos.slice(inicio, inicio + CARAS_POR_HOJA))
+  }
+  return pares
 }

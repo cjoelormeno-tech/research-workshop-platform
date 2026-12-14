@@ -60,3 +60,18 @@ test('el documento en PDF de dos páginas (una por cara) queda en una sola hoja'
     { medida: [612, 792], dibujosTraidos: 2 },
   ])
 })
+
+test('un documento en PDF de más de dos páginas sigue en las hojas siguientes, de dos en dos', async () => {
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+  const paginas = [CARA_DEL_DNI, CARA_DEL_DNI, CARA_DEL_DNI, CARA_DEL_DNI, CARA_DEL_DNI]
+  const documento = { formato: 'pdf', bytes: await pdfFicticio(...paginas) } as const
+
+  const unido = await unirDeclaracionYDocumento(declaracion, documento)
+
+  assert.deepEqual(await hojasDe(unido), [
+    { medida: [612, 792], dibujosTraidos: 0 },
+    { medida: [612, 792], dibujosTraidos: 2 },
+    { medida: [612, 792], dibujosTraidos: 2 },
+    { medida: [612, 792], dibujosTraidos: 1 },
+  ])
+})
