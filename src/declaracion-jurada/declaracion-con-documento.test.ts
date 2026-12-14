@@ -263,6 +263,32 @@ test('un documento en PDF de más de 10 páginas no se une: lo dice con el error
   })
 })
 
+// Un PDF mínimo armado a propósito: su árbol de páginas nombra dos veces la misma página.
+// Repitiendo así un nodo en cada nivel, un archivo de 1 KB tiene miles de "páginas".
+const CONTENIDO_DE_LA_PAGINA = '0 0 10 10 re f\n'
+const PDF_CON_PAGINA_REPETIDA = [
+  '%PDF-1.4',
+  '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+  '2 0 obj << /Type /Pages /Kids [3 0 R 3 0 R] /Count 2 >> endobj',
+  '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 243 153] /Contents 4 0 R >> endobj',
+  `4 0 obj << /Length ${CONTENIDO_DE_LA_PAGINA.length} >>`,
+  'stream',
+  `${CONTENIDO_DE_LA_PAGINA}endstream`,
+  'endobj',
+  'trailer << /Root 1 0 R /Size 5 >>',
+  '%%EOF',
+].join('\n')
+
+test('un PDF armado a propósito con una página repetida en su árbol de páginas no se une', async () => {
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+  const documento = { formato: 'pdf', bytes: new Uint8Array(Buffer.from(PDF_CON_PAGINA_REPETIDA)) } as const
+
+  await assert.rejects(unirDeclaracionYDocumento(declaracion, documento), {
+    name: 'DocumentoIlegible',
+    motivo: 'repite páginas',
+  })
+})
+
 test('un PDF del documento con una página sin contenido también se avisa con el error propio', async () => {
   // pdf-lib copia las páginas recién al guardar el PDF unido: ahí aparece el problema.
   const declaracion = await pdfFicticio(HOJA_CARTA)

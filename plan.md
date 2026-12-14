@@ -1211,7 +1211,8 @@ como uno que no se puede leer: se guarda la DJ sola y el original queda en la ca
       si se guarda con pausas, cosa que la de 60 páginas no notaba)
 - [x] un documento en PDF de más de 10 páginas no se une: lo dice con el error propio y su
       motivo (un DNI, carné o pasaporte tiene 1 o 2)
-- [ ] un PDF armado a propósito con una página repetida en su árbol de páginas no se une
+- [x] un PDF armado a propósito con una página repetida en su árbol de páginas no se une
+      (el árbol de 30 niveles de la revisión, de 2 KB, se rechaza en milisegundos)
 - [ ] una página del documento cuyo contenido descomprimido pasa de 2 MB no se une
 - [ ] una foto PNG de más de 16 megapíxeles no se une (una foto de celular de 12 MP sí)
 - [ ] el registro dice el motivo cuando el documento no se puede leer (por ejemplo, con

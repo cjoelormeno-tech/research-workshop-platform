@@ -1,6 +1,6 @@
 // El PDF único que guarda la USMP (H7b, Joel, 14/12): la DJ firmada y, en la hoja que
 // sigue, el documento de identidad del egresado por ambas caras.
-import { ParseSpeeds, PDFDocument } from 'pdf-lib'
+import { ParseSpeeds, PDFDocument, PDFPageLeaf, PDFPageTree, PDFRef } from 'pdf-lib'
 import type { PDFPage } from 'pdf-lib'
 
 import type { Formato } from '../subir-documentos/revisar-archivo.ts'
@@ -63,14 +63,32 @@ async function agregarLaFoto(unido: PDFDocument, foto: DocumentoDeIdentidad): Pr
 
 async function agregarLasPaginas(unido: PDFDocument, documento: Uint8Array): Promise<void> {
   const original = await PDFDocument.load(documento, SIN_PAUSAS_AL_LEER)
-  if (original.getPageCount() > PAGINAS_MAXIMAS_DEL_DOCUMENTO) {
-    throw new DocumentoIlegible(`tiene más de ${PAGINAS_MAXIMAS_DEL_DOCUMENTO} páginas`)
-  }
+  exigirPocasPaginasSinRepetir(original)
   const paginas = await unido.embedPdf(original, original.getPageIndices())
   for (const par of deADos(paginas)) {
     const hoja = agregarHojaComoLaDeLaDeclaracion(unido)
     const lugares = lugaresEnLaHoja(hoja.getSize(), par)
     par.forEach((pagina, posicion) => hoja.drawPage(pagina, lugares[posicion]))
+  }
+}
+
+// pdf-lib cuenta las páginas recorriendo el árbol de páginas del PDF sin notar si un nodo
+// se repite: un archivo de 1 KB con un nodo repetido en cada nivel tiene miles de
+// "páginas". Antes de dejarlo contar, se recorre aquí, sin repetir nodos y con tope.
+function exigirPocasPaginasSinRepetir(original: PDFDocument): void {
+  const vistos = new Set<PDFRef>()
+  const pendientes = original.catalog.Pages().Kids().asArray()
+  let paginas = 0
+  for (let referencia = pendientes.pop(); referencia; referencia = pendientes.pop()) {
+    if (!(referencia instanceof PDFRef)) throw new DocumentoIlegible('está dañado')
+    if (vistos.has(referencia)) throw new DocumentoIlegible('repite páginas')
+    vistos.add(referencia)
+    const nodo = original.context.lookup(referencia)
+    if (nodo instanceof PDFPageTree) pendientes.push(...nodo.Kids().asArray())
+    else if (nodo instanceof PDFPageLeaf) paginas += 1
+    if (paginas > PAGINAS_MAXIMAS_DEL_DOCUMENTO) {
+      throw new DocumentoIlegible(`tiene más de ${PAGINAS_MAXIMAS_DEL_DOCUMENTO} páginas`)
+    }
   }
 }
 
