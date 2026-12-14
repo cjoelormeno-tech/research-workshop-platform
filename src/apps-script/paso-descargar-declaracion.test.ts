@@ -10,7 +10,7 @@ import {
   TITULOS_DE_DOCUMENTOS_SUBIDOS,
 } from '../test/dobles-de-google.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
-import { CARA_DEL_DNI, hojasDe, pdfFicticio } from '../test/archivos-ficticios.ts'
+import { CARA_DEL_DNI, FOTO_JPG, hojasDe, pdfFicticio } from '../test/archivos-ficticios.ts'
 
 type Contexto = Awaited<ReturnType<typeof cargarPaquete>>
 
@@ -92,6 +92,27 @@ test('descargarDeclaracion guarda en la carpeta privada un solo PDF: la DJ y des
   assert.deepEqual(await hojasDe(sinSigno(guardado)), [
     { medida: [595, 842], dibujosTraidos: 0 },
     { medida: [595, 842], dibujosTraidos: 2 },
+  ])
+})
+
+test('con una foto del documento de identidad, también guarda la DJ y el documento en un solo PDF', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  contexto.subirDocumento({
+    sesion,
+    cual: 'documentoDeIdentidad',
+    contenido: Buffer.from(FOTO_JPG).toString('base64'),
+  })
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  await contexto.descargarDeclaracion({ sesion })
+
+  const guardado = google.archivosEnDrive[2]?.bytes ?? []
+  assert.match(htmlDelPdf(guardado), /Yo, Egresada de Prueba Ficticia Inventada/)
+  assert.deepEqual(await hojasDe(sinSigno(guardado)), [
+    { medida: [595, 842], dibujosTraidos: 0 },
+    { medida: [595, 842], dibujosTraidos: 1 },
   ])
 })
 
