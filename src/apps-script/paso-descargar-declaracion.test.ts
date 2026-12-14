@@ -116,6 +116,29 @@ test('con una foto del documento de identidad, también guarda la DJ y el docume
   ])
 })
 
+test('si el documento de identidad no se puede leer, guarda la DJ sola, la entrega y lo registra sin datos personales', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  // Empieza como un PDF, que es lo que revisa H6 al subirlo, pero está dañado.
+  const danado = [...Buffer.from('%PDF-1.7\nun documento dañado')]
+  contexto.subirDocumento({ sesion, cual: 'documentoDeIdentidad', contenido: enBase64(danado) })
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  const resultado = comoLoRecibeElNavegador(await contexto.descargarDeclaracion({ sesion }))
+
+  // El egresado descarga su DJ como siempre; la carpeta guarda la DJ sola, de una hoja.
+  assert.equal((resultado as { descargado: boolean }).descargado, true)
+  const guardado = google.archivosEnDrive[2]?.bytes ?? []
+  assert.match(htmlDelPdf(guardado), /Yo, Egresada de Prueba Ficticia Inventada/)
+  assert.deepEqual(await hojasDe(sinSigno(guardado)), [{ medida: [595, 842], dibujosTraidos: 0 }])
+  // El documento sigue en la carpeta como se subió: el registro dice cuál es por su ID en
+  // Drive, sin el número de documento ni el nombre del egresado.
+  assert.deepEqual(google.errores, [
+    'Se guardó la DJ sin el documento de identidad, que no se pudo leer. Archivo: archivo-ficticio-1',
+  ])
+})
+
 test('descargarDeclaracion arma la DJ con la firma vigente y los datos que el egresado confirmó en la sesión', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

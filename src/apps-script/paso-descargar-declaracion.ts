@@ -1,5 +1,8 @@
 // H7: el egresado descarga su declaración jurada en PDF, con sus datos y su firma.
-import { unirDeclaracionYDocumento } from '../declaracion-jurada/declaracion-con-documento.ts'
+import {
+  DocumentoIlegible,
+  unirDeclaracionYDocumento,
+} from '../declaracion-jurada/declaracion-con-documento.ts'
 import type { DocumentoDeIdentidad } from '../declaracion-jurada/declaracion-con-documento.ts'
 import { declaracionParaImprimir } from '../declaracion-jurada/declaracion-para-imprimir.ts'
 import { archivoVigente } from '../subir-documentos/documentos-subidos.ts'
@@ -109,10 +112,7 @@ async function descargarConLaSesion({ sesion }: SolicitudDeDescarga): Promise<Re
   })
   const declaracion = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
   // H7b (Joel, 14/12): en la carpeta queda un solo PDF, la DJ y después el documento.
-  const documentoDeIdentidad = DriveApp.getFileById(idDelDocumentoDeIdentidad).getBlob().getBytes()
-  const declaracionConDocumento = conSigno(
-    await unirDeclaracionYDocumento(sinSigno(declaracion), paraUnir(documentoDeIdentidad)),
-  )
+  const declaracionConDocumento = await conElDocumentoSiSePuede(declaracion, idDelDocumentoDeIdentidad)
   // Sin guardarla, la USMP no tendría la DJ firmada: tampoco se entrega.
   if (!guardarEnLugarDelAnterior(documento, 'declaracionJurada', declaracionConDocumento, 'pdf')) {
     return { descargado: false, mensaje: MENSAJE_LIMITE_DE_DESCARGAS }
@@ -123,6 +123,29 @@ async function descargarConLaSesion({ sesion }: SolicitudDeDescarga): Promise<Re
     descargado: true,
     mensaje: MENSAJE_DECLARACION_LISTA,
     contenido: Utilities.base64Encode(declaracion),
+  }
+}
+
+// La DJ con el documento de identidad. Si el documento no se puede leer (dañado, o un PDF
+// con contraseña), la DJ sola: el egresado no tiene por qué quedarse sin su DJ, y el
+// documento sigue en la carpeta tal como lo subió, para que el equipo lo revise.
+async function conElDocumentoSiSePuede(
+  declaracion: GoogleAppsScript.Byte[],
+  idDelDocumentoDeIdentidad: string,
+): Promise<GoogleAppsScript.Byte[]> {
+  const documentoDeIdentidad = DriveApp.getFileById(idDelDocumentoDeIdentidad).getBlob().getBytes()
+  try {
+    return conSigno(
+      await unirDeclaracionYDocumento(sinSigno(declaracion), paraUnir(documentoDeIdentidad)),
+    )
+  } catch (error) {
+    if (!(error instanceof DocumentoIlegible)) throw error
+    // El ID del archivo en Drive, nunca el número de documento ni el nombre.
+    console.error(
+      'Se guardó la DJ sin el documento de identidad, que no se pudo leer. Archivo:',
+      idDelDocumentoDeIdentidad,
+    )
+    return declaracion
   }
 }
 

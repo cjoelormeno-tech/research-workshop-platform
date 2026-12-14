@@ -1198,7 +1198,7 @@ Apps Script:
 - [x] con una foto del documento, también guarda la DJ y el documento en un solo PDF (pasa
       desde el inicio: el formato ya se reconocía por los primeros bytes, como en H6; si se
       ignora el formato, falla)
-- [ ] si el documento no se puede unir, guarda la DJ sola, la entrega al egresado y registra
+- [x] si el documento no se puede unir, guarda la DJ sola, la entrega al egresado y registra
       el problema sin datos personales
 
 Antes de publicar (no entra en esta historia):
