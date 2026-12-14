@@ -1074,7 +1074,9 @@ Apps Script:
       está en hora de Lima o si el egresado llegó al tope de 10 archivos en 24 horas (la
       carpeta y la hora pasan desde el inicio, por el guardado de H6; el tope no: entregaba
       la DJ aunque no se hubiera guardado)
-- [ ] al volver a entrar, el egresado descarga su DJ con los archivos que ya había subido
+- [x] al volver a entrar, el egresado descarga su DJ con los archivos que ya había subido
+      (pasa desde el inicio: la DJ se arma con los archivos de "Documentos subidos", no con
+      los de la sesión)
 
 Página:
 - [ ] en el paso de documentos hay un botón "Descargar mi declaración jurada"

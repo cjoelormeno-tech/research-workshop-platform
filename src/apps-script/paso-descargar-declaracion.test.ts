@@ -245,6 +245,20 @@ test('descargarDeclaracion no guarda si la carpeta no es privada o si BD_Inscrip
   assert.match(google.errores[1] ?? '', /debe estar en America\/Lima/)
 })
 
+test('al volver a entrar, el egresado descarga su DJ con los archivos que ya había subido', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  subirLosDocumentos(contexto)
+  // Otro día u otra computadora: vuelve a pasar por sus datos y por la DJ, sin subir nada.
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  const resultado = comoLoRecibeElNavegador(contexto.descargarDeclaracion({ sesion }))
+
+  assert.equal((resultado as { descargado: boolean }).descargado, true)
+  const html = htmlDelPdf(google.archivosEnDrive[2]?.bytes ?? [])
+  assert.ok(html.includes(`data:image/png;base64,${enBase64(PNG_FICTICIO)}`))
+})
+
 test('descargarDeclaracion entrega el PDF a la página para descargarlo', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
