@@ -1010,7 +1010,7 @@ Criterios de aceptación:
   de la firma.
 - Se guarda en la carpeta privada y queda anotado en BD_Inscripciones.
 - Si vuelvo a entrar, puedo descargarlo otra vez, después de subir de nuevo mi firma
-  (pregunta 34: opción recomendada, a la espera de la respuesta de Joel).
+  (Joel, 14/12, pregunta 34).
 
 Decisiones técnicas (en lenguaje llano):
 - El PDF se arma cuando el egresado pulsa "Descargar mi declaración jurada", en el paso de
@@ -1099,7 +1099,7 @@ Tras la revisión de código y de seguridad (14/12):
 - [x] tras el tope de 10 archivos en 24 horas, descargarDeclaracion no lee la firma ni arma
       el PDF, y lo dice con un mensaje propio de la DJ
 - [x] tras descargar, la página suelta el PDF de la memoria del navegador
-- [x] (opción recomendada en la pregunta 34, mientras Joel responde) al volver a entrar,
+- [x] (Joel, pregunta 34) al volver a entrar,
       descargarDeclaracion pide subir otra vez la firma y no arma la DJ. Reemplaza a la
       prueba "al volver a entrar, el egresado descarga su DJ con los archivos que ya había
       subido"
@@ -1601,17 +1601,18 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 33. (H7, sin apuro) Con el cambio de la pregunta 29, el punto 5 de la DJ dice "estaré sujeto a
     las evaluaciones del avance de la tesis". ¿Se deja "de la tesis" o pasa a "del trabajo de
     investigación"? (El punto 10 habla de la sustentación de una tesis y se deja igual.)
-34. (H7, revisión de seguridad; preguntada el 14/12) Quien conoce el DNI y la fecha de
-    nacimiento de un egresado puede entrar y descargar su DJ con el correo, el celular y la
-    firma completos. ¿Al volver a entrar, el egresado debe subir su firma otra vez para
-    descargar la DJ? (Recomendado: sí; la imagen de la firma sirve para falsificar
-    documentos.)
+34. (Respondida el 14/12: ver abajo.)
 35. (H7, para la universidad) ¿Basta el DNI y la fecha de nacimiento para descargar un
     documento con la firma y los datos completos? ¿Cuánto tiempo se conserva cada DJ firmada
     (hoy la anterior va a la papelera y Drive la borra a los 30 días)? ¿Tiene valor de firma
     la imagen pegada en el PDF?
 
 ### Respondidas
+
+- (Pregunta 34, H7, 14/12) Al volver a entrar, el egresado sube su firma otra vez para
+  descargar la DJ: la DJ solo se descarga en la sesión en que se subió la firma. Así, quien
+  conoce el DNI y la fecha de nacimiento de otro egresado no se lleva su firma ni sus datos
+  completos (lo encontró la revisión de seguridad).
 
 - (Pregunta 29, H5 y H7, 13/12) La DJ dice "Taller Trabajo de Investigación" donde el Anexo
   3 dice "taller de tesis", y el precio "S/ 4,600" en lugar de "S/. 4600", en pantalla y en
