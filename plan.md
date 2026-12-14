@@ -1089,7 +1089,7 @@ Página:
 - [x] mientras espera, la página no vuelve a pedir la DJ y avisa que la está armando
 - [x] si la sesión venció, la página vuelve a mostrar el ingreso (pasa desde el inicio,
       como las anteriores)
-- [ ] al mostrar el paso de documentos, la página empieza sin el mensaje de descarga de la
+- [x] al mostrar el paso de documentos, la página empieza sin el mensaje de descarga de la
       persona anterior (computadora compartida)
 
 Antes de publicar (no entra en esta historia):

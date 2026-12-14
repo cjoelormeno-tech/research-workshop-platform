@@ -1099,6 +1099,31 @@ test('si la sesión venció al descargar la DJ, la página vuelve a mostrar el i
   dom.window.close()
 })
 
+test('al mostrar el paso de documentos, la página empieza sin el mensaje de descarga de la persona anterior', () => {
+  // En una computadora compartida, quien llega después no lee que "su" DJ ya se armó.
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorConLaDescarga(() => {
+      llamadas += 1
+      return llamadas === 1
+        ? DECLARACION_LISTA
+        : { descargado: false, sesionVencida: true, mensaje: 'Tu sesión venció.' }
+    }),
+  )
+  anotarDescargas(dom)
+  llegarALosDocumentos(dom)
+  descargar(dom)
+  descargar(dom)
+
+  ingresar(dom, '00000001', '16/03/1990')
+  confirmar(dom)
+  aceptar(dom, true)
+
+  assert.equal(dom.window.document.querySelector<HTMLElement>('#subir-documentos')?.hidden, false)
+  assert.equal(textoDe(dom, 'mensaje-de-descarga'), '')
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')
