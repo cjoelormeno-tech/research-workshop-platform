@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { JSDOM } from 'jsdom'
 
-const PAGINA_DE_INGRESO = readFileSync(new URL('./ingreso.html', import.meta.url), 'utf8')
+import { paginaDeIngreso } from '../empaquetado/empaquetar.ts'
+
+// La página tal como se sube a Apps Script, con el texto del Anexo 3 en la DJ.
+const PAGINA_DE_INGRESO = await paginaDeIngreso()
 
 type Responder = (datos: unknown) => unknown
 
@@ -356,9 +358,10 @@ test('la DJ de la página tiene las once declaraciones del Anexo 3 y el párrafo
     'Las copias fotostáticas que adjunto corresponden a documentos válidos y auténticos. (DNI)',
     'No tengo ningún tipo de deudas pendientes con la USMP.',
     'si acumulo más del 30% de inasistencias, quedaré automáticamente desaprobado',
-    'presentar la propuesta del proyecto a desarrollar solo durante la duración del taller',
+    'presentar la propuesta del proyecto a desarrollar solo durante la duración del Taller',
     'estaré sujeto a las evaluaciones del avance de la tesis',
-    'Acepto que el costo del Taller de Tesis es de S/. 4600.',
+    // Joel (13/12, pregunta 29): el nombre y el precio del taller, no "Taller de Tesis".
+    'Acepto que el costo del Taller Trabajo de Investigación es de S/ 4,600.',
     'solo podré solicitar mi retiro hasta la primera semana de iniciado el taller',
     'Derecho de grado académico: S/.2340 para Maestría.',
     'la nota o el informe aprobado del asesor solo lo declara apto',
@@ -930,6 +933,215 @@ test('al mostrar "Sube tu documento de identidad y tu firma", la página empieza
   assert.equal(elegidos('archivo-de-firma'), 0)
   assert.equal(textoDe(dom, 'mensaje-de-identidad'), '')
   assert.equal(textoDe(dom, 'mensaje-de-firma'), '')
+  dom.window.close()
+})
+
+// H7: el egresado descarga su DJ en PDF.
+test('en el paso de documentos hay un botón "Descargar mi declaración jurada"', () => {
+  const dom = abrirPaginaConServidor(servidorHastaLosDocumentos())
+
+  llegarALosDocumentos(dom)
+
+  const seccion = dom.window.document.querySelector<HTMLElement>('#subir-documentos')
+  assert.equal(seccion?.hidden, false)
+  assert.equal(
+    seccion?.querySelector('#formulario-de-descarga button')?.textContent,
+    'Descargar mi declaración jurada',
+  )
+  dom.window.close()
+})
+
+function descargar(dom: JSDOM): void {
+  dom.window.document.querySelector<HTMLFormElement>('#formulario-de-descarga')!.requestSubmit()
+}
+
+// Un servidor en el que el egresado llega a los documentos y descarga su DJ.
+function servidorConLaDescarga(descargarDeclaracion: Responder) {
+  return servidorEnMemoria({
+    ingresarALaApp: () => BIENVENIDA,
+    confirmarDatos: () => CONFIRMACION_CON_DJ,
+    aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+    descargarDeclaracion,
+  })
+}
+
+test('la página pide la DJ a descargarDeclaracion con el código de sesión', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPaginaConServidor(
+    servidorConLaDescarga((datos) => {
+      recibidos.push(datos)
+      return { descargado: false, mensaje: '' }
+    }),
+  )
+  llegarALosDocumentos(dom)
+
+  descargar(dom)
+
+  // Solo el código: el servidor sabe de quién es y qué archivos subió.
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [{ sesion: 'sesion-ficticia-1' }])
+  dom.window.close()
+})
+
+const PDF_DE_LA_DJ = [...Buffer.from('%PDF-1.7\ndeclaración jurada ficticia')]
+const DECLARACION_LISTA = {
+  descargado: true,
+  mensaje: 'Tu declaración jurada está lista.',
+  contenido: enBase64(PDF_DE_LA_DJ),
+}
+
+// jsdom no arma enlaces a archivos en memoria ni descarga: se anota lo que la página
+// entrega al navegador para guardar.
+function anotarDescargas(dom: JSDOM) {
+  const archivos: Blob[] = []
+  const descargas: { nombre: string; enlace: string | null }[] = []
+  dom.window.URL.createObjectURL = (archivo: Blob) => {
+    archivos.push(archivo)
+    return 'blob:declaracion-ficticia'
+  }
+  dom.window.document.addEventListener('click', (evento) => {
+    const enlace = evento.target as HTMLAnchorElement
+    if (!enlace.download) return
+    descargas.push({ nombre: enlace.download, enlace: enlace.getAttribute('href') })
+    evento.preventDefault()
+  })
+  return { archivos, descargas }
+}
+
+test('la página descarga el PDF que recibe, como declaracion-jurada.pdf', async () => {
+  const dom = abrirPaginaConServidor(servidorConLaDescarga(() => DECLARACION_LISTA))
+  const { archivos, descargas } = anotarDescargas(dom)
+  llegarALosDocumentos(dom)
+
+  descargar(dom)
+
+  assert.deepEqual(descargas, [{ nombre: 'declaracion-jurada.pdf', enlace: 'blob:declaracion-ficticia' }])
+  assert.equal(archivos[0]?.type, 'application/pdf')
+  assert.deepEqual([...new Uint8Array(await archivos[0]!.arrayBuffer())], PDF_DE_LA_DJ)
+  assert.equal(textoDe(dom, 'mensaje-de-descarga'), 'Tu declaración jurada está lista.')
+  dom.window.close()
+})
+
+test('tras descargar, la página suelta el PDF de la memoria del navegador', () => {
+  const dom = abrirPaginaConServidor(servidorConLaDescarga(() => DECLARACION_LISTA))
+  anotarDescargas(dom)
+  const soltados: string[] = []
+  dom.window.URL.revokeObjectURL = (enlace: string) => soltados.push(enlace)
+  // Los relojes de la página se adelantan a mano: el PDF no se suelta antes del clic.
+  const pendientes: { alCumplirse: () => void; milisegundos: number }[] = []
+  dom.window.setTimeout = ((alCumplirse: () => void, milisegundos: number) =>
+    pendientes.push({ alCumplirse, milisegundos })) as unknown as typeof dom.window.setTimeout
+  llegarALosDocumentos(dom)
+
+  descargar(dom)
+  assert.deepEqual(soltados, [], 'el navegador aún puede estar leyendo el archivo')
+  for (const { alCumplirse } of pendientes) alCumplirse()
+
+  // En una computadora compartida, la DJ con los datos completos y la firma no se queda en
+  // la pestaña abierta.
+  assert.deepEqual(soltados, ['blob:declaracion-ficticia'])
+  dom.window.close()
+})
+
+test('la página muestra el mensaje de descargarDeclaracion cuando no hay PDF', () => {
+  const sinFirma = {
+    descargado: false,
+    mensaje: 'Primero sube tu documento de identidad y tu firma para armar tu declaración jurada.',
+  }
+  const dom = abrirPaginaConServidor(servidorConLaDescarga(() => sinFirma))
+  const { descargas } = anotarDescargas(dom)
+  llegarALosDocumentos(dom)
+
+  descargar(dom)
+
+  assert.equal(textoDe(dom, 'mensaje-de-descarga'), sinFirma.mensaje)
+  assert.deepEqual(descargas, [])
+  dom.window.close()
+})
+
+test('si la llamada a descargarDeclaracion falla, la página muestra un mensaje amable y permite volver a intentar', () => {
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorConLaDescarga(() => {
+      llamadas += 1
+      throw new Error('NetworkError: Connection failure due to HTTP 0')
+    }),
+  )
+  llegarALosDocumentos(dom)
+
+  descargar(dom)
+  descargar(dom)
+
+  assert.equal(llamadas, 2)
+  assert.equal(
+    textoDe(dom, 'mensaje-de-descarga'),
+    'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.',
+  )
+  dom.window.close()
+})
+
+test('mientras espera, la página no vuelve a pedir la DJ y avisa que la está armando', () => {
+  const servidor = servidorQueTarda('descargarDeclaracion', {
+    ingresarALaApp: () => BIENVENIDA,
+    confirmarDatos: () => CONFIRMACION_CON_DJ,
+    aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+  })
+  const dom = abrirPaginaConServidor(servidor.run)
+  llegarALosDocumentos(dom)
+
+  descargar(dom)
+  // Armar el PDF toma unos segundos: el egresado sabe que se está armando.
+  assert.equal(textoDe(dom, 'mensaje-de-descarga'), 'Armando tu declaración jurada…')
+  descargar(dom)
+  assert.equal(servidor.llamadas.length, 1, 'un segundo pedido guardaría otra DJ')
+
+  servidor.llamadas[0]?.fallar(new Error('NetworkError: Connection failure due to HTTP 0'))
+  descargar(dom)
+  assert.equal(servidor.llamadas.length, 2)
+  dom.window.close()
+})
+
+test('si la sesión venció al descargar la DJ, la página vuelve a mostrar el ingreso con el mensaje del servidor', () => {
+  const sesionVencida = {
+    descargado: false,
+    sesionVencida: true,
+    mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+  }
+  const dom = abrirPaginaConServidor(servidorConLaDescarga(() => sesionVencida))
+  const { descargas } = anotarDescargas(dom)
+  llegarALosDocumentos(dom)
+
+  descargar(dom)
+
+  const { document } = dom.window
+  assert.equal(document.querySelector<HTMLElement>('#subir-documentos')?.hidden, true)
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-ingreso')?.hidden, false)
+  assert.equal(textoDe(dom, 'mensaje'), sesionVencida.mensaje)
+  assert.deepEqual(descargas, [])
+  dom.window.close()
+})
+
+test('al mostrar el paso de documentos, la página empieza sin el mensaje de descarga de la persona anterior', () => {
+  // En una computadora compartida, quien llega después no lee que "su" DJ ya se armó.
+  let llamadas = 0
+  const dom = abrirPaginaConServidor(
+    servidorConLaDescarga(() => {
+      llamadas += 1
+      return llamadas === 1
+        ? DECLARACION_LISTA
+        : { descargado: false, sesionVencida: true, mensaje: 'Tu sesión venció.' }
+    }),
+  )
+  anotarDescargas(dom)
+  llegarALosDocumentos(dom)
+  descargar(dom)
+  descargar(dom)
+
+  ingresar(dom, '00000001', '16/03/1990')
+  confirmar(dom)
+  aceptar(dom, true)
+
+  assert.equal(dom.window.document.querySelector<HTMLElement>('#subir-documentos')?.hidden, false)
+  assert.equal(textoDe(dom, 'mensaje-de-descarga'), '')
   dom.window.close()
 })
 

@@ -1,0 +1,324 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { JSDOM } from 'jsdom'
+
+import {
+  comoLoRecibeElNavegador,
+  googleEnMemoria,
+  htmlDelPdf,
+  TITULOS_DE_DOCUMENTOS_SUBIDOS,
+} from '../test/dobles-de-google.ts'
+import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
+
+type Contexto = Awaited<ReturnType<typeof cargarPaquete>>
+
+const DATOS_CORRECTOS = { documento: '00000000', fechaNacimiento: '15/03/1990' }
+// Lo que manda la página cuando el egresado confirma sin tocar nada.
+const SIN_CAMBIOS = {
+  nombres: 'Egresada de Prueba',
+  apellidoPaterno: 'Ficticia',
+  apellidoMaterno: 'Inventada',
+  correoPersonal: '',
+  celular: '',
+}
+// Archivos ficticios, con los primeros bytes de cada formato.
+const PDF_FICTICIO = [...Buffer.from('%PDF-1.7\ndocumento de identidad ficticio')]
+const PNG_FICTICIO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('firma ficticia')]
+const JPG_FICTICIO = [0xff, 0xd8, 0xff, ...Buffer.from('foto de una firma ficticia')]
+const enBase64 = (bytes: number[]) => Buffer.from(bytes).toString('base64')
+
+// Como en la página: entra, confirma sus datos y acepta la DJ. Devuelve el código de sesión.
+function aceptarLaDeclaracion(contexto: Contexto): string {
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS })
+  contexto.aceptarDeclaracion({ sesion, acepto: true })
+  return sesion
+}
+
+// Además sube el documento de identidad y la firma, como pide la pregunta 31.
+function subirLosDocumentos(contexto: Contexto): string {
+  const sesion = aceptarLaDeclaracion(contexto)
+  contexto.subirDocumento({ sesion, cual: 'documentoDeIdentidad', contenido: enBase64(PDF_FICTICIO) })
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+  return sesion
+}
+
+test('descargarDeclaracion guarda el PDF en la carpeta privada y lo anota en "Documentos subidos"', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = subirLosDocumentos(contexto)
+
+  contexto.descargarDeclaracion({ sesion })
+
+  // El nombre lleva el cuarto código del doble de Utilities.getUuid (sesión, documento
+  // de identidad, firma y DJ).
+  const declaracion = google.archivosEnDrive[2]
+  assert.equal(declaracion?.carpeta, 'id-de-prueba-de-la-carpeta-de-documentos')
+  assert.equal(declaracion?.nombre, 'declaracion-jurada-sesion-ficticia-4.pdf')
+  assert.equal(declaracion?.tipo, 'application/pdf')
+  // AHORA_DE_PRUEBA es el lunes 21/12/2026 a las 10:00 de Lima.
+  assert.deepEqual(google.filasDeDocumentosSubidos, [
+    TITULOS_DE_DOCUMENTOS_SUBIDOS,
+    ['00000000', 'Documento de identidad', 'archivo-ficticio-1', AHORA_DE_PRUEBA],
+    ['00000000', 'Firma', 'archivo-ficticio-2', AHORA_DE_PRUEBA],
+    ['00000000', 'Declaración jurada', 'archivo-ficticio-3', AHORA_DE_PRUEBA],
+  ])
+})
+
+test('descargarDeclaracion arma la DJ con la firma vigente y los datos que el egresado confirmó en la sesión', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS, apellidoMaterno: 'Corregida', celular: '900000456' })
+  contexto.aceptarDeclaracion({ sesion, acepto: true })
+  contexto.subirDocumento({ sesion, cual: 'documentoDeIdentidad', contenido: enBase64(PDF_FICTICIO) })
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+  // Reemplaza la firma por una foto: vale la última.
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(JPG_FICTICIO) })
+
+  contexto.descargarDeclaracion({ sesion })
+
+  const html = htmlDelPdf(google.archivosEnDrive[3]?.bytes ?? [])
+  const { document } = new JSDOM(html).window
+  assert.match(
+    document.body.textContent?.replace(/\s+/g, ' ') ?? '',
+    /Yo, Egresada de Prueba Ficticia Corregida, identificado\(a\) con documento N\.º 00000000, .* con correo electrónico egresada@example\.com y teléfono 900000456\./,
+  )
+  assert.equal(
+    document.querySelector('#firma img')?.getAttribute('src'),
+    `data:image/jpeg;base64,${enBase64(JPG_FICTICIO)}`,
+  )
+})
+
+test('volver a descargar manda a la papelera el PDF anterior', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = subirLosDocumentos(contexto)
+
+  contexto.descargarDeclaracion({ sesion })
+  contexto.descargarDeclaracion({ sesion })
+
+  // Queda un solo PDF de la DJ fuera de la papelera: el último.
+  assert.deepEqual(google.archivosEnLaPapelera, ['archivo-ficticio-3'])
+  assert.equal(google.archivosEnDrive[3]?.nombre, 'declaracion-jurada-sesion-ficticia-5.pdf')
+})
+
+const FALTAN_DOCUMENTOS = {
+  descargado: false,
+  mensaje: 'Primero sube tu documento de identidad y tu firma para armar tu declaración jurada.',
+}
+
+test('sin documento de identidad o sin firma subidos, descargarDeclaracion pide subirlos y no arma nada', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  const sinNada = contexto.descargarDeclaracion({ sesion })
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+  const soloConLaFirma = contexto.descargarDeclaracion({ sesion })
+
+  // Pregunta 31: la DJ se arma al final, con el documento de identidad ya subido.
+  assert.deepEqual(comoLoRecibeElNavegador(sinNada), FALTAN_DOCUMENTOS)
+  assert.deepEqual(comoLoRecibeElNavegador(soloConLaFirma), FALTAN_DOCUMENTOS)
+  assert.deepEqual(
+    google.archivosEnDrive.map((archivo) => archivo.nombre),
+    ['firma-sesion-ficticia-2.png'],
+  )
+})
+
+test('descargarDeclaracion con un código vencido o inventado pide volver a ingresar y no arma nada', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  subirLosDocumentos(contexto)
+
+  const resultado = contexto.descargarDeclaracion({ sesion: 'codigo-inventado' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    descargado: false,
+    sesionVencida: true,
+    mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+  })
+  assert.equal(google.archivosEnDrive.length, 2)
+})
+
+test('descargarDeclaracion no arma la DJ si en esa sesión no se aceptó la DJ', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  subirLosDocumentos(contexto)
+  // Otra sesión, que solo confirmó los datos: como quien llama desde la consola del navegador.
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS })
+
+  const resultado = contexto.descargarDeclaracion({ sesion })
+
+  // En la página la DJ ya no se ve: vuelve al ingreso para aceptarla de nuevo.
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    descargado: false,
+    sesionVencida: true,
+    mensaje: 'Primero acepta la declaración jurada para descargarla.',
+  })
+  assert.equal(google.archivosEnDrive.length, 2)
+})
+
+test('descargarDeclaracion rechaza datos que no son del tipo esperado como un código inventado', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  subirLosDocumentos(contexto)
+
+  const resultados = [null, 'sesion-ficticia-1', {}, { sesion: 1 }, { sesion: 'x'.repeat(101) }].map(
+    (datos) => comoLoRecibeElNavegador(contexto.descargarDeclaracion(datos)),
+  )
+
+  for (const resultado of resultados) {
+    assert.deepEqual(resultado, {
+      descargado: false,
+      sesionVencida: true,
+      mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+    })
+  }
+  assert.equal(google.archivosEnDrive.length, 2)
+})
+
+test('ante un error inesperado, descargarDeclaracion registra el contexto sin datos personales y muestra un mensaje genérico', async () => {
+  const google = googleEnMemoria()
+  const sinConversiones = {
+    createHtmlOutput() {
+      throw new Error('Se superó la cuota diaria de conversiones.')
+    },
+  }
+  const contexto = await cargarPaquete({ ...google.globales, HtmlService: sinConversiones })
+  const sesion = subirLosDocumentos(contexto)
+
+  const resultado = contexto.descargarDeclaracion({ sesion })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    descargado: false,
+    mensaje:
+      'Tuvimos un problema al armar tu declaración jurada. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.',
+  })
+  assert.deepEqual(google.errores, [
+    'No se pudo armar la declaración jurada en PDF. Error: Se superó la cuota diaria de conversiones.',
+  ])
+})
+
+const MENSAJE_LIMITE_DE_DESCARGAS =
+  'Hoy ya no podemos armar otra declaración jurada: cada descarga cuenta para el límite de 10 archivos en 24 horas. Vuelve a intentarlo mañana o escríbenos por WhatsApp.'
+
+test('descargarDeclaracion no guarda ni entrega la DJ si el egresado llegó al tope de 10 archivos en 24 horas', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = subirLosDocumentos(contexto)
+  for (let vez = 0; vez < 7; vez++) {
+    contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+  }
+  // Con 9 archivos, esta DJ es el décimo.
+  contexto.descargarDeclaracion({ sesion })
+
+  const resultado = contexto.descargarDeclaracion({ sesion })
+
+  // El PDF de la DJ cuenta como un archivo más en la carpeta (H6).
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    descargado: false,
+    mensaje: MENSAJE_LIMITE_DE_DESCARGAS,
+  })
+  assert.equal(google.archivosEnDrive.length, 10)
+})
+
+test('tras el tope de 10 archivos en 24 horas, descargarDeclaracion no arma el PDF', async () => {
+  // Armar el PDF con una firma de varios MB es lo más pesado: quien llama una y otra vez
+  // no debe hacer trabajar al servidor de balde.
+  const google = googleEnMemoria()
+  let conversiones = 0
+  const htmlServiceQueCuenta = {
+    createHtmlOutput(html: string) {
+      conversiones += 1
+      return google.globales.HtmlService.createHtmlOutput(html)
+    },
+  }
+  const contexto = await cargarPaquete({ ...google.globales, HtmlService: htmlServiceQueCuenta })
+  const sesion = subirLosDocumentos(contexto)
+  for (let vez = 0; vez < 8; vez++) {
+    contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+  }
+
+  const resultado = contexto.descargarDeclaracion({ sesion })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    descargado: false,
+    mensaje: MENSAJE_LIMITE_DE_DESCARGAS,
+  })
+  assert.equal(conversiones, 0)
+})
+
+test('descargarDeclaracion no guarda si la carpeta no es privada o si BD_Inscripciones no está en hora de Lima, y lo registra', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = subirLosDocumentos(contexto)
+
+  google.carpetaDeDocumentos.acceso = 'ANYONE_WITH_LINK'
+  const conLaCarpetaCompartida = contexto.descargarDeclaracion({ sesion })
+  google.carpetaDeDocumentos.acceso = 'PRIVATE'
+  google.bdInscripciones.zonaHoraria = 'America/New_York'
+  const fueraDeLima = contexto.descargarDeclaracion({ sesion })
+
+  const ERROR_AL_DESCARGAR = {
+    descargado: false,
+    mensaje:
+      'Tuvimos un problema al armar tu declaración jurada. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.',
+  }
+  assert.deepEqual(comoLoRecibeElNavegador(conLaCarpetaCompartida), ERROR_AL_DESCARGAR)
+  assert.deepEqual(comoLoRecibeElNavegador(fueraDeLima), ERROR_AL_DESCARGAR)
+  assert.equal(google.archivosEnDrive.length, 2)
+  assert.equal(google.errores.length, 2)
+  assert.match(google.errores[0] ?? '', /debe ser privada/)
+  assert.match(google.errores[1] ?? '', /debe estar en America\/Lima/)
+})
+
+test('al volver a entrar, descargarDeclaracion pide subir otra vez la firma y no arma la DJ', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  subirLosDocumentos(contexto)
+  // Otro día u otra computadora, o alguien que conoce su documento y su fecha de
+  // nacimiento: vuelve a pasar por los datos y por la DJ, sin subir nada.
+  const sesion = aceptarLaDeclaracion(contexto)
+
+  const resultado = contexto.descargarDeclaracion({ sesion })
+
+  // Pregunta 34: quien no subió la firma en esta sesión no se lleva la de otro.
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    descargado: false,
+    mensaje: 'Para proteger tu firma, súbela otra vez y luego descarga tu declaración jurada.',
+  })
+  assert.equal(google.archivosEnDrive.length, 2)
+})
+
+test('al volver a entrar y subir otra vez la firma, descarga la DJ sin subir de nuevo el documento de identidad', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  subirLosDocumentos(contexto)
+  const sesion = aceptarLaDeclaracion(contexto)
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(JPG_FICTICIO) })
+
+  const resultado = comoLoRecibeElNavegador(contexto.descargarDeclaracion({ sesion }))
+
+  assert.equal((resultado as { descargado: boolean }).descargado, true)
+  // Con la firma que acaba de subir. En Drive: documento, firma, firma nueva y DJ.
+  const html = htmlDelPdf(google.archivosEnDrive[3]?.bytes ?? [])
+  assert.ok(html.includes(`data:image/jpeg;base64,${enBase64(JPG_FICTICIO)}`))
+})
+
+test('descargarDeclaracion entrega el PDF a la página para descargarlo', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = subirLosDocumentos(contexto)
+
+  const resultado = contexto.descargarDeclaracion({ sesion })
+
+  // El mismo PDF que quedó en la carpeta, en base64: la página no necesita acceso a Drive.
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    descargado: true,
+    mensaje: 'Tu declaración jurada está lista.',
+    contenido: enBase64(google.archivosEnDrive[2]?.bytes ?? []),
+  })
+})

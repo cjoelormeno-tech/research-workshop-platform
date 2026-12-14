@@ -11,30 +11,36 @@ const TITULO_DE_CUAL = 'Documento'
 const TITULO_DEL_ARCHIVO = 'ID del archivo'
 const TITULO_DE_LA_FECHA = 'Fecha de subida'
 
-const PREFIJOS_DEL_NOMBRE: Readonly<Record<CualDocumento, string>> = {
+// Los archivos de la carpeta privada: los dos que sube el egresado (H6) y el PDF de
+// su DJ, que arma la app (H7).
+export type DocumentoGuardado = CualDocumento | 'declaracionJurada'
+
+const PREFIJOS_DEL_NOMBRE: Readonly<Record<DocumentoGuardado, string>> = {
   documentoDeIdentidad: 'documento-de-identidad',
   firma: 'firma',
+  declaracionJurada: 'declaracion-jurada',
 }
 
 // Un nombre interno, sin el documento ni el nombre del egresado: quien vea la
 // carpeta no sabe de quién es cada archivo. La fila de "Documentos subidos" lo une
 // con el egresado. codigo es un código al azar.
-export function nombreDelArchivo(cual: CualDocumento, formato: Formato, codigo: string): string {
+export function nombreDelArchivo(cual: DocumentoGuardado, formato: Formato, codigo: string): string {
   return `${PREFIJOS_DEL_NOMBRE[cual]}-${codigo}.${formato}`
 }
 
 // Cómo se lee cada archivo en la columna Documento.
-const NOMBRES_EN_LA_HOJA: Readonly<Record<CualDocumento, string>> = {
+const NOMBRES_EN_LA_HOJA: Readonly<Record<DocumentoGuardado, string>> = {
   documentoDeIdentidad: 'Documento de identidad',
   firma: 'Firma',
+  declaracionJurada: 'Declaración jurada',
 }
 
-// La fila que se agrega cada vez que el egresado sube un archivo: documento es su
-// número de documento, idDelArchivo el ID del archivo en Drive.
+// La fila que se agrega cada vez que se guarda un archivo: documento es el número de
+// documento del egresado, idDelArchivo el ID del archivo en Drive.
 export function filaDelDocumentoSubido(
   titulos: readonly unknown[],
   documento: string,
-  cual: CualDocumento,
+  cual: DocumentoGuardado,
   idDelArchivo: string,
   fecha: Date,
 ): unknown[] {
@@ -50,7 +56,8 @@ export function filaDelDocumentoSubido(
   )
 }
 
-// Cuántos archivos (de los dos documentos) subió el egresado desde ese momento.
+// Cuántos archivos (documento de identidad, firma y DJ en PDF) guardó el egresado desde
+// ese momento.
 export function subidasDesde(hoja: Hoja, documento: string, desde: Date): number {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
   const columnaDelDocumento = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)
@@ -68,7 +75,11 @@ export function subidasDesde(hoja: Hoja, documento: string, desde: Date): number
 // El ID en Drive del archivo que vale hoy: el de la última fila de ese egresado y
 // ese tipo (las filas están en el orden en que se subieron). undefined si aún no
 // subió ninguno.
-export function archivoVigente(hoja: Hoja, documento: string, cual: CualDocumento): string | undefined {
+export function archivoVigente(
+  hoja: Hoja,
+  documento: string,
+  cual: DocumentoGuardado,
+): string | undefined {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
   const columnaDelDocumento = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)
   const columnaDeCual = columnaConTitulo(titulos, TITULO_DE_CUAL, NOMBRE_DE_LA_HOJA)

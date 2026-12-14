@@ -850,7 +850,7 @@ Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar
 leer la DJ, intentar seguir sin marcar "Acepto", marcarlo y ver la fila nueva en
 "Declaraciones juradas".
 
-## Historia actual: H6 Subir mi DNI y mi firma
+## Historia terminada: H6 Subir mi DNI y mi firma
 
 Como egresado, quiero subir mi DNI y la imagen de mi firma, para completar mis documentos
 en línea.
@@ -999,27 +999,143 @@ aceptar la DJ, subir una imagen ficticia como documento de identidad y otra como
 intentar subir un archivo de Word, reemplazar la firma y ver en Drive y en "Documentos
 subidos" los archivos con nombres sin datos personales y el anterior en la papelera.
 
-## Próximas historias (por prioridad)
-
-### Para el lanzamiento del 21/12
-
-#### H7 Descargar mi DJ en PDF con mi firma (holgura)
+## Historia actual: H7 Descargar mi DJ en PDF con mi firma (holgura)
 
 Como egresado, quiero descargar mi declaración jurada en PDF, completa y con mi firma, para
 tener mi copia y que la USMP tenga el documento firmado.
 
 Criterios de aceptación:
-- El PDF tiene el texto del Anexo 3, mis datos, la fecha ("San Isidro, 21 de diciembre de
-  2026") y mi firma en el lugar de la firma.
-- Se guarda en la carpeta privada y queda enlazado en BD_Inscripciones.
-- Si vuelvo a entrar, puedo descargarlo otra vez.
+- El PDF tiene el texto del Anexo 3, mis datos completos (nombre, documento, maestría,
+  correo y celular), la fecha ("San Isidro, 21 de diciembre de 2026") y mi firma en el lugar
+  de la firma.
+- Se guarda en la carpeta privada y queda anotado en BD_Inscripciones.
+- Si vuelvo a entrar, puedo descargarlo otra vez, después de subir de nuevo mi firma
+  (Joel, 14/12, pregunta 34).
 
-Pruebas:
-- [ ] escribe la fecha en palabras: "San Isidro, 21 de diciembre de 2026"
-- [ ] completa la plantilla de la DJ con los datos del egresado
-- [ ] coloca la firma en el lugar de la firma (documento en memoria)
-- [ ] guarda el PDF en la carpeta privada y su enlace en BD_Inscripciones
-- [ ] el egresado puede descargar su DJ al volver a entrar
+Decisiones técnicas (en lenguaje llano):
+- El PDF se arma cuando el egresado pulsa "Descargar mi declaración jurada", en el paso de
+  subir sus documentos, y solo si ya subió su documento de identidad y su firma (pregunta
+  31). Cada vez que lo pulsa se arma de nuevo con la firma vigente: si reemplazó la firma,
+  el PDF lleva la nueva, y el PDF anterior va a la papelera, como un archivo reemplazado.
+- La app escribe la DJ como una página web y Apps Script la convierte en PDF
+  (`getAs('application/pdf')`), sin servicios externos ni documentos de Google intermedios.
+  La firma va dentro del PDF como imagen.
+- Los datos van completos (en pantalla se ven en parte ocultos). Salen de BD_Egresados con
+  lo que el egresado corrigió en "Confirma tus datos" en esa misma sesión, justo antes de
+  aceptar la DJ: son los datos que tenía al aceptar (pendiente de la revisión de H5).
+- La fecha es el día en que se arma el PDF, en hora de Lima: es cuando la firma queda puesta
+  en la DJ. La ciudad es San Isidro, como en el Anexo 3.
+- Bajo la firma dice "Firma" y no "Firma Digital" como en el Anexo 3: la imagen de una firma
+  no es una firma digital con certificado. Joel puede cambiar el texto.
+- El texto del Anexo 3 queda en un solo lugar (`src/declaracion-jurada/anexo-3.ts`) para la
+  página y el PDF: si cambia (pregunta 29), cambia en los dos.
+- El PDF se guarda en la carpeta privada con un nombre sin datos personales
+  (`declaracion-jurada-<código al azar>.pdf`) y se anota en "Documentos subidos" con
+  Documento "Declaración jurada". Cuenta para el tope de 10 archivos en 24 horas de H6.
+- La página descarga el PDF sin pasar por Drive: el servidor lo envía y el navegador lo
+  guarda como `declaracion-jurada.pdf`. Los egresados no necesitan acceso a la carpeta.
+- Joel decidió (13/12, preguntas 6 y 29) que el PDF va sin recuadro de huella y que la DJ
+  dice "Taller Trabajo de Investigación" y "S/ 4,600", en pantalla y en el PDF.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+
+Reglas (`src/declaracion-jurada/`):
+- [x] escribe la fecha en palabras: "San Isidro, 21 de diciembre de 2026", en hora de Lima
+- [x] la DJ para imprimir lleva el nombre, el documento, la maestría, el correo y el celular
+      completos
+- [x] la DJ para imprimir lleva el título y las once declaraciones del Anexo 3, las mismas de
+      la página
+- [x] la DJ para imprimir termina con "Atentamente," y la fecha "San Isidro, ..."
+- [x] coloca la firma en el lugar de la firma, como imagen dentro del documento
+- [x] los datos del egresado no cambian el documento: "<", "&" y las comillas se escriben
+      como texto
+- [x] la DJ nombra el Taller Trabajo de Investigación y su precio, S/ 4,600 (Joel,
+      pregunta 29; en `anexo-3.ts`, para la página y el PDF)
+- [x] nombra el PDF sin datos personales y lo anota en "Documentos subidos" como
+      "Declaración jurada"
+
+Apps Script:
+- [x] el paquete deja al navegador llamar también a descargarDeclaracion
+- [x] descargarDeclaracion guarda el PDF en la carpeta privada y lo anota en "Documentos
+      subidos"
+- [x] descargarDeclaracion entrega el PDF a la página para descargarlo
+- [x] descargarDeclaracion arma la DJ con la firma vigente y los datos que el egresado
+      confirmó en la sesión (pasa desde el inicio: la prueba de guardar el PDF ya armaba la
+      DJ así; con la primera firma en lugar de la vigente, falla)
+- [x] volver a descargar manda a la papelera el PDF anterior (pasa desde el inicio: la DJ se
+      guarda con el mismo reemplazo de H6)
+- [x] sin documento de identidad o sin firma subidos, pide subirlos y no arma nada
+- [x] descargarDeclaracion con un código vencido o inventado pide volver a ingresar
+- [x] descargarDeclaracion no arma la DJ si en esa sesión no se aceptó la DJ
+- [x] descargarDeclaracion rechaza datos que no son del tipo esperado, como un código
+      inventado
+- [x] ante un error inesperado, descargarDeclaracion registra el contexto sin datos
+      personales y muestra un mensaje genérico
+- [x] descargarDeclaracion no guarda si la carpeta no es privada, si BD_Inscripciones no
+      está en hora de Lima o si el egresado llegó al tope de 10 archivos en 24 horas (la
+      carpeta y la hora pasan desde el inicio, por el guardado de H6; el tope no: entregaba
+      la DJ aunque no se hubiera guardado)
+- [x] al volver a entrar, el egresado descarga su DJ con los archivos que ya había subido
+      (pasa desde el inicio: la DJ se arma con los archivos de "Documentos subidos", no con
+      los de la sesión). Cambió tras la revisión de seguridad: ver la pregunta 34 abajo.
+
+Página:
+- [x] en el paso de documentos hay un botón "Descargar mi declaración jurada"
+- [x] la página pide la DJ a descargarDeclaracion con el código de sesión
+- [x] la página descarga el PDF que recibe, como declaracion-jurada.pdf
+- [x] la página muestra el mensaje de descargarDeclaracion cuando no hay PDF (pasa desde
+      el inicio: los pasos muestran la respuesta del servidor igual que en H4 a H6)
+- [x] si la llamada a descargarDeclaracion falla, muestra un mensaje amable y permite volver
+      a intentar (pasa desde el inicio, como la anterior)
+- [x] mientras espera, la página no vuelve a pedir la DJ y avisa que la está armando
+- [x] si la sesión venció, la página vuelve a mostrar el ingreso (pasa desde el inicio,
+      como las anteriores)
+- [x] al mostrar el paso de documentos, la página empieza sin el mensaje de descarga de la
+      persona anterior (computadora compartida)
+
+Tras la revisión de código y de seguridad (14/12):
+- [x] la firma no pasa del ancho del lugar de la firma (una foto de celular mide unos 4000
+      píxeles de ancho, varias veces una hoja A4)
+- [x] tras el tope de 10 archivos en 24 horas, descargarDeclaracion no lee la firma ni arma
+      el PDF, y lo dice con un mensaje propio de la DJ
+- [x] tras descargar, la página suelta el PDF de la memoria del navegador
+- [x] (Joel, pregunta 34) al volver a entrar,
+      descargarDeclaracion pide subir otra vez la firma y no arma la DJ. Reemplaza a la
+      prueba "al volver a entrar, el egresado descarga su DJ con los archivos que ya había
+      subido"
+- [x] al volver a entrar y subir otra vez la firma, descarga la DJ sin subir de nuevo el
+      documento de identidad (pasa desde el inicio: la marca de la sesión es solo de la
+      firma)
+
+Antes de publicar (no entra en esta historia):
+- En la copia de prueba, descargar la DJ con una firma PNG y otra JPG de varios MB (y una
+  foto de celular de 12 MP) y revisar que el PDF se vea bien: Apps Script convierte HTML en
+  PDF con pocos estilos. Probar también la descarga en Safari del iPhone.
+- En la copia de prueba, provocar un fallo al armar el PDF y revisar que el registro no
+  copie datos de la DJ.
+- La página de la landing que muestra la app (/inscripcion) no debe impedir descargas: si
+  su iframe usa `sandbox`, debe incluir `allow-downloads`.
+- (Revisión de seguridad) En una computadora compartida, la pestaña abierta deja descargar
+  la DJ durante la hora que dura la sesión: el botón "Terminar" de H8 debe cerrar la sesión
+  también en el servidor (borrar el código de la caché).
+- (Revisión de seguridad) Antes de leer la firma, comprobar que el archivo está en la
+  carpeta privada y es PNG o JPG, por si alguien edita a mano "Documentos subidos".
+- (Revisión de seguridad) Exigir en el código, no solo en el README, que la columna ID de
+  "Documentos subidos" esté en texto sin formato: si no, un carné "000123456" se leería
+  como otro documento.
+- (Revisión de seguridad) Si en otra pestaña se cambian el correo o el celular sin aceptar
+  la DJ, la DJ que se descarga después lleva esos datos: guardar al aceptar los datos con
+  que se mostró la DJ.
+
+Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar sus datos,
+aceptar la DJ, intentar descargarla antes de subir la firma, subir un documento y una firma
+ficticios, descargar la DJ y ver el PDF con los datos y la firma, y en Drive y en
+"Documentos subidos" la DJ guardada con un nombre sin datos personales. Volver a entrar,
+ver que pide subir otra vez la firma, subirla y descargar la DJ otra vez.
+
+## Próximas historias (por prioridad)
+
+### Para el lanzamiento del 21/12
 
 #### H8 Confirmar mi preinscripción
 
@@ -1402,12 +1518,29 @@ Pruebas:
   `src/test/dobles-de-google.ts`.
 - (H5) `ocultarDocumento` (DJ) y `ocultarCelular` (H4) hacen lo mismo con distinta cantidad
   de asteriscos: unirlas si aparece un tercer dato que ocultar así.
-- (H6) `src/apps-script/punto-de-entrada.ts` llegó a unas 570 líneas con un punto de entrada
-  por paso (ingreso, datos, DJ, documentos). Separarlo en un archivo por paso antes de H7.
+- (Hecho antes de H7) `src/apps-script/punto-de-entrada.ts` llegó a unas 600 líneas: ahora
+  cada paso tiene su archivo (`paso-ingreso.ts`, `paso-confirmar-datos.ts`,
+  `paso-declaracion-jurada.ts`, `paso-subir-documentos.ts`) y lo que comparten está en
+  `compartido.ts` y `sesion.ts`.
 - (H6) Al subir un archivo, `guardarEnLugarDelAnterior` lee la pestaña "Documentos subidos"
-  dos veces (para el archivo vigente y para los títulos). Leerla una vez si crece.
+  dos veces (para el archivo vigente y para los títulos). Leerla una vez si crece. (H7: al
+  descargar la DJ se lee cinco veces.)
+- (H7, revisión) `subirDocumento` y `descargarDeclaracion` revisan igual "sesión vigente y
+  DJ aceptada": extraer esa revisión a `sesion.ts` antes de que H8 la use por tercera vez.
+- (H7, revisión) El título "Declaración jurada de participación del taller de
+  investigación" está en la página y en el PDF: llevarlo a `anexo-3.ts` con la frase "Yo, ...".
 - (H6) Cada paso de la página limpia a mano sus restos de la persona anterior (datos, DJ,
   documentos). Si llega un cuarto paso, juntar esa limpieza en un solo lugar.
+- (H7) `src/apps-script/ingreso.test.ts` pasó las 1200 líneas: separarlo por paso
+  (ingreso, datos, DJ, documentos, descarga) y llevar sus ayudantes (`servidorEnMemoria`,
+  `servidorQueTarda`, `llegarALosDocumentos`...) a `src/test/`.
+- (H7) Las pruebas de `paso-descargar-declaracion.test.ts` repiten ayudantes de las de
+  `paso-subir-documentos` (aceptar la DJ, subir archivos, archivos ficticios): llevarlos a
+  `src/test/`.
+- (H7) La frase "Yo, ... identificado(a) con documento N.º ..." está en la página y en el
+  PDF: si cambia otra vez, dejarla en un solo lugar, como el Anexo 3.
+- (H7) `guardarEnLugarDelAnterior` sirve a H6 y a H7 y vive en `paso-subir-documentos.ts`:
+  pasarla a un archivo propio si la usa un tercer paso.
 
 ## Preguntas abiertas para el cliente
 
@@ -1419,8 +1552,7 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 4. (H9 a H11) ¿Es un solo recibo de S/ 4,600 o dos (S/ 3,000 de inscripción y S/ 1,600 de
    derecho de asesor), como separa el documento del taller?
 5. (H9b) Si el egresado paga su deuda antes del 03/02, ¿puede seguir con su inscripción?
-6. (H7) La DJ del Anexo 3 tiene un espacio para la huella: ¿se quita en la versión en línea
-   o se pide una foto de la huella?
+6. (Respondida el 13/12: ver abajo.)
 7. (H11) El texto de "próximos pasos" del correo T3 para el egresado ya inscrito.
 8. (H13) ¿Qué cuenta como abandono y cada cuánto avisar a Ventas? Propuesta: 48 horas en
    el mismo paso y un resumen diario a las 8 de la mañana.
@@ -1462,14 +1594,33 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     la Ley N.° 29733) junto al formulario donde el egresado escribe sus datos nuevos?
 27. (Respondida el 13/12: ver abajo.)
 28. (Respondida el 13/12: ver abajo.)
-29. (H5) La DJ en línea copia el Anexo 3 tal cual, que habla de "taller de tesis" y de
-    "S/. 4600". ¿Se deja así o se cambia por "Taller Trabajo de Investigación" y
-    "S/ 4,600"?
+29. (Respondida el 13/12: ver abajo.)
 30. (Respondida el 13/12: ver abajo.)
 31. (Respondida el 13/12: ver abajo.)
 32. (Respondida el 13/12: ver abajo.)
+33. (H7, sin apuro) Con el cambio de la pregunta 29, el punto 5 de la DJ dice "estaré sujeto a
+    las evaluaciones del avance de la tesis". ¿Se deja "de la tesis" o pasa a "del trabajo de
+    investigación"? (El punto 10 habla de la sustentación de una tesis y se deja igual.)
+34. (Respondida el 14/12: ver abajo.)
+35. (H7, para la universidad) ¿Basta el DNI y la fecha de nacimiento para descargar un
+    documento con la firma y los datos completos? ¿Cuánto tiempo se conserva cada DJ firmada
+    (hoy la anterior va a la papelera y Drive la borra a los 30 días)? ¿Tiene valor de firma
+    la imagen pegada en el PDF?
 
 ### Respondidas
+
+- (Pregunta 34, H7, 14/12) Al volver a entrar, el egresado sube su firma otra vez para
+  descargar la DJ: la DJ solo se descarga en la sesión en que se subió la firma. Así, quien
+  conoce el DNI y la fecha de nacimiento de otro egresado no se lleva su firma ni sus datos
+  completos (lo encontró la revisión de seguridad).
+
+- (Pregunta 29, H5 y H7, 13/12) La DJ dice "Taller Trabajo de Investigación" donde el Anexo
+  3 dice "taller de tesis", y el precio "S/ 4,600" en lugar de "S/. 4600", en pantalla y en
+  el PDF.
+
+- (Pregunta 6, H7, 13/12) Se quita el recuadro de la huella: el PDF de la DJ lleva solo la
+  firma que subió el egresado. No se pide la huella, que es un dato biométrico (sensible
+  según la Ley N.° 29733).
 
 - (Pregunta 32, H6, 13/12) El DNI se pide por ambas caras, en un solo archivo: un PDF con
   las dos caras (por ejemplo, con el escáner del celular) o una foto de la copia, como la

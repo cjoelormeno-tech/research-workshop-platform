@@ -182,9 +182,38 @@ function decodificarBase64(texto: string): number[] {
   return [...Buffer.from(texto, 'base64')].map(conSigno)
 }
 
+// Como Utilities.base64Encode: recibe bytes con signo.
+function codificarBase64(bytes: number[]): string {
+  return Buffer.from(bytes.map((byte) => byte & 0xff)).toString('base64')
+}
+
 // Como Utilities.newBlob: los bytes de un archivo, con su tipo y su nombre.
 function blobEnMemoria(bytes: number[], tipo: string, nombre: string) {
   return { getBytes: () => bytes, getContentType: () => tipo, getName: () => nombre }
+}
+
+// El "PDF" que arma el doble de HtmlService: el HTML de la DJ tras este encabezado, para
+// que las pruebas puedan leer lo que lleva (ver htmlDelPdf).
+const ENCABEZADO_DEL_PDF_FICTICIO = '%PDF-ficticio\n'
+
+// Como HtmlService.createHtmlOutput(html).getAs('application/pdf') (H7).
+function htmlServiceQueArmaPdf() {
+  return {
+    createHtmlOutput: (html: string) => ({
+      getAs(tipo: string) {
+        if (tipo !== 'application/pdf') throw new Error(`Conversión no prevista a ${tipo}.`)
+        const bytes = [...Buffer.from(ENCABEZADO_DEL_PDF_FICTICIO + html, 'utf8')].map(conSigno)
+        return blobEnMemoria(bytes, tipo, 'documento.pdf')
+      },
+    }),
+  }
+}
+
+// El HTML del que salió un "PDF" del doble de HtmlService.
+export function htmlDelPdf(bytes: readonly number[]): string {
+  const texto = Buffer.from(bytes.map((byte) => byte & 0xff)).toString('utf8')
+  if (!texto.startsWith(ENCABEZADO_DEL_PDF_FICTICIO)) throw new Error('No es un PDF del doble.')
+  return texto.slice(ENCABEZADO_DEL_PDF_FICTICIO.length)
 }
 
 type BlobEnMemoria = ReturnType<typeof blobEnMemoria>
@@ -208,6 +237,11 @@ export function driveEnMemoria(idDeLaCarpeta: string) {
   // Como un File de Drive: solo lo que la app usa.
   const archivoDeDrive = (id: string) => ({
     getId: () => id,
+    getBlob() {
+      const archivo = archivos.find((guardado) => guardado.id === id)
+      if (!archivo) throw new Error('No se encontró el archivo.')
+      return blobEnMemoria(archivo.bytes, archivo.tipo, archivo.nombre)
+    },
     setTrashed(enviar: boolean) {
       if (enviar) enLaPapelera.push(id)
     },
@@ -335,6 +369,7 @@ export function googleEnMemoria(
     },
     CacheService: { getScriptCache: () => cache },
     DriveApp: drive.DriveApp,
+    HtmlService: htmlServiceQueArmaPdf(),
     LockService: { getScriptLock: () => candado },
     PropertiesService: { getScriptProperties: () => propiedades },
     SpreadsheetApp: {
@@ -344,6 +379,7 @@ export function googleEnMemoria(
     },
     Utilities: {
       base64Decode: decodificarBase64,
+      base64Encode: codificarBase64,
       computeHmacSha256Signature: firmaHmacSha256,
       getUuid: codigosFicticios(),
       newBlob: blobEnMemoria,

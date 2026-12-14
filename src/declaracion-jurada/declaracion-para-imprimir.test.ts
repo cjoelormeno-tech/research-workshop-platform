@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { JSDOM } from 'jsdom'
+
+import type { Egresado } from '../ingreso/reconocer-egresado.ts'
+import { DECLARACIONES_DEL_ANEXO_3 } from './anexo-3.ts'
+import { declaracionParaImprimir, lugarYFecha } from './declaracion-para-imprimir.ts'
+import type { DeclaracionParaImprimir } from './declaracion-para-imprimir.ts'
+
+const EGRESADA: Egresado = {
+  documento: '00000789',
+  fechaNacimiento: '15/03/1990',
+  nombres: 'Egresada de Prueba',
+  programa: 'MAESTRÍA EN SOLUCIÓN DE CONFLICTOS (A DISTANCIA)',
+  apellidoPaterno: 'Ficticia',
+  apellidoMaterno: 'Inventada',
+  celular: '900000123',
+  correoPersonal: 'egresada@example.com',
+}
+
+// El lunes 21/12/2026 a las 10:00 de Lima.
+const FECHA = new Date('2026-12-21T15:00:00Z')
+// Solo el inicio de un PNG, en base64: una firma ficticia.
+const FIRMA = { tipo: 'image/png', base64: 'iVBORw0KGgo=' }
+
+// La DJ de la egresada de prueba, con lo que cambie cada prueba.
+function imprimir(cambios: Partial<DeclaracionParaImprimir> = {}): string {
+  return declaracionParaImprimir({ egresado: EGRESADA, fecha: FECHA, firma: FIRMA, ...cambios })
+}
+
+// El texto de la DJ como se lee, con los espacios y los saltos de línea juntados.
+function textoDe(html: string): string {
+  return (new JSDOM(html).window.document.body.textContent ?? '').replace(/\s+/g, ' ')
+}
+
+test('escribe la fecha en palabras: "San Isidro, 21 de diciembre de 2026", en hora de Lima', () => {
+  // Las 23:30 del lunes 21/12/2026 en Lima ya son el 22/12 en hora universal.
+  const fecha = new Date('2026-12-22T04:30:00Z')
+
+  assert.equal(lugarYFecha(fecha), 'San Isidro, 21 de diciembre de 2026')
+})
+
+test('la DJ para imprimir lleva el nombre, el documento, la maestría, el correo y el celular completos', () => {
+  const html = imprimir()
+
+  // En pantalla se ven en parte ocultos; el PDF los lleva completos.
+  assert.match(
+    textoDe(html),
+    /Yo, Egresada de Prueba Ficticia Inventada, identificado\(a\) con documento N\.º 00000789, egresado\(a\) de la Maestría en Solución de Conflictos, con correo electrónico egresada@example\.com y teléfono 900000123\./,
+  )
+})
+
+test('la DJ para imprimir lleva el título y las once declaraciones del Anexo 3, las mismas de la página', () => {
+  const html = imprimir()
+
+  const { document } = new JSDOM(html).window
+  assert.equal(
+    document.querySelector('h1')?.textContent,
+    'Declaración jurada de participación del taller de investigación',
+  )
+  assert.equal(document.querySelectorAll('#dj-declaraciones > li').length, 11)
+  assert.ok(html.includes(DECLARACIONES_DEL_ANEXO_3))
+})
+
+test('la DJ para imprimir termina con "Atentamente," y la fecha "San Isidro, ..."', () => {
+  const html = imprimir({ fecha: new Date('2026-12-22T04:30:00Z') })
+
+  assert.match(
+    textoDe(html),
+    /de él se deriven\. Atentamente, San Isidro, 21 de diciembre de 2026/,
+  )
+})
+
+test('coloca la firma en el lugar de la firma, como imagen dentro del documento', () => {
+  const html = imprimir({ firma: { tipo: 'image/jpeg', base64: '/9j/4AAQ' } })
+
+  const { document } = new JSDOM(html).window
+  // Dentro del documento y no un enlace a Drive: el PDF se ve igual sin conexión.
+  assert.equal(
+    document.querySelector('#firma img')?.getAttribute('src'),
+    'data:image/jpeg;base64,/9j/4AAQ',
+  )
+  // Después de la fecha, sobre la palabra "Firma".
+  assert.match(textoDe(html), /San Isidro, 21 de diciembre de 2026 Firma $/)
+})
+
+test('la firma no pasa del ancho del lugar de la firma', () => {
+  const html = imprimir({ firma: { tipo: 'image/jpeg', base64: '/9j/4AAQ' } })
+
+  const firma = new JSDOM(html).window.document.querySelector('#firma img')
+  // Una foto de celular mide unos 4000 píxeles de ancho, varias veces una hoja A4: se
+  // muestra a 240 píxeles (unos 6 cm). Sin alto, la firma conserva su proporción.
+  assert.equal(firma?.getAttribute('width'), '240')
+  assert.equal(firma?.hasAttribute('height'), false)
+})
+
+test('los datos del egresado no cambian el documento: "<", "&" y las comillas se escriben como texto', () => {
+  const html = imprimir({
+    egresado: { ...EGRESADA, nombres: 'Ana <img src="x"> & Lu', apellidoPaterno: "D'Ángelo" },
+    firma: { tipo: 'image/png" title="x', base64: 'iVBORw0KGgo=' },
+  })
+
+  const { document } = new JSDOM(html).window
+  assert.equal(document.querySelectorAll('img').length, 1)
+  assert.equal(document.querySelector('#firma img')?.hasAttribute('title'), false)
+  assert.match(textoDe(html), /Yo, Ana <img src="x"> & Lu D'Ángelo Inventada,/)
+})

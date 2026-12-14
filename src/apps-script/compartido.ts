@@ -1,0 +1,77 @@
+// Lo que comparten los pasos de la app en Apps Script: las propiedades del script,
+// las pestañas de las hojas, la hora de Lima y la revisión de lo que llega del
+// navegador.
+import {
+  aplicarDatosActualizados,
+  leerDatosActualizados,
+} from '../confirmar-datos/datos-actualizados.ts'
+import { leerEgresados } from '../ingreso/bd-egresados.ts'
+import type { Egresado } from '../ingreso/reconocer-egresado.ts'
+
+export type Propiedades = GoogleAppsScript.Properties.Properties
+
+const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
+export const PROPIEDAD_ID_BD_INSCRIPCIONES = 'ID_BD_INSCRIPCIONES'
+const PESTANA_BD_EGRESADOS = 'BD_Egresados'
+const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
+const ZONA_HORARIA_DE_LIMA = 'America/Lima'
+export const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
+const LONGITUD_MAXIMA_DE_UN_DATO = 30
+// Alcanza para nombres compuestos y correos largos; el código de sesión mide 36.
+export const LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO = 100
+
+// BD_Egresados con lo que cada egresado corrigió (H4) por encima de lo que trae de Admisión.
+export function leerEgresadosAlDia(
+  propiedades: Propiedades,
+  pestanaDeDatosActualizados: GoogleAppsScript.Spreadsheet.Sheet,
+): Egresado[] {
+  return aplicarDatosActualizados(
+    leerEgresados(
+      abrirPestana(propiedades, PROPIEDAD_ID_BD_EGRESADOS, PESTANA_BD_EGRESADOS),
+      (aviso) => console.warn(aviso),
+    ),
+    leerDatosActualizados(pestanaDeDatosActualizados),
+  )
+}
+
+export function abrirDatosActualizados(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DATOS_ACTUALIZADOS)
+}
+
+// Sheets guarda la fecha y la hora en la zona del archivo: fuera de Lima, la hora
+// de aceptación de la DJ o de subida de un archivo quedaría corrida.
+export function exigirHoraDeLima(pestana: GoogleAppsScript.Spreadsheet.Sheet): void {
+  const zonaHoraria = pestana.getParent().getSpreadsheetTimeZone()
+  if (zonaHoraria !== ZONA_HORARIA_DE_LIMA) {
+    throw new Error(
+      `BD_Inscripciones está en la zona horaria ${zonaHoraria} y debe estar en ` +
+        `${ZONA_HORARIA_DE_LIMA}. Cámbiala en Archivo > Configuración.`,
+    )
+  }
+}
+
+export function esTextoCorto(
+  valor: unknown,
+  longitudMaxima = LONGITUD_MAXIMA_DE_UN_DATO,
+): valor is string {
+  return typeof valor === 'string' && valor.length <= longitudMaxima
+}
+
+// Los ID de las hojas y el secreto van en las propiedades del script, nunca en
+// el repositorio. Sin ellos la app no puede atender a nadie con seguridad.
+export function propiedadObligatoria(propiedades: Propiedades, nombre: string): string {
+  const valor = propiedades.getProperty(nombre)
+  if (!valor) throw new Error(`Falta la propiedad del script ${nombre}.`)
+  return valor
+}
+
+export function abrirPestana(
+  propiedades: Propiedades,
+  propiedadDelId: string,
+  pestana: string,
+): GoogleAppsScript.Spreadsheet.Sheet {
+  const id = propiedadObligatoria(propiedades, propiedadDelId)
+  const hoja = SpreadsheetApp.openById(id).getSheetByName(pestana)
+  if (!hoja) throw new Error(`No se encontró la pestaña ${pestana}`)
+  return hoja
+}
