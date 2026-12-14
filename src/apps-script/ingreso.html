@@ -417,11 +417,25 @@
         subirArchivo(formularioDeFirma, mensajeDeFirma, 'firma')
       })
 
+      // El PDF llega en base64: se arma el archivo en el navegador y se descarga sin
+      // pasar por Drive.
+      function descargarPdf(contenido) {
+        const bytes = Uint8Array.from(atob(contenido), (caracter) => caracter.charCodeAt(0))
+        const enlace = document.createElement('a')
+        enlace.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
+        enlace.download = 'declaracion-jurada.pdf'
+        document.body.append(enlace)
+        enlace.click()
+        enlace.remove()
+      }
+
       // H7: el servidor arma la DJ en PDF con los archivos ya subidos.
       formularioDeDescarga.addEventListener('submit', (evento) => {
         evento.preventDefault()
         const boton = formularioDeDescarga.querySelector('button')
-        enviarPaso(boton, mensajeDeDescarga, 'descargarDeclaracion', { sesion }, () => {})
+        enviarPaso(boton, mensajeDeDescarga, 'descargarDeclaracion', { sesion }, (respuesta) => {
+          if (respuesta.descargado) descargarPdf(respuesta.contenido)
+        })
       })
     </script>
   </body>

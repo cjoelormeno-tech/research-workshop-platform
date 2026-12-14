@@ -982,6 +982,45 @@ test('la página pide la DJ a descargarDeclaracion con el código de sesión', (
   dom.window.close()
 })
 
+const PDF_DE_LA_DJ = [...Buffer.from('%PDF-1.7\ndeclaración jurada ficticia')]
+const DECLARACION_LISTA = {
+  descargado: true,
+  mensaje: 'Tu declaración jurada está lista.',
+  contenido: enBase64(PDF_DE_LA_DJ),
+}
+
+// jsdom no arma enlaces a archivos en memoria ni descarga: se anota lo que la página
+// entrega al navegador para guardar.
+function anotarDescargas(dom: JSDOM) {
+  const archivos: Blob[] = []
+  const descargas: { nombre: string; enlace: string | null }[] = []
+  dom.window.URL.createObjectURL = (archivo: Blob) => {
+    archivos.push(archivo)
+    return 'blob:declaracion-ficticia'
+  }
+  dom.window.document.addEventListener('click', (evento) => {
+    const enlace = evento.target as HTMLAnchorElement
+    if (!enlace.download) return
+    descargas.push({ nombre: enlace.download, enlace: enlace.getAttribute('href') })
+    evento.preventDefault()
+  })
+  return { archivos, descargas }
+}
+
+test('la página descarga el PDF que recibe, como declaracion-jurada.pdf', async () => {
+  const dom = abrirPaginaConServidor(servidorConLaDescarga(() => DECLARACION_LISTA))
+  const { archivos, descargas } = anotarDescargas(dom)
+  llegarALosDocumentos(dom)
+
+  descargar(dom)
+
+  assert.deepEqual(descargas, [{ nombre: 'declaracion-jurada.pdf', enlace: 'blob:declaracion-ficticia' }])
+  assert.equal(archivos[0]?.type, 'application/pdf')
+  assert.deepEqual([...new Uint8Array(await archivos[0]!.arrayBuffer())], PDF_DE_LA_DJ)
+  assert.equal(textoDe(dom, 'mensaje-de-descarga'), 'Tu declaración jurada está lista.')
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')
