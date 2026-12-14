@@ -49,7 +49,7 @@ test('descargarDeclaracion guarda el PDF en la carpeta privada y lo anota en "Do
   const contexto = await cargarPaquete(google.globales)
   const sesion = subirLosDocumentos(contexto)
 
-  contexto.descargarDeclaracion({ sesion })
+  await contexto.descargarDeclaracion({ sesion })
 
   // El nombre lleva el cuarto código del doble de Utilities.getUuid (sesión, documento
   // de identidad, firma y DJ).
@@ -77,7 +77,7 @@ test('descargarDeclaracion arma la DJ con la firma vigente y los datos que el eg
   // Reemplaza la firma por una foto: vale la última.
   contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(JPG_FICTICIO) })
 
-  contexto.descargarDeclaracion({ sesion })
+  await contexto.descargarDeclaracion({ sesion })
 
   const html = htmlDelPdf(google.archivosEnDrive[3]?.bytes ?? [])
   const { document } = new JSDOM(html).window
@@ -96,8 +96,8 @@ test('volver a descargar manda a la papelera el PDF anterior', async () => {
   const contexto = await cargarPaquete(google.globales)
   const sesion = subirLosDocumentos(contexto)
 
-  contexto.descargarDeclaracion({ sesion })
-  contexto.descargarDeclaracion({ sesion })
+  await contexto.descargarDeclaracion({ sesion })
+  await contexto.descargarDeclaracion({ sesion })
 
   // Queda un solo PDF de la DJ fuera de la papelera: el último.
   assert.deepEqual(google.archivosEnLaPapelera, ['archivo-ficticio-3'])
@@ -114,9 +114,9 @@ test('sin documento de identidad o sin firma subidos, descargarDeclaracion pide 
   const contexto = await cargarPaquete(google.globales)
   const sesion = aceptarLaDeclaracion(contexto)
 
-  const sinNada = contexto.descargarDeclaracion({ sesion })
+  const sinNada = await contexto.descargarDeclaracion({ sesion })
   contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
-  const soloConLaFirma = contexto.descargarDeclaracion({ sesion })
+  const soloConLaFirma = await contexto.descargarDeclaracion({ sesion })
 
   // Pregunta 31: la DJ se arma al final, con el documento de identidad ya subido.
   assert.deepEqual(comoLoRecibeElNavegador(sinNada), FALTAN_DOCUMENTOS)
@@ -132,7 +132,7 @@ test('descargarDeclaracion con un código vencido o inventado pide volver a ingr
   const contexto = await cargarPaquete(google.globales)
   subirLosDocumentos(contexto)
 
-  const resultado = contexto.descargarDeclaracion({ sesion: 'codigo-inventado' })
+  const resultado = await contexto.descargarDeclaracion({ sesion: 'codigo-inventado' })
 
   assert.deepEqual(comoLoRecibeElNavegador(resultado), {
     descargado: false,
@@ -150,7 +150,7 @@ test('descargarDeclaracion no arma la DJ si en esa sesión no se aceptó la DJ',
   const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
   contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS })
 
-  const resultado = contexto.descargarDeclaracion({ sesion })
+  const resultado = await contexto.descargarDeclaracion({ sesion })
 
   // En la página la DJ ya no se ve: vuelve al ingreso para aceptarla de nuevo.
   assert.deepEqual(comoLoRecibeElNavegador(resultado), {
@@ -166,8 +166,10 @@ test('descargarDeclaracion rechaza datos que no son del tipo esperado como un c�
   const contexto = await cargarPaquete(google.globales)
   subirLosDocumentos(contexto)
 
-  const resultados = [null, 'sesion-ficticia-1', {}, { sesion: 1 }, { sesion: 'x'.repeat(101) }].map(
-    (datos) => comoLoRecibeElNavegador(contexto.descargarDeclaracion(datos)),
+  const resultados = await Promise.all(
+    [null, 'sesion-ficticia-1', {}, { sesion: 1 }, { sesion: 'x'.repeat(101) }].map(
+      async (datos) => comoLoRecibeElNavegador(await contexto.descargarDeclaracion(datos)),
+    ),
   )
 
   for (const resultado of resultados) {
@@ -190,7 +192,7 @@ test('ante un error inesperado, descargarDeclaracion registra el contexto sin da
   const contexto = await cargarPaquete({ ...google.globales, HtmlService: sinConversiones })
   const sesion = subirLosDocumentos(contexto)
 
-  const resultado = contexto.descargarDeclaracion({ sesion })
+  const resultado = await contexto.descargarDeclaracion({ sesion })
 
   assert.deepEqual(comoLoRecibeElNavegador(resultado), {
     descargado: false,
@@ -213,9 +215,9 @@ test('descargarDeclaracion no guarda ni entrega la DJ si el egresado llegó al t
     contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
   }
   // Con 9 archivos, esta DJ es el décimo.
-  contexto.descargarDeclaracion({ sesion })
+  await contexto.descargarDeclaracion({ sesion })
 
-  const resultado = contexto.descargarDeclaracion({ sesion })
+  const resultado = await contexto.descargarDeclaracion({ sesion })
 
   // El PDF de la DJ cuenta como un archivo más en la carpeta (H6).
   assert.deepEqual(comoLoRecibeElNavegador(resultado), {
@@ -242,7 +244,7 @@ test('tras el tope de 10 archivos en 24 horas, descargarDeclaracion no arma el P
     contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
   }
 
-  const resultado = contexto.descargarDeclaracion({ sesion })
+  const resultado = await contexto.descargarDeclaracion({ sesion })
 
   assert.deepEqual(comoLoRecibeElNavegador(resultado), {
     descargado: false,
@@ -257,10 +259,10 @@ test('descargarDeclaracion no guarda si la carpeta no es privada o si BD_Inscrip
   const sesion = subirLosDocumentos(contexto)
 
   google.carpetaDeDocumentos.acceso = 'ANYONE_WITH_LINK'
-  const conLaCarpetaCompartida = contexto.descargarDeclaracion({ sesion })
+  const conLaCarpetaCompartida = await contexto.descargarDeclaracion({ sesion })
   google.carpetaDeDocumentos.acceso = 'PRIVATE'
   google.bdInscripciones.zonaHoraria = 'America/New_York'
-  const fueraDeLima = contexto.descargarDeclaracion({ sesion })
+  const fueraDeLima = await contexto.descargarDeclaracion({ sesion })
 
   const ERROR_AL_DESCARGAR = {
     descargado: false,
@@ -283,7 +285,7 @@ test('al volver a entrar, descargarDeclaracion pide subir otra vez la firma y no
   // nacimiento: vuelve a pasar por los datos y por la DJ, sin subir nada.
   const sesion = aceptarLaDeclaracion(contexto)
 
-  const resultado = contexto.descargarDeclaracion({ sesion })
+  const resultado = await contexto.descargarDeclaracion({ sesion })
 
   // Pregunta 34: quien no subió la firma en esta sesión no se lleva la de otro.
   assert.deepEqual(comoLoRecibeElNavegador(resultado), {
@@ -300,7 +302,7 @@ test('al volver a entrar y subir otra vez la firma, descarga la DJ sin subir de 
   const sesion = aceptarLaDeclaracion(contexto)
   contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(JPG_FICTICIO) })
 
-  const resultado = comoLoRecibeElNavegador(contexto.descargarDeclaracion({ sesion }))
+  const resultado = comoLoRecibeElNavegador(await contexto.descargarDeclaracion({ sesion }))
 
   assert.equal((resultado as { descargado: boolean }).descargado, true)
   // Con la firma que acaba de subir. En Drive: documento, firma, firma nueva y DJ.
@@ -313,7 +315,7 @@ test('descargarDeclaracion entrega el PDF a la página para descargarlo', async 
   const contexto = await cargarPaquete(google.globales)
   const sesion = subirLosDocumentos(contexto)
 
-  const resultado = contexto.descargarDeclaracion({ sesion })
+  const resultado = await contexto.descargarDeclaracion({ sesion })
 
   // El mismo PDF que quedó en la carpeta, en base64: la página no necesita acceso a Drive.
   assert.deepEqual(comoLoRecibeElNavegador(resultado), {

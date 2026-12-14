@@ -54,11 +54,13 @@ const SESION_VENCIDA = {
 
 // Arma la DJ con los datos del egresado y su firma vigente, la convierte en PDF, la
 // guarda en la carpeta privada, en lugar de la anterior, y la entrega a la página.
-export function descargarDeclaracion(datos: unknown): RespuestaDeDescarga {
+// Es asíncrona porque pdf-lib lo es (H7b). Apps Script procesa las tareas pendientes al
+// vaciarse la pila, antes de responder a la página.
+export async function descargarDeclaracion(datos: unknown): Promise<RespuestaDeDescarga> {
   const solicitud = leerDescarga(datos)
   if (solicitud === null) return SESION_VENCIDA
   try {
-    return descargarConLaSesion(solicitud)
+    return await descargarConLaSesion(solicitud)
   } catch (error) {
     // Al registro va solo el error técnico, nunca el documento ni los datos de la DJ.
     console.error('No se pudo armar la declaración jurada en PDF.', String(error))
@@ -66,7 +68,7 @@ export function descargarDeclaracion(datos: unknown): RespuestaDeDescarga {
   }
 }
 
-function descargarConLaSesion({ sesion }: SolicitudDeDescarga): RespuestaDeDescarga {
+async function descargarConLaSesion({ sesion }: SolicitudDeDescarga): Promise<RespuestaDeDescarga> {
   const documento = documentoDeLaSesion(sesion)
   if (documento === null) return SESION_VENCIDA
   // Solo descarga la DJ quien la aceptó en esta misma sesión. Si la caché perdió la
