@@ -192,9 +192,27 @@ function blobEnMemoria(bytes: number[], tipo: string, nombre: string) {
   return { getBytes: () => bytes, getContentType: () => tipo, getName: () => nombre }
 }
 
-// El "PDF" que arma el doble de HtmlService: el HTML de la DJ tras este encabezado, para
-// que las pruebas puedan leer lo que lleva (ver htmlDelPdf).
-const ENCABEZADO_DEL_PDF_FICTICIO = '%PDF-ficticio\n'
+// El PDF que arma el doble de HtmlService es un PDF de verdad, de una hoja A4 en blanco,
+// para que se pueda unir con el documento de identidad (H7b). El HTML de la DJ va en
+// base64 en un comentario de las órdenes de dibujo de la hoja, tras esta marca: así las
+// pruebas pueden leer lo que lleva (ver htmlDelPdf), también después de unirlo.
+const MARCA_DEL_HTML = '% HTML de la DJ: '
+
+function pdfFicticioCon(html: string): string {
+  const ordenes = `${MARCA_DEL_HTML}${Buffer.from(html, 'utf8').toString('base64')}\n`
+  return [
+    '%PDF-1.4',
+    '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+    '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+    '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R >> endobj',
+    `4 0 obj << /Length ${ordenes.length} >>`,
+    'stream',
+    `${ordenes}endstream`,
+    'endobj',
+    'trailer << /Root 1 0 R /Size 5 >>',
+    '%%EOF',
+  ].join('\n')
+}
 
 // Como HtmlService.createHtmlOutput(html).getAs('application/pdf') (H7).
 function htmlServiceQueArmaPdf() {
@@ -202,18 +220,20 @@ function htmlServiceQueArmaPdf() {
     createHtmlOutput: (html: string) => ({
       getAs(tipo: string) {
         if (tipo !== 'application/pdf') throw new Error(`Conversión no prevista a ${tipo}.`)
-        const bytes = [...Buffer.from(ENCABEZADO_DEL_PDF_FICTICIO + html, 'utf8')].map(conSigno)
+        const bytes = [...Buffer.from(pdfFicticioCon(html), 'latin1')].map(conSigno)
         return blobEnMemoria(bytes, tipo, 'documento.pdf')
       },
     }),
   }
 }
 
-// El HTML del que salió un "PDF" del doble de HtmlService.
+// El HTML de la DJ que lleva un PDF del doble de HtmlService, solo o ya unido.
 export function htmlDelPdf(bytes: readonly number[]): string {
-  const texto = Buffer.from(bytes.map((byte) => byte & 0xff)).toString('utf8')
-  if (!texto.startsWith(ENCABEZADO_DEL_PDF_FICTICIO)) throw new Error('No es un PDF del doble.')
-  return texto.slice(ENCABEZADO_DEL_PDF_FICTICIO.length)
+  const texto = Buffer.from(bytes.map((byte) => byte & 0xff)).toString('latin1')
+  const inicio = texto.indexOf(MARCA_DEL_HTML)
+  if (inicio === -1) throw new Error('No es un PDF del doble.')
+  const base64 = texto.slice(inicio + MARCA_DEL_HTML.length, texto.indexOf('\n', inicio))
+  return Buffer.from(base64, 'base64').toString('utf8')
 }
 
 type BlobEnMemoria = ReturnType<typeof blobEnMemoria>
