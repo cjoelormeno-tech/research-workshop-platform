@@ -87,3 +87,20 @@ SOFTWARE.
   verde de WhatsApp).
 - Licencia de Simple Icons: CC0 1.0 (dominio público). WhatsApp es una marca de Meta: el
   logo se usa solo para llevar al chat de WhatsApp, como piden sus pautas de marca.
+
+## pdf-lib y sus dependencias (paquete de Apps Script)
+
+No se copian al repositorio: se instalan desde npm y `npm run empaquetar` los pone dentro
+de `dist/Codigo.js`, el código que se sube a Apps Script. Sirven para unir la DJ con el
+documento de identidad en un solo PDF (H7b).
+
+- pdf-lib 1.17.1 (https://github.com/Hopding/pdf-lib): licencia MIT, Copyright (c) 2019
+  Andrew Dillon.
+- @pdf-lib/standard-fonts 1.0.0: licencia MIT, Copyright (c) 2018 Andrew Dillon.
+- @pdf-lib/upng 1.0.1: licencia MIT, Copyright (c) 2017 Photopea.
+- pako 1.0.11: licencias MIT y Zlib, Copyright (C) 2014-2017 Vitaly Puzrin y Andrei
+  Tuputcyn.
+- tslib 1.14.1: licencia 0BSD, Copyright (c) Microsoft Corporation.
+
+El texto de la licencia MIT es el mismo que se reproduce arriba para ECC. Los textos
+completos de cada licencia vienen con cada paquete, en `node_modules/<paquete>/`.
