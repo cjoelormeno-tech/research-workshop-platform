@@ -231,6 +231,7 @@
       const BYTES_MAXIMOS_POR_ARCHIVO = 10 * 1024 * 1024
       const MENSAJE_ARCHIVO_PESADO =
         'El archivo pesa más de 10 MB. Elige uno más liviano, por ejemplo una foto con menos resolución.'
+      const MILISEGUNDOS_PARA_SOLTAR_EL_PDF = 60 * 1000
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -428,6 +429,9 @@
         document.body.append(enlace)
         enlace.click()
         enlace.remove()
+        // En una computadora compartida, la DJ completa no se queda en la pestaña. Algunos
+        // navegadores leen el archivo después del clic: se suelta un minuto después.
+        setTimeout(() => URL.revokeObjectURL(enlace.href), MILISEGUNDOS_PARA_SOLTAR_EL_PDF)
       }
 
       // H7: el servidor arma la DJ en PDF con los archivos ya subidos.

@@ -1021,6 +1021,27 @@ test('la página descarga el PDF que recibe, como declaracion-jurada.pdf', async
   dom.window.close()
 })
 
+test('tras descargar, la página suelta el PDF de la memoria del navegador', () => {
+  const dom = abrirPaginaConServidor(servidorConLaDescarga(() => DECLARACION_LISTA))
+  anotarDescargas(dom)
+  const soltados: string[] = []
+  dom.window.URL.revokeObjectURL = (enlace: string) => soltados.push(enlace)
+  // Los relojes de la página se adelantan a mano: el PDF no se suelta antes del clic.
+  const pendientes: { alCumplirse: () => void; milisegundos: number }[] = []
+  dom.window.setTimeout = ((alCumplirse: () => void, milisegundos: number) =>
+    pendientes.push({ alCumplirse, milisegundos })) as unknown as typeof dom.window.setTimeout
+  llegarALosDocumentos(dom)
+
+  descargar(dom)
+  assert.deepEqual(soltados, [], 'el navegador aún puede estar leyendo el archivo')
+  for (const { alCumplirse } of pendientes) alCumplirse()
+
+  // En una computadora compartida, la DJ con los datos completos y la firma no se queda en
+  // la pestaña abierta.
+  assert.deepEqual(soltados, ['blob:declaracion-ficticia'])
+  dom.window.close()
+})
+
 test('la página muestra el mensaje de descargarDeclaracion cuando no hay PDF', () => {
   const sinFirma = {
     descargado: false,
