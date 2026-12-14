@@ -94,7 +94,7 @@ function exigirFotoPngMediana(bytes: Uint8Array): void {
 
 function exigirMedidaMediana(ancho: number, alto: number): void {
   if (ancho * alto > PIXELES_MAXIMOS_DE_LA_FOTO) {
-    throw new DocumentoIlegible('es una foto de más de 16 megapíxeles')
+    throw new DocumentoIlegible(`es una foto de más de ${PIXELES_MAXIMOS_DE_LA_FOTO / 1_000_000} megapíxeles`)
   }
 }
 
@@ -137,7 +137,9 @@ function exigirPocasPaginasSinRepetir(original: PDFDocument): void {
 }
 
 // Para dibujar una página traída, pdf-lib descomprime todas sus órdenes de dibujo: unos KB
-// comprimidos pueden inflarse a GB. Se descomprimen aquí de a poco, solo hasta el tope.
+// comprimidos pueden inflarse a GB. Se descomprimen aquí hasta pasar el tope, que se revisa
+// entre bloques comprimidos: un bloque armado a mano se descomprime entero antes (lo que
+// queda abierto está en plan.md, "Antes de publicar" de H7b).
 // Una página escaneada lleva pocas órdenes: el escaneo va aparte, como imagen.
 function exigirContenidoLiviano(pagina: PDFPage): void {
   const contenido = pagina.node.Contents()
