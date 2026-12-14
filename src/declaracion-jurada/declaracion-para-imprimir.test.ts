@@ -85,6 +85,16 @@ test('coloca la firma en el lugar de la firma, como imagen dentro del documento'
   assert.match(textoDe(html), /San Isidro, 21 de diciembre de 2026 Firma $/)
 })
 
+test('la firma no pasa del ancho del lugar de la firma', () => {
+  const html = imprimir({ firma: { tipo: 'image/jpeg', base64: '/9j/4AAQ' } })
+
+  const firma = new JSDOM(html).window.document.querySelector('#firma img')
+  // Una foto de celular mide unos 4000 píxeles de ancho, varias veces una hoja A4: se
+  // muestra a 240 píxeles (unos 6 cm). Sin alto, la firma conserva su proporción.
+  assert.equal(firma?.getAttribute('width'), '240')
+  assert.equal(firma?.hasAttribute('height'), false)
+})
+
 test('los datos del egresado no cambian el documento: "<", "&" y las comillas se escriben como texto', () => {
   const html = imprimir({
     egresado: { ...EGRESADA, nombres: 'Ana <img src="x"> & Lu', apellidoPaterno: "D'Ángelo" },

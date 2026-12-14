@@ -9,6 +9,9 @@ import { nombreCompleto } from './declaracion-jurada.ts'
 // La ciudad del Anexo 3, donde está USMP Virtual.
 const LUGAR = 'San Isidro'
 const ZONA_HORARIA_DE_LIMA = 'America/Lima'
+// Unos 6 cm en la hoja. Va como atributo y no como estilo: el conversor de Apps Script
+// entiende pocos estilos. Sin alto, la firma conserva su proporción.
+const ANCHO_DE_LA_FIRMA_EN_PIXELES = 240
 
 export type DeclaracionParaImprimir = {
   // Con lo que corrigió en "Confirma tus datos" (H4).
@@ -45,7 +48,11 @@ export function declaracionParaImprimir({
     <p>Atentamente,</p>
     <p>${lugarYFecha(fecha)}</p>
     <div id="firma">
-      <img src="data:${comoTexto(firma.tipo)};base64,${comoTexto(firma.base64)}" alt="" />
+      <img
+        src="data:${comoTexto(firma.tipo)};base64,${comoTexto(firma.base64)}"
+        width="${ANCHO_DE_LA_FIRMA_EN_PIXELES}"
+        alt=""
+      />
       <p>Firma</p>
     </div>
   </body>

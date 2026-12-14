@@ -1093,7 +1093,7 @@ Página:
       persona anterior (computadora compartida)
 
 Tras la revisión de código y de seguridad (14/12):
-- [ ] la firma no pasa del ancho del lugar de la firma (una foto de celular mide unos 4000
+- [x] la firma no pasa del ancho del lugar de la firma (una foto de celular mide unos 4000
       píxeles de ancho, varias veces una hoja A4)
 - [ ] tras el tope de 10 archivos en 24 horas, descargarDeclaracion no lee la firma ni arma
       el PDF, y lo dice con un mensaje propio de la DJ
