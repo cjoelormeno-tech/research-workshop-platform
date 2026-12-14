@@ -215,3 +215,18 @@ test('la foto o la página del documento entra completa en la hoja, con margen y
   // La página llena el alto (360 × 720, como 200 × 400) y queda centrada en el ancho.
   assert.deepEqual(await dibujosDeLaHoja(conLaPagina, 2), [{ x: 126, y: 36, ancho: 360, alto: 720 }])
 })
+
+test('las dos caras van una debajo de la otra, cada una en su mitad de la hoja', async () => {
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+  const documento = { formato: 'pdf', bytes: await pdfFicticio(CARA_DEL_DNI, CARA_DEL_DNI) } as const
+
+  const unido = await unirDeclaracionYDocumento(declaracion, documento)
+
+  // Del espacio de 540 × 720, cada cara tiene una mitad de 540 × 342, separadas por otro
+  // margen de 36. Cada cara llena el ancho (540 × 340, como 243 × 153) y queda centrada en
+  // su mitad. En un PDF la altura se cuenta desde abajo: la primera cara va arriba.
+  assert.deepEqual(await dibujosDeLaHoja(unido, 2), [
+    { x: 36, y: 415, ancho: 540, alto: 340 },
+    { x: 36, y: 37, ancho: 540, alto: 340 },
+  ])
+})

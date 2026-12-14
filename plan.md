@@ -1180,7 +1180,7 @@ Reglas (`src/declaracion-jurada/`):
 - [x] pone también la foto en PNG
 - [x] la foto o la página del documento entra completa en la hoja, con margen y sin
       deformarse
-- [ ] las dos caras van una debajo de la otra, cada una en su mitad de la hoja
+- [x] las dos caras van una debajo de la otra, cada una en su mitad de la hoja
 - [ ] une sin usar `setTimeout`, que Apps Script no tiene (con un documento de muchas
       páginas)
 - [ ] si el PDF del documento no se puede leer, lo dice con un error propio

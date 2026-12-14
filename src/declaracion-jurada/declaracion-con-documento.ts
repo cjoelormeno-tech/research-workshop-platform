@@ -23,14 +23,16 @@ export async function unirDeclaracionYDocumento(
       documento.formato === 'jpg'
         ? await unido.embedJpg(documento.bytes)
         : await unido.embedPng(documento.bytes)
-    unido.addPage([width, height]).drawImage(foto, lugarEnLaHoja(medidaDeLaHoja, foto))
+    const [lugar] = lugaresEnLaHoja(medidaDeLaHoja, [foto])
+    unido.addPage([width, height]).drawImage(foto, lugar)
     return unido.save()
   }
   const original = await PDFDocument.load(documento.bytes)
   const paginas = await unido.embedPdf(original, original.getPageIndices())
   for (const par of deADos(paginas)) {
     const hoja = unido.addPage([width, height])
-    for (const pagina of par) hoja.drawPage(pagina, lugarEnLaHoja(medidaDeLaHoja, pagina))
+    const lugares = lugaresEnLaHoja(medidaDeLaHoja, par)
+    par.forEach((pagina, posicion) => hoja.drawPage(pagina, lugares[posicion]))
   }
   return unido.save()
 }
@@ -41,16 +43,29 @@ const MARGEN = 36
 type Medida = { readonly width: number; readonly height: number }
 type Lugar = Medida & { readonly x: number; readonly y: number }
 
-// El lugar más grande donde el dibujo entra completo en la hoja, dentro del margen y sin
-// deformarse, centrado.
-function lugarEnLaHoja(hoja: Medida, dibujo: Medida): Lugar {
-  const espacio = { width: hoja.width - 2 * MARGEN, height: hoja.height - 2 * MARGEN }
+// Dentro del margen, la hoja se reparte en franjas iguales, una debajo de otra y
+// separadas por otro margen: una por dibujo, la primera arriba (en un PDF la altura se
+// cuenta desde abajo).
+function lugaresEnLaHoja(hoja: Medida, dibujos: readonly Medida[]): Lugar[] {
+  const separaciones = (dibujos.length - 1) * MARGEN
+  const width = hoja.width - 2 * MARGEN
+  const height = (hoja.height - 2 * MARGEN - separaciones) / dibujos.length
+  return dibujos.map((dibujo, posicion) => {
+    const franjasDebajo = dibujos.length - 1 - posicion
+    const franja = { x: MARGEN, y: MARGEN + franjasDebajo * (height + MARGEN), width, height }
+    return centradoEn(franja, dibujo)
+  })
+}
+
+// El lugar más grande donde el dibujo entra completo en el espacio, sin deformarse y
+// centrado.
+function centradoEn(espacio: Lugar, dibujo: Medida): Lugar {
   const escala = Math.min(espacio.width / dibujo.width, espacio.height / dibujo.height)
   const width = dibujo.width * escala
   const height = dibujo.height * escala
   return {
-    x: MARGEN + (espacio.width - width) / 2,
-    y: MARGEN + (espacio.height - height) / 2,
+    x: espacio.x + (espacio.width - width) / 2,
+    y: espacio.y + (espacio.height - height) / 2,
     width,
     height,
   }
