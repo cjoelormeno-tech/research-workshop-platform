@@ -13,14 +13,12 @@ import {
 } from 'pdf-lib'
 import type { PDFPage } from 'pdf-lib'
 
+import { CARA_DEL_DNI, hojasDe, pdfFicticio } from '../test/pdf.ts'
+import type { Medida } from '../test/pdf.ts'
 import { unirDeclaracionYDocumento } from './declaracion-con-documento.ts'
 
-type Medida = readonly [ancho: number, alto: number]
-
-// En puntos (1/72 de pulgada), como mide las hojas un PDF. La DJ podría venir de Apps
-// Script en tamaño carta; una cara del DNI mide 85,6 × 54 mm.
+// En puntos, como la DJ podría venir de Apps Script: tamaño carta.
 const HOJA_CARTA: Medida = [612, 792]
-const CARA_DEL_DNI: Medida = [243, 153]
 
 // Una foto ficticia de 40 × 30 píxeles, gris, en JPG. Se copia a un Uint8Array propio:
 // pdf-lib lee las fotos desde el inicio de su memoria, y un Buffer chico de Node
@@ -38,32 +36,9 @@ function bytesDe(base64: string): Uint8Array {
   return new Uint8Array(Buffer.from(base64, 'base64'))
 }
 
-// Un PDF ficticio con una página de cada medida, cada una con un rectángulo dibujado.
-async function pdfFicticio(...paginas: Medida[]): Promise<Uint8Array> {
-  const pdf = await PDFDocument.create()
-  for (const [ancho, alto] of paginas) {
-    pdf.addPage([ancho, alto]).drawRectangle({ x: 10, y: 10, width: ancho / 2, height: alto / 2 })
-  }
-  return pdf.save()
-}
-
-// Lo que se ve de cada hoja del PDF unido: su medida y cuántos dibujos traídos de otro
-// archivo (páginas de un PDF o imágenes) lleva.
-async function hojasDe(bytes: Uint8Array) {
-  const pdf = await PDFDocument.load(bytes)
-  return pdf.getPages().map((hoja) => ({
-    medida: [Math.round(hoja.getWidth()), Math.round(hoja.getHeight())],
-    dibujosTraidos: dibujosTraidos(hoja),
-  }))
-}
-
 // Una hoja carta del PDF unido, con esa cantidad de dibujos traídos.
 function hojaCarta(dibujosTraidos: number) {
   return { medida: [...HOJA_CARTA], dibujosTraidos }
-}
-
-function dibujosTraidos(hoja: PDFPage): number {
-  return hoja.node.Resources()?.lookupMaybe(PDFName.of('XObject'), PDFDict)?.keys().length ?? 0
 }
 
 type Rectangulo = { x: number; y: number; ancho: number; alto: number }
