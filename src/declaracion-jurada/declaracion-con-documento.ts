@@ -59,6 +59,8 @@ const PAGINAS_MAXIMAS_DEL_DOCUMENTO = 10
 // Las órdenes de dibujo de una página, ya descomprimidas: 2 MB como los muestran la
 // mayoría de las computadoras, 2 × 1024 × 1024 bytes.
 const BYTES_MAXIMOS_DE_CONTENIDO_POR_PAGINA = 2 * 1024 * 1024
+// Una foto de celular tiene unos 12 megapíxeles (4000 × 3000).
+const PIXELES_MAXIMOS_DE_LA_FOTO = 16_000_000
 
 // pdf-lib hace pausas con setTimeout para no trabar un navegador. Apps Script no tiene
 // setTimeout (ni navegador que trabar): se le pide trabajar de una vez.
@@ -66,11 +68,22 @@ const SIN_PAUSAS_AL_LEER = { parseSpeed: ParseSpeeds.Fastest }
 const SIN_PAUSAS_AL_GUARDAR = { objectsPerTick: Infinity }
 
 async function agregarLaFoto(unido: PDFDocument, foto: DocumentoDeIdentidad): Promise<void> {
+  if (foto.formato === 'png') exigirFotoPngMediana(foto.bytes)
   const imagen =
     foto.formato === 'jpg' ? await unido.embedJpg(foto.bytes) : await unido.embedPng(foto.bytes)
   const hoja = agregarHojaComoLaDeLaDeclaracion(unido)
   const [lugar] = lugaresEnLaHoja(hoja.getSize(), [imagen])
   hoja.drawImage(imagen, lugar)
+}
+
+// pdf-lib descomprime toda la foto PNG en memoria: el ancho y el alto vienen al inicio del
+// archivo (cabecera IHDR, bytes 16 a 23) y se revisan antes.
+function exigirFotoPngMediana(bytes: Uint8Array): void {
+  const cabecera = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const pixeles = cabecera.getUint32(16) * cabecera.getUint32(20)
+  if (pixeles > PIXELES_MAXIMOS_DE_LA_FOTO) {
+    throw new DocumentoIlegible('es una foto de más de 16 megapíxeles')
+  }
 }
 
 async function agregarLasPaginas(unido: PDFDocument, documento: Uint8Array): Promise<void> {

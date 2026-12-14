@@ -13,7 +13,14 @@ import {
 } from 'pdf-lib'
 import type { PDFPage } from 'pdf-lib'
 
-import { CARA_DEL_DNI, FOTO_JPG, FOTO_PNG, hojasDe, pdfFicticio } from '../test/archivos-ficticios.ts'
+import {
+  CARA_DEL_DNI,
+  FOTO_JPG,
+  FOTO_PNG,
+  hojasDe,
+  pdfFicticio,
+  pngLiso,
+} from '../test/archivos-ficticios.ts'
 import type { Medida } from '../test/archivos-ficticios.ts'
 import { unirDeclaracionYDocumento } from './declaracion-con-documento.ts'
 
@@ -302,6 +309,20 @@ test('una página del documento cuyo contenido descomprimido pasa de 2 MB no se 
     name: 'DocumentoIlegible',
     motivo: 'tiene una página demasiado pesada',
   })
+})
+
+test('una foto PNG de más de 16 megapíxeles no se une; una de 12, como la de un celular, sí', async () => {
+  // Para dibujarla, pdf-lib lleva cada píxel a memoria, tres veces: un PNG de 2,6 MB que
+  // dice medir 30.000 × 30.000 píxeles pide varios GB. El JPG no se descomprime.
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+
+  const conDoce = await unirDeclaracionYDocumento(declaracion, { formato: 'png', bytes: pngLiso(4000, 3000) })
+
+  assert.deepEqual(await hojasDe(conDoce), [hojaCarta(0), hojaCarta(1)])
+  await assert.rejects(
+    unirDeclaracionYDocumento(declaracion, { formato: 'png', bytes: pngLiso(4001, 4000) }),
+    { name: 'DocumentoIlegible', motivo: 'es una foto de más de 16 megapíxeles' },
+  )
 })
 
 test('un PDF del documento con una página sin contenido también se avisa con el error propio', async () => {
