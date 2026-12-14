@@ -1095,7 +1095,7 @@ Página:
 Tras la revisión de código y de seguridad (14/12):
 - [x] la firma no pasa del ancho del lugar de la firma (una foto de celular mide unos 4000
       píxeles de ancho, varias veces una hoja A4)
-- [ ] tras el tope de 10 archivos en 24 horas, descargarDeclaracion no lee la firma ni arma
+- [x] tras el tope de 10 archivos en 24 horas, descargarDeclaracion no lee la firma ni arma
       el PDF, y lo dice con un mensaje propio de la DJ
 - [ ] tras descargar, la página suelta el PDF de la memoria del navegador
 - [ ] (según la respuesta de Joel a la pregunta 34) al volver a entrar, la DJ se descarga

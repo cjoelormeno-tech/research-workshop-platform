@@ -225,6 +225,32 @@ test('descargarDeclaracion no guarda ni entrega la DJ si el egresado llegó al t
   assert.equal(google.archivosEnDrive.length, 10)
 })
 
+test('tras el tope de 10 archivos en 24 horas, descargarDeclaracion no arma el PDF', async () => {
+  // Armar el PDF con una firma de varios MB es lo más pesado: quien llama una y otra vez
+  // no debe hacer trabajar al servidor de balde.
+  const google = googleEnMemoria()
+  let conversiones = 0
+  const htmlServiceQueCuenta = {
+    createHtmlOutput(html: string) {
+      conversiones += 1
+      return google.globales.HtmlService.createHtmlOutput(html)
+    },
+  }
+  const contexto = await cargarPaquete({ ...google.globales, HtmlService: htmlServiceQueCuenta })
+  const sesion = subirLosDocumentos(contexto)
+  for (let vez = 0; vez < 8; vez++) {
+    contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+  }
+
+  const resultado = contexto.descargarDeclaracion({ sesion })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    descargado: false,
+    mensaje: MENSAJE_LIMITE_DE_DESCARGAS,
+  })
+  assert.equal(conversiones, 0)
+})
+
 test('descargarDeclaracion no guarda si la carpeta no es privada o si BD_Inscripciones no está en hora de Lima, y lo registra', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

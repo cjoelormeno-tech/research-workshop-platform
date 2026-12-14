@@ -11,6 +11,7 @@ import {
 } from './compartido.ts'
 import {
   guardarEnLugarDelAnterior,
+  llegoAlTopeDeSubidas,
   PESTANA_DOCUMENTOS_SUBIDOS,
   SUBIDAS_MAXIMAS_EN_24_HORAS,
 } from './paso-subir-documentos.ts'
@@ -80,6 +81,11 @@ function descargarConLaSesion({ sesion }: SolicitudDeDescarga): RespuestaDeDesca
   const idDelDocumentoDeIdentidad = archivoVigente(pestana, documento, 'documentoDeIdentidad')
   if (idDeLaFirma === undefined || idDelDocumentoDeIdentidad === undefined) {
     return { descargado: false, mensaje: MENSAJE_FALTAN_DOCUMENTOS }
+  }
+  // Antes de lo más pesado (leer la firma y convertir), para no trabajar de balde. El
+  // guardado lo vuelve a revisar con el candado puesto.
+  if (llegoAlTopeDeSubidas(pestana, documento)) {
+    return { descargado: false, mensaje: MENSAJE_LIMITE_DE_DESCARGAS }
   }
   const firma = DriveApp.getFileById(idDeLaFirma).getBlob()
   const html = declaracionParaImprimir({
