@@ -244,6 +244,21 @@ test('si el documento no se puede leer (PDF dañado o con contraseña, o una fot
   }
 })
 
+test('el error propio dice el motivo: un PDF con contraseña "tiene contraseña" y uno dañado "está dañado"', async () => {
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+  const conContrasena = new Uint8Array(Buffer.from(PDF_CON_CONTRASENA))
+  const danado = new Uint8Array(Buffer.from('%PDF-1.7\nun documento dañado'))
+
+  await assert.rejects(unirDeclaracionYDocumento(declaracion, { formato: 'pdf', bytes: conContrasena }), {
+    name: 'DocumentoIlegible',
+    motivo: 'tiene contraseña',
+  })
+  await assert.rejects(unirDeclaracionYDocumento(declaracion, { formato: 'pdf', bytes: danado }), {
+    name: 'DocumentoIlegible',
+    motivo: 'está dañado',
+  })
+})
+
 test('un documento en PDF de más de 10 páginas no se une: lo dice con el error propio y su motivo', async () => {
   // Un DNI, un carné o un pasaporte tiene 1 o 2 páginas; un PDF armado a propósito, miles.
   const declaracion = await pdfFicticio(HOJA_CARTA)

@@ -140,9 +140,10 @@ async function conElDocumentoSiSePuede(
     )
   } catch (error) {
     if (!(error instanceof DocumentoIlegible)) throw error
-    // El ID del archivo en Drive, nunca el número de documento ni el nombre.
+    // El motivo es un texto fijo de la app y el archivo va por su ID en Drive: nunca el
+    // número de documento ni el nombre.
     console.error(
-      'Se guardó la DJ sin el documento de identidad, que no se pudo leer. Archivo:',
+      `Se guardó la DJ sin el documento de identidad, que no se pudo leer (${error.motivo}). Archivo:`,
       idDelDocumentoDeIdentidad,
     )
     return declaracion

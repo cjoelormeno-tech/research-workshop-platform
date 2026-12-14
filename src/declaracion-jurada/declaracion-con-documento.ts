@@ -87,7 +87,13 @@ function exigirFotoPngMediana(bytes: Uint8Array): void {
 }
 
 async function agregarLasPaginas(unido: PDFDocument, documento: Uint8Array): Promise<void> {
-  const original = await PDFDocument.load(documento, SIN_PAUSAS_AL_LEER)
+  // pdf-lib avisa la contraseña con un error que no se puede distinguir de otros: se le
+  // pide abrirlo igual y se pregunta si la tiene.
+  const original = await PDFDocument.load(documento, {
+    ...SIN_PAUSAS_AL_LEER,
+    ignoreEncryption: true,
+  })
+  if (original.isEncrypted) throw new DocumentoIlegible('tiene contraseña')
   exigirPocasPaginasSinRepetir(original)
   for (const pagina of original.getPages()) exigirContenidoLiviano(pagina)
   const paginas = await unido.embedPdf(original, original.getPageIndices())

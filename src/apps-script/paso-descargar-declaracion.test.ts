@@ -10,7 +10,13 @@ import {
   TITULOS_DE_DOCUMENTOS_SUBIDOS,
 } from '../test/dobles-de-google.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
-import { CARA_DEL_DNI, FOTO_JPG, hojasDe, pdfFicticio } from '../test/archivos-ficticios.ts'
+import {
+  CARA_DEL_DNI,
+  FOTO_JPG,
+  hojasDe,
+  PDF_CON_CONTRASENA,
+  pdfFicticio,
+} from '../test/archivos-ficticios.ts'
 
 type Contexto = Awaited<ReturnType<typeof cargarPaquete>>
 
@@ -135,7 +141,24 @@ test('si el documento de identidad no se puede leer, guarda la DJ sola, la entre
   // El documento sigue en la carpeta como se subió: el registro dice cuál es por su ID en
   // Drive, sin el número de documento ni el nombre del egresado.
   assert.deepEqual(google.errores, [
-    'Se guardó la DJ sin el documento de identidad, que no se pudo leer. Archivo: archivo-ficticio-1',
+    'Se guardó la DJ sin el documento de identidad, que no se pudo leer (está dañado). Archivo: archivo-ficticio-1',
+  ])
+})
+
+test('si el documento de identidad tiene contraseña, el registro dice el motivo, sin datos personales', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  const conContrasena = [...Buffer.from(PDF_CON_CONTRASENA)]
+  contexto.subirDocumento({ sesion, cual: 'documentoDeIdentidad', contenido: enBase64(conContrasena) })
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  await contexto.descargarDeclaracion({ sesion })
+
+  // El motivo lo escribe el sistema, no sale del archivo: así se sabe qué pedirle al
+  // egresado sin abrir su documento.
+  assert.deepEqual(google.errores, [
+    'Se guardó la DJ sin el documento de identidad, que no se pudo leer (tiene contraseña). Archivo: archivo-ficticio-1',
   ])
 })
 

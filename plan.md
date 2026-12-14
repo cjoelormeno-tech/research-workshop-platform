@@ -1215,7 +1215,7 @@ como uno que no se puede leer: se guarda la DJ sola y el original queda en la ca
       (el árbol de 30 niveles de la revisión, de 2 KB, se rechaza en milisegundos)
 - [x] una página del documento cuyo contenido descomprimido pasa de 2 MB no se une
 - [x] una foto PNG de más de 16 megapíxeles no se une (una foto de celular de 12 MP sí)
-- [ ] el registro dice el motivo cuando el documento no se puede leer (por ejemplo, con
+- [x] el registro dice el motivo cuando el documento no se puede leer (por ejemplo, con
       contraseña), sin datos personales
 - [ ] si el documento guardado ya no es PDF, PNG ni JPG (alguien lo cambió a mano en
       Drive), guarda la DJ sola
