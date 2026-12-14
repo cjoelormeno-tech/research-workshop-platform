@@ -202,6 +202,49 @@ test('ante un error inesperado, descargarDeclaracion registra el contexto sin da
   ])
 })
 
+test('descargarDeclaracion no guarda ni entrega la DJ si el egresado llegó al tope de 10 archivos en 24 horas', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = subirLosDocumentos(contexto)
+  for (let vez = 0; vez < 8; vez++) {
+    contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+  }
+
+  const resultado = contexto.descargarDeclaracion({ sesion })
+
+  // El PDF de la DJ cuenta como un archivo más en la carpeta (H6).
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    descargado: false,
+    mensaje:
+      'Llegaste al límite de 10 archivos en 24 horas. Vuelve a intentarlo mañana o escríbenos por WhatsApp.',
+  })
+  assert.equal(google.archivosEnDrive.length, 10)
+})
+
+test('descargarDeclaracion no guarda si la carpeta no es privada o si BD_Inscripciones no está en hora de Lima, y lo registra', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = subirLosDocumentos(contexto)
+
+  google.carpetaDeDocumentos.acceso = 'ANYONE_WITH_LINK'
+  const conLaCarpetaCompartida = contexto.descargarDeclaracion({ sesion })
+  google.carpetaDeDocumentos.acceso = 'PRIVATE'
+  google.bdInscripciones.zonaHoraria = 'America/New_York'
+  const fueraDeLima = contexto.descargarDeclaracion({ sesion })
+
+  const ERROR_AL_DESCARGAR = {
+    descargado: false,
+    mensaje:
+      'Tuvimos un problema al armar tu declaración jurada. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.',
+  }
+  assert.deepEqual(comoLoRecibeElNavegador(conLaCarpetaCompartida), ERROR_AL_DESCARGAR)
+  assert.deepEqual(comoLoRecibeElNavegador(fueraDeLima), ERROR_AL_DESCARGAR)
+  assert.equal(google.archivosEnDrive.length, 2)
+  assert.equal(google.errores.length, 2)
+  assert.match(google.errores[0] ?? '', /debe ser privada/)
+  assert.match(google.errores[1] ?? '', /debe estar en America\/Lima/)
+})
+
 test('descargarDeclaracion entrega el PDF a la página para descargarlo', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

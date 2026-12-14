@@ -94,7 +94,7 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
 // 30 días: con un tope por egresado, nadie lo llena subiendo una y otra vez.
 const SUBIDAS_MAXIMAS_EN_24_HORAS = 10
 const MILISEGUNDOS_EN_24_HORAS = 24 * 60 * 60 * 1000
-const MENSAJE_LIMITE_DE_SUBIDAS =
+export const MENSAJE_LIMITE_DE_SUBIDAS =
   `Llegaste al límite de ${SUBIDAS_MAXIMAS_EN_24_HORAS} archivos en 24 horas. ` +
   'Vuelve a intentarlo mañana o escríbenos por WhatsApp.'
 

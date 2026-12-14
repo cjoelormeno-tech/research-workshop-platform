@@ -1070,8 +1070,10 @@ Apps Script:
       inventado
 - [x] ante un error inesperado, descargarDeclaracion registra el contexto sin datos
       personales y muestra un mensaje genérico
-- [ ] descargarDeclaracion no guarda si la carpeta no es privada, si BD_Inscripciones no
-      está en hora de Lima o si el egresado llegó al tope de 10 archivos en 24 horas
+- [x] descargarDeclaracion no guarda si la carpeta no es privada, si BD_Inscripciones no
+      está en hora de Lima o si el egresado llegó al tope de 10 archivos en 24 horas (la
+      carpeta y la hora pasan desde el inicio, por el guardado de H6; el tope no: entregaba
+      la DJ aunque no se hubiera guardado)
 - [ ] al volver a entrar, el egresado descarga su DJ con los archivos que ya había subido
 
 Página:

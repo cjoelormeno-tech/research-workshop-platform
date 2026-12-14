@@ -9,7 +9,7 @@ import {
   LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
 } from './compartido.ts'
-import { guardarEnLugarDelAnterior } from './paso-subir-documentos.ts'
+import { guardarEnLugarDelAnterior, MENSAJE_LIMITE_DE_SUBIDAS } from './paso-subir-documentos.ts'
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
@@ -81,7 +81,10 @@ function descargarConLaSesion({ sesion }: SolicitudDeDescarga): RespuestaDeDesca
     firma: { tipo: firma.getContentType() ?? '', base64: Utilities.base64Encode(firma.getBytes()) },
   })
   const pdf = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
-  guardarEnLugarDelAnterior(documento, 'declaracionJurada', pdf, 'pdf')
+  // Sin guardarla, la USMP no tendría la DJ firmada: tampoco se entrega.
+  if (!guardarEnLugarDelAnterior(documento, 'declaracionJurada', pdf, 'pdf')) {
+    return { descargado: false, mensaje: MENSAJE_LIMITE_DE_SUBIDAS }
+  }
   return {
     descargado: true,
     mensaje: MENSAJE_DECLARACION_LISTA,
