@@ -56,7 +56,8 @@ export function filaDelDocumentoSubido(
   )
 }
 
-// Cuántos archivos (de los dos documentos) subió el egresado desde ese momento.
+// Cuántos archivos (documento de identidad, firma y DJ en PDF) guardó el egresado desde
+// ese momento.
 export function subidasDesde(hoja: Hoja, documento: string, desde: Date): number {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
   const columnaDelDocumento = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)

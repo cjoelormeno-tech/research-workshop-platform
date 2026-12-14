@@ -53,21 +53,24 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
   que un egresado acepta la declaración jurada, con las columnas `ID` y
   `Fecha de aceptación`. Da formato de texto sin formato a la columna `ID`. También tiene
   la pestaña `Documentos subidos`, donde la app anota cada documento de identidad y cada
-  firma que sube un egresado, con las columnas `ID`, `Documento` (`Documento de identidad`
-  o `Firma`), `ID del archivo` (el archivo en Drive) y `Fecha de subida`. Da formato de
-  texto sin formato a la columna `ID`. Si el egresado sube otro archivo, la app anota una
-  fila nueva y manda el anterior a la papelera de Drive. Protege `Datos actualizados`,
+  firma que sube un egresado, y cada declaración jurada en PDF que descarga, con las
+  columnas `ID`, `Documento` (`Documento de identidad`, `Firma` o `Declaración jurada`),
+  `ID del archivo` (el archivo en Drive) y `Fecha de subida`. Da formato de texto sin
+  formato a la columna `ID`. Si el egresado sube otro archivo o vuelve a descargar su
+  declaración jurada, la app anota una fila nueva y manda el anterior a la papelera de
+  Drive. Protege `Datos actualizados`,
   `Datos vigentes`, `Declaraciones juradas` y `Documentos subidos` para que solo las edite
   la cuenta dueña de la app. Configura BD_Inscripciones en la zona horaria "(GMT-05:00)
   Lima" (Archivo > Configuración): así las fechas de aceptación, de subida y de los datos
   actualizados se ven en hora de Lima. Si el archivo está en otra zona, la app no guarda la
   aceptación de la DJ ni los archivos y lo anota en el registro de ejecuciones.
 - `ID_CARPETA_DOCUMENTOS`: el ID de la carpeta de Drive, de la cuenta dueña de la app, donde
-  se guardan los documentos de identidad y las firmas. Deja su acceso general en
-  "Restringido" y no la compartas: si la carpeta está compartida con un enlace o con el
-  dominio, la app no guarda los archivos y lo anota en el registro de ejecuciones. Los
-  archivos se llaman `documento-de-identidad-<código>` y `firma-<código>`, sin el nombre
-  del egresado: la pestaña `Documentos subidos` dice de quién es cada uno. Al agregar
+  se guardan los documentos de identidad, las firmas y las declaraciones juradas en PDF.
+  Deja su acceso general en "Restringido" y no la compartas: si la carpeta está compartida
+  con un enlace o con el dominio, la app no guarda los archivos y lo anota en el registro
+  de ejecuciones. Los archivos se llaman `documento-de-identidad-<código>`,
+  `firma-<código>` y `declaracion-jurada-<código>.pdf`, sin el nombre del egresado: la
+  pestaña `Documentos subidos` dice de quién es cada uno. Al agregar
   Drive, Apps Script pide autorizar de nuevo la app con la cuenta dueña.
 - `ID_BD_CALENDARIO`: el ID del Google Sheet que tiene la pestaña `BD_Calendario`, con una
   fila por convocatoria y las columnas de fecha `Inicio de inscripciones y pagos`,

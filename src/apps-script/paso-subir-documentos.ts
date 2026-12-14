@@ -24,7 +24,8 @@ import {
   PREFIJO_DE_DECLARACION,
 } from './sesion.ts'
 
-// La carpeta privada de Drive donde van el documento de identidad y la firma (H6).
+// La carpeta privada de Drive donde van el documento de identidad y la firma (H6), y la
+// DJ en PDF (H7).
 const PROPIEDAD_ID_CARPETA_DOCUMENTOS = 'ID_CARPETA_DOCUMENTOS'
 export const PESTANA_DOCUMENTOS_SUBIDOS = 'Documentos subidos'
 const TIPOS_MIME: Readonly<Record<Formato, string>> = {
