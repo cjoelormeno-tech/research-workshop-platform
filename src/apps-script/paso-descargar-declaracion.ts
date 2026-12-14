@@ -117,10 +117,12 @@ async function descargarConLaSesion({ sesion }: SolicitudDeDescarga): Promise<Re
   if (!guardarEnLugarDelAnterior(documento, 'declaracionJurada', pdf, 'pdf')) {
     return { descargado: false, mensaje: MENSAJE_LIMITE_DE_DESCARGAS }
   }
+  // Joel (pregunta 36): el egresado descarga solo su DJ. Así, quien conozca el DNI y la
+  // fecha de nacimiento de otro no se lleva la imagen de su documento.
   return {
     descargado: true,
     mensaje: MENSAJE_DECLARACION_LISTA,
-    contenido: Utilities.base64Encode(pdf),
+    contenido: Utilities.base64Encode(declaracion),
   }
 }
 

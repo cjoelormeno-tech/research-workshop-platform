@@ -1192,7 +1192,9 @@ Reglas (`src/declaracion-jurada/`):
 Apps Script:
 - [x] descargarDeclaracion guarda en la carpeta privada un solo PDF: la DJ y después el
       documento de identidad
-- [ ] la descarga del egresado lleva solo la DJ (Joel, pregunta 36)
+- [x] la descarga del egresado lleva solo la DJ (Joel, pregunta 36). Reemplaza a la prueba
+      de H7 "descargarDeclaracion entrega el PDF a la página para descargarlo", que pedía
+      entregar el mismo PDF que queda en la carpeta
 - [ ] con una foto del documento, también guarda la DJ y el documento en un solo PDF
 - [ ] si el documento no se puede unir, guarda la DJ sola, la entrega al egresado y registra
       el problema sin datos personales

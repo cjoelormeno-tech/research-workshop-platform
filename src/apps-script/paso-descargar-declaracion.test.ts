@@ -339,17 +339,19 @@ test('al volver a entrar y subir otra vez la firma, descarga la DJ sin subir de 
   assert.ok(html.includes(`data:image/jpeg;base64,${enBase64(JPG_FICTICIO)}`))
 })
 
-test('descargarDeclaracion entrega el PDF a la página para descargarlo', async () => {
+test('descargarDeclaracion entrega a la página solo el PDF de la DJ, sin el documento de identidad', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
   const sesion = subirLosDocumentos(contexto)
 
-  const resultado = await contexto.descargarDeclaracion({ sesion })
+  const resultado = comoLoRecibeElNavegador(await contexto.descargarDeclaracion({ sesion }))
 
-  // El mismo PDF que quedó en la carpeta, en base64: la página no necesita acceso a Drive.
-  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
-    descargado: true,
-    mensaje: 'Tu declaración jurada está lista.',
-    contenido: enBase64(google.archivosEnDrive[2]?.bytes ?? []),
-  })
+  // En base64: la página no necesita acceso a Drive.
+  const { contenido, ...respuesta } = resultado as { contenido: string }
+  assert.deepEqual(respuesta, { descargado: true, mensaje: 'Tu declaración jurada está lista.' })
+  // Joel (pregunta 36): el egresado descarga la DJ sola, de una hoja. La carpeta guarda
+  // la DJ con el documento.
+  const entregado = [...Buffer.from(contenido, 'base64')]
+  assert.match(htmlDelPdf(entregado), /Yo, Egresada de Prueba Ficticia Inventada/)
+  assert.deepEqual(await hojasDe(sinSigno(entregado)), [{ medida: [595, 842], dibujosTraidos: 0 }])
 })
