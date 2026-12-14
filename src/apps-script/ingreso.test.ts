@@ -1021,6 +1021,22 @@ test('la página descarga el PDF que recibe, como declaracion-jurada.pdf', async
   dom.window.close()
 })
 
+test('la página muestra el mensaje de descargarDeclaracion cuando no hay PDF', () => {
+  const sinFirma = {
+    descargado: false,
+    mensaje: 'Primero sube tu documento de identidad y tu firma para armar tu declaración jurada.',
+  }
+  const dom = abrirPaginaConServidor(servidorConLaDescarga(() => sinFirma))
+  const { descargas } = anotarDescargas(dom)
+  llegarALosDocumentos(dom)
+
+  descargar(dom)
+
+  assert.equal(textoDe(dom, 'mensaje-de-descarga'), sinFirma.mensaje)
+  assert.deepEqual(descargas, [])
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')

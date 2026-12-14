@@ -1082,7 +1082,8 @@ Página:
 - [x] en el paso de documentos hay un botón "Descargar mi declaración jurada"
 - [x] la página pide la DJ a descargarDeclaracion con el código de sesión
 - [x] la página descarga el PDF que recibe, como declaracion-jurada.pdf
-- [ ] la página muestra el mensaje de descargarDeclaracion cuando no hay PDF
+- [x] la página muestra el mensaje de descargarDeclaracion cuando no hay PDF (pasa desde
+      el inicio: los pasos muestran la respuesta del servidor igual que en H4 a H6)
 - [ ] si la llamada a descargarDeclaracion falla, muestra un mensaje amable y permite volver
       a intentar
 - [ ] mientras espera, la página no vuelve a pedir la DJ y avisa que la está armando
