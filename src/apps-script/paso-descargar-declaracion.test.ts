@@ -10,7 +10,7 @@ import {
   TITULOS_DE_DOCUMENTOS_SUBIDOS,
 } from '../test/dobles-de-google.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
-import { CARA_DEL_DNI, hojasDe, pdfFicticio } from '../test/pdf.ts'
+import { CARA_DEL_DNI, hojasDe, pdfFicticio } from '../test/archivos-ficticios.ts'
 
 type Contexto = Awaited<ReturnType<typeof cargarPaquete>>
 
