@@ -1058,6 +1058,27 @@ test('si la llamada a descargarDeclaracion falla, la página muestra un mensaje 
   dom.window.close()
 })
 
+test('mientras espera, la página no vuelve a pedir la DJ y avisa que la está armando', () => {
+  const servidor = servidorQueTarda('descargarDeclaracion', {
+    ingresarALaApp: () => BIENVENIDA,
+    confirmarDatos: () => CONFIRMACION_CON_DJ,
+    aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+  })
+  const dom = abrirPaginaConServidor(servidor.run)
+  llegarALosDocumentos(dom)
+
+  descargar(dom)
+  // Armar el PDF toma unos segundos: el egresado sabe que se está armando.
+  assert.equal(textoDe(dom, 'mensaje-de-descarga'), 'Armando tu declaración jurada…')
+  descargar(dom)
+  assert.equal(servidor.llamadas.length, 1, 'un segundo pedido guardaría otra DJ')
+
+  servidor.llamadas[0]?.fallar(new Error('NetworkError: Connection failure due to HTTP 0'))
+  descargar(dom)
+  assert.equal(servidor.llamadas.length, 2)
+  dom.window.close()
+})
+
 test('la casilla "Acepto" se ve como casilla, no como un campo a todo el ancho', () => {
   const dom = abrirPaginaDeIngreso(() => BIENVENIDA)
   const casilla = dom.window.document.querySelector<HTMLInputElement>('#acepto')

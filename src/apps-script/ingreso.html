@@ -433,6 +433,8 @@
       formularioDeDescarga.addEventListener('submit', (evento) => {
         evento.preventDefault()
         const boton = formularioDeDescarga.querySelector('button')
+        // Armar el PDF toma unos segundos.
+        mensajeDeDescarga.textContent = 'Armando tu declaración jurada…'
         enviarPaso(boton, mensajeDeDescarga, 'descargarDeclaracion', { sesion }, (respuesta) => {
           if (respuesta.descargado) descargarPdf(respuesta.contenido)
         })
