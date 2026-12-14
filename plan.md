@@ -1178,7 +1178,7 @@ Reglas (`src/declaracion-jurada/`):
 - [x] un documento en PDF de más de dos páginas sigue en las hojas siguientes, de dos en dos
 - [x] pone la foto del documento en JPG en la hoja que sigue a la DJ, del mismo tamaño
 - [x] pone también la foto en PNG
-- [ ] la foto o la página del documento entra completa en la hoja, con margen y sin
+- [x] la foto o la página del documento entra completa en la hoja, con margen y sin
       deformarse
 - [ ] las dos caras van una debajo de la otra, cada una en su mitad de la hoja
 - [ ] une sin usar `setTimeout`, que Apps Script no tiene (con un documento de muchas

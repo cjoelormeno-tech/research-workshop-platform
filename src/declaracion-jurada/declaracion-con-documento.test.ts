@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { PDFDict, PDFDocument, PDFName } from 'pdf-lib'
+import {
+  decodePDFRawStream,
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFName,
+  PDFNumber,
+  PDFRawStream,
+  PDFStream,
+} from 'pdf-lib'
 import type { PDFPage } from 'pdf-lib'
 
 import { unirDeclaracionYDocumento } from './declaracion-con-documento.ts'
@@ -17,7 +26,6 @@ const CARA_DEL_DNI: Medida = [243, 153]
 // pdf-lib lee las fotos desde el inicio de su memoria, y un Buffer chico de Node
 // comparte la suya con otros.
 const FOTO_JPG = bytesDe(
-
   '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAeACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD0iiiigAooooAKKKKACiiigAooooAKKKKAP//Z',
 )
 
@@ -56,6 +64,79 @@ function hojaCarta(dibujosTraidos: number) {
 
 function dibujosTraidos(hoja: PDFPage): number {
   return hoja.node.Resources()?.lookupMaybe(PDFName.of('XObject'), PDFDict)?.keys().length ?? 0
+}
+
+type Rectangulo = { x: number; y: number; ancho: number; alto: number }
+// Una matriz de PDF [a b c d e f]: escala (a, d), giro o inclinación (b, c) y
+// desplazamiento (e, f).
+type Matriz = readonly number[]
+const IDENTIDAD: Matriz = [1, 0, 0, 1, 0, 0]
+
+// Dónde quedó cada dibujo traído en una hoja del PDF unido (numeroDeHoja desde 1), en
+// puntos con dos decimales. Sigue las órdenes de dibujo de la hoja: "cm" desplaza o
+// escala, "q" y "Q" guardan y recuperan la posición, "Do" dibuja. Antes de escalarla,
+// una imagen mide 1 × 1 y una página traída, lo que dice su BBox.
+async function dibujosDeLaHoja(bytes: Uint8Array, numeroDeHoja: number): Promise<Rectangulo[]> {
+  const pdf = await PDFDocument.load(bytes)
+  const hoja = pdf.getPage(numeroDeHoja - 1)
+  const dibujos = hoja.node.Resources()?.lookup(PDFName.of('XObject'), PDFDict)
+  const rectangulos: Rectangulo[] = []
+  const guardadas: Matriz[] = []
+  let operandos: string[] = []
+  let matriz = IDENTIDAD
+  for (const palabra of ordenesDeLaHoja(pdf, hoja)) {
+    if (palabra === 'q') guardadas.push(matriz)
+    else if (palabra === 'Q') matriz = guardadas.pop() ?? IDENTIDAD
+    else if (palabra === 'cm') matriz = multiplicar(operandos.slice(-6).map(Number), matriz)
+    else if (palabra === 'Do') {
+      const dibujo = dibujos?.lookup(PDFName.of(operandos.at(-1)?.slice(1) ?? ''), PDFStream)
+      const [ancho, alto] = dibujo ? medidaSinEscalar(dibujo) : [0, 0]
+      const [a = 0, , , d = 0, e = 0, f = 0] = matriz
+      rectangulos.push({ x: redondo(e), y: redondo(f), ancho: redondo(a * ancho), alto: redondo(d * alto) })
+    }
+    operandos = ['q', 'Q', 'cm', 'Do'].includes(palabra) ? [] : [...operandos, palabra]
+  }
+  return rectangulos
+}
+
+function ordenesDeLaHoja(pdf: PDFDocument, hoja: PDFPage): string[] {
+  const contenido = hoja.node.Contents()
+  const partes = contenido instanceof PDFArray ? contenido.asArray() : [contenido]
+  return partes
+    .map((parte) => pdf.context.lookup(parte, PDFStream))
+    .map((flujo) => {
+      if (!(flujo instanceof PDFRawStream)) throw new Error('Se esperaban órdenes leídas de un PDF.')
+      return Buffer.from(decodePDFRawStream(flujo).decode()).toString('latin1')
+    })
+    .join('\n')
+    .split(/\s+/)
+}
+
+function medidaSinEscalar(dibujo: PDFStream): Medida {
+  if (dibujo.dict.get(PDFName.of('Subtype')) === PDFName.of('Image')) return [1, 1]
+  const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = dibujo.dict
+    .lookup(PDFName.of('BBox'), PDFArray)
+    .asArray()
+    .map((numero) => (numero instanceof PDFNumber ? numero.asNumber() : 0))
+  return [x2 - x1, y2 - y1]
+}
+
+// La matriz que resulta de aplicar primero m y después n.
+function multiplicar(m: Matriz, n: Matriz): Matriz {
+  const [ma = 0, mb = 0, mc = 0, md = 0, me = 0, mf = 0] = m
+  const [na = 0, nb = 0, nc = 0, nd = 0, ne = 0, nf = 0] = n
+  return [
+    ma * na + mb * nc,
+    ma * nb + mb * nd,
+    mc * na + md * nc,
+    mc * nb + md * nd,
+    me * na + mf * nc + ne,
+    me * nb + mf * nd + nf,
+  ]
+}
+
+function redondo(numero: number): number {
+  return Math.round(numero * 100) / 100
 }
 
 test('une la DJ y el documento de identidad en PDF: primero las hojas de la DJ y después el documento, en una hoja del mismo tamaño', async () => {
@@ -118,4 +199,19 @@ test('pone también la foto del documento en PNG', async () => {
     hojaCarta(0),
     hojaCarta(1),
   ])
+})
+
+test('la foto o la página del documento entra completa en la hoja, con margen y sin deformarse', async () => {
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+  const paginaAlta = await pdfFicticio([200, 400])
+
+  // La foto de 40 × 30 es más ancha que alta; la página, más alta que ancha.
+  const conLaFoto = await unirDeclaracionYDocumento(declaracion, { formato: 'jpg', bytes: FOTO_JPG })
+  const conLaPagina = await unirDeclaracionYDocumento(declaracion, { formato: 'pdf', bytes: paginaAlta })
+
+  // Con márgenes de media pulgada (36 puntos), en la hoja carta queda un espacio de 540 × 720.
+  // La foto llena el ancho (540 × 405, como 40 × 30) y queda centrada en el alto.
+  assert.deepEqual(await dibujosDeLaHoja(conLaFoto, 2), [{ x: 36, y: 193.5, ancho: 540, alto: 405 }])
+  // La página llena el alto (360 × 720, como 200 × 400) y queda centrada en el ancho.
+  assert.deepEqual(await dibujosDeLaHoja(conLaPagina, 2), [{ x: 126, y: 36, ancho: 360, alto: 720 }])
 })

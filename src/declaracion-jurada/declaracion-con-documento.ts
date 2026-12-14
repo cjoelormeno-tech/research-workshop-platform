@@ -16,22 +16,44 @@ export async function unirDeclaracionYDocumento(
 ): Promise<Uint8Array> {
   const unido = await PDFDocument.load(declaracion)
   // Las hojas del documento, del tamaño de las de la DJ.
-  const { width, height } = unido.getPage(0).getSize()
+  const medidaDeLaHoja = unido.getPage(0).getSize()
+  const { width, height } = medidaDeLaHoja
   if (documento.formato !== 'pdf') {
     const foto =
       documento.formato === 'jpg'
         ? await unido.embedJpg(documento.bytes)
         : await unido.embedPng(documento.bytes)
-    unido.addPage([width, height]).drawImage(foto)
+    unido.addPage([width, height]).drawImage(foto, lugarEnLaHoja(medidaDeLaHoja, foto))
     return unido.save()
   }
   const original = await PDFDocument.load(documento.bytes)
   const paginas = await unido.embedPdf(original, original.getPageIndices())
   for (const par of deADos(paginas)) {
     const hoja = unido.addPage([width, height])
-    for (const pagina of par) hoja.drawPage(pagina)
+    for (const pagina of par) hoja.drawPage(pagina, lugarEnLaHoja(medidaDeLaHoja, pagina))
   }
   return unido.save()
+}
+
+// Media pulgada, en puntos (1/72 de pulgada), como mide un PDF.
+const MARGEN = 36
+
+type Medida = { readonly width: number; readonly height: number }
+type Lugar = Medida & { readonly x: number; readonly y: number }
+
+// El lugar más grande donde el dibujo entra completo en la hoja, dentro del margen y sin
+// deformarse, centrado.
+function lugarEnLaHoja(hoja: Medida, dibujo: Medida): Lugar {
+  const espacio = { width: hoja.width - 2 * MARGEN, height: hoja.height - 2 * MARGEN }
+  const escala = Math.min(espacio.width / dibujo.width, espacio.height / dibujo.height)
+  const width = dibujo.width * escala
+  const height = dibujo.height * escala
+  return {
+    x: MARGEN + (espacio.width - width) / 2,
+    y: MARGEN + (espacio.height - height) / 2,
+    width,
+    height,
+  }
 }
 
 // Las dos caras van en la misma hoja; si hubiera más páginas, siguen de dos en dos.
