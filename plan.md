@@ -1066,7 +1066,8 @@ Apps Script:
 - [x] sin documento de identidad o sin firma subidos, pide subirlos y no arma nada
 - [x] descargarDeclaracion con un código vencido o inventado pide volver a ingresar
 - [x] descargarDeclaracion no arma la DJ si en esa sesión no se aceptó la DJ
-- [ ] descargarDeclaracion rechaza datos que no son del tipo esperado
+- [x] descargarDeclaracion rechaza datos que no son del tipo esperado, como un código
+      inventado
 - [ ] ante un error inesperado, descargarDeclaracion registra el contexto sin datos
       personales y muestra un mensaje genérico
 - [ ] descargarDeclaracion no guarda si la carpeta no es privada, si BD_Inscripciones no

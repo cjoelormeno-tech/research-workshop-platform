@@ -4,7 +4,9 @@ import { archivoVigente } from '../subir-documentos/documentos-subidos.ts'
 import {
   abrirDatosActualizados,
   abrirPestana,
+  esTextoCorto,
   leerEgresadosAlDia,
+  LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
 } from './compartido.ts'
 import { guardarEnLugarDelAnterior } from './paso-subir-documentos.ts'
@@ -32,11 +34,12 @@ type RespuestaDeDescarga =
 // Arma la DJ con los datos del egresado y su firma vigente, la convierte en PDF, la
 // guarda en la carpeta privada, en lugar de la anterior, y la entrega a la página.
 export function descargarDeclaracion(datos: unknown): RespuestaDeDescarga {
-  const { sesion } = datos as SolicitudDeDescarga
-  const documento = documentoDeLaSesion(sesion)
-  if (documento === null) {
+  const solicitud = leerDescarga(datos)
+  const documento = solicitud === null ? null : documentoDeLaSesion(solicitud.sesion)
+  if (solicitud === null || documento === null) {
     return { descargado: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
   }
+  const { sesion } = solicitud
   // Solo descarga la DJ quien la aceptó en esta misma sesión. Si la caché perdió la
   // marca, en la página la DJ ya no se ve: se vuelve al ingreso para aceptarla de nuevo.
   if (CacheService.getScriptCache().get(PREFIJO_DE_DECLARACION + sesion) !== DECLARACION_ACEPTADA) {
@@ -67,4 +70,13 @@ export function descargarDeclaracion(datos: unknown): RespuestaDeDescarga {
     mensaje: MENSAJE_DECLARACION_LISTA,
     contenido: Utilities.base64Encode(pdf),
   }
+}
+
+// Lo que llega del navegador puede venir manipulado: solo un código de sesión de largo
+// razonable. Lo demás se trata como un código inventado.
+function leerDescarga(datos: unknown): SolicitudDeDescarga | null {
+  if (typeof datos !== 'object' || datos === null) return null
+  const { sesion } = datos as Record<string, unknown>
+  if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)) return null
+  return { sesion }
 }

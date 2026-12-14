@@ -161,6 +161,25 @@ test('descargarDeclaracion no arma la DJ si en esa sesión no se aceptó la DJ',
   assert.equal(google.archivosEnDrive.length, 2)
 })
 
+test('descargarDeclaracion rechaza datos que no son del tipo esperado como un código inventado', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  subirLosDocumentos(contexto)
+
+  const resultados = [null, 'sesion-ficticia-1', {}, { sesion: 1 }, { sesion: 'x'.repeat(101) }].map(
+    (datos) => comoLoRecibeElNavegador(contexto.descargarDeclaracion(datos)),
+  )
+
+  for (const resultado of resultados) {
+    assert.deepEqual(resultado, {
+      descargado: false,
+      sesionVencida: true,
+      mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+    })
+  }
+  assert.equal(google.archivosEnDrive.length, 2)
+})
+
 test('descargarDeclaracion entrega el PDF a la página para descargarlo', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
