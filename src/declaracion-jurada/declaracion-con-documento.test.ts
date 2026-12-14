@@ -230,3 +230,24 @@ test('las dos caras van una debajo de la otra, cada una en su mitad de la hoja',
     { x: 36, y: 37, ancho: 540, alto: 340 },
   ])
 })
+
+test('une sin usar setTimeout, que Apps Script no tiene, aunque el documento tenga muchas páginas', async () => {
+  const declaracion = await pdfFicticio(HOJA_CARTA)
+  // pdf-lib hace una pausa cada 50 o 100 partes del PDF: así no traba un navegador.
+  const muchasPaginas = Array.from({ length: 60 }, () => CARA_DEL_DNI)
+  const documento = { formato: 'pdf', bytes: await pdfFicticio(...muchasPaginas) } as const
+  const setTimeoutReal = globalThis.setTimeout
+  let pausas = 0
+  globalThis.setTimeout = ((alCumplirse: () => void) => {
+    pausas += 1
+    return setTimeoutReal(alCumplirse, 0)
+  }) as typeof setTimeout
+
+  try {
+    await unirDeclaracionYDocumento(declaracion, documento)
+  } finally {
+    globalThis.setTimeout = setTimeoutReal
+  }
+
+  assert.equal(pausas, 0)
+})

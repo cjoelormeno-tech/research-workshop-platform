@@ -1,6 +1,6 @@
 // El PDF único que guarda la USMP (H7b, Joel, 14/12): la DJ firmada y, en la hoja que
 // sigue, el documento de identidad del egresado por ambas caras.
-import { PDFDocument } from 'pdf-lib'
+import { ParseSpeeds, PDFDocument } from 'pdf-lib'
 import type { PDFPage } from 'pdf-lib'
 
 import type { Formato } from '../subir-documentos/revisar-archivo.ts'
@@ -15,11 +15,16 @@ export async function unirDeclaracionYDocumento(
   declaracion: Uint8Array,
   documento: DocumentoDeIdentidad,
 ): Promise<Uint8Array> {
-  const unido = await PDFDocument.load(declaracion)
+  const unido = await PDFDocument.load(declaracion, SIN_PAUSAS_AL_LEER)
   if (documento.formato === 'pdf') await agregarLasPaginas(unido, documento.bytes)
   else await agregarLaFoto(unido, documento)
-  return unido.save()
+  return unido.save(SIN_PAUSAS_AL_GUARDAR)
 }
+
+// pdf-lib hace pausas con setTimeout para no trabar un navegador. Apps Script no tiene
+// setTimeout (ni navegador que trabar): se le pide trabajar de una vez.
+const SIN_PAUSAS_AL_LEER = { parseSpeed: ParseSpeeds.Fastest }
+const SIN_PAUSAS_AL_GUARDAR = { objectsPerTick: Infinity }
 
 async function agregarLaFoto(unido: PDFDocument, foto: DocumentoDeIdentidad): Promise<void> {
   const imagen =
@@ -30,7 +35,7 @@ async function agregarLaFoto(unido: PDFDocument, foto: DocumentoDeIdentidad): Pr
 }
 
 async function agregarLasPaginas(unido: PDFDocument, documento: Uint8Array): Promise<void> {
-  const original = await PDFDocument.load(documento)
+  const original = await PDFDocument.load(documento, SIN_PAUSAS_AL_LEER)
   const paginas = await unido.embedPdf(original, original.getPageIndices())
   for (const par of deADos(paginas)) {
     const hoja = agregarHojaComoLaDeLaDeclaracion(unido)
