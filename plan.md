@@ -1217,7 +1217,7 @@ como uno que no se puede leer: se guarda la DJ sola y el original queda en la ca
 - [x] una foto PNG de más de 16 megapíxeles no se une (una foto de celular de 12 MP sí)
 - [x] el registro dice el motivo cuando el documento no se puede leer (por ejemplo, con
       contraseña), sin datos personales
-- [ ] si el documento guardado ya no es PDF, PNG ni JPG (alguien lo cambió a mano en
+- [x] si el documento guardado ya no es PDF, PNG ni JPG (alguien lo cambió a mano en
       Drive), guarda la DJ sola
 
 Antes de publicar (no entra en esta historia):

@@ -150,10 +150,11 @@ async function conElDocumentoSiSePuede(
   }
 }
 
-// El documento de identidad, con el formato que reconoció H6 por sus primeros bytes.
+// El documento de identidad, con el formato que reconoció H6 por sus primeros bytes. Si
+// alguien lo cambió a mano en Drive, puede que ya no sea ninguno de los tres.
 function paraUnir(bytes: GoogleAppsScript.Byte[]): DocumentoDeIdentidad {
   const revision = revisarArchivo('documentoDeIdentidad', bytes)
-  if (!revision.valido) throw new Error('El documento de identidad guardado no es PDF, PNG ni JPG.')
+  if (!revision.valido) throw new DocumentoIlegible('no es PDF, PNG ni JPG')
   return { formato: revision.formato, bytes: sinSigno(bytes) }
 }
 

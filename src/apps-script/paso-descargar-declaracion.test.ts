@@ -162,6 +162,26 @@ test('si el documento de identidad tiene contraseña, el registro dice el motivo
   ])
 })
 
+test('si el documento guardado ya no es PDF, PNG ni JPG (alguien lo cambió a mano en Drive), guarda la DJ sola', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  contexto.subirDocumento({ sesion, cual: 'documentoDeIdentidad', contenido: enBase64(PDF_FICTICIO) })
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+  // Alguien con acceso a la carpeta reemplaza el contenido del documento por un texto.
+  const documentoEnDrive = google.archivosEnDrive[0]?.bytes ?? []
+  documentoEnDrive.splice(0, documentoEnDrive.length, ...Buffer.from('un texto cualquiera'))
+
+  const resultado = comoLoRecibeElNavegador(await contexto.descargarDeclaracion({ sesion }))
+
+  assert.equal((resultado as { descargado: boolean }).descargado, true)
+  const guardado = google.archivosEnDrive[2]?.bytes ?? []
+  assert.deepEqual(await hojasDe(sinSigno(guardado)), [{ medida: [595, 842], dibujosTraidos: 0 }])
+  assert.deepEqual(google.errores, [
+    'Se guardó la DJ sin el documento de identidad, que no se pudo leer (no es PDF, PNG ni JPG). Archivo: archivo-ficticio-1',
+  ])
+})
+
 test('descargarDeclaracion arma la DJ con la firma vigente y los datos que el egresado confirmó en la sesión', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
