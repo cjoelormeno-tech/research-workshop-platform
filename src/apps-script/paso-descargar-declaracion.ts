@@ -9,7 +9,11 @@ import {
   LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
 } from './compartido.ts'
-import { guardarEnLugarDelAnterior, MENSAJE_LIMITE_DE_SUBIDAS } from './paso-subir-documentos.ts'
+import {
+  guardarEnLugarDelAnterior,
+  MENSAJE_LIMITE_DE_SUBIDAS,
+  PESTANA_DOCUMENTOS_SUBIDOS,
+} from './paso-subir-documentos.ts'
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
@@ -17,7 +21,6 @@ import {
   PREFIJO_DE_DECLARACION,
 } from './sesion.ts'
 
-const PESTANA_DOCUMENTOS_SUBIDOS = 'Documentos subidos'
 const TIPO_PDF = 'application/pdf'
 const MENSAJE_DECLARACION_LISTA = 'Tu declaración jurada está lista.'
 const MENSAJE_DECLARACION_SIN_ACEPTAR = 'Primero acepta la declaración jurada para descargarla.'

@@ -1497,6 +1497,16 @@ Pruebas:
   dos veces (para el archivo vigente y para los títulos). Leerla una vez si crece.
 - (H6) Cada paso de la página limpia a mano sus restos de la persona anterior (datos, DJ,
   documentos). Si llega un cuarto paso, juntar esa limpieza en un solo lugar.
+- (H7) `src/apps-script/ingreso.test.ts` pasó las 1200 líneas: separarlo por paso
+  (ingreso, datos, DJ, documentos, descarga) y llevar sus ayudantes (`servidorEnMemoria`,
+  `servidorQueTarda`, `llegarALosDocumentos`...) a `src/test/`.
+- (H7) Las pruebas de `paso-descargar-declaracion.test.ts` repiten ayudantes de las de
+  `paso-subir-documentos` (aceptar la DJ, subir archivos, archivos ficticios): llevarlos a
+  `src/test/`.
+- (H7) La frase "Yo, ... identificado(a) con documento N.º ..." está en la página y en el
+  PDF: si cambia otra vez, dejarla en un solo lugar, como el Anexo 3.
+- (H7) `guardarEnLugarDelAnterior` sirve a H6 y a H7 y vive en `paso-subir-documentos.ts`:
+  pasarla a un archivo propio si la usa un tercer paso.
 
 ## Preguntas abiertas para el cliente
 
