@@ -187,8 +187,13 @@ function codificarBase64(bytes: number[]): string {
   return Buffer.from(bytes.map((byte) => byte & 0xff)).toString('base64')
 }
 
-// Como Utilities.newBlob: los bytes de un archivo, con su tipo y su nombre.
+// Como Utilities.newBlob: los bytes de un archivo, con su tipo y su nombre. Apps Script
+// trabaja con bytes con signo (Byte[] de Java, de -128 a 127): el doble no acepta otros,
+// como los de pdf-lib (de 0 a 255, en un Uint8Array).
 function blobEnMemoria(bytes: number[], tipo: string, nombre: string) {
+  if (!Array.isArray(bytes) || bytes.some((byte) => !Number.isInteger(byte) || byte < -128 || byte > 127)) {
+    throw new Error('Utilities.newBlob espera bytes con signo, de -128 a 127.')
+  }
   return { getBytes: () => bytes, getContentType: () => tipo, getName: () => nombre }
 }
 
