@@ -10,6 +10,7 @@ import {
   TITULOS_DE_DOCUMENTOS_SUBIDOS,
 } from '../test/dobles-de-google.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
+import { CARA_DEL_DNI, hojasDe, pdfFicticio } from '../test/pdf.ts'
 
 type Contexto = Awaited<ReturnType<typeof cargarPaquete>>
 
@@ -22,11 +23,14 @@ const SIN_CAMBIOS = {
   correoPersonal: '',
   celular: '',
 }
-// Archivos ficticios, con los primeros bytes de cada formato.
-const PDF_FICTICIO = [...Buffer.from('%PDF-1.7\ndocumento de identidad ficticio')]
+// Archivos ficticios, con los primeros bytes de cada formato. El documento de identidad
+// es un PDF de verdad, de una página: la DJ se guarda unida con él (H7b).
+const PDF_FICTICIO = [...(await pdfFicticio(CARA_DEL_DNI))]
 const PNG_FICTICIO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('firma ficticia')]
 const JPG_FICTICIO = [0xff, 0xd8, 0xff, ...Buffer.from('foto de una firma ficticia')]
 const enBase64 = (bytes: number[]) => Buffer.from(bytes).toString('base64')
+// Apps Script guarda los bytes con signo (de -128 a 127); pdf-lib los lee sin signo.
+const sinSigno = (bytes: readonly number[]) => Uint8Array.from(bytes, (byte) => byte & 0xff)
 
 // Como en la página: entra, confirma sus datos y acepta la DJ. Devuelve el código de sesión.
 function aceptarLaDeclaracion(contexto: Contexto): string {
@@ -63,6 +67,31 @@ test('descargarDeclaracion guarda el PDF en la carpeta privada y lo anota en "Do
     ['00000000', 'Documento de identidad', 'archivo-ficticio-1', AHORA_DE_PRUEBA],
     ['00000000', 'Firma', 'archivo-ficticio-2', AHORA_DE_PRUEBA],
     ['00000000', 'Declaración jurada', 'archivo-ficticio-3', AHORA_DE_PRUEBA],
+  ])
+})
+
+test('descargarDeclaracion guarda en la carpeta privada un solo PDF: la DJ y después el documento de identidad', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  // Un PDF de verdad, con una cara del documento en cada página.
+  const documentoDeIdentidad = await pdfFicticio(CARA_DEL_DNI, CARA_DEL_DNI)
+  contexto.subirDocumento({
+    sesion,
+    cual: 'documentoDeIdentidad',
+    contenido: Buffer.from(documentoDeIdentidad).toString('base64'),
+  })
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  await contexto.descargarDeclaracion({ sesion })
+
+  // Joel (14/12): la DJ firmada en la hoja 1 y las dos caras del documento en la hoja 2,
+  // del tamaño de la hoja de la DJ (la del doble de HtmlService es A4).
+  const guardado = google.archivosEnDrive[2]?.bytes ?? []
+  assert.match(htmlDelPdf(guardado), /Yo, Egresada de Prueba Ficticia Inventada/)
+  assert.deepEqual(await hojasDe(sinSigno(guardado)), [
+    { medida: [595, 842], dibujosTraidos: 0 },
+    { medida: [595, 842], dibujosTraidos: 2 },
   ])
 })
 

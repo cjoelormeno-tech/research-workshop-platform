@@ -1190,7 +1190,7 @@ Reglas (`src/declaracion-jurada/`):
       páginas recién al guardar)
 
 Apps Script:
-- [ ] descargarDeclaracion guarda en la carpeta privada un solo PDF: la DJ y después el
+- [x] descargarDeclaracion guarda en la carpeta privada un solo PDF: la DJ y después el
       documento de identidad
 - [ ] la descarga del egresado lleva solo la DJ (Joel, pregunta 36)
 - [ ] con una foto del documento, también guarda la DJ y el documento en un solo PDF

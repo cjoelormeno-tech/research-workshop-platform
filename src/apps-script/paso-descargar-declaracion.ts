@@ -1,6 +1,9 @@
 // H7: el egresado descarga su declaración jurada en PDF, con sus datos y su firma.
+import { unirDeclaracionYDocumento } from '../declaracion-jurada/declaracion-con-documento.ts'
+import type { DocumentoDeIdentidad } from '../declaracion-jurada/declaracion-con-documento.ts'
 import { declaracionParaImprimir } from '../declaracion-jurada/declaracion-para-imprimir.ts'
 import { archivoVigente } from '../subir-documentos/documentos-subidos.ts'
+import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import {
   abrirDatosActualizados,
   abrirPestana,
@@ -104,7 +107,12 @@ async function descargarConLaSesion({ sesion }: SolicitudDeDescarga): Promise<Re
     fecha: new Date(),
     firma: { tipo: firma.getContentType() ?? '', base64: Utilities.base64Encode(firma.getBytes()) },
   })
-  const pdf = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
+  const declaracion = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
+  // H7b (Joel, 14/12): en la carpeta queda un solo PDF, la DJ y después el documento.
+  const documentoDeIdentidad = DriveApp.getFileById(idDelDocumentoDeIdentidad).getBlob().getBytes()
+  const pdf = conSigno(
+    await unirDeclaracionYDocumento(sinSigno(declaracion), paraUnir(documentoDeIdentidad)),
+  )
   // Sin guardarla, la USMP no tendría la DJ firmada: tampoco se entrega.
   if (!guardarEnLugarDelAnterior(documento, 'declaracionJurada', pdf, 'pdf')) {
     return { descargado: false, mensaje: MENSAJE_LIMITE_DE_DESCARGAS }
@@ -114,6 +122,23 @@ async function descargarConLaSesion({ sesion }: SolicitudDeDescarga): Promise<Re
     mensaje: MENSAJE_DECLARACION_LISTA,
     contenido: Utilities.base64Encode(pdf),
   }
+}
+
+// El documento de identidad, con el formato que reconoció H6 por sus primeros bytes.
+function paraUnir(bytes: GoogleAppsScript.Byte[]): DocumentoDeIdentidad {
+  const revision = revisarArchivo('documentoDeIdentidad', bytes)
+  if (!revision.valido) throw new Error('El documento de identidad guardado no es PDF, PNG ni JPG.')
+  return { formato: revision.formato, bytes: sinSigno(bytes) }
+}
+
+// Apps Script entrega y recibe los bytes con signo (de -128 a 127); pdf-lib, sin signo
+// (de 0 a 255).
+function sinSigno(bytes: GoogleAppsScript.Byte[]): Uint8Array {
+  return Uint8Array.from(bytes, (byte) => byte & 0xff)
+}
+
+function conSigno(bytes: Uint8Array): GoogleAppsScript.Byte[] {
+  return Array.from(new Int8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength))
 }
 
 // Lo que llega del navegador puede venir manipulado: solo un código de sesión de largo
