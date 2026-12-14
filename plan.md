@@ -1092,11 +1092,34 @@ Página:
 - [x] al mostrar el paso de documentos, la página empieza sin el mensaje de descarga de la
       persona anterior (computadora compartida)
 
+Tras la revisión de código y de seguridad (14/12):
+- [ ] la firma no pasa del ancho del lugar de la firma (una foto de celular mide unos 4000
+      píxeles de ancho, varias veces una hoja A4)
+- [ ] tras el tope de 10 archivos en 24 horas, descargarDeclaracion no lee la firma ni arma
+      el PDF, y lo dice con un mensaje propio de la DJ
+- [ ] tras descargar, la página suelta el PDF de la memoria del navegador
+- [ ] (según la respuesta de Joel a la pregunta 34) al volver a entrar, la DJ se descarga
+      solo después de subir de nuevo la firma en esa sesión
+
 Antes de publicar (no entra en esta historia):
-- En la copia de prueba, descargar la DJ con una firma PNG y otra JPG de varios MB y revisar
-  que el PDF se vea bien: Apps Script convierte HTML en PDF con pocos estilos.
+- En la copia de prueba, descargar la DJ con una firma PNG y otra JPG de varios MB (y una
+  foto de celular de 12 MP) y revisar que el PDF se vea bien: Apps Script convierte HTML en
+  PDF con pocos estilos. Probar también la descarga en Safari del iPhone.
+- En la copia de prueba, provocar un fallo al armar el PDF y revisar que el registro no
+  copie datos de la DJ.
 - La página de la landing que muestra la app (/inscripcion) no debe impedir descargas: si
   su iframe usa `sandbox`, debe incluir `allow-downloads`.
+- (Revisión de seguridad) En una computadora compartida, la pestaña abierta deja descargar
+  la DJ durante la hora que dura la sesión: el botón "Terminar" de H8 debe cerrar la sesión
+  también en el servidor (borrar el código de la caché).
+- (Revisión de seguridad) Antes de leer la firma, comprobar que el archivo está en la
+  carpeta privada y es PNG o JPG, por si alguien edita a mano "Documentos subidos".
+- (Revisión de seguridad) Exigir en el código, no solo en el README, que la columna ID de
+  "Documentos subidos" esté en texto sin formato: si no, un carné "000123456" se leería
+  como otro documento.
+- (Revisión de seguridad) Si en otra pestaña se cambian el correo o el celular sin aceptar
+  la DJ, la DJ que se descarga después lleva esos datos: guardar al aceptar los datos con
+  que se mostró la DJ.
 
 Demostración: en la copia de prueba, entrar con un egresado ficticio, confirmar sus datos,
 aceptar la DJ, intentar descargarla antes de subir la firma, subir un documento y una firma
@@ -1494,7 +1517,12 @@ Pruebas:
   `paso-declaracion-jurada.ts`, `paso-subir-documentos.ts`) y lo que comparten está en
   `compartido.ts` y `sesion.ts`.
 - (H6) Al subir un archivo, `guardarEnLugarDelAnterior` lee la pestaña "Documentos subidos"
-  dos veces (para el archivo vigente y para los títulos). Leerla una vez si crece.
+  dos veces (para el archivo vigente y para los títulos). Leerla una vez si crece. (H7: al
+  descargar la DJ se lee cinco veces.)
+- (H7, revisión) `subirDocumento` y `descargarDeclaracion` revisan igual "sesión vigente y
+  DJ aceptada": extraer esa revisión a `sesion.ts` antes de que H8 la use por tercera vez.
+- (H7, revisión) El título "Declaración jurada de participación del taller de
+  investigación" está en la página y en el PDF: llevarlo a `anexo-3.ts` con la frase "Yo, ...".
 - (H6) Cada paso de la página limpia a mano sus restos de la persona anterior (datos, DJ,
   documentos). Si llega un cuarto paso, juntar esa limpieza en un solo lugar.
 - (H7) `src/apps-script/ingreso.test.ts` pasó las 1200 líneas: separarlo por paso
@@ -1567,6 +1595,15 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 33. (H7, sin apuro) Con el cambio de la pregunta 29, el punto 5 de la DJ dice "estaré sujeto a
     las evaluaciones del avance de la tesis". ¿Se deja "de la tesis" o pasa a "del trabajo de
     investigación"? (El punto 10 habla de la sustentación de una tesis y se deja igual.)
+34. (H7, revisión de seguridad; preguntada el 14/12) Quien conoce el DNI y la fecha de
+    nacimiento de un egresado puede entrar y descargar su DJ con el correo, el celular y la
+    firma completos. ¿Al volver a entrar, el egresado debe subir su firma otra vez para
+    descargar la DJ? (Recomendado: sí; la imagen de la firma sirve para falsificar
+    documentos.)
+35. (H7, para la universidad) ¿Basta el DNI y la fecha de nacimiento para descargar un
+    documento con la firma y los datos completos? ¿Cuánto tiempo se conserva cada DJ firmada
+    (hoy la anterior va a la papelera y Drive la borra a los 30 días)? ¿Tiene valor de firma
+    la imagen pegada en el PDF?
 
 ### Respondidas
 
