@@ -18,6 +18,7 @@ import {
   FOTO_JPG,
   FOTO_PNG,
   hojasDe,
+  PDF_CON_CONTRASENA,
   pdfFicticio,
   pngLiso,
 } from '../test/archivos-ficticios.ts'
@@ -225,17 +226,6 @@ test('une sin usar setTimeout, que Apps Script no tiene, aunque los PDF tengan m
 
   assert.equal(pausas, 0)
 })
-
-// Un PDF mínimo, con una hoja, que dice estar protegido con contraseña (lleva /Encrypt).
-const PDF_CON_CONTRASENA = [
-  '%PDF-1.4',
-  '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
-  '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
-  '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 243 153] >> endobj',
-  '4 0 obj << /Filter /Standard /V 1 /R 2 /O (x) /U (y) /P -4 >> endobj',
-  'trailer << /Root 1 0 R /Encrypt 4 0 R /Size 5 >>',
-  '%%EOF',
-].join('\n')
 
 test('si el documento no se puede leer (PDF dañado o con contraseña, o una foto dañada), lo dice con un error propio', async () => {
   const declaracion = await pdfFicticio(HOJA_CARTA)

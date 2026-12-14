@@ -56,6 +56,17 @@ function trozoDePng(tipo: string, datos: Buffer): Buffer {
   return Buffer.concat([largo, tipoYDatos, control])
 }
 
+// Un PDF mínimo, con una hoja, que dice estar protegido con contraseña (lleva /Encrypt).
+export const PDF_CON_CONTRASENA = [
+  '%PDF-1.4',
+  '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+  '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+  '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 243 153] >> endobj',
+  '4 0 obj << /Filter /Standard /V 1 /R 2 /O (x) /U (y) /P -4 >> endobj',
+  'trailer << /Root 1 0 R /Encrypt 4 0 R /Size 5 >>',
+  '%%EOF',
+].join('\n')
+
 // Un PDF ficticio con una página de cada medida, cada una con un rectángulo dibujado.
 export async function pdfFicticio(...paginas: Medida[]): Promise<Uint8Array> {
   const pdf = await PDFDocument.create()
