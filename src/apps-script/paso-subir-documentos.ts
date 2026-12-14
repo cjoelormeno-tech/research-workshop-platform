@@ -20,8 +20,11 @@ import {
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
+  FIRMA_SUBIDA,
   MENSAJE_SESION_VENCIDA,
   PREFIJO_DE_DECLARACION,
+  PREFIJO_DE_FIRMA,
+  SEGUNDOS_DE_SESION,
 } from './sesion.ts'
 
 // La carpeta privada de Drive donde van el documento de identidad y la firma (H6), y la
@@ -87,6 +90,10 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   if (!revision.valido) return { subido: false, mensaje: revision.mensaje }
   if (!guardarEnLugarDelAnterior(documento, cual, bytes, revision.formato)) {
     return { subido: false, mensaje: MENSAJE_LIMITE_DE_SUBIDAS }
+  }
+  // La DJ con la firma solo se descarga en la sesión en que se subió la firma (H7).
+  if (cual === 'firma') {
+    CacheService.getScriptCache().put(PREFIJO_DE_FIRMA + sesion, FIRMA_SUBIDA, SEGUNDOS_DE_SESION)
   }
   return { subido: true, mensaje: MENSAJES_DE_ARCHIVO_RECIBIDO[cual] }
 }

@@ -18,8 +18,10 @@ import {
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
+  FIRMA_SUBIDA,
   MENSAJE_SESION_VENCIDA,
   PREFIJO_DE_DECLARACION,
+  PREFIJO_DE_FIRMA,
 } from './sesion.ts'
 
 const TIPO_PDF = 'application/pdf'
@@ -27,6 +29,8 @@ const MENSAJE_DECLARACION_LISTA = 'Tu declaración jurada está lista.'
 const MENSAJE_DECLARACION_SIN_ACEPTAR = 'Primero acepta la declaración jurada para descargarla.'
 const MENSAJE_FALTAN_DOCUMENTOS =
   'Primero sube tu documento de identidad y tu firma para armar tu declaración jurada.'
+const MENSAJE_FIRMA_DE_OTRA_SESION =
+  'Para proteger tu firma, súbela otra vez y luego descarga tu declaración jurada.'
 // Quien descargó varias veces no subió "archivos": se le dice qué cuenta para el límite.
 const MENSAJE_LIMITE_DE_DESCARGAS =
   'Hoy ya no podemos armar otra declaración jurada: cada descarga cuenta para el límite de ' +
@@ -81,6 +85,11 @@ function descargarConLaSesion({ sesion }: SolicitudDeDescarga): RespuestaDeDesca
   const idDelDocumentoDeIdentidad = archivoVigente(pestana, documento, 'documentoDeIdentidad')
   if (idDeLaFirma === undefined || idDelDocumentoDeIdentidad === undefined) {
     return { descargado: false, mensaje: MENSAJE_FALTAN_DOCUMENTOS }
+  }
+  // Pregunta 34: quien entra solo con el documento y la fecha de nacimiento de otro no se
+  // lleva su firma ni sus datos completos.
+  if (CacheService.getScriptCache().get(PREFIJO_DE_FIRMA + sesion) !== FIRMA_SUBIDA) {
+    return { descargado: false, mensaje: MENSAJE_FIRMA_DE_OTRA_SESION }
   }
   // Antes de lo más pesado (leer la firma y convertir), para no trabajar de balde. El
   // guardado lo vuelve a revisar con el candado puesto.

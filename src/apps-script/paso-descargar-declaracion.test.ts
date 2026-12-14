@@ -275,18 +275,22 @@ test('descargarDeclaracion no guarda si la carpeta no es privada o si BD_Inscrip
   assert.match(google.errores[1] ?? '', /debe estar en America\/Lima/)
 })
 
-test('al volver a entrar, el egresado descarga su DJ con los archivos que ya había subido', async () => {
+test('al volver a entrar, descargarDeclaracion pide subir otra vez la firma y no arma la DJ', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
   subirLosDocumentos(contexto)
-  // Otro día u otra computadora: vuelve a pasar por sus datos y por la DJ, sin subir nada.
+  // Otro día u otra computadora, o alguien que conoce su documento y su fecha de
+  // nacimiento: vuelve a pasar por los datos y por la DJ, sin subir nada.
   const sesion = aceptarLaDeclaracion(contexto)
 
-  const resultado = comoLoRecibeElNavegador(contexto.descargarDeclaracion({ sesion }))
+  const resultado = contexto.descargarDeclaracion({ sesion })
 
-  assert.equal((resultado as { descargado: boolean }).descargado, true)
-  const html = htmlDelPdf(google.archivosEnDrive[2]?.bytes ?? [])
-  assert.ok(html.includes(`data:image/png;base64,${enBase64(PNG_FICTICIO)}`))
+  // Pregunta 34: quien no subió la firma en esta sesión no se lleva la de otro.
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    descargado: false,
+    mensaje: 'Para proteger tu firma, súbela otra vez y luego descarga tu declaración jurada.',
+  })
+  assert.equal(google.archivosEnDrive.length, 2)
 })
 
 test('descargarDeclaracion entrega el PDF a la página para descargarlo', async () => {

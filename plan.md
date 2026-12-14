@@ -1076,7 +1076,7 @@ Apps Script:
       la DJ aunque no se hubiera guardado)
 - [x] al volver a entrar, el egresado descarga su DJ con los archivos que ya había subido
       (pasa desde el inicio: la DJ se arma con los archivos de "Documentos subidos", no con
-      los de la sesión)
+      los de la sesión). Cambió tras la revisión de seguridad: ver la pregunta 34 abajo.
 
 Página:
 - [x] en el paso de documentos hay un botón "Descargar mi declaración jurada"
@@ -1098,8 +1098,12 @@ Tras la revisión de código y de seguridad (14/12):
 - [x] tras el tope de 10 archivos en 24 horas, descargarDeclaracion no lee la firma ni arma
       el PDF, y lo dice con un mensaje propio de la DJ
 - [x] tras descargar, la página suelta el PDF de la memoria del navegador
-- [ ] (según la respuesta de Joel a la pregunta 34) al volver a entrar, la DJ se descarga
-      solo después de subir de nuevo la firma en esa sesión
+- [x] (opción recomendada en la pregunta 34, mientras Joel responde) al volver a entrar,
+      descargarDeclaracion pide subir otra vez la firma y no arma la DJ. Reemplaza a la
+      prueba "al volver a entrar, el egresado descarga su DJ con los archivos que ya había
+      subido"
+- [ ] al volver a entrar y subir otra vez la firma, descarga la DJ sin subir de nuevo el
+      documento de identidad
 
 Antes de publicar (no entra en esta historia):
 - En la copia de prueba, descargar la DJ con una firma PNG y otra JPG de varios MB (y una
