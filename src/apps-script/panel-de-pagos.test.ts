@@ -373,6 +373,24 @@ test('si el correo del recibo no sale, el panel lo dice, el egresado sigue pendi
   ])
 })
 
+test('subirRecibo rechaza un número de recibo que no empieza con letra o número', async () => {
+  // En la hoja, un texto que empieza con "=", "+", "-" o "@" se puede tomar como fórmula.
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuestas = ['=1+1', '+51', '-1', '@a'].map((numeroDeRecibo) =>
+    contexto.subirRecibo({ documento: '00000000', numeroDeRecibo, contenido: PDF_DEL_RECIBO }),
+  )
+
+  const rechazo = {
+    subido: false,
+    mensaje: 'El número del recibo debe empezar con una letra o un número.',
+  }
+  assert.deepEqual(comoLoRecibeElNavegador(respuestas), [rechazo, rechazo, rechazo, rechazo])
+  assert.equal(google.correosEnviados.length, 0)
+  assert.equal(google.filasDeRecibos.length, 1)
+})
+
 test('si a la pestaña Recibos le falta una columna, no guarda el recibo ni envía el correo', async () => {
   // La pestaña se crea a mano: un título mal escrito no debe dejar un correo enviado sin su
   // fila, que el asistente volvería a enviar.

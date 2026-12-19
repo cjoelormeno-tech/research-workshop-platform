@@ -3,6 +3,7 @@ import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
 import { correoDelRecibo } from '../pagos/correo-del-recibo.ts'
 import { filaDelRecibo, recibosVigentes } from '../pagos/recibos.ts'
+import { EMPIEZA_CON_LETRA_O_NUMERO } from '../preinscripcion/comprobante.ts'
 import type { Comprobante } from '../preinscripcion/comprobante.ts'
 import { estaPreinscrito, leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
@@ -38,6 +39,8 @@ const MENSAJE_RECIBO_ILEGIBLE =
   'No pudimos leer el recibo. Elige el archivo otra vez e inténtalo de nuevo.'
 const MENSAJE_SIN_PREINSCRIPCION = 'Ese documento no tiene una preinscripción.'
 const MENSAJE_SIN_NUMERO_DE_RECIBO = 'Escribe el número del recibo de SAP.'
+const MENSAJE_NUMERO_DE_RECIBO_INVALIDO =
+  'El número del recibo debe empezar con una letra o un número.'
 const MENSAJE_CORREO_SIN_ENVIAR =
   'No pudimos enviar el recibo al correo del egresado. Inténtalo de nuevo en unos minutos.'
 
@@ -83,6 +86,10 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   // Joel (19/12, P12): con el número, Pagos cruza después el comprobante con su recibo.
   const numeroDeRecibo = solicitud.numeroDeRecibo.trim()
   if (numeroDeRecibo === '') return { subido: false, mensaje: MENSAJE_SIN_NUMERO_DE_RECIBO }
+  // Va a la hoja: lo que empieza con "=", "+", "-" o "@" la hoja lo puede tomar como fórmula.
+  if (!EMPIEZA_CON_LETRA_O_NUMERO.test(numeroDeRecibo)) {
+    return { subido: false, mensaje: MENSAJE_NUMERO_DE_RECIBO_INVALIDO }
+  }
   if (!estaPreinscrito(abrirPreinscripciones(propiedades), documento)) {
     return { subido: false, mensaje: MENSAJE_SIN_PREINSCRIPCION }
   }

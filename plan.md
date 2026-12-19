@@ -1523,7 +1523,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (19/12):
 - [x] sin la propiedad `CUENTAS_DE_PAGOS`, o con una coma de más, una cuenta vacía no entra
 - [x] reconoce la cuenta aunque la propiedad traiga mayúsculas o espacios
 - [x] si a la pestaña Recibos le falta una columna, no guarda el recibo ni envía el correo
-- [ ] rechaza un número de recibo que no empieza con letra o número (la hoja lo tomaría
+- [x] rechaza un número de recibo que no empieza con letra o número (la hoja lo tomaría
       como fórmula)
 - [ ] subirRecibo revisa y anota el recibo con el candado puesto
 - [ ] si otro asistente subió un recibo después de abrir el panel, no sube el nuevo y pide
