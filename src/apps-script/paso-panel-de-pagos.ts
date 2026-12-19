@@ -192,7 +192,15 @@ function leerLaGuiaDePagos(propiedades: Propiedades): GoogleAppsScript.Base.Blob
     )
     return []
   }
-  return [DriveApp.getFileById(idDeLaGuia).getBlob()]
+  try {
+    return [DriveApp.getFileById(idDeLaGuia).getBlob()]
+  } catch (error) {
+    console.error(
+      `No se pudo leer la guía de pagos de la propiedad ${PROPIEDAD_ID_GUIA_DE_PAGOS}: el correo del recibo salió sin la guía.`,
+      String(error),
+    )
+    return []
+  }
 }
 
 // Lo que llega del navegador puede venir manipulado, aun desde una cuenta autorizada:

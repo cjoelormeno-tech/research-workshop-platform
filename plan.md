@@ -1530,7 +1530,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (19/12):
       recargar
 - [x] la página envía con el recibo el número vigente que estaba viendo (vacío si estaba
       pendiente)
-- [ ] si la guía de pagos no se puede leer de Drive, el correo sale sin ella y lo registra
+- [x] si la guía de pagos no se puede leer de Drive, el correo sale sin ella y lo registra
 
 Antes de publicar (no entra en esta historia):
 - Crear la pestaña "Recibos" en BD_Inscripciones (ID, Número de recibo, ID del archivo,

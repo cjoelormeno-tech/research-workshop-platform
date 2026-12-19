@@ -344,6 +344,34 @@ test('sin la propiedad ID_GUIA_DE_PAGOS, el correo del recibo sale sin la guía 
   )
 })
 
+test('si la guía de pagos no se puede leer de Drive, el correo del recibo sale sin ella y lo registra', async () => {
+  // Por ejemplo, la guía se movió a la papelera: los recibos no se detienen por eso.
+  const google = googleConTresPreinscritos()
+  google.propiedades.setProperty('ID_GUIA_DE_PAGOS', 'id-de-una-guia-que-ya-no-esta')
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.subirRecibo({
+    documento: '00000000',
+    numeroDeRecibo: 'B001-0000001',
+    contenido: PDF_DEL_RECIBO,
+  })
+
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { subido: boolean }).subido, true)
+  const [correo] = google.correosEnviados
+  assert.deepEqual(
+    comoLoRecibeElNavegador(correo?.attachments?.map((adjunto) => adjunto.getName())),
+    ['recibo-de-pago.pdf'],
+  )
+  assert.ok(
+    google.errores.some((error) =>
+      error.startsWith(
+        'No se pudo leer la guía de pagos de la propiedad ID_GUIA_DE_PAGOS: el correo del recibo salió sin la guía.',
+      ),
+    ),
+    google.errores.join('\n'),
+  )
+})
+
 test('si el correo del recibo no sale, el panel lo dice, el egresado sigue pendiente y el error se registra sin datos personales', async () => {
   // "Recibo emitido" quiere decir que el egresado lo recibió: si no, Pagos lo vuelve a subir.
   const google = googleConTresPreinscritos()
