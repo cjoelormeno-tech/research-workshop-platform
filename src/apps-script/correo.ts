@@ -10,9 +10,10 @@ const PROPIEDAD_ID_LOGO_CORREO = 'ID_LOGO_CORREO'
 export function enviarCorreo(correo: Correo): void {
   const idDelLogo = PropertiesService.getScriptProperties().getProperty(PROPIEDAD_ID_LOGO_CORREO)
   if (!idDelLogo) {
-    MailApp.sendEmail(correo)
+    console.warn(`Falta la propiedad del script ${PROPIEDAD_ID_LOGO_CORREO}: el correo salió sin el logo.`)
+    MailApp.sendEmail(conFirma(correo, false))
     return
   }
   const logo = DriveApp.getFileById(idDelLogo).getBlob()
-  MailApp.sendEmail({ ...conFirma(correo), inlineImages: { [CLAVE_DEL_LOGO]: logo } })
+  MailApp.sendEmail({ ...conFirma(correo, true), inlineImages: { [CLAVE_DEL_LOGO]: logo } })
 }

@@ -235,6 +235,26 @@ test('el correo T1 termina con el botón de WhatsApp, "Atentamente," y el logo d
   )
 })
 
+test('sin la propiedad ID_LOGO_CORREO, el correo T1 sale sin logo y lo registra', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+
+  contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  const correo = correoT1(google)
+  assert.ok(correo.htmlBody.trimEnd().endsWith('<p>Atentamente,</p>'), correo.htmlBody)
+  assert.ok(!correo.htmlBody.includes('cid:'), correo.htmlBody)
+  assert.equal(correo.inlineImages, undefined)
+  assert.ok(
+    correo.body.endsWith('Atentamente,\nTaller Trabajo de Investigación – USMP Virtual'),
+    correo.body,
+  )
+  assert.deepEqual(google.avisos, [
+    'Falta la propiedad del script ID_LOGO_CORREO: el correo salió sin el logo.',
+  ])
+})
+
 test('el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la convocatoria vigente', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
