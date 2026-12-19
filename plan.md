@@ -568,8 +568,9 @@ Pruebas:
       remite a la DJ, porque no es una condición de la DJ)
 - [x] sin convocatoria vigente en BD_Calendario, la app responde que no hay convocatoria (si
       no puede leer BD_Calendario, sigue respondiendo sin fechas)
-- [ ] si la app responde que no hay convocatoria, la portada y "Inscríbete en línea" dicen
-      "Pronto anunciaremos las nuevas fechas" y no se ve ninguna fecha
+- [x] si la app responde que no hay convocatoria, la portada y "Inscríbete en línea" dicen
+      "Pronto anunciaremos las nuevas fechas" y no se ve ninguna fecha (se comprobó que
+      falla si se quita la regla que oculta de verdad lo marcado como oculto)
 - [ ] sin convocatoria, no se ve ningún botón "Inscríbete", y siguen a la vista el botón de
       "Contáctanos" y el botón flotante de WhatsApp
 

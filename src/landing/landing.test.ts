@@ -18,6 +18,26 @@ function textoVisible(elemento: Element | null | undefined): string | undefined 
   return elemento?.textContent?.replace(/\s+/g, ' ').trim()
 }
 
+// Se ve si ni él ni ninguno de sus contenedores está oculto (por ejemplo, con hidden).
+function estaALaVista(elemento: Element): boolean {
+  const ventana = elemento.ownerDocument.defaultView
+  for (let actual: Element | null = elemento; actual; actual = actual.parentElement) {
+    if (ventana?.getComputedStyle(actual).display === 'none') return false
+  }
+  return true
+}
+
+// Solo el texto que se ve: deja fuera lo que está dentro de una parte oculta.
+function textoALaVista(raiz: Element): string {
+  const documento = raiz.ownerDocument
+  const recorrido = documento.createTreeWalker(raiz, documento.defaultView?.NodeFilter.SHOW_TEXT)
+  const textos: string[] = []
+  for (let nodo = recorrido.nextNode(); nodo; nodo = recorrido.nextNode()) {
+    if (nodo.parentElement && estaALaVista(nodo.parentElement)) textos.push(nodo.textContent ?? '')
+  }
+  return textos.join(' ').replace(/\s+/g, ' ').trim()
+}
+
 // Los datos clave van en pares "título: valor" (por ejemplo, "Inicio: lunes 8 de...").
 function datoClave(documento: Document, titulo: string): string | undefined {
   const termino = [...documento.querySelectorAll('dt')].find((dt) => textoVisible(dt) === titulo)
@@ -169,6 +189,38 @@ test('si la app no responde, o falta una fecha, la página deja todas sus fechas
       caso,
     )
   }
+})
+
+// Así responde la app cuando BD_Calendario no tiene una convocatoria vigente.
+const SIN_CONVOCATORIA = { sinConvocatoria: true }
+
+const PRONTO = 'Pronto anunciaremos las nuevas fechas.'
+
+function avisosDePronto(documento: Document): Element[] {
+  return [...documento.querySelectorAll('p')].filter((parrafo) => textoVisible(parrafo) === PRONTO)
+}
+
+test('si la app responde que no hay convocatoria, la portada y "Inscríbete en línea" dicen "Pronto anunciaremos las nuevas fechas" y no se ve ninguna fecha', async () => {
+  const conConvocatoria = await abrirLandingConLaApp(async () => ({
+    ok: true,
+    json: async () => FECHAS_DE_OTRA_CONVOCATORIA,
+  }))
+  const sinConvocatoria = await abrirLandingConLaApp(async () => ({
+    ok: true,
+    json: async () => SIN_CONVOCATORIA,
+  }))
+
+  // Joel (19/12, P42): entre convocatorias, la página no muestra fechas viejas.
+  assert.deepEqual(avisosDePronto(conConvocatoria).filter(estaALaVista), [])
+  const avisos = avisosDePronto(sinConvocatoria).filter(estaALaVista)
+  assert.equal(avisos.length, 2)
+  assert.ok(avisos[0]?.closest('header.portada'), 'el primer aviso va en la portada')
+  assert.equal(avisos[1]?.closest('section'), elementoDeSeccion(sinConvocatoria, 'Inscríbete en línea'))
+  assert.deepEqual([...sinConvocatoria.querySelectorAll('[data-fecha]')].filter(estaALaVista), [])
+  assert.doesNotMatch(textoALaVista(sinConvocatoria.body), /\d+ de [a-z]+ de \d{4}/)
+  // Los pasos de inscripción se siguen viendo: explican cómo será la próxima vez.
+  const pasos = sinConvocatoria.querySelector('.pasos')
+  assert.ok(pasos && estaALaVista(pasos))
 })
 
 test('el título y el subtítulo nuevos, con el cierre de inscripciones y pagos y el inicio de asesoría', () => {
