@@ -90,13 +90,15 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   const { formato } = revision
   // Un nombre sin el documento ni el nombre del egresado, como los archivos de H6.
   const nombre = `recibo-${Utilities.getUuid()}.${formato}`
+  const recibos = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS)
+  const reemplazaAlAnterior = documentosConRecibo(recibos).has(documento)
   const archivo = abrirCarpetaPrivada(propiedades).createFile(
     Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre),
   )
   // "Recibo emitido" quiere decir que el egresado lo recibió: el correo sale antes de
   // anotarlo. El egresado recibe el recibo con un nombre claro, no el interno de la carpeta.
   try {
-    enviarCorreo(correoDelRecibo(egresado, fechas, urlDeLaApp), [
+    enviarCorreo(correoDelRecibo(egresado, fechas, urlDeLaApp, reemplazaAlAnterior), [
       Utilities.newBlob(bytes, TIPOS_MIME[formato], `recibo-de-pago.${formato}`),
       ...guiaDePagos,
     ])
@@ -105,7 +107,6 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
     archivo.setTrashed(true)
     return { subido: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
   }
-  const recibos = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS)
   const [titulos = []] = recibos.getDataRange().getValues()
   recibos.appendRow(filaDelRecibo(titulos, documento, numeroDeRecibo, archivo.getId()))
   return { subido: true, mensaje: 'El recibo quedó emitido.' }

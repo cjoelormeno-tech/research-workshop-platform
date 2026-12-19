@@ -1501,7 +1501,7 @@ Pruebas:
 - [x] si el correo del recibo no sale, el panel lo dice y el error se registra sin datos
       personales
 - [x] rechaza un recibo en un formato no permitido
-- [ ] reemplazar el recibo, sin comprobante subido, envía el nuevo con la nota "Este recibo
+- [x] reemplazar el recibo, sin comprobante subido, envía el nuevo con la nota "Este recibo
       reemplaza al anterior"
 - [ ] registra quién subió el recibo y cuándo
 - [ ] la dirección de la app con `?vista=pagos` abre la página del panel
@@ -1554,6 +1554,8 @@ Pruebas:
 - [ ] acepta el comprobante en PNG o JPG y rechaza otros formatos, también PDF
 - [ ] guarda el comprobante en la carpeta privada y pasa el estado a "en revisión"
 - [ ] avisa al asistente de pagos que hay un comprobante por validar
+- [ ] con el comprobante subido, el panel ya no deja reemplazar el recibo (P13; H9 lo deja
+      siempre porque aún no hay comprobantes)
 
 #### H11 Validar el comprobante
 

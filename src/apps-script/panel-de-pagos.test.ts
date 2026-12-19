@@ -335,3 +335,30 @@ test('subirRecibo rechaza un recibo que no está en PDF, PNG o JPG, y guarda un 
     'recibo-de-pago.png',
   )
 })
+
+test('reemplazar el recibo envía el nuevo con la nota "Este recibo reemplaza al anterior"', async () => {
+  // Joel (19/12, P13): un recibo que salió mal se reemplaza. Mientras no haya comprobantes
+  // (H10), siempre se puede.
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+  const recibo = { documento: '00000000', contenido: PDF_DEL_RECIBO }
+
+  contexto.subirRecibo({ ...recibo, numeroDeRecibo: 'B001-0000001' })
+  const reemplazo = contexto.subirRecibo({ ...recibo, numeroDeRecibo: 'B001-0000002' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(reemplazo), {
+    subido: true,
+    mensaje: 'El recibo quedó emitido.',
+  })
+  const [primero, segundo] = google.correosEnviados
+  assert.ok(!primero?.body.includes('reemplaza'), primero?.body)
+  assert.ok(
+    segundo?.body.includes(
+      'Hola, Egresada de Prueba: te enviamos adjunto tu recibo de pago por S/ 4,600.\n\n' +
+        'Este recibo reemplaza al anterior.',
+    ),
+    segundo?.body,
+  )
+  // La pestaña Recibos guarda los dos: el vigente es el último.
+  assert.equal(google.filasDeRecibos.length, 3)
+})
