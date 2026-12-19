@@ -27,6 +27,7 @@ const LONGITUD_MAXIMA_DEL_NUMERO_DE_RECIBO = 30
 const MENSAJE_RECIBO_ILEGIBLE =
   'No pudimos leer el recibo. Elige el archivo otra vez e inténtalo de nuevo.'
 const MENSAJE_SIN_PREINSCRIPCION = 'Ese documento no tiene una preinscripción.'
+const MENSAJE_SIN_NUMERO_DE_RECIBO = 'Escribe el número del recibo de SAP.'
 
 type Pendiente = {
   readonly documento: string
@@ -57,7 +58,10 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   if (!esCuentaDePagos(propiedades)) return { subido: false, mensaje: SIN_ACCESO.mensaje }
   const solicitud = leerSolicitudDeRecibo(datos)
   if (solicitud === null) return { subido: false, mensaje: MENSAJE_RECIBO_ILEGIBLE }
-  const { documento, numeroDeRecibo, contenido } = solicitud
+  const { documento, contenido } = solicitud
+  // Joel (19/12, P12): con el número, Pagos cruza después el comprobante con su recibo.
+  const numeroDeRecibo = solicitud.numeroDeRecibo.trim()
+  if (numeroDeRecibo === '') return { subido: false, mensaje: MENSAJE_SIN_NUMERO_DE_RECIBO }
   if (!estaPreinscrito(abrirPreinscripciones(propiedades), documento)) {
     return { subido: false, mensaje: MENSAJE_SIN_PREINSCRIPCION }
   }

@@ -190,3 +190,19 @@ test('subirRecibo rechaza datos que no son del tipo esperado y un egresado que n
   })
   assert.equal(google.filasDeRecibos.length, 1)
 })
+
+test('subirRecibo exige el número del recibo de SAP', async () => {
+  // Joel (19/12, P12): con el número, Pagos cruza después el comprobante con su recibo.
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+  const recibo = { documento: '00000000', contenido: PDF_DEL_RECIBO }
+
+  const respuestas = [
+    contexto.subirRecibo({ ...recibo, numeroDeRecibo: '' }),
+    contexto.subirRecibo({ ...recibo, numeroDeRecibo: '   ' }),
+  ]
+
+  const sinNumero = { subido: false, mensaje: 'Escribe el número del recibo de SAP.' }
+  assert.deepEqual(comoLoRecibeElNavegador(respuestas), [sinNumero, sinNumero])
+  assert.equal(google.filasDeRecibos.length, 1)
+})

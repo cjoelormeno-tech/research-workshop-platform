@@ -1494,7 +1494,7 @@ Pruebas:
 - [x] subirRecibo no deja a una cuenta no autorizada
 - [x] subirRecibo rechaza datos que no son del tipo esperado y un egresado que no está
       preinscrito
-- [ ] exige el número del recibo de SAP
+- [x] exige el número del recibo de SAP
 - [ ] envía el recibo al egresado con el monto, la fecha límite, el botón para subir el
       comprobante y la guía de pagos adjunta
 - [ ] rechaza un recibo en un formato no permitido
