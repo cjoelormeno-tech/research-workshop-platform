@@ -1,4 +1,6 @@
 // H8: el egresado con la documentación lista pide su recibo y queda preinscrito.
+import { revisarComprobante } from '../preinscripcion/comprobante.ts'
+import type { SolicitudDeComprobante } from '../preinscripcion/comprobante.ts'
 import { filaDeLaPreinscripcion } from '../preinscripcion/preinscripciones.ts'
 import { archivoVigente } from '../subir-documentos/documentos-subidos.ts'
 import type { CualDocumento } from '../subir-documentos/revisar-archivo.ts'
@@ -26,7 +28,9 @@ type RespuestaDePreinscripcion =
   | { readonly confirmado: false; readonly mensaje: string; readonly sesionVencida?: true }
 
 export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripcion {
-  const { sesion } = datos as { sesion: string }
+  const { sesion, ...solicitudDeComprobante } = datos as SolicitudDeComprobante & {
+    sesion: string
+  }
   const documento = documentoDeLaSesion(sesion)
   if (documento === null) {
     return { confirmado: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
@@ -47,12 +51,16 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
     const archivos = faltan.map((cual) => NOMBRES_DE_LOS_ARCHIVOS[cual]).join(' y ')
     return { confirmado: false, mensaje: `Antes de pedir tu recibo, sube ${archivos}.` }
   }
+  const revision = revisarComprobante(solicitudDeComprobante)
+  if (!revision.valido) return { confirmado: false, mensaje: revision.mensaje }
   const preinscripciones = abrirPestana(
     PropertiesService.getScriptProperties(),
     PROPIEDAD_ID_BD_INSCRIPCIONES,
     PESTANA_PREINSCRIPCIONES,
   )
   const [titulos = []] = preinscripciones.getDataRange().getValues()
-  preinscripciones.appendRow(filaDeLaPreinscripcion(titulos, documento, new Date()))
+  preinscripciones.appendRow(
+    filaDeLaPreinscripcion(titulos, documento, new Date(), revision.comprobante),
+  )
   return { confirmado: true, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
 }

@@ -1314,7 +1314,7 @@ Pruebas:
 - [x] no confirma si falta un paso y dice cuál falta
 - [x] confirma la preinscripción con boleta cuando todos los pasos están completos y la
       anota en "Preinscripciones"
-- [ ] con factura, exige RUC de 11 dígitos, razón social y dirección fiscal, y los anota
+- [x] con factura, exige RUC de 11 dígitos, razón social y dirección fiscal, y los anota
 - [ ] envía el correo T1 al correo actualizado del egresado, con el nombre del taller como
       remitente (correo en memoria)
 - [ ] el correo T1 termina con "Atentamente,", el logo de USMP Virtual y el botón de WhatsApp

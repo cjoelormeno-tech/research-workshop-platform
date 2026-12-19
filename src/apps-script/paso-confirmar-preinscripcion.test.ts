@@ -95,3 +95,46 @@ test('confirmarPreinscripcion con boleta confirma la preinscripción y la anota 
     ['00000000', AHORA_DE_PRUEBA, 'Boleta', '', '', ''],
   ])
 })
+
+// Una empresa ficticia: el RUC empieza con 20, como el de las personas jurídicas.
+const FACTURA = {
+  comprobante: 'factura',
+  ruc: '20000000001',
+  razonSocial: 'Empresa Ficticia S.A.C.',
+  direccionFiscal: 'Av. Inventada 123, Lima',
+}
+
+test('con factura, confirmarPreinscripcion exige RUC de 11 dígitos, razón social y dirección fiscal, y los anota', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+  const pedirElRecibo = (cambios: Record<string, string>) =>
+    comoLoRecibeElNavegador(contexto.confirmarPreinscripcion({ sesion, ...FACTURA, ...cambios }))
+
+  const incompletas = [
+    pedirElRecibo({ ruc: '2000000000' }),
+    pedirElRecibo({ ruc: '2000000000A' }),
+    pedirElRecibo({ razonSocial: '  ' }),
+    pedirElRecibo({ direccionFiscal: '' }),
+  ]
+  const completa = pedirElRecibo({ ruc: ' 20000000001 ' })
+
+  assert.deepEqual(incompletas, [
+    { confirmado: false, mensaje: 'Escribe el RUC de la empresa: son 11 dígitos.' },
+    { confirmado: false, mensaje: 'Escribe el RUC de la empresa: son 11 dígitos.' },
+    { confirmado: false, mensaje: 'Escribe la razón social de la empresa.' },
+    { confirmado: false, mensaje: 'Escribe la dirección fiscal de la empresa.' },
+  ])
+  assert.equal((completa as { confirmado: boolean }).confirmado, true)
+  assert.deepEqual(google.filasDePreinscripciones, [
+    TITULOS_DE_PREINSCRIPCIONES,
+    [
+      '00000000',
+      AHORA_DE_PRUEBA,
+      'Factura',
+      '20000000001',
+      'Empresa Ficticia S.A.C.',
+      'Av. Inventada 123, Lima',
+    ],
+  ])
+})
