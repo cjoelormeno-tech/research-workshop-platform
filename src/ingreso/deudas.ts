@@ -1,7 +1,7 @@
 // Lee la pestaña Deudas de BD_Inscripciones, donde el asistente de pagos marca
 // por adelantado a quién encontró una deuda en SAP. Recibe la hoja de Google
 // Sheets (en las pruebas, un doble en memoria).
-import { columnaConTitulo, documentoDeLaCelda } from '../hojas/hoja.ts'
+import { columnaConTitulo, documentoDeLaCelda, filaBajoSusTitulos } from '../hojas/hoja.ts'
 import type { Hoja } from '../hojas/hoja.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Deudas'
@@ -33,6 +33,15 @@ export function leerDocumentosConDeuda(
   })
   const conDeuda = [...ultimaMarca].filter(([, marca]) => marca === CON_DEUDA)
   return new Set(conDeuda.map(([documentoConDeuda]) => documentoConDeuda))
+}
+
+// H9b: la fila que agrega el panel cuando el asistente marca "con deuda".
+export function filaDeLaDeuda(titulos: readonly unknown[], documento: string): unknown[] {
+  return filaBajoSusTitulos(
+    titulos,
+    { [TITULOS.documento]: documento, [TITULOS.deuda]: CON_DEUDA },
+    NOMBRE_DE_LA_HOJA,
+  )
 }
 
 // Una marca escrita a mano ("Con deuda", "con deuda ") vale igual que la de la lista.

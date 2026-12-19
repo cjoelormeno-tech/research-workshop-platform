@@ -1,6 +1,7 @@
 // H9: el panel de pagos. Solo entran las cuentas de la propiedad CUENTAS_DE_PAGOS.
 import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
+import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { correoDelRecibo } from '../pagos/correo-del-recibo.ts'
 import { filaDelRecibo, recibosVigentes } from '../pagos/recibos.ts'
 import { EMPIEZA_CON_LETRA_O_NUMERO } from '../preinscripcion/comprobante.ts'
@@ -63,6 +64,7 @@ type Panel =
       readonly autorizado: true
       readonly pendientes: Preinscrito[]
       readonly conRecibo: ConRecibo[]
+      readonly conDeuda: Preinscrito[]
     }
 
 export function abrirPanelDePagos(): Panel {
@@ -231,6 +233,11 @@ export function cuentaDePagos(propiedades: Propiedades): string | null {
 // lo tienen, con el número del vigente (Joel, 19/12, P13: se puede reemplazar).
 function preinscritosDelPanel(propiedades: Propiedades) {
   const vigentes = recibosVigentes(abrirRecibos(propiedades))
+  // H9b: quien quedó con deuda no espera su recibo hasta que Pagos lo marque "sin deuda".
+  const conDeuda = leerDocumentosConDeuda(
+    abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, 'Deudas'),
+    (aviso) => console.warn(aviso),
+  )
   const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
   const preinscritos: Preinscrito[] = leerPreinscripciones(abrirPreinscripciones(propiedades))
     .sort((una, otra) => una.fecha.getTime() - otra.fecha.getTime())
@@ -243,11 +250,13 @@ function preinscritosDelPanel(propiedades: Propiedades) {
         comprobante: preinscripcion.comprobante,
       }
     })
+  const sinRecibo = preinscritos.filter((preinscrito) => !vigentes.has(preinscrito.documento))
   return {
-    pendientes: preinscritos.filter((preinscrito) => !vigentes.has(preinscrito.documento)),
+    pendientes: sinRecibo.filter((preinscrito) => !conDeuda.has(preinscrito.documento)),
     conRecibo: preinscritos.flatMap((preinscrito): ConRecibo[] => {
       const numeroDeRecibo = vigentes.get(preinscrito.documento)
       return numeroDeRecibo === undefined ? [] : [{ ...preinscrito, numeroDeRecibo }]
     }),
+    conDeuda: sinRecibo.filter((preinscrito) => conDeuda.has(preinscrito.documento)),
   }
 }

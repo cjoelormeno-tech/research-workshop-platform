@@ -95,6 +95,30 @@ test('envía al egresado un correo con la captura y el correo pagos@usmpvirtual.
   )
 })
 
+test('el egresado con deuda sale de la lista de pendientes de recibo y pasa a "Con deuda"', async () => {
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.marcarDeuda({ documento: '00000000', contenido: CAPTURA_DE_LA_DEUDA })
+
+  const { pendientes, conDeuda } = comoLoRecibeElNavegador(contexto.abrirPanelDePagos()) as {
+    pendientes: { documento: string }[]
+    conDeuda: unknown[]
+  }
+  assert.deepEqual(
+    pendientes.map(({ documento }) => documento),
+    ['00000002', '00000001'],
+  )
+  assert.deepEqual(conDeuda, [
+    {
+      documento: '00000000',
+      nombre: 'Egresada de Prueba Ficticia Inventada',
+      preinscritoEl: '21 de diciembre de 2026',
+      comprobante: { tipo: 'boleta' },
+    },
+  ])
+})
+
 test('rechaza una captura en un formato no permitido, o que no se puede leer', async () => {
   // Como en H6 y H9, el formato se reconoce por los primeros bytes del archivo.
   const google = googleConTresPreinscritos()

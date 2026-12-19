@@ -1,11 +1,18 @@
 // H9b: desde el panel de pagos, el asistente marca "con deuda" a un preinscrito, con la
 // captura de SAP, y el egresado recibe el aviso. Solo las cuentas de Pagos.
+import { filaDeLaDeuda } from '../ingreso/deudas.ts'
 import { correoDeLaDeuda } from '../pagos/correo-de-la-deuda.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
-import { abrirPreinscripciones, egresadoAlDia, esTextoCorto } from './compartido.ts'
+import {
+  abrirPestana,
+  abrirPreinscripciones,
+  egresadoAlDia,
+  esTextoCorto,
+  PROPIEDAD_ID_BD_INSCRIPCIONES,
+} from './compartido.ts'
 import { enviarCorreo } from './correo.ts'
 import {
   abrirRecibos,
@@ -46,6 +53,9 @@ export function marcarDeuda(datos: unknown): RespuestaDeLaMarca {
   // El egresado recibe la captura con un nombre claro.
   const adjunto = Utilities.newBlob(bytes, TIPOS_MIME[formato], `detalle-de-la-deuda.${formato}`)
   enviarCorreo(correoDeLaDeuda(egresadoAlDia(propiedades, documento), fechas), [adjunto])
+  const deudas = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, 'Deudas')
+  const [titulos = []] = deudas.getDataRange().getValues()
+  deudas.appendRow(filaDeLaDeuda(titulos, documento))
   return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
 }
 
