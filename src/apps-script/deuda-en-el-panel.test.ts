@@ -37,6 +37,31 @@ test('no deja marcar "con deuda" sin subir la captura', async () => {
   assert.equal(google.correosEnviados.length, 0)
 })
 
+test('solo marca "con deuda" a un preinscrito sin recibo', async () => {
+  // Joel (11/12): el asistente revisa la deuda en SAP antes de emitir el recibo.
+  const google = googleConTresPreinscritos()
+  google.filasDeRecibos.push([
+    '00000002',
+    'B001-0000001',
+    'id-de-un-recibo-ficticio',
+    new Date('2026-12-21T17:00:00Z'),
+    'pagos@example.com',
+  ])
+  const contexto = await cargarPaquete(google.globales)
+
+  const sinPreinscripcion = contexto.marcarDeuda({ documento: '00000009', contenido: CAPTURA_DE_LA_DEUDA })
+  const conRecibo = contexto.marcarDeuda({ documento: '00000002', contenido: CAPTURA_DE_LA_DEUDA })
+
+  assert.deepEqual(comoLoRecibeElNavegador([sinPreinscripcion, conRecibo]), [
+    { marcado: false, mensaje: 'Ese documento no tiene una preinscripción.' },
+    {
+      marcado: false,
+      mensaje: 'Ese egresado ya tiene su recibo: la deuda se marca antes de emitirlo.',
+    },
+  ])
+  assert.deepEqual(google.filasDeDeudas.slice(1), [])
+})
+
 test('rechaza una captura en un formato no permitido, o que no se puede leer', async () => {
   // Como en H6 y H9, el formato se reconoce por los primeros bytes del archivo.
   const google = googleConTresPreinscritos()
