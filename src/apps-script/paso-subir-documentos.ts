@@ -19,6 +19,7 @@ import {
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
 } from './compartido.ts'
+import type { Propiedades } from './compartido.ts'
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
@@ -135,10 +136,7 @@ export function guardarEnLugarDelAnterior(
   formato: Formato,
 ): 'guardado' | 'llegoAlTope' | 'yaPreinscrito' {
   const propiedades = PropertiesService.getScriptProperties()
-  const carpeta = DriveApp.getFolderById(
-    propiedadObligatoria(propiedades, PROPIEDAD_ID_CARPETA_DOCUMENTOS),
-  )
-  exigirCarpetaPrivada(carpeta)
+  const carpeta = abrirCarpetaPrivada(propiedades)
   const pestana = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DOCUMENTOS_SUBIDOS)
   exigirHoraDeLima(pestana)
   // Dos subidas a la vez leerían el mismo archivo anterior y una dejaría el suyo fuera
@@ -182,6 +180,15 @@ function mandarALaPapelera(idDelArchivo: string): void {
     // El ID del archivo no dice de quién es.
     console.warn(`No se pudo mandar a la papelera el archivo anterior ${idDelArchivo}.`, String(error))
   }
+}
+
+// La carpeta privada de los documentos (H6), que guarda también la DJ y los recibos.
+export function abrirCarpetaPrivada(propiedades: Propiedades): GoogleAppsScript.Drive.Folder {
+  const carpeta = DriveApp.getFolderById(
+    propiedadObligatoria(propiedades, PROPIEDAD_ID_CARPETA_DOCUMENTOS),
+  )
+  exigirCarpetaPrivada(carpeta)
+  return carpeta
 }
 
 // Los archivos heredan el acceso de la carpeta: compartida con un enlace o con todo
