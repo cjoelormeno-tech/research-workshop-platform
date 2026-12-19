@@ -89,3 +89,33 @@ test('la página del panel lista a los pendientes y sube el recibo con su númer
   assert.equal(textoDe(dom, 'mensaje-del-recibo-00000002'), 'El recibo quedó emitido.')
   dom.window.close()
 })
+
+test('la página del panel muestra los datos como texto, aunque traigan etiquetas HTML', () => {
+  // La razón social la escribe el egresado, y los nombres vienen de las hojas.
+  const conEtiquetas = '<img src="x" onerror="window.atacado = true">'
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => ({
+        autorizado: true,
+        pendientes: [
+          {
+            documento: '00000003',
+            nombre: conEtiquetas,
+            preinscritoEl: '23 de diciembre de 2026',
+            comprobante: {
+              tipo: 'factura',
+              ruc: '20000000001',
+              razonSocial: conEtiquetas,
+              direccionFiscal: 'Av. Inventada 123, Lima',
+            },
+          },
+        ],
+      }),
+    }),
+  )
+
+  assert.equal(dom.window.document.querySelectorAll('#pendientes img').length, 0)
+  assert.equal(filasDePendientes(dom)[0]?.[1], conEtiquetas)
+  assert.ok(filasDePendientes(dom)[0]?.[3]?.includes(`Razón social: ${conEtiquetas}`))
+  dom.window.close()
+})
