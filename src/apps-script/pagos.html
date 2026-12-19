@@ -181,6 +181,11 @@
               })
               .subirRecibo({ documento, numeroDeRecibo: numero.value, contenido })
           })
+          lector.addEventListener('error', () => {
+            mensaje.textContent =
+              'No pudimos leer el archivo. Elige el archivo otra vez e inténtalo de nuevo.'
+            boton.disabled = false
+          })
           lector.readAsDataURL(archivo.files[0])
         })
         return formulario

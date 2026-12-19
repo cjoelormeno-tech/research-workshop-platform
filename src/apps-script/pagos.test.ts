@@ -174,6 +174,37 @@ test('si el servidor falla, la página del panel lo dice (al abrir y al subir un
   dom.window.close()
 })
 
+test('si no puede leer el archivo del recibo, la página lo dice y el botón vuelve a funcionar', async () => {
+  let llamadas = 0
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+      subirRecibo: () => {
+        llamadas += 1
+        return { subido: true, mensaje: 'El recibo quedó emitido.' }
+      },
+    }),
+  )
+  const { window } = dom
+  class LectorQueFalla extends window.EventTarget {
+    readAsDataURL(): void {
+      setTimeout(() => this.dispatchEvent(new window.Event('error')))
+    }
+  }
+  Object.defineProperty(window, 'FileReader', { value: LectorQueFalla, configurable: true })
+  const formulario = window.document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000001')!
+  window.document.querySelector<HTMLInputElement>('#numero-de-recibo-00000001')!.value = 'B001-0000001'
+  elegirArchivo(dom, 'archivo-del-recibo-00000001', PDF_DEL_RECIBO, 'recibo.pdf', 'application/pdf')
+
+  formulario.requestSubmit()
+
+  const pideOtro = 'No pudimos leer el archivo. Elige el archivo otra vez e inténtalo de nuevo.'
+  await esperarHasta(() => textoDe(dom, 'mensaje-del-recibo-00000001') === pideOtro)
+  assert.equal(formulario.querySelector('button')?.disabled, false)
+  assert.equal(llamadas, 0)
+  dom.window.close()
+})
+
 test('la página del panel muestra los datos como texto, aunque traigan etiquetas HTML', () => {
   // La razón social la escribe el egresado, y los nombres vienen de las hojas.
   const conEtiquetas = '<img src="x" onerror="window.atacado = true">'

@@ -1512,7 +1512,7 @@ Pruebas:
 - [x] mientras sube un recibo, su botón queda desactivado (sin dos correos por un doble clic)
 - [x] si el servidor falla, la página del panel lo dice (al abrir y al subir un recibo, y
       el botón vuelve a funcionar)
-- [ ] si no puede leer el archivo del recibo, la página lo dice y el botón vuelve a funcionar
+- [x] si no puede leer el archivo del recibo, la página lo dice y el botón vuelve a funcionar
 - [ ] el panel también lista a quienes ya tienen recibo y sin comprobante, para reemplazarlo
       (P13), con el número del recibo vigente
 
