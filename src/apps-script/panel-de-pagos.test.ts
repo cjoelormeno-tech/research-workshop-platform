@@ -3,40 +3,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { comoLoRecibeElNavegador, googleEnMemoria } from '../test/dobles-de-google.ts'
 import {
-  comoLoRecibeElNavegador,
-  FILAS_DE_PRUEBA_BD_EGRESADOS,
-  googleEnMemoria,
-} from '../test/dobles-de-google.ts'
+  GUIA_FICTICIA,
+  googleConTresPreinscritos,
+  PDF_DEL_RECIBO,
+  SIN_ACCESO,
+} from '../test/panel-de-pagos.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
-
-const SIN_ACCESO = { autorizado: false, mensaje: 'Sin acceso' }
-// Un recibo ficticio en PDF, como lo sube el panel: en base64.
-const PDF_DEL_RECIBO = Buffer.from('%PDF-1.4 recibo ficticio').toString('base64')
-const [TITULOS_DE_BD_EGRESADOS = [], EGRESADA_DE_PRUEBA = []] = FILAS_DE_PRUEBA_BD_EGRESADOS
-
-// Otro egresado ficticio de la MSC, como la egresada de prueba con otro documento y nombre.
-function egresadoFicticio(documento: string, nombres: string): unknown[] {
-  return [documento, EGRESADA_DE_PRUEBA[1], nombres, ...EGRESADA_DE_PRUEBA.slice(3)]
-}
-
-// Tres egresados ficticios preinscritos: 00000000, 00000001 y 00000002.
-function googleConTresPreinscritos() {
-  const google = googleEnMemoria([
-    TITULOS_DE_BD_EGRESADOS,
-    EGRESADA_DE_PRUEBA,
-    egresadoFicticio('00000001', 'Egresado Uno'),
-    egresadoFicticio('00000002', 'Egresada Dos'),
-  ])
-  google.filasDePreinscripciones.push(
-    ['00000001', new Date('2026-12-22T14:00:00Z'), 'Boleta', '', '', ''],
-    ['00000000', new Date('2026-12-21T15:00:00Z'), 'Boleta', '', '', ''],
-    ['00000002', new Date('2026-12-21T16:00:00Z'), 'Boleta', '', '', ''],
-  )
-  google.cuentaQueEntra.correo = 'pagos@example.com'
-  prepararElCorreoDelRecibo(google)
-  return google
-}
 
 test('abrirPanelDePagos no deja entrar a una cuenta no autorizada', async () => {
   // Las cuentas autorizadas están en la propiedad CUENTAS_DE_PAGOS. Un egresado entra sin
@@ -271,20 +245,6 @@ test('subirRecibo exige el número del recibo de SAP', async () => {
 
 // La guía de pagos de USMP Virtual (Joel, 19/12, P10), un PDF ficticio en el Drive de la
 // cuenta dueña, y la dirección de la app para el botón "Subir mi comprobante".
-const GUIA_FICTICIA = [...Buffer.from('%PDF-1.4 guia de pagos ficticia')]
-
-function prepararElCorreoDelRecibo(google: ReturnType<typeof googleEnMemoria>): void {
-  google.archivosEnDrive.push({
-    id: 'id-de-prueba-de-la-guia',
-    carpeta: 'id-de-prueba-de-otra-carpeta',
-    nombre: 'guia-de-pagos-usmp-virtual.pdf',
-    tipo: 'application/pdf',
-    bytes: GUIA_FICTICIA,
-  })
-  google.propiedades.setProperty('ID_GUIA_DE_PAGOS', 'id-de-prueba-de-la-guia')
-  google.propiedades.setProperty('URL_DE_LA_APP', 'https://example.com/inscripcion')
-}
-
 test('al subir el recibo, envía al egresado el correo con el monto, la fecha límite, el botón y la guía de pagos adjunta', async () => {
   // Borrador B2 (Joel, 19/12, P15) con las formas de pago de P10.
   const google = googleConTresPreinscritos()
