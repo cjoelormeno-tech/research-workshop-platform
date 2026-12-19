@@ -419,6 +419,32 @@ test('al confirmar, guarda en la carpeta privada el PDF único (DJ y documento),
   ])
 })
 
+test('si la firma cambia mientras se arma el PDF único, no confirma y pide volver a pulsar el botón', async () => {
+  // Otra pestaña sube una firma nueva justo después de guardar el PDF único: el PDF quedó
+  // con la firma anterior, y la USMP guardaría una DJ con una firma que ya no vale.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+  const { filasDeDocumentosSubidos } = google
+  filasDeDocumentosSubidos.push = (...filas: unknown[][]) => {
+    const conLaFirmaNueva = filas.some((fila) => fila[1] === 'Declaración jurada')
+      ? [...filas, ['00000000', 'Firma', 'id-de-una-firma-nueva', AHORA_DE_PRUEBA]]
+      : filas
+    return Array.prototype.push.apply(filasDeDocumentosSubidos, conLaFirmaNueva)
+  }
+
+  const respuesta = await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    confirmado: false,
+    mensaje:
+      'Tu documento de identidad o tu firma cambiaron mientras confirmábamos. Vuelve a pulsar ' +
+      '"Documentación lista, emitir recibo".',
+  })
+  assert.equal(google.filasDePreinscripciones.length, 1)
+  assert.equal(google.correosEnviados.length, 0)
+})
+
 test('si llegó al tope de 10 archivos en 24 horas, no confirma ni avisa y le pide volver mañana', async () => {
   // Sin el PDF único, la USMP no tendría su DJ firmada.
   const google = googleEnMemoria()

@@ -48,6 +48,10 @@ const LONGITUD_MAXIMA_DE_UN_DATO_DE_LA_FACTURA = 150
 const MENSAJE_COMPROBANTE_ILEGIBLE =
   'Revisa tu comprobante: elige boleta o factura y, con factura, escribe el RUC, la razón ' +
   `social y la dirección fiscal (hasta ${LONGITUD_MAXIMA_DE_UN_DATO_DE_LA_FACTURA} caracteres cada uno).`
+// El PDF único quedó con un archivo que ya no vale: al volver a pulsar se arma de nuevo.
+const MENSAJE_ARCHIVOS_CAMBIARON =
+  'Tu documento de identidad o tu firma cambiaron mientras confirmábamos. Vuelve a pulsar ' +
+  '"Documentación lista, emitir recibo".'
 const MENSAJE_ERROR_AL_CONFIRMAR =
   'Tuvimos un problema al confirmar tu preinscripción. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 const NOMBRES_DE_LOS_ARCHIVOS: Readonly<Record<CualDocumento, string>> = {
@@ -112,7 +116,17 @@ async function confirmarConLaSesion(
   if ((await guardarElPdfUnico(egresado, archivos)) === null) {
     return { confirmado: false, mensaje: MENSAJE_LIMITE_DE_ARCHIVOS }
   }
-  if (anotarSiEsNueva(preinscripciones, documento, revision.comprobante)) {
+  const anotacion = anotarSiEsNueva(
+    preinscripciones,
+    propiedades,
+    documento,
+    archivos,
+    revision.comprobante,
+  )
+  if (anotacion === 'archivosCambiaron') {
+    return { confirmado: false, mensaje: MENSAJE_ARCHIVOS_CAMBIARON }
+  }
+  if (anotacion === 'anotada') {
     // Fuera del candado: enviar correos tarda, y los demás egresados esperarían.
     enviarSinDetenerse(
       correoDeConfirmacion(egresado, fechas.cierreDeInscripciones),
@@ -185,19 +199,28 @@ function sinDirecciones(texto: string): string {
 }
 
 // Dos clics a la vez verían los dos que aún no hay fila: de la revisión a la fila nueva,
-// de a uno. false si otro clic ya la había anotado.
+// de a uno. Con el mismo candado, otra pestaña no puede cambiar el documento ni la firma
+// entre la revisión y la fila: si cambiaron mientras se armaba el PDF único, no se anota.
 function anotarSiEsNueva(
   preinscripciones: GoogleAppsScript.Spreadsheet.Sheet,
+  propiedades: Propiedades,
   documento: string,
+  archivosDelPdf: ArchivosVigentes,
   comprobante: Comprobante,
-): boolean {
+): 'anotada' | 'yaEstaba' | 'archivosCambiaron' {
   const candado = LockService.getScriptLock()
   candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
   try {
-    if (estaPreinscrito(preinscripciones, documento)) return false
+    if (estaPreinscrito(preinscripciones, documento)) return 'yaEstaba'
+    const vigentes = leerArchivosVigentes(propiedades, documento)
+    const sonLosDelPdf =
+      typeof vigentes !== 'string' &&
+      vigentes.idDelDocumentoDeIdentidad === archivosDelPdf.idDelDocumentoDeIdentidad &&
+      vigentes.idDeLaFirma === archivosDelPdf.idDeLaFirma
+    if (!sonLosDelPdf) return 'archivosCambiaron'
     const [titulos = []] = preinscripciones.getDataRange().getValues()
     preinscripciones.appendRow(filaDeLaPreinscripcion(titulos, documento, new Date(), comprobante))
-    return true
+    return 'anotada'
   } finally {
     candado.releaseLock()
   }
