@@ -434,6 +434,33 @@ test('al volver a entrar, ingresarALaApp dice que la preinscripción está confi
   assert.ok(respuesta.datos)
 })
 
+test('ya preinscrito, confirmarDatos guarda el correo y el celular nuevos, pero no cambia los nombres', async () => {
+  // Joel (19/12, P6): sus nombres ya están en la DJ y en el recibo.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  await contexto.confirmarPreinscripcion({ sesion: completarLosPasos(contexto), comprobante: 'boleta' })
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  const filasAntes = google.filasDeDatosActualizados.length
+
+  const respuesta = contexto.confirmarDatos({
+    sesion,
+    nombres: 'Otra Persona',
+    apellidoPaterno: 'Cambiada',
+    apellidoMaterno: 'También',
+    correoPersonal: 'correo-nuevo@example.com',
+    celular: '911111111',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    confirmado: true,
+    preinscrito: true,
+    mensaje: 'Gracias. Guardamos tu correo y tu celular.',
+  })
+  assert.deepEqual(google.filasDeDatosActualizados.slice(filasAntes), [
+    ['00000000', AHORA_DE_PRUEBA, '', '', '', 'correo-nuevo@example.com', '911111111'],
+  ])
+})
+
 test('el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la convocatoria vigente', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

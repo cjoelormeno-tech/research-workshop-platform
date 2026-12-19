@@ -4,11 +4,16 @@ import { revisarCambios } from '../confirmar-datos/datos-de-contacto.ts'
 import type { DatosDeContacto } from '../confirmar-datos/datos-de-contacto.ts'
 import { datosDeLaDeclaracion } from '../declaracion-jurada/declaracion-jurada.ts'
 import type { DatosDeLaDeclaracion } from '../declaracion-jurada/declaracion-jurada.ts'
+import type { Egresado } from '../ingreso/reconocer-egresado.ts'
+import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import {
   abrirDatosActualizados,
+  abrirPestana,
   esTextoCorto,
   leerEgresadosAlDia,
   LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
+  PESTANA_PREINSCRIPCIONES,
+  PROPIEDAD_ID_BD_INSCRIPCIONES,
 } from './compartido.ts'
 import {
   DECLARACION_MOSTRADA,
@@ -19,6 +24,7 @@ import {
 } from './sesion.ts'
 
 const MENSAJE_DATOS_CONFIRMADOS = 'Gracias. Tus datos están confirmados.'
+const MENSAJE_CONTACTO_GUARDADO = 'Gracias. Guardamos tu correo y tu celular.'
 const MENSAJE_ERROR_AL_CONFIRMAR =
   'Tuvimos un problema al guardar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 const MENSAJE_DATOS_DE_CONTACTO_ILEGIBLES =
@@ -31,6 +37,7 @@ type RespuestaDeConfirmacion =
       readonly mensaje: string
       readonly declaracion: DatosDeLaDeclaracion
     }
+  | { readonly confirmado: true; readonly preinscrito: true; readonly mensaje: string }
   | { readonly confirmado: false; readonly mensaje: string; readonly sesionVencida?: true }
 
 const SESION_VENCIDA = {
@@ -65,7 +72,16 @@ function confirmarConLaSesion(solicitud: SolicitudDeConfirmacion): RespuestaDeCo
   const egresados = leerEgresadosAlDia(propiedades, pestanaDeDatosActualizados)
   const egresado = egresados.find((candidato) => candidato.documento === documento)
   if (!egresado) return SESION_VENCIDA
-  const revision = revisarCambios(egresado, propuestos)
+  const preinscrito = estaPreinscrito(
+    abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_PREINSCRIPCIONES),
+    documento,
+  )
+  // Joel (19/12, P6): ya preinscrito, solo cambian el correo y el celular; sus nombres ya
+  // están en la DJ y en el recibo.
+  const revision = revisarCambios(
+    egresado,
+    preinscrito ? { ...propuestos, ...nombresDe(egresado) } : propuestos,
+  )
   if (!revision.valido) return { confirmado: false, mensaje: revision.mensaje }
   if (Object.keys(revision.cambios).length > 0) {
     const [titulos = []] = pestanaDeDatosActualizados.getDataRange().getValues()
@@ -73,6 +89,7 @@ function confirmarConLaSesion(solicitud: SolicitudDeConfirmacion): RespuestaDeCo
       filaDeDatosActualizados(titulos, documento, new Date(), revision.cambios),
     )
   }
+  if (preinscrito) return { confirmado: true, preinscrito: true, mensaje: MENSAJE_CONTACTO_GUARDADO }
   // Solo se puede aceptar la DJ que el servidor mostró en esta sesión.
   CacheService.getScriptCache().put(
     PREFIJO_DE_DECLARACION + sesion,
@@ -84,6 +101,10 @@ function confirmarConLaSesion(solicitud: SolicitudDeConfirmacion): RespuestaDeCo
     mensaje: MENSAJE_DATOS_CONFIRMADOS,
     declaracion: datosDeLaDeclaracion({ ...egresado, ...revision.cambios }),
   }
+}
+
+function nombresDe({ nombres, apellidoPaterno, apellidoMaterno }: Egresado) {
+  return { nombres, apellidoPaterno, apellidoMaterno }
 }
 
 const CAMPOS_DE_LA_CONFIRMACION = [
