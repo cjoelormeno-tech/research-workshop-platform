@@ -8,10 +8,9 @@ import { declaracionParaImprimir } from '../declaracion-jurada/declaracion-para-
 import { archivoVigente } from '../subir-documentos/documentos-subidos.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import {
-  abrirDatosActualizados,
   abrirPestana,
+  egresadoAlDia,
   esTextoCorto,
-  leerEgresadosAlDia,
   LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
 } from './compartido.ts'
@@ -83,10 +82,7 @@ async function descargarConLaSesion({ sesion }: SolicitudDeDescarga): Promise<Re
     return { descargado: false, sesionVencida: true, mensaje: MENSAJE_DECLARACION_SIN_ACEPTAR }
   }
   const propiedades = PropertiesService.getScriptProperties()
-  const egresado = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades)).find(
-    (candidato) => candidato.documento === documento,
-  )
-  if (!egresado) throw new Error('No se encontró en BD_Egresados al egresado de la sesión.')
+  const egresado = egresadoAlDia(propiedades, documento)
   const pestana = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DOCUMENTOS_SUBIDOS)
   // Joel (13/12, pregunta 31): la DJ se arma al final, con los dos archivos ya subidos.
   const idDeLaFirma = archivoVigente(pestana, documento, 'firma')

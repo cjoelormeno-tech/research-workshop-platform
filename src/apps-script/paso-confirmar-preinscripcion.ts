@@ -5,12 +5,7 @@ import { correoDeConfirmacion } from '../preinscripcion/correo-de-confirmacion.t
 import { filaDeLaPreinscripcion } from '../preinscripcion/preinscripciones.ts'
 import { archivoVigente } from '../subir-documentos/documentos-subidos.ts'
 import type { CualDocumento } from '../subir-documentos/revisar-archivo.ts'
-import {
-  abrirDatosActualizados,
-  abrirPestana,
-  leerEgresadosAlDia,
-  PROPIEDAD_ID_BD_INSCRIPCIONES,
-} from './compartido.ts'
+import { abrirPestana, egresadoAlDia, PROPIEDAD_ID_BD_INSCRIPCIONES } from './compartido.ts'
 import { PESTANA_DOCUMENTOS_SUBIDOS } from './paso-subir-documentos.ts'
 import {
   DECLARACION_ACEPTADA,
@@ -45,8 +40,9 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
   if (CacheService.getScriptCache().get(PREFIJO_DE_DECLARACION + sesion) !== DECLARACION_ACEPTADA) {
     return { confirmado: false, sesionVencida: true, mensaje: MENSAJE_DECLARACION_SIN_ACEPTAR }
   }
+  const propiedades = PropertiesService.getScriptProperties()
   const documentosSubidos = abrirPestana(
-    PropertiesService.getScriptProperties(),
+    propiedades,
     PROPIEDAD_ID_BD_INSCRIPCIONES,
     PESTANA_DOCUMENTOS_SUBIDOS,
   )
@@ -60,7 +56,7 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
   const revision = revisarComprobante(solicitudDeComprobante)
   if (!revision.valido) return { confirmado: false, mensaje: revision.mensaje }
   const preinscripciones = abrirPestana(
-    PropertiesService.getScriptProperties(),
+    propiedades,
     PROPIEDAD_ID_BD_INSCRIPCIONES,
     PESTANA_PREINSCRIPCIONES,
   )
@@ -68,11 +64,6 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
   preinscripciones.appendRow(
     filaDeLaPreinscripcion(titulos, documento, new Date(), revision.comprobante),
   )
-  const propiedades = PropertiesService.getScriptProperties()
-  const egresado = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades)).find(
-    (candidato) => candidato.documento === documento,
-  )
-  if (!egresado) throw new Error('No se encontró en BD_Egresados al egresado de la sesión.')
-  MailApp.sendEmail(correoDeConfirmacion(egresado))
+  MailApp.sendEmail(correoDeConfirmacion(egresadoAlDia(propiedades, documento)))
   return { confirmado: true, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
 }

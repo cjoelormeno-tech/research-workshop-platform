@@ -34,6 +34,16 @@ export function leerEgresadosAlDia(
   )
 }
 
+// El egresado de una sesión abierta, con sus datos al día. Si no está, la hoja cambió
+// después del ingreso: es un error de la hoja, no del egresado.
+export function egresadoAlDia(propiedades: Propiedades, documento: string): Egresado {
+  const egresado = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades)).find(
+    (candidato) => candidato.documento === documento,
+  )
+  if (!egresado) throw new Error('No se encontró en BD_Egresados al egresado de la sesión.')
+  return egresado
+}
+
 export function abrirDatosActualizados(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
   return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DATOS_ACTUALIZADOS)
 }
