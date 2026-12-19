@@ -1595,7 +1595,7 @@ Decisiones técnicas (en lenguaje llano, 19/12):
 Pruebas:
 - [x] en la pestaña Deudas, la última marca de cada egresado es la que vale
 - [x] marcarDeuda no deja a una cuenta no autorizada
-- [ ] no deja marcar "con deuda" sin subir la captura
+- [x] no deja marcar "con deuda" sin subir la captura
 - [ ] rechaza una captura en un formato no permitido
 - [ ] solo marca "con deuda" a un preinscrito sin recibo
 - [ ] envía al egresado un correo con la captura y el correo pagos@usmpvirtual.edu.pe
