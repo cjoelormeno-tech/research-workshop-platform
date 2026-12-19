@@ -15,7 +15,7 @@ import {
   propiedadObligatoria,
 } from './compartido.ts'
 import { enviarCorreo } from './correo.ts'
-import { PESTANA_DOCUMENTOS_SUBIDOS } from './paso-subir-documentos.ts'
+import { PESTANA_DOCUMENTOS_SUBIDOS, SUBIDAS_MAXIMAS_EN_24_HORAS } from './paso-subir-documentos.ts'
 import { guardarElPdfUnico } from './pdf-unico.ts'
 import {
   DECLARACION_ACEPTADA,
@@ -34,6 +34,10 @@ const MENSAJE_PREINSCRIPCION_CONFIRMADA =
 // Joel (19/12, P42): entre convocatorias, la atención es por WhatsApp.
 const MENSAJE_INSCRIPCION_CERRADA =
   'Las inscripciones están cerradas por ahora. Escríbenos por WhatsApp para conocer la próxima convocatoria.'
+// Sin el PDF único guardado, la USMP no tendría la DJ firmada: no se confirma.
+const MENSAJE_LIMITE_DE_ARCHIVOS =
+  'Hoy ya no podemos registrar tu preinscripción: llegaste al límite de ' +
+  `${SUBIDAS_MAXIMAS_EN_24_HORAS} archivos en 24 horas. Vuelve a intentarlo mañana o escríbenos por WhatsApp.`
 const NOMBRES_DE_LOS_ARCHIVOS: Readonly<Record<CualDocumento, string>> = {
   documentoDeIdentidad: 'tu documento de identidad',
   firma: 'tu firma',
@@ -88,7 +92,9 @@ export async function confirmarPreinscripcion(datos: unknown): Promise<Respuesta
   const egresado = egresadoAlDia(propiedades, documento)
   // Joel (14/12): al confirmar, la carpeta privada guarda la DJ firmada con el documento,
   // aunque el egresado no la haya descargado.
-  await guardarElPdfUnico(egresado, { idDeLaFirma, idDelDocumentoDeIdentidad })
+  if ((await guardarElPdfUnico(egresado, { idDeLaFirma, idDelDocumentoDeIdentidad })) === null) {
+    return { confirmado: false, mensaje: MENSAJE_LIMITE_DE_ARCHIVOS }
+  }
   if (anotarSiEsNueva(preinscripciones, documento, revision.comprobante)) {
     // Fuera del candado: enviar correos tarda, y los demás egresados esperarían.
     enviarCorreo(correoDeConfirmacion(egresado, fechas.cierreDeInscripciones))

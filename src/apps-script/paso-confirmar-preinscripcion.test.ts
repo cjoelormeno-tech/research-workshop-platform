@@ -371,6 +371,26 @@ test('al confirmar, guarda en la carpeta privada el PDF único (DJ y documento),
   ])
 })
 
+test('si llegó al tope de 10 archivos en 24 horas, no confirma ni avisa y le pide volver mañana', async () => {
+  // Sin el PDF único, la USMP no tendría su DJ firmada.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+  for (let vez = 0; vez < 8; vez++) subirLaFirma(contexto, sesion)
+
+  const respuesta = await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    confirmado: false,
+    mensaje:
+      'Hoy ya no podemos registrar tu preinscripción: llegaste al límite de 10 archivos en 24 horas. ' +
+      'Vuelve a intentarlo mañana o escríbenos por WhatsApp.',
+  })
+  assert.equal(google.archivosEnDrive.length, 10)
+  assert.deepEqual(google.filasDePreinscripciones, [TITULOS_DE_PREINSCRIPCIONES])
+  assert.deepEqual(google.correosEnviados, [])
+})
+
 test('el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la convocatoria vigente', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

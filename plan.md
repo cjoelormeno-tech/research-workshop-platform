@@ -1331,7 +1331,7 @@ Pruebas:
       dos clics a la vez no repitan la fila
 - [x] al confirmar, guarda el PDF único de H7b (DJ y documento) con los archivos vigentes,
       aunque el egresado no haya descargado su DJ (Joel, 14/12)
-- [ ] si el egresado llegó al tope de 10 archivos en 24 horas, no confirma (no habría PDF
+- [x] si el egresado llegó al tope de 10 archivos en 24 horas, no confirma (no habría PDF
       único) y le dice que vuelva a intentarlo mañana
 - [ ] después de confirmar la preinscripción, ya no deja reemplazar el documento de
       identidad ni la firma (criterio de H6)
