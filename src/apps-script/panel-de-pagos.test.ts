@@ -51,6 +51,26 @@ test('abrirPanelDePagos no deja entrar a una cuenta no autorizada', async () => 
   assert.deepEqual(comoLoRecibeElNavegador([sinCuenta, otraCuenta]), [SIN_ACCESO, SIN_ACCESO])
 })
 
+test('sin la propiedad CUENTAS_DE_PAGOS, o con una coma de más, una cuenta vacía no entra', async () => {
+  // Una visita sin cuenta del dominio llega con la cuenta vacía: nunca debe ver la lista.
+  const google = googleConTresPreinscritos()
+  google.cuentaQueEntra.correo = ''
+  const contexto = await cargarPaquete(google.globales)
+
+  google.propiedades.deleteProperty('CUENTAS_DE_PAGOS')
+  const sinPropiedad = [contexto.abrirPanelDePagos(), contexto.subirRecibo({})]
+  google.propiedades.setProperty('CUENTAS_DE_PAGOS', 'pagos@example.com,')
+  const conComaDeMas = [contexto.abrirPanelDePagos(), contexto.subirRecibo({})]
+
+  const sinSubir = { subido: false, mensaje: 'Sin acceso' }
+  assert.deepEqual(comoLoRecibeElNavegador([...sinPropiedad, ...conComaDeMas]), [
+    SIN_ACCESO,
+    sinSubir,
+    SIN_ACCESO,
+    sinSubir,
+  ])
+})
+
 test('abrirPanelDePagos lista solo a los preinscritos sin recibo, del más antiguo al más reciente', async () => {
   const google = googleConTresPreinscritos()
   // 00000002 ya tiene su recibo.

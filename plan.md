@@ -1519,6 +1519,17 @@ Pruebas:
       reemplazarlo
 - [x] tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mensaje a la vista
 
+Pruebas que pidieron las revisiones de código y de seguridad (19/12):
+- [x] sin la propiedad `CUENTAS_DE_PAGOS`, o con una coma de más, una cuenta vacía no entra
+- [ ] reconoce la cuenta aunque la propiedad traiga mayúsculas o espacios
+- [ ] si a la pestaña Recibos le falta una columna, no guarda el recibo ni envía el correo
+- [ ] rechaza un número de recibo que no empieza con letra o número (la hoja lo tomaría
+      como fórmula)
+- [ ] subirRecibo revisa y anota el recibo con el candado puesto
+- [ ] si otro asistente subió un recibo después de abrir el panel, no sube el nuevo y pide
+      recargar (la página envía el número vigente que estaba viendo)
+- [ ] si la guía de pagos no se puede leer de Drive, el correo sale sin ella y lo registra
+
 Antes de publicar (no entra en esta historia):
 - Crear la pestaña "Recibos" en BD_Inscripciones (ID, Número de recibo, ID del archivo,
   Fecha de emisión, Cuenta), con las columnas ID y Número de recibo en formato texto.
