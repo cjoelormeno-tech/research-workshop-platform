@@ -376,6 +376,18 @@ test('la inversión explica el desglose, que es por participante, lo que no incl
   assert.match(inversion, /declaración jurada del taller, que aceptas en línea al inscribirte/)
 })
 
+test('avisa que, si la convocatoria no llega al mínimo de 10 grupos, se extiende la fecha de inicio', () => {
+  const documento = abrirLanding()
+
+  const inversion = seccion(documento, 'Inversión') ?? ''
+
+  // Joel (19/12, P26): cuentan los grupos, no los integrantes de cada uno.
+  assert.match(
+    inversion,
+    /El taller necesita un mínimo de 10 grupos por convocatoria, sin importar cuántos integrantes tenga cada grupo\. Si no se llega a ese mínimo, se extiende la fecha de inicio\./,
+  )
+})
+
 test('el botón "Inscríbete" apunta a la dirección de la app', () => {
   const documento = abrirLanding(prepararLanding(LANDING, DIRECCION_DE_APP_DE_PRUEBA))
 

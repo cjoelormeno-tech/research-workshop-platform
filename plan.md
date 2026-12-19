@@ -563,8 +563,9 @@ Pruebas:
 - [x] el punto 5 de la DJ habla de las evaluaciones del avance del trabajo de investigación,
       no de la tesis (también cambia el fragmento que vigila la DJ de la página de ingreso)
 - [x] las etapas I y II siguen el cronograma del documento del taller: semanas 1 a 6 y 7 a 12
-- [ ] avisa que, si la convocatoria no llega al mínimo de 10 grupos, se extiende la fecha de
-      inicio
+- [x] avisa que, si la convocatoria no llega al mínimo de 10 grupos, se extiende la fecha de
+      inicio (al final de "Antes de inscribirte, ten en cuenta", después de la línea que
+      remite a la DJ, porque no es una condición de la DJ)
 - [ ] sin convocatoria vigente en BD_Calendario, la app responde que no hay convocatoria (si
       no puede leer BD_Calendario, sigue respondiendo sin fechas)
 - [ ] si la app responde que no hay convocatoria, la portada y "Inscríbete en línea" dicen
