@@ -16,6 +16,7 @@ export const PROPIEDAD_ID_BD_INSCRIPCIONES = 'ID_BD_INSCRIPCIONES'
 const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
+const PESTANA_DEUDAS = 'Deudas'
 export const ZONA_HORARIA_DE_LIMA = 'America/Lima'
 export const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
 const LONGITUD_MAXIMA_DE_UN_DATO = 30
@@ -52,6 +53,10 @@ export function abrirPreinscripciones(propiedades: Propiedades): GoogleAppsScrip
 
 export function abrirDatosActualizados(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
   return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DATOS_ACTUALIZADOS)
+}
+
+export function abrirDeudas(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DEUDAS)
 }
 
 // Sheets guarda la fecha y la hora en la zona del archivo: fuera de Lima, la hora

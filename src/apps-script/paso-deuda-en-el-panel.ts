@@ -6,13 +6,7 @@ import { recibosVigentes } from '../pagos/recibos.ts'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
-import {
-  abrirPestana,
-  abrirPreinscripciones,
-  egresadoAlDia,
-  esTextoCorto,
-  PROPIEDAD_ID_BD_INSCRIPCIONES,
-} from './compartido.ts'
+import { abrirDeudas, abrirPreinscripciones, egresadoAlDia, esTextoCorto } from './compartido.ts'
 import { enviarCorreo } from './correo.ts'
 import {
   abrirRecibos,
@@ -53,7 +47,7 @@ export function marcarDeuda(datos: unknown): RespuestaDeLaMarca {
   // El egresado recibe la captura con un nombre claro.
   const adjunto = Utilities.newBlob(bytes, TIPOS_MIME[formato], `detalle-de-la-deuda.${formato}`)
   enviarCorreo(correoDeLaDeuda(egresadoAlDia(propiedades, documento), fechas), [adjunto])
-  const deudas = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, 'Deudas')
+  const deudas = abrirDeudas(propiedades)
   const [titulos = []] = deudas.getDataRange().getValues()
   deudas.appendRow(filaDeLaDeuda(titulos, documento))
   return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }

@@ -9,12 +9,11 @@ import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '.
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import {
   abrirDatosActualizados,
-  abrirPestana,
+  abrirDeudas,
   abrirPreinscripciones,
   ESPERA_MAXIMA_POR_EL_CANDADO_MS,
   esTextoCorto,
   leerEgresadosAlDia,
-  PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
@@ -28,7 +27,6 @@ const PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS = 'ABRIR_ANTES_PARA_PRUEBAS'
 const AVISO_APERTURA_ANTICIPADA =
   'Inscripciones abiertas antes del 21/12/2026 por ABRIR_ANTES_PARA_PRUEBAS: ' +
   'úsala solo en la copia de prueba, nunca con datos reales.'
-const PESTANA_DEUDAS = 'Deudas'
 const PREFIJO_DE_INTENTOS = 'intentos_'
 const PROPIEDAD_ULTIMA_LIMPIEZA = 'ultima_limpieza_de_intentos'
 const MILISEGUNDOS_ENTRE_LIMPIEZAS = 60 * 60 * 1000
@@ -80,7 +78,7 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
   if (!estanAbiertasLasInscripciones(alLlegar)) console.warn(AVISO_APERTURA_ANTICIPADA)
   const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
   const conDeuda = leerDocumentosConDeuda(
-    abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DEUDAS),
+    abrirDeudas(propiedades),
     (aviso) => console.warn(aviso),
   )
   const candado = LockService.getScriptLock()

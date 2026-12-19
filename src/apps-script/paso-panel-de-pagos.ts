@@ -11,6 +11,7 @@ import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 import {
   abrirDatosActualizados,
+  abrirDeudas,
   abrirPestana,
   abrirPreinscripciones,
   egresadoAlDia,
@@ -235,7 +236,7 @@ function preinscritosDelPanel(propiedades: Propiedades) {
   const vigentes = recibosVigentes(abrirRecibos(propiedades))
   // H9b: quien quedó con deuda no espera su recibo hasta que Pagos lo marque "sin deuda".
   const conDeuda = leerDocumentosConDeuda(
-    abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, 'Deudas'),
+    abrirDeudas(propiedades),
     (aviso) => console.warn(aviso),
   )
   const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
