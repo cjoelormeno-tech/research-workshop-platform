@@ -1341,8 +1341,9 @@ Pruebas:
 - [x] confirmarPreinscripcion rechaza datos que no son del tipo esperado
 - [x] ante un error inesperado, confirmarPreinscripcion registra el contexto sin datos
       personales y muestra un mensaje genérico
-- [ ] con BD_Inscripciones fuera de la hora de Lima, no anota la preinscripción (como las
-      demás pestañas con fecha)
+- [x] con BD_Inscripciones fuera de la hora de Lima, no anota la preinscripción (como las
+      demás pestañas con fecha). Ya se cumple: el PDF único se guarda antes y revisa la zona
+      horaria del mismo archivo; la prueba pasó a la primera y no se dejó.
 - [ ] si falla el envío de un correo, la preinscripción queda confirmada y el error se
       registra sin datos personales (Pagos la ve igual en su panel, H9)
 - [ ] la página ofrece boleta o factura y el botón "Documentación lista, emitir recibo"
