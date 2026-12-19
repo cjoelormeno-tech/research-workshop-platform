@@ -1336,7 +1336,7 @@ la hoja 2; luego repetir con una foto del documento.
 
 ### Para el lanzamiento del 21/12
 
-#### H8 Confirmar mi preinscripción (historia actual)
+#### H8 Confirmar mi preinscripción (historia terminada, PR #19)
 
 Como egresado con la documentación lista, quiero elegir boleta o factura, pulsar
 "Documentación lista, emitir recibo" y recibir la confirmación, para saber que el
@@ -1448,7 +1448,7 @@ Antes de publicar (no entra en esta historia):
   RUC que empieza con 10 lleva el DNI) y si el nombre del egresado puede ir en el asunto
   del aviso a Pagos.
 
-#### H9 Emitir el recibo desde el panel de pagos
+#### H9 Emitir el recibo desde el panel de pagos (historia actual)
 
 Como asistente de pagos, quiero ver a los preinscritos sin recibo y subir el recibo que
 emití en SAP, para que le llegue al egresado sin escribir correos a mano.
@@ -1471,18 +1471,93 @@ Decisiones de Joel (19/12):
 - El panel muestra el comprobante elegido en H8 y, con factura, el RUC, la razón social y
   la dirección fiscal (P11). El 02 y el 03/02 Pagos emite los recibos en el día (P14).
 
+Decisiones técnicas (en lenguaje llano):
+- El panel es otra página de la misma app (su dirección con `?vista=pagos`). La app
+  reconoce la cuenta de Google con que entra la persona, porque las cuentas de Pagos y de
+  Joel son del mismo dominio que la cuenta dueña. Las cuentas autorizadas van en la
+  propiedad del script `CUENTAS_DE_PAGOS`, no en el repositorio, y cada acción del panel
+  vuelve a revisar la cuenta.
+- Pestaña "Recibos" de BD_Inscripciones: ID, Número de recibo, ID del archivo, Fecha de
+  emisión y Cuenta. Una fila por recibo subido; el vigente es el último. Esa fila es el
+  registro de quién subió el recibo y cuándo.
+- El recibo va a la carpeta privada con un nombre sin datos personales. No cuenta para el
+  tope de 10 archivos del egresado.
+- La guía de pagos es un PDF en el Drive de la cuenta dueña, con su ID en la propiedad
+  `ID_GUIA_DE_PAGOS`. El botón "Subir mi comprobante" lleva a la dirección de la app
+  (propiedad `URL_DE_LA_APP`).
+
 Pruebas:
-- [ ] no deja entrar a una cuenta no autorizada
-- [ ] lista solo a los preinscritos sin recibo, del más antiguo al más reciente
-- [ ] muestra el comprobante elegido y, con factura, sus datos
-- [ ] al subir el recibo, el egresado pasa a "recibo emitido"
-- [ ] exige el número del recibo de SAP
-- [ ] envía el recibo al egresado con el monto, la fecha límite, el botón para subir el
+- [x] no deja entrar a una cuenta no autorizada
+- [x] lista solo a los preinscritos sin recibo, del más antiguo al más reciente
+- [x] muestra el comprobante elegido y, con factura, sus datos
+- [x] al subir el recibo, el egresado pasa a "recibo emitido"
+- [x] subirRecibo no deja a una cuenta no autorizada
+- [x] subirRecibo rechaza datos que no son del tipo esperado y un egresado que no está
+      preinscrito
+- [x] exige el número del recibo de SAP
+- [x] envía el recibo al egresado con el monto, la fecha límite, el botón para subir el
       comprobante y la guía de pagos adjunta
-- [ ] rechaza un recibo en un formato no permitido
-- [ ] reemplazar el recibo, sin comprobante subido, envía el nuevo con la nota "Este recibo
+- [x] sin la guía de pagos (falta `ID_GUIA_DE_PAGOS`), el correo sale sin ella y lo registra
+- [x] si el correo del recibo no sale, el panel lo dice y el error se registra sin datos
+      personales
+- [x] rechaza un recibo en un formato no permitido
+- [x] reemplazar el recibo, sin comprobante subido, envía el nuevo con la nota "Este recibo
       reemplaza al anterior"
-- [ ] registra quién subió el recibo y cuándo
+- [x] registra quién subió el recibo y cuándo
+- [x] la dirección de la app con `?vista=pagos` abre la página del panel
+- [x] la página del panel muestra "Sin acceso" a una cuenta no autorizada
+- [x] la página del panel lista a los pendientes y sube el recibo con su número
+- [x] la página del panel muestra los datos como texto, aunque traigan etiquetas HTML
+- [x] sin número o sin archivo, la página lo pide y no llama al servidor
+- [x] mientras sube un recibo, su botón queda desactivado (sin dos correos por un doble clic)
+- [x] si el servidor falla, la página del panel lo dice (al abrir y al subir un recibo, y
+      el botón vuelve a funcionar)
+- [x] si no puede leer el archivo del recibo, la página lo dice y el botón vuelve a funcionar
+- [x] el panel también lista a quienes ya tienen recibo, para reemplazarlo (P13), con el
+      número del recibo vigente (H10 quitará de esa lista a quien ya subió su comprobante)
+- [x] la página del panel muestra a quienes ya tienen recibo, con el número vigente, y deja
+      reemplazarlo
+- [x] tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mensaje a la vista
+
+Pruebas que pidieron las revisiones de código y de seguridad (19/12):
+- [x] sin la propiedad `CUENTAS_DE_PAGOS`, o con una coma de más, una cuenta vacía no entra
+- [x] reconoce la cuenta aunque la propiedad traiga mayúsculas o espacios
+- [x] si a la pestaña Recibos le falta una columna, no guarda el recibo ni envía el correo
+- [x] rechaza un número de recibo que no empieza con letra o número (la hoja lo tomaría
+      como fórmula)
+- [x] subirRecibo revisa y anota el recibo con el candado puesto
+- [x] si otro asistente subió un recibo después de abrir el panel, no sube el nuevo y pide
+      recargar
+- [x] la página envía con el recibo el número vigente que estaba viendo (vacío si estaba
+      pendiente)
+- [x] si la guía de pagos no se puede leer de Drive, el correo sale sin ella y lo registra
+
+Antes de publicar (no entra en esta historia):
+- Crear la pestaña "Recibos" en BD_Inscripciones (ID, Número de recibo, ID del archivo,
+  Fecha de emisión, Cuenta), con las columnas ID y Número de recibo en formato texto.
+- Poner las propiedades del script `CUENTAS_DE_PAGOS` (pagos@ y la cuenta de Joel,
+  separadas por comas), `URL_DE_LA_APP` y `ID_GUIA_DE_PAGOS` (cuando Joel envíe la guía).
+- En la copia de prueba, comprobar que el panel reconoce la cuenta de Pagos. La app está
+  publicada para "cualquiera, incluso anónimo" (los egresados entran sin cuenta de
+  Google), y con ese acceso Google podría no entregar la cuenta de quien entra. Si el
+  panel dice "Sin acceso" a pagos@, plan B: una segunda implementación del mismo proyecto,
+  solo para usuarios de usmpvirtual.edu.pe, y el panel en esa dirección.
+- Probar en la copia de prueba que el correo del recibo llega con el PDF y la guía
+  adjuntos y que el botón "Subir mi comprobante" abre la app.
+- La cuenta dueña que despliega la app debe ser de usmpvirtual.edu.pe: con otra, Google no
+  entrega la cuenta de Pagos y el panel siempre dice "Sin acceso". Al desplegar, la cuenta
+  dueña vuelve a autorizar la app (el panel pide ver el correo de quien entra).
+- Pagos abre el panel en un perfil del navegador solo con pagos@: con varias cuentas
+  abiertas, Apps Script puede tomar otra. Incluirlo en la prueba de la copia.
+- Antes de contar con el plan B de arriba, comprobar que dos implementaciones del mismo
+  proyecto pueden tener distinto acceso. La revisión de la cuenta en el servidor se queda.
+- Pendiente técnico (bajo, revisión del 19/12): una fila de Preinscripciones con la fecha
+  borrada a mano deja el panel sin abrir; conviene saltarla y avisar en el registro. Y el
+  campo del número de recibo del panel no limita a 30 caracteres (el servidor responde un
+  mensaje que confunde).
+- Preguntas para la universidad: cuánto tiempo se guardan los recibos (los reemplazados no
+  se borran) y la columna Cuenta de Recibos; si puede exigir verificación en dos pasos en
+  pagos@ (quien entre con esa cuenta ve a todos los preinscritos y envía recibos).
 
 #### H9b Avisar al egresado de una deuda encontrada al revisar SAP
 
@@ -1530,6 +1605,8 @@ Pruebas:
 - [ ] acepta el comprobante en PNG o JPG y rechaza otros formatos, también PDF
 - [ ] guarda el comprobante en la carpeta privada y pasa el estado a "en revisión"
 - [ ] avisa al asistente de pagos que hay un comprobante por validar
+- [ ] con el comprobante subido, el panel ya no deja reemplazar el recibo (P13; H9 lo deja
+      siempre porque aún no hay comprobantes)
 
 #### H11 Validar el comprobante
 
@@ -1952,6 +2029,12 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     su nombre en cada acción?
 40. (H11, para la universidad) El correo T3 lleva la contraseña de Canvas. ¿La USMP la
     envía así hoy, y se pide cambiarla en el primer ingreso?
+41. (H9, para Joel) ¿El número del recibo de SAP siempre tiene la forma serie y
+    correlativo (como B001-0000001)? Con eso el panel puede revisar el número. Y tu
+    cuenta de supervisión, ¿solo mira el panel o también puede emitir recibos? (Hoy puede.)
+42. (H9, sin apuro) ¿Cómo se reparten los dos asistentes a los pendientes? Si los dos
+    suben un recibo para el mismo egresado, el segundo ve "Otro asistente ya subió un
+    recibo" y debe recargar la página.
 
 ### Respondidas
 

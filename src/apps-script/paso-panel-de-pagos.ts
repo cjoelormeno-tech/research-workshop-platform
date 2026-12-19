@@ -1,0 +1,253 @@
+// H9: el panel de pagos. Solo entran las cuentas de la propiedad CUENTAS_DE_PAGOS.
+import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
+import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
+import { correoDelRecibo } from '../pagos/correo-del-recibo.ts'
+import { filaDelRecibo, recibosVigentes } from '../pagos/recibos.ts'
+import { EMPIEZA_CON_LETRA_O_NUMERO } from '../preinscripcion/comprobante.ts'
+import type { Comprobante } from '../preinscripcion/comprobante.ts'
+import { estaPreinscrito, leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
+import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
+import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
+import {
+  abrirDatosActualizados,
+  abrirPestana,
+  abrirPreinscripciones,
+  egresadoAlDia,
+  ESPERA_MAXIMA_POR_EL_CANDADO_MS,
+  esTextoCorto,
+  leerEgresadosAlDia,
+  PROPIEDAD_ID_BD_INSCRIPCIONES,
+  propiedadObligatoria,
+  ZONA_HORARIA_DE_LIMA,
+} from './compartido.ts'
+import type { Propiedades } from './compartido.ts'
+import { enviarCorreo, sinDirecciones } from './correo.ts'
+import { abrirCarpetaPrivada, esArchivoEnBase64, TIPOS_MIME } from './paso-subir-documentos.ts'
+
+// Joel (19/12, P2): los dos asistentes entran con la cuenta de Pagos, y Joel para
+// supervisar. Las cuentas van en la propiedad, separadas por comas, no en el repositorio.
+const PROPIEDAD_CUENTAS_DE_PAGOS = 'CUENTAS_DE_PAGOS'
+const PESTANA_RECIBOS = 'Recibos'
+// La dirección de la app, para el botón "Subir mi comprobante" del correo del recibo.
+const PROPIEDAD_URL_DE_LA_APP = 'URL_DE_LA_APP'
+// La guía de pagos de USMP Virtual (Joel, 19/12, P10): un PDF en el Drive de la cuenta dueña.
+const PROPIEDAD_ID_GUIA_DE_PAGOS = 'ID_GUIA_DE_PAGOS'
+
+const SIN_ACCESO = { autorizado: false, mensaje: 'Sin acceso' } as const
+// Decisión técnica (19/12): el número del recibo de SAP, hasta 30 caracteres.
+const LONGITUD_MAXIMA_DEL_NUMERO_DE_RECIBO = 30
+const MENSAJE_RECIBO_ILEGIBLE =
+  'No pudimos leer el recibo. Elige el archivo otra vez e inténtalo de nuevo.'
+const MENSAJE_SIN_PREINSCRIPCION = 'Ese documento no tiene una preinscripción.'
+const MENSAJE_SIN_NUMERO_DE_RECIBO = 'Escribe el número del recibo de SAP.'
+const MENSAJE_NUMERO_DE_RECIBO_INVALIDO =
+  'El número del recibo debe empezar con una letra o un número.'
+const MENSAJE_OTRO_ASISTENTE_YA_SUBIO =
+  'Otro asistente ya subió un recibo para este egresado. Vuelve a cargar la página y ' +
+  'revísalo antes de subir otro.'
+const MENSAJE_CORREO_SIN_ENVIAR =
+  'No pudimos enviar el recibo al correo del egresado. Inténtalo de nuevo en unos minutos.'
+
+type Preinscrito = {
+  readonly documento: string
+  readonly nombre: string
+  readonly preinscritoEl: string
+  readonly comprobante: Comprobante
+}
+
+type ConRecibo = Preinscrito & { readonly numeroDeRecibo: string }
+
+type Panel =
+  | typeof SIN_ACCESO
+  | {
+      readonly autorizado: true
+      readonly pendientes: Preinscrito[]
+      readonly conRecibo: ConRecibo[]
+    }
+
+export function abrirPanelDePagos(): Panel {
+  const propiedades = PropertiesService.getScriptProperties()
+  if (cuentaDePagos(propiedades) === null) return SIN_ACCESO
+  return { autorizado: true, ...preinscritosDelPanel(propiedades) }
+}
+
+type SolicitudDeRecibo = {
+  readonly documento: string
+  readonly numeroDeRecibo: string
+  // El recibo en base64.
+  readonly contenido: string
+  // El número del recibo vigente que veía el asistente; vacío si lo veía pendiente.
+  readonly reciboVigente: string
+}
+
+// El asistente sube el recibo que emitió en SAP: va a la carpeta privada con un nombre sin
+// datos personales, y la pestaña Recibos lo une con el egresado.
+export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string } {
+  const propiedades = PropertiesService.getScriptProperties()
+  const cuenta = cuentaDePagos(propiedades)
+  if (cuenta === null) return { subido: false, mensaje: SIN_ACCESO.mensaje }
+  const solicitud = leerSolicitudDeRecibo(datos)
+  if (solicitud === null) return { subido: false, mensaje: MENSAJE_RECIBO_ILEGIBLE }
+  const { documento, contenido } = solicitud
+  // Joel (19/12, P12): con el número, Pagos cruza después el comprobante con su recibo.
+  const numeroDeRecibo = solicitud.numeroDeRecibo.trim()
+  if (numeroDeRecibo === '') return { subido: false, mensaje: MENSAJE_SIN_NUMERO_DE_RECIBO }
+  // Va a la hoja: lo que empieza con "=", "+", "-" o "@" la hoja lo puede tomar como fórmula.
+  if (!EMPIEZA_CON_LETRA_O_NUMERO.test(numeroDeRecibo)) {
+    return { subido: false, mensaje: MENSAJE_NUMERO_DE_RECIBO_INVALIDO }
+  }
+  if (!estaPreinscrito(abrirPreinscripciones(propiedades), documento)) {
+    return { subido: false, mensaje: MENSAJE_SIN_PREINSCRIPCION }
+  }
+  // Lo que necesita el correo se lee antes de guardar: si falta algo, no queda un recibo
+  // anotado que el egresado no recibió.
+  const egresado = egresadoAlDia(propiedades, documento)
+  const fechas = leerFechasDeLaConvocatoriaVigente()
+  if (!fechas) throw new Error('No hay una convocatoria vigente en BD_Calendario.')
+  const urlDeLaApp = propiedadObligatoria(propiedades, PROPIEDAD_URL_DE_LA_APP)
+  const guiaDePagos = leerLaGuiaDePagos(propiedades)
+  const bytes = Utilities.base64Decode(contenido)
+  const revision = revisarArchivo('recibo', bytes)
+  if (!revision.valido) return { subido: false, mensaje: revision.mensaje }
+  const { formato } = revision
+  // Un nombre sin el documento ni el nombre del egresado, como los archivos de H6.
+  const nombre = `recibo-${Utilities.getUuid()}.${formato}`
+  const archivo = Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre)
+  // El egresado recibe el recibo con un nombre claro, no el interno de la carpeta.
+  const adjunto = Utilities.newBlob(bytes, TIPOS_MIME[formato], `recibo-de-pago.${formato}`)
+  const enviarElCorreo = (reemplazaAlAnterior: boolean) =>
+    enviarCorreo(correoDelRecibo(egresado, fechas, urlDeLaApp, reemplazaAlAnterior), [
+      adjunto,
+      ...guiaDePagos,
+    ])
+  const recibos = abrirRecibos(propiedades)
+  const carpeta = abrirCarpetaPrivada(propiedades)
+  // Dos subidas a la vez leerían el mismo recibo vigente y enviarían dos correos: de la
+  // lectura a la fila, de a una subida.
+  const candado = LockService.getScriptLock()
+  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
+  try {
+    const { reciboVigente } = solicitud
+    const recibo = { documento, numeroDeRecibo, reciboVigente, cuenta, archivo }
+    return emitirRecibo(recibos, carpeta, recibo, enviarElCorreo)
+  } finally {
+    candado.releaseLock()
+  }
+}
+
+type ReciboPorEmitir = {
+  readonly documento: string
+  readonly numeroDeRecibo: string
+  readonly reciboVigente: string
+  readonly cuenta: string
+  readonly archivo: GoogleAppsScript.Base.Blob
+}
+
+// Con el candado puesto: guarda el recibo, se lo envía al egresado y lo anota.
+function emitirRecibo(
+  recibos: GoogleAppsScript.Spreadsheet.Sheet,
+  carpeta: GoogleAppsScript.Drive.Folder,
+  recibo: ReciboPorEmitir,
+  enviarElCorreo: (reemplazaAlAnterior: boolean) => void,
+): { subido: boolean; mensaje: string } {
+  const vigente = recibosVigentes(recibos).get(recibo.documento)
+  // Los dos asistentes ven la misma lista: si el recibo cambió desde que se abrió el panel,
+  // otro ya lo subió.
+  if ((vigente ?? '') !== recibo.reciboVigente) {
+    return { subido: false, mensaje: MENSAJE_OTRO_ASISTENTE_YA_SUBIO }
+  }
+  const archivo = carpeta.createFile(recibo.archivo)
+  // "Recibo emitido" quiere decir que el egresado lo recibió: el correo sale antes de anotarlo.
+  try {
+    enviarElCorreo(vigente !== undefined)
+  } catch (error) {
+    console.error('No se pudo enviar el correo del recibo.', sinDirecciones(String(error)))
+    archivo.setTrashed(true)
+    return { subido: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
+  }
+  const [titulos = []] = recibos.getDataRange().getValues()
+  recibos.appendRow(
+    filaDelRecibo(titulos, {
+      documento: recibo.documento,
+      numeroDeRecibo: recibo.numeroDeRecibo,
+      idDelArchivo: archivo.getId(),
+      fecha: new Date(),
+      cuenta: recibo.cuenta,
+    }),
+  )
+  return { subido: true, mensaje: 'El recibo quedó emitido.' }
+}
+
+function abrirRecibos(propiedades: Propiedades) {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS)
+}
+
+// La guía de pagos, o ninguna si falta la propiedad (y lo registra): la universidad la
+// está diseñando, y el recibo no espera por ella.
+function leerLaGuiaDePagos(propiedades: Propiedades): GoogleAppsScript.Base.Blob[] {
+  const idDeLaGuia = propiedades.getProperty(PROPIEDAD_ID_GUIA_DE_PAGOS)
+  if (!idDeLaGuia) {
+    console.warn(
+      `Falta la propiedad del script ${PROPIEDAD_ID_GUIA_DE_PAGOS}: el correo del recibo salió sin la guía de pagos.`,
+    )
+    return []
+  }
+  try {
+    return [DriveApp.getFileById(idDeLaGuia).getBlob()]
+  } catch (error) {
+    console.error(
+      `No se pudo leer la guía de pagos de la propiedad ${PROPIEDAD_ID_GUIA_DE_PAGOS}: el correo del recibo salió sin la guía.`,
+      String(error),
+    )
+    return []
+  }
+}
+
+// Lo que llega del navegador puede venir manipulado, aun desde una cuenta autorizada:
+// textos de largo razonable y el recibo en base64.
+function leerSolicitudDeRecibo(datos: unknown): SolicitudDeRecibo | null {
+  if (typeof datos !== 'object' || datos === null) return null
+  const { documento, numeroDeRecibo, contenido, reciboVigente = '' } = datos as Record<string, unknown>
+  if (!esTextoCorto(documento)) return null
+  if (!esTextoCorto(numeroDeRecibo, LONGITUD_MAXIMA_DEL_NUMERO_DE_RECIBO)) return null
+  if (!esArchivoEnBase64(contenido)) return null
+  if (!esTextoCorto(reciboVigente, LONGITUD_MAXIMA_DEL_NUMERO_DE_RECIBO)) return null
+  return { documento, numeroDeRecibo, contenido, reciboVigente }
+}
+
+// La cuenta de Google con que entró la persona, o null si no está autorizada. Apps Script
+// la entrega vacía si no es del mismo dominio que la cuenta dueña: vacía nunca entra,
+// aunque la propiedad falte.
+function cuentaDePagos(propiedades: Propiedades): string | null {
+  const cuenta = Session.getActiveUser().getEmail().trim().toLowerCase()
+  if (cuenta === '') return null
+  const autorizadas = (propiedades.getProperty(PROPIEDAD_CUENTAS_DE_PAGOS) ?? '')
+    .split(',')
+    .map((autorizada) => autorizada.trim().toLowerCase())
+  return autorizadas.includes(cuenta) ? cuenta : null
+}
+
+// Los preinscritos, del más antiguo al más reciente: los que esperan su recibo y los que ya
+// lo tienen, con el número del vigente (Joel, 19/12, P13: se puede reemplazar).
+function preinscritosDelPanel(propiedades: Propiedades) {
+  const vigentes = recibosVigentes(abrirRecibos(propiedades))
+  const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
+  const preinscritos: Preinscrito[] = leerPreinscripciones(abrirPreinscripciones(propiedades))
+    .sort((una, otra) => una.fecha.getTime() - otra.fecha.getTime())
+    .map((preinscripcion) => {
+      const egresado = egresados.find((candidato) => candidato.documento === preinscripcion.documento)
+      return {
+        documento: preinscripcion.documento,
+        nombre: egresado ? nombreCompleto(egresado) : '',
+        preinscritoEl: diaMesYAnio(preinscripcion.fecha, ZONA_HORARIA_DE_LIMA),
+        comprobante: preinscripcion.comprobante,
+      }
+    })
+  return {
+    pendientes: preinscritos.filter((preinscrito) => !vigentes.has(preinscrito.documento)),
+    conRecibo: preinscritos.flatMap((preinscrito): ConRecibo[] => {
+      const numeroDeRecibo = vigentes.get(preinscrito.documento)
+      return numeroDeRecibo === undefined ? [] : [{ ...preinscrito, numeroDeRecibo }]
+    }),
+  }
+}

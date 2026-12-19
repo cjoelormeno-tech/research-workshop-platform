@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <base target="_top" />
+    <meta charset="utf-8" />
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-size: 1rem;
+        line-height: 1.5;
+        color: #1f2937;
+        background: #f3f4f6;
+      }
+      main {
+        max-width: 60rem;
+        margin: 2rem auto;
+        padding: 1.5rem;
+        background: #ffffff;
+        border-radius: 0.75rem;
+      }
+      h1 {
+        font-size: 1.25rem;
+        margin-top: 0;
+      }
+      h2 {
+        font-size: 1.1rem;
+      }
+      #mensaje-del-panel:not(:empty),
+      td p:not(:empty) {
+        margin-top: 1rem;
+        padding: 0.75rem;
+        background: #eff6ff;
+        border-radius: 0.5rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 0.75rem 0.5rem;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid #e5e7eb;
+      }
+      /* El comprobante con factura va en varias líneas. */
+      td {
+        white-space: pre-line;
+      }
+      label {
+        display: block;
+        margin-top: 0.5rem;
+        font-weight: 600;
+      }
+      input {
+        box-sizing: border-box;
+        width: 100%;
+        margin-top: 0.25rem;
+        padding: 0.5rem;
+        font-size: 1rem;
+        border: 1px solid #9ca3af;
+        border-radius: 0.5rem;
+      }
+      button {
+        margin-top: 0.75rem;
+        padding: 0.5rem 1rem;
+        font-size: 1rem;
+        font-weight: 600;
+        color: #ffffff;
+        background: #1d4ed8;
+        border: 0;
+        border-radius: 0.5rem;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Panel de pagos</h1>
+      <p id="mensaje-del-panel" role="status"></p>
+      <section id="pendientes" hidden>
+        <h2>Preinscritos que esperan su recibo</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Documento</th>
+              <th>Nombre</th>
+              <th>Preinscrito el</th>
+              <th>Comprobante</th>
+              <th>Recibo</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+      <section id="con-recibo" hidden>
+        <h2>Con recibo emitido</h2>
+        <p>Si un recibo salió mal, sube el correcto: le llega al egresado como reemplazo.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Documento</th>
+              <th>Nombre</th>
+              <th>Preinscrito el</th>
+              <th>Comprobante</th>
+              <th>Recibo vigente</th>
+              <th>Reemplazar</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </main>
+    <script>
+      // H9: la cuenta la revisa el servidor; la página solo muestra lo que responde.
+      const mensajeDelPanel = document.querySelector('#mensaje-del-panel')
+      const seccionDePendientes = document.querySelector('#pendientes')
+      const seccionConRecibo = document.querySelector('#con-recibo')
+
+      // Los datos vienen de las hojas, y la razón social la escribió el egresado: van
+      // siempre como texto (textContent), nunca como HTML.
+      function celda(texto) {
+        const td = document.createElement('td')
+        td.textContent = texto
+        return td
+      }
+
+      function textoDelComprobante(comprobante) {
+        if (comprobante.tipo !== 'factura') return 'Boleta'
+        return [
+          'Factura',
+          'RUC: ' + comprobante.ruc,
+          'Razón social: ' + comprobante.razonSocial,
+          'Dirección fiscal: ' + comprobante.direccionFiscal,
+        ].join('\n')
+      }
+
+      function campo(id, etiqueta, tipo) {
+        const label = document.createElement('label')
+        label.htmlFor = id
+        label.textContent = etiqueta
+        const input = document.createElement('input')
+        input.id = id
+        input.type = tipo
+        return [label, input]
+      }
+
+      // El recibo que el asistente emitió en SAP, con su número.
+      // reciboVigente es el número que ve el asistente (vacío si está pendiente): el servidor
+      // no sube nada si otro asistente lo cambió mientras tanto.
+      function formularioDelRecibo(documento, reciboVigente, textoDelBoton) {
+        const formulario = document.createElement('form')
+        formulario.id = 'formulario-del-recibo-' + documento
+        const [etiquetaDelNumero, numero] = campo(
+          'numero-de-recibo-' + documento,
+          'Número del recibo de SAP',
+          'text',
+        )
+        const [etiquetaDelArchivo, archivo] = campo(
+          'archivo-del-recibo-' + documento,
+          'Recibo (PDF, PNG o JPG)',
+          'file',
+        )
+        archivo.accept = '.pdf,.png,.jpg,.jpeg'
+        const boton = document.createElement('button')
+        boton.textContent = textoDelBoton
+        const mensaje = document.createElement('p')
+        mensaje.id = 'mensaje-del-recibo-' + documento
+        mensaje.setAttribute('role', 'status')
+        formulario.append(etiquetaDelNumero, numero, etiquetaDelArchivo, archivo, boton, mensaje)
+        formulario.addEventListener('submit', (evento) => {
+          evento.preventDefault()
+          // Un doble clic enviaría dos correos al egresado (el segundo, como reemplazo).
+          if (boton.disabled) return
+          // El servidor revisa lo mismo; aquí evita esperar a que suba un recibo incompleto.
+          if (numero.value.trim() === '') {
+            mensaje.textContent = 'Escribe el número del recibo de SAP.'
+            return
+          }
+          if (!archivo.files[0]) {
+            mensaje.textContent = 'Elige el archivo del recibo antes de subirlo.'
+            return
+          }
+          boton.disabled = true
+          const lector = new FileReader()
+          lector.addEventListener('load', () => {
+            // lector.result es "data:<tipo>;base64,<contenido>": va solo el contenido, y el
+            // servidor reconoce el formato.
+            const contenido = String(lector.result).split(',')[1] || ''
+            google.script.run
+              .withSuccessHandler((respuesta) => {
+                mensaje.textContent = respuesta.mensaje
+                boton.disabled = false
+                if (!respuesta.subido) return
+                // Ya emitido, el egresado pasa a "Con recibo emitido"; el mensaje sigue a la
+                // vista en su nueva fila.
+                cargarPanel(() => {
+                  document.getElementById('mensaje-del-recibo-' + documento).textContent =
+                    respuesta.mensaje
+                })
+              })
+              .withFailureHandler(() => {
+                mensaje.textContent =
+                  'No pudimos subir el recibo. Revisa tu conexión e inténtalo de nuevo.'
+                boton.disabled = false
+              })
+              .subirRecibo({ documento, numeroDeRecibo: numero.value, contenido, reciboVigente })
+          })
+          lector.addEventListener('error', () => {
+            mensaje.textContent =
+              'No pudimos leer el archivo. Elige el archivo otra vez e inténtalo de nuevo.'
+            boton.disabled = false
+          })
+          lector.readAsDataURL(archivo.files[0])
+        })
+        return formulario
+      }
+
+      // Con recibo, la fila suma el número del vigente antes del formulario.
+      function filaDelPreinscrito(preinscrito, celdasDelRecibo, textoDelBoton) {
+        const fila = document.createElement('tr')
+        const recibo = document.createElement('td')
+        recibo.className = 'recibo'
+        recibo.append(
+          formularioDelRecibo(preinscrito.documento, preinscrito.numeroDeRecibo || '', textoDelBoton),
+        )
+        fila.append(
+          celda(preinscrito.documento),
+          celda(preinscrito.nombre),
+          celda(preinscrito.preinscritoEl),
+          celda(textoDelComprobante(preinscrito.comprobante)),
+          ...celdasDelRecibo,
+          recibo,
+        )
+        return fila
+      }
+
+      function mostrarLista(seccion, filas) {
+        seccion.querySelector('tbody').replaceChildren(...filas)
+        seccion.hidden = false
+      }
+
+      // Pide las listas al servidor y las muestra; alTerminar corre después de mostrarlas.
+      function cargarPanel(alTerminar) {
+        google.script.run
+          .withSuccessHandler((respuesta) => {
+            if (!respuesta.autorizado) {
+              mensajeDelPanel.textContent = respuesta.mensaje
+              return
+            }
+            mostrarLista(
+              seccionDePendientes,
+              respuesta.pendientes.map((pendiente) =>
+                filaDelPreinscrito(pendiente, [], 'Subir recibo'),
+              ),
+            )
+            mostrarLista(
+              seccionConRecibo,
+              respuesta.conRecibo.map((conRecibo) =>
+                filaDelPreinscrito(conRecibo, [celda(conRecibo.numeroDeRecibo)], 'Reemplazar recibo'),
+              ),
+            )
+            alTerminar()
+          })
+          .withFailureHandler(() => {
+            mensajeDelPanel.textContent =
+              'No pudimos abrir el panel. Revisa tu conexión y vuelve a cargar la página.'
+          })
+          .abrirPanelDePagos()
+      }
+
+      cargarPanel(() => {})
+    </script>
+  </body>
+</html>

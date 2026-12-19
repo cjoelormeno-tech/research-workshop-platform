@@ -2,6 +2,8 @@
 // contenido, y su tamaño.
 
 export type CualDocumento = 'documentoDeIdentidad' | 'firma'
+// Además de los del egresado, el recibo que sube Pagos (H9).
+export type ArchivoQueSeRevisa = CualDocumento | 'recibo'
 
 export type Formato = 'pdf' | 'png' | 'jpg'
 
@@ -18,14 +20,16 @@ const INICIOS: Readonly<Record<Formato, readonly number[]>> = {
 }
 
 // La firma va incrustada en el PDF de la DJ (H7): tiene que ser una imagen.
-const FORMATOS_PERMITIDOS: Readonly<Record<CualDocumento, readonly Formato[]>> = {
+const FORMATOS_PERMITIDOS: Readonly<Record<ArchivoQueSeRevisa, readonly Formato[]>> = {
   documentoDeIdentidad: ['pdf', 'png', 'jpg'],
   firma: ['png', 'jpg'],
+  recibo: ['pdf', 'png', 'jpg'],
 }
 
-const MENSAJES_DE_FORMATO: Readonly<Record<CualDocumento, string>> = {
+const MENSAJES_DE_FORMATO: Readonly<Record<ArchivoQueSeRevisa, string>> = {
   documentoDeIdentidad: 'Tu documento de identidad debe estar en PDF, PNG o JPG. Elige otro archivo.',
   firma: 'Tu firma debe ser una imagen PNG o JPG. Elige otro archivo.',
+  recibo: 'El recibo debe estar en PDF, PNG o JPG. Elige otro archivo.',
 }
 
 // 10 MB como los muestran la mayoría de las computadoras: 10 × 1024 × 1024 bytes.
@@ -35,7 +39,10 @@ const MENSAJE_ARCHIVO_VACIO = 'El archivo está vacío. Elige otro archivo.'
 const MENSAJE_ARCHIVO_PESADO =
   'El archivo pesa más de 10 MB. Elige uno más liviano, por ejemplo una foto con menos resolución.'
 
-export function revisarArchivo(cual: CualDocumento, bytes: ArrayLike<number>): RevisionDeArchivo {
+export function revisarArchivo(
+  cual: ArchivoQueSeRevisa,
+  bytes: ArrayLike<number>,
+): RevisionDeArchivo {
   if (bytes.length === 0) return { valido: false, mensaje: MENSAJE_ARCHIVO_VACIO }
   if (bytes.length > BYTES_MAXIMOS_POR_ARCHIVO) {
     return { valido: false, mensaje: MENSAJE_ARCHIVO_PESADO }

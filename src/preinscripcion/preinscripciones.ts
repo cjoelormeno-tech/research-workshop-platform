@@ -37,6 +37,37 @@ export function estaPreinscrito(hoja: Hoja, documento: string): boolean {
   return filas.some((fila) => documentoDeLaCelda(fila[columnaDelDocumento]) === documento)
 }
 
+export type Preinscripcion = {
+  readonly documento: string
+  readonly fecha: Date
+  readonly comprobante: Comprobante
+}
+
+// Las preinscripciones anotadas, en el orden de la hoja (H9).
+export function leerPreinscripciones(hoja: Hoja): Preinscripcion[] {
+  const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  const columna = (titulo: string) => columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA)
+  const columnaDelDocumento = columna(TITULO_DEL_DOCUMENTO)
+  const columnaDeLaFecha = columna(TITULO_DE_LA_FECHA)
+  const columnaDelComprobante = columna(TITULO_DEL_COMPROBANTE)
+  const columnaDelRuc = columna(TITULO_DEL_RUC)
+  const columnaDeLaRazonSocial = columna(TITULO_DE_LA_RAZON_SOCIAL)
+  const columnaDeLaDireccionFiscal = columna(TITULO_DE_LA_DIRECCION_FISCAL)
+  return filas.map((fila) => ({
+    documento: documentoDeLaCelda(fila[columnaDelDocumento]),
+    fecha: fila[columnaDeLaFecha] as Date,
+    comprobante:
+      fila[columnaDelComprobante] === 'Factura'
+        ? {
+            tipo: 'factura',
+            ruc: String(fila[columnaDelRuc]),
+            razonSocial: String(fila[columnaDeLaRazonSocial]),
+            direccionFiscal: String(fila[columnaDeLaDireccionFiscal]),
+          }
+        : { tipo: 'boleta' },
+  }))
+}
+
 function datosDelComprobante(comprobante: Comprobante): Record<string, string> {
   if (comprobante.tipo === 'boleta') return { [TITULO_DEL_COMPROBANTE]: 'Boleta' }
   return {

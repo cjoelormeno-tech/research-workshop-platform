@@ -19,7 +19,7 @@ import {
   propiedadObligatoria,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
-import { enviarCorreo } from './correo.ts'
+import { enviarCorreo, sinDirecciones } from './correo.ts'
 import { PESTANA_DOCUMENTOS_SUBIDOS, SUBIDAS_MAXIMAS_EN_24_HORAS } from './paso-subir-documentos.ts'
 import { guardarElPdfUnico } from './pdf-unico.ts'
 import type { ArchivosVigentes } from './pdf-unico.ts'
@@ -188,14 +188,6 @@ function enviarSinDetenerse(correo: Correo, cual: string): void {
   } catch (error) {
     console.error(`No se pudo enviar ${cual}.`, sinDirecciones(String(error)))
   }
-}
-
-// MailApp pone la dirección en algunos mensajes de error ("Invalid email: ..."): el registro
-// no lleva datos personales.
-const DIRECCION_DE_CORREO = /[^\s@]+@[^\s@]+/g
-
-function sinDirecciones(texto: string): string {
-  return texto.replace(DIRECCION_DE_CORREO, '[correo]')
 }
 
 // Dos clics a la vez verían los dos que aún no hay fila: de la revisión a la fila nueva,

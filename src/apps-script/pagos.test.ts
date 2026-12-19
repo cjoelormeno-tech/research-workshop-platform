@@ -1,0 +1,324 @@
+// La página del panel de pagos (H9): lo que ve y hace el asistente de pagos.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import type { JSDOM } from 'jsdom'
+
+import { elegirArchivo, enBase64, esperarHasta } from '../test/archivos-en-la-pagina.ts'
+import { servidorEnMemoria, servidorQueTarda, textoDe } from '../test/pagina-de-ingreso.ts'
+import { abrirPanelConServidor } from '../test/pagina-del-panel.ts'
+
+// Lo que responde abrirPanelDePagos a una cuenta de Pagos: dos preinscritos ficticios.
+const PANEL_CON_DOS_PENDIENTES = {
+  autorizado: true,
+  pendientes: [
+    {
+      documento: '00000001',
+      nombre: 'Egresado Uno Ficticio',
+      preinscritoEl: '21 de diciembre de 2026',
+      comprobante: { tipo: 'boleta' },
+    },
+    {
+      documento: '00000002',
+      nombre: 'Egresada Dos Ficticia',
+      preinscritoEl: '22 de diciembre de 2026',
+      comprobante: {
+        tipo: 'factura',
+        ruc: '20000000001',
+        razonSocial: 'Empresa Ficticia S.A.C.',
+        direccionFiscal: 'Av. Inventada 123, Lima',
+      },
+    },
+  ],
+  conRecibo: [],
+}
+
+const PDF_DEL_RECIBO = [...Buffer.from('%PDF-1.7\nrecibo ficticio')]
+
+// Las celdas de datos de cada fila de la tabla de esa sección, sin la del formulario.
+function filasDe(dom: JSDOM, seccion: string): string[][] {
+  const filas = dom.window.document.querySelectorAll(`#${seccion} tbody tr`)
+  return [...filas].map((fila) =>
+    [...fila.querySelectorAll('td:not(.recibo)')].map((celda) => celda.textContent ?? ''),
+  )
+}
+
+test('la página del panel muestra "Sin acceso" a una cuenta no autorizada', () => {
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({ abrirPanelDePagos: () => ({ autorizado: false, mensaje: 'Sin acceso' }) }),
+  )
+
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), 'Sin acceso')
+  assert.equal(dom.window.document.querySelector<HTMLElement>('#pendientes')?.hidden, true)
+  dom.window.close()
+})
+
+test('la página del panel lista a los pendientes y sube el recibo con su número', async () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+      subirRecibo: (datos) => {
+        recibidos.push(datos)
+        return { subido: true, mensaje: 'El recibo quedó emitido.' }
+      },
+    }),
+  )
+  const { document } = dom.window
+
+  assert.equal(document.querySelector<HTMLElement>('#pendientes')?.hidden, false)
+  assert.deepEqual(filasDe(dom, 'pendientes'), [
+    ['00000001', 'Egresado Uno Ficticio', '21 de diciembre de 2026', 'Boleta'],
+    [
+      '00000002',
+      'Egresada Dos Ficticia',
+      '22 de diciembre de 2026',
+      'Factura\nRUC: 20000000001\nRazón social: Empresa Ficticia S.A.C.\n' +
+        'Dirección fiscal: Av. Inventada 123, Lima',
+    ],
+  ])
+
+  document.querySelector<HTMLInputElement>('#numero-de-recibo-00000002')!.value = ' B001-0000001 '
+  elegirArchivo(dom, 'archivo-del-recibo-00000002', PDF_DEL_RECIBO, 'recibo.pdf', 'application/pdf')
+  document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000002')!.requestSubmit()
+  await esperarHasta(() => recibidos.length === 1)
+
+  // El número va tal cual: el servidor le quita los espacios. Estaba pendiente: sin recibo
+  // vigente.
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    {
+      documento: '00000002',
+      numeroDeRecibo: ' B001-0000001 ',
+      contenido: enBase64(PDF_DEL_RECIBO),
+      reciboVigente: '',
+    },
+  ])
+  assert.equal(textoDe(dom, 'mensaje-del-recibo-00000002'), 'El recibo quedó emitido.')
+  dom.window.close()
+})
+
+test('la página del panel muestra a quienes ya tienen recibo, con el número vigente, y deja reemplazarlo', async () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => ({
+        autorizado: true,
+        pendientes: [],
+        conRecibo: [
+          {
+            documento: '00000003',
+            nombre: 'Egresada Tres Ficticia',
+            preinscritoEl: '21 de diciembre de 2026',
+            comprobante: { tipo: 'boleta' },
+            numeroDeRecibo: 'B001-0000001',
+          },
+        ],
+      }),
+      subirRecibo: (datos) => {
+        recibidos.push(datos)
+        return { subido: true, mensaje: 'El recibo quedó emitido.' }
+      },
+    }),
+  )
+  const { document } = dom.window
+
+  assert.equal(document.querySelector<HTMLElement>('#con-recibo')?.hidden, false)
+  assert.deepEqual(filasDe(dom, 'con-recibo'), [
+    ['00000003', 'Egresada Tres Ficticia', '21 de diciembre de 2026', 'Boleta', 'B001-0000001'],
+  ])
+  const formulario = document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000003')!
+  assert.equal(formulario.querySelector('button')?.textContent, 'Reemplazar recibo')
+
+  document.querySelector<HTMLInputElement>('#numero-de-recibo-00000003')!.value = 'B001-0000002'
+  elegirArchivo(dom, 'archivo-del-recibo-00000003', PDF_DEL_RECIBO, 'recibo.pdf', 'application/pdf')
+  formulario.requestSubmit()
+  await esperarHasta(() => recibidos.length === 1)
+
+  // Con el número vigente que ve el asistente: si otro lo cambió, el servidor no reemplaza.
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    {
+      documento: '00000003',
+      numeroDeRecibo: 'B001-0000002',
+      contenido: enBase64(PDF_DEL_RECIBO),
+      reciboVigente: 'B001-0000001',
+    },
+  ])
+  dom.window.close()
+})
+
+test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mensaje a la vista', async () => {
+  let emitido = false
+  const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => ({
+        autorizado: true,
+        pendientes: emitido ? [] : [pendiente],
+        conRecibo: emitido ? [{ ...pendiente, numeroDeRecibo: 'B001-0000001' }] : [],
+      }),
+      subirRecibo: () => {
+        emitido = true
+        return { subido: true, mensaje: 'El recibo quedó emitido.' }
+      },
+    }),
+  )
+  const { document } = dom.window
+  document.querySelector<HTMLInputElement>('#numero-de-recibo-00000001')!.value = 'B001-0000001'
+  elegirArchivo(dom, 'archivo-del-recibo-00000001', PDF_DEL_RECIBO, 'recibo.pdf', 'application/pdf')
+
+  document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000001')!.requestSubmit()
+  await esperarHasta(() => emitido)
+
+  assert.deepEqual(filasDe(dom, 'pendientes'), [])
+  assert.deepEqual(filasDe(dom, 'con-recibo'), [
+    ['00000001', 'Egresado Uno Ficticio', '21 de diciembre de 2026', 'Boleta', 'B001-0000001'],
+  ])
+  assert.equal(textoDe(dom, 'mensaje-del-recibo-00000001'), 'El recibo quedó emitido.')
+  dom.window.close()
+})
+
+test('sin número o sin archivo, la página lo pide y no llama al servidor', () => {
+  let llamadas = 0
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+      subirRecibo: () => {
+        llamadas += 1
+        return { subido: true, mensaje: 'El recibo quedó emitido.' }
+      },
+    }),
+  )
+  const { document } = dom.window
+
+  document.querySelector<HTMLInputElement>('#numero-de-recibo-00000001')!.value = '   '
+  elegirArchivo(dom, 'archivo-del-recibo-00000001', PDF_DEL_RECIBO, 'recibo.pdf', 'application/pdf')
+  document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000001')!.requestSubmit()
+  assert.equal(textoDe(dom, 'mensaje-del-recibo-00000001'), 'Escribe el número del recibo de SAP.')
+
+  document.querySelector<HTMLInputElement>('#numero-de-recibo-00000002')!.value = 'B001-0000002'
+  document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000002')!.requestSubmit()
+  assert.equal(
+    textoDe(dom, 'mensaje-del-recibo-00000002'),
+    'Elige el archivo del recibo antes de subirlo.',
+  )
+
+  assert.equal(llamadas, 0)
+  dom.window.close()
+})
+
+test('mientras sube un recibo, su botón queda desactivado (sin dos correos por un doble clic)', async () => {
+  const servidor = servidorQueTarda('subirRecibo', {
+    abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const { document } = dom.window
+  const formulario = document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000001')!
+  const boton = formulario.querySelector('button')!
+  document.querySelector<HTMLInputElement>('#numero-de-recibo-00000001')!.value = 'B001-0000001'
+  elegirArchivo(dom, 'archivo-del-recibo-00000001', PDF_DEL_RECIBO, 'recibo.pdf', 'application/pdf')
+
+  formulario.requestSubmit()
+  await esperarHasta(() => servidor.llamadas.length === 1)
+  formulario.requestSubmit()
+  await new Promise((resolver) => setTimeout(resolver, 20))
+
+  assert.equal(boton.disabled, true)
+  assert.equal(servidor.llamadas.length, 1)
+  servidor.llamadas[0]?.responder({ subido: true, mensaje: 'El recibo quedó emitido.' })
+  assert.equal(boton.disabled, false)
+  dom.window.close()
+})
+
+test('si el servidor falla, la página del panel lo dice (al abrir y al subir un recibo, y el botón vuelve a funcionar)', async () => {
+  const sinConexion = () => {
+    throw new Error('Sin conexión')
+  }
+  const alAbrir = abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: sinConexion }))
+  assert.equal(
+    textoDe(alAbrir, 'mensaje-del-panel'),
+    'No pudimos abrir el panel. Revisa tu conexión y vuelve a cargar la página.',
+  )
+  alAbrir.window.close()
+
+  const servidor = servidorQueTarda('subirRecibo', {
+    abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const { document } = dom.window
+  const formulario = document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000001')!
+  document.querySelector<HTMLInputElement>('#numero-de-recibo-00000001')!.value = 'B001-0000001'
+  elegirArchivo(dom, 'archivo-del-recibo-00000001', PDF_DEL_RECIBO, 'recibo.pdf', 'application/pdf')
+  formulario.requestSubmit()
+  await esperarHasta(() => servidor.llamadas.length === 1)
+
+  servidor.llamadas[0]?.fallar(new Error('Sin conexión'))
+
+  assert.equal(
+    textoDe(dom, 'mensaje-del-recibo-00000001'),
+    'No pudimos subir el recibo. Revisa tu conexión e inténtalo de nuevo.',
+  )
+  assert.equal(formulario.querySelector('button')?.disabled, false)
+  dom.window.close()
+})
+
+test('si no puede leer el archivo del recibo, la página lo dice y el botón vuelve a funcionar', async () => {
+  let llamadas = 0
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+      subirRecibo: () => {
+        llamadas += 1
+        return { subido: true, mensaje: 'El recibo quedó emitido.' }
+      },
+    }),
+  )
+  const { window } = dom
+  class LectorQueFalla extends window.EventTarget {
+    readAsDataURL(): void {
+      setTimeout(() => this.dispatchEvent(new window.Event('error')))
+    }
+  }
+  Object.defineProperty(window, 'FileReader', { value: LectorQueFalla, configurable: true })
+  const formulario = window.document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000001')!
+  window.document.querySelector<HTMLInputElement>('#numero-de-recibo-00000001')!.value = 'B001-0000001'
+  elegirArchivo(dom, 'archivo-del-recibo-00000001', PDF_DEL_RECIBO, 'recibo.pdf', 'application/pdf')
+
+  formulario.requestSubmit()
+
+  const pideOtro = 'No pudimos leer el archivo. Elige el archivo otra vez e inténtalo de nuevo.'
+  await esperarHasta(() => textoDe(dom, 'mensaje-del-recibo-00000001') === pideOtro)
+  assert.equal(formulario.querySelector('button')?.disabled, false)
+  assert.equal(llamadas, 0)
+  dom.window.close()
+})
+
+test('la página del panel muestra los datos como texto, aunque traigan etiquetas HTML', () => {
+  // La razón social la escribe el egresado, y los nombres vienen de las hojas.
+  const conEtiquetas = '<img src="x" onerror="window.atacado = true">'
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => ({
+        autorizado: true,
+        pendientes: [
+          {
+            documento: '00000003',
+            nombre: conEtiquetas,
+            preinscritoEl: '23 de diciembre de 2026',
+            comprobante: {
+              tipo: 'factura',
+              ruc: '20000000001',
+              razonSocial: conEtiquetas,
+              direccionFiscal: 'Av. Inventada 123, Lima',
+            },
+          },
+        ],
+        conRecibo: [],
+      }),
+    }),
+  )
+
+  assert.equal(dom.window.document.querySelectorAll('#pendientes img').length, 0)
+  assert.equal(filasDe(dom, 'pendientes')[0]?.[1], conEtiquetas)
+  assert.ok(filasDe(dom, 'pendientes')[0]?.[3]?.includes(`Razón social: ${conEtiquetas}`))
+  dom.window.close()
+})

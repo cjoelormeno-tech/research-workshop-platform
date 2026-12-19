@@ -60,6 +60,20 @@ test('doGet muestra la página de ingreso', async () => {
   })
 })
 
+test('doGet con ?vista=pagos muestra la página del panel de pagos', async () => {
+  // La página no lleva datos: los pide a abrirPanelDePagos, que revisa la cuenta (H9).
+  const { pagina, HtmlService } = htmlServiceEnMemoria()
+  const contexto = await cargarPaquete({ HtmlService })
+
+  contexto.doGet({ parameter: { vista: 'pagos' } })
+
+  assert.deepEqual(pagina, {
+    archivo: 'pagos',
+    titulo: 'Panel de pagos | Taller Trabajo de Investigación',
+    metaEtiquetas: { viewport: 'width=device-width, initial-scale=1' },
+  })
+})
+
 test('doGet entrega a la landing, en JSON, las fechas de la convocatoria vigente de BD_Calendario', async () => {
   const { respuestas, ContentService } = contentServiceEnMemoria()
   const contexto = await cargarPaquete({ ...googleEnMemoria().globales, ContentService })

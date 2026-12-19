@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import { JSDOM } from 'jsdom'
 
+import { elegirArchivo, enBase64, esperarHasta } from '../test/archivos-en-la-pagina.ts'
 import {
   abrirPaginaConServidor,
   abrirPaginaDeIngreso,
@@ -482,40 +483,9 @@ test('cada selector de archivos ofrece solo los formatos permitidos', () => {
 // Archivos ficticios, con los primeros bytes de cada formato.
 const PDF_FICTICIO = [...Buffer.from('%PDF-1.7\ndocumento de identidad ficticio')]
 const PNG_FICTICIO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('firma ficticia')]
-const enBase64 = (bytes: number[]) => Buffer.from(bytes).toString('base64')
-
-// Como si el egresado eligiera un archivo de su computadora en el selector con ese id.
-// jsdom no deja elegir archivos: el selector los guarda aquí y, como en el navegador,
-// los suelta cuando la página le pone el valor vacío.
-function elegirArchivo(dom: JSDOM, id: string, bytes: number[], nombre: string, tipo: string): void {
-  const archivo = new dom.window.File([new Uint8Array(bytes)], nombre, { type: tipo })
-  const selector = dom.window.document.querySelector<HTMLInputElement>(`#${id}`)!
-  let elegidos = [archivo]
-  Object.defineProperty(selector, 'files', { get: () => elegidos, configurable: true })
-  Object.defineProperty(selector, 'value', {
-    get: () => {
-      const [primero] = elegidos
-      return primero ? `C:\\fakepath\\${primero.name}` : ''
-    },
-    set: (valor: string) => {
-      if (valor === '') elegidos = []
-    },
-    configurable: true,
-  })
-}
 
 function subir(dom: JSDOM, formulario: 'identidad' | 'firma'): void {
   dom.window.document.querySelector<HTMLFormElement>(`#formulario-de-${formulario}`)!.requestSubmit()
-}
-
-// La página lee el archivo antes de enviarlo, y leer toma un momento: espera a que se
-// cumpla la condición, o falla a los 2 segundos.
-async function esperarHasta(condicion: () => boolean): Promise<void> {
-  const limite = Date.now() + 2000
-  while (!condicion()) {
-    if (Date.now() > limite) throw new Error('La condición no se cumplió a tiempo.')
-    await new Promise((resolver) => setTimeout(resolver, 5))
-  }
 }
 
 test('la página envía a subirDocumento el código de sesión, cuál documento es y el contenido del archivo, sin su nombre', async () => {

@@ -19,6 +19,7 @@ import {
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
 } from './compartido.ts'
+import type { Propiedades } from './compartido.ts'
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
@@ -33,7 +34,7 @@ import {
 // DJ en PDF (H7).
 const PROPIEDAD_ID_CARPETA_DOCUMENTOS = 'ID_CARPETA_DOCUMENTOS'
 export const PESTANA_DOCUMENTOS_SUBIDOS = 'Documentos subidos'
-const TIPOS_MIME: Readonly<Record<Formato, string>> = {
+export const TIPOS_MIME: Readonly<Record<Formato, string>> = {
   pdf: 'application/pdf',
   png: 'image/png',
   jpg: 'image/jpeg',
@@ -135,10 +136,7 @@ export function guardarEnLugarDelAnterior(
   formato: Formato,
 ): 'guardado' | 'llegoAlTope' | 'yaPreinscrito' {
   const propiedades = PropertiesService.getScriptProperties()
-  const carpeta = DriveApp.getFolderById(
-    propiedadObligatoria(propiedades, PROPIEDAD_ID_CARPETA_DOCUMENTOS),
-  )
-  exigirCarpetaPrivada(carpeta)
+  const carpeta = abrirCarpetaPrivada(propiedades)
   const pestana = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DOCUMENTOS_SUBIDOS)
   exigirHoraDeLima(pestana)
   // Dos subidas a la vez leerían el mismo archivo anterior y una dejaría el suyo fuera
@@ -184,6 +182,15 @@ function mandarALaPapelera(idDelArchivo: string): void {
   }
 }
 
+// La carpeta privada de los documentos (H6), que guarda también la DJ y los recibos.
+export function abrirCarpetaPrivada(propiedades: Propiedades): GoogleAppsScript.Drive.Folder {
+  const carpeta = DriveApp.getFolderById(
+    propiedadObligatoria(propiedades, PROPIEDAD_ID_CARPETA_DOCUMENTOS),
+  )
+  exigirCarpetaPrivada(carpeta)
+  return carpeta
+}
+
 // Los archivos heredan el acceso de la carpeta: compartida con un enlace o con todo
 // el dominio, cualquiera vería los documentos de identidad. Los enumerados de
 // Apps Script se comparan por su nombre.
@@ -210,8 +217,13 @@ function leerSubida(datos: unknown): SolicitudDeSubida | null {
   const { sesion, cual, contenido } = datos as Record<string, unknown>
   if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)) return null
   if (!DOCUMENTOS_QUE_SE_SUBEN.includes(cual)) return null
-  if (!esTextoCorto(contenido, LONGITUD_MAXIMA_DEL_CONTENIDO)) return null
-  // Un base64 completo tiene un largo múltiplo de 4: si no, llegó cortado.
-  if (!SOLO_BASE64.test(contenido) || contenido.length % 4 !== 0) return null
+  if (!esArchivoEnBase64(contenido)) return null
   return { sesion, cual: cual as CualDocumento, contenido }
+}
+
+// Un archivo en base64 de hasta 10 MB. Lo usan también los recibos del panel (H9).
+export function esArchivoEnBase64(contenido: unknown): contenido is string {
+  if (!esTextoCorto(contenido, LONGITUD_MAXIMA_DEL_CONTENIDO)) return false
+  // Un base64 completo tiene un largo múltiplo de 4: si no, llegó cortado.
+  return SOLO_BASE64.test(contenido) && contenido.length % 4 === 0
 }
