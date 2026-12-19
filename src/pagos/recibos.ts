@@ -36,9 +36,13 @@ export function filaDelRecibo(titulos: readonly unknown[], recibo: ReciboSubido)
   )
 }
 
-// Los documentos de los egresados que ya tienen un recibo.
-export function documentosConRecibo(hoja: Hoja): Set<string> {
+// El número del recibo vigente de cada egresado que ya tiene uno, por su documento: el de
+// su última fila.
+export function recibosVigentes(hoja: Hoja): Map<string, string> {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
   const columnaDelDocumento = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)
-  return new Set(filas.map((fila) => documentoDeLaCelda(fila[columnaDelDocumento])))
+  const columnaDelNumero = columnaConTitulo(titulos, TITULO_DEL_NUMERO, NOMBRE_DE_LA_HOJA)
+  return new Map(
+    filas.map((fila) => [documentoDeLaCelda(fila[columnaDelDocumento]), String(fila[columnaDelNumero])]),
+  )
 }

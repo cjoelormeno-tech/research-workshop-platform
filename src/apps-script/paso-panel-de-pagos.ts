@@ -2,7 +2,7 @@
 import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
 import { correoDelRecibo } from '../pagos/correo-del-recibo.ts'
-import { documentosConRecibo, filaDelRecibo } from '../pagos/recibos.ts'
+import { filaDelRecibo, recibosVigentes } from '../pagos/recibos.ts'
 import type { Comprobante } from '../preinscripcion/comprobante.ts'
 import { estaPreinscrito, leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
@@ -48,12 +48,20 @@ type Pendiente = {
   readonly comprobante: Comprobante
 }
 
-type Panel = typeof SIN_ACCESO | { readonly autorizado: true; readonly pendientes: Pendiente[] }
+type ConRecibo = Pendiente & { readonly numeroDeRecibo: string }
+
+type Panel =
+  | typeof SIN_ACCESO
+  | {
+      readonly autorizado: true
+      readonly pendientes: Pendiente[]
+      readonly conRecibo: ConRecibo[]
+    }
 
 export function abrirPanelDePagos(): Panel {
   const propiedades = PropertiesService.getScriptProperties()
   if (cuentaDePagos(propiedades) === null) return SIN_ACCESO
-  return { autorizado: true, pendientes: pendientesDeRecibo(propiedades) }
+  return { autorizado: true, ...preinscritosDelPanel(propiedades) }
 }
 
 type SolicitudDeRecibo = {
@@ -92,7 +100,7 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   // Un nombre sin el documento ni el nombre del egresado, como los archivos de H6.
   const nombre = `recibo-${Utilities.getUuid()}.${formato}`
   const recibos = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS)
-  const reemplazaAlAnterior = documentosConRecibo(recibos).has(documento)
+  const reemplazaAlAnterior = recibosVigentes(recibos).has(documento)
   const archivo = abrirCarpetaPrivada(propiedades).createFile(
     Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre),
   )
@@ -157,14 +165,14 @@ function cuentaDePagos(propiedades: Propiedades): string | null {
   return autorizadas.includes(cuenta) ? cuenta : null
 }
 
-// Los preinscritos sin recibo, del más antiguo al más reciente.
-function pendientesDeRecibo(propiedades: Propiedades): Pendiente[] {
-  const conRecibo = documentosConRecibo(
+// Los preinscritos, del más antiguo al más reciente: los que esperan su recibo y los que ya
+// lo tienen, con el número del vigente (Joel, 19/12, P13: se puede reemplazar).
+function preinscritosDelPanel(propiedades: Propiedades) {
+  const vigentes = recibosVigentes(
     abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS),
   )
   const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
-  return leerPreinscripciones(abrirPreinscripciones(propiedades))
-    .filter((preinscripcion) => !conRecibo.has(preinscripcion.documento))
+  const preinscritos: Pendiente[] = leerPreinscripciones(abrirPreinscripciones(propiedades))
     .sort((una, otra) => una.fecha.getTime() - otra.fecha.getTime())
     .map((preinscripcion) => {
       const egresado = egresados.find((candidato) => candidato.documento === preinscripcion.documento)
@@ -175,4 +183,11 @@ function pendientesDeRecibo(propiedades: Propiedades): Pendiente[] {
         comprobante: preinscripcion.comprobante,
       }
     })
+  return {
+    pendientes: preinscritos.filter((preinscrito) => !vigentes.has(preinscrito.documento)),
+    conRecibo: preinscritos.flatMap((preinscrito): ConRecibo[] => {
+      const numeroDeRecibo = vigentes.get(preinscrito.documento)
+      return numeroDeRecibo === undefined ? [] : [{ ...preinscrito, numeroDeRecibo }]
+    }),
+  }
 }

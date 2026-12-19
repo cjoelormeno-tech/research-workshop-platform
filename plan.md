@@ -1513,8 +1513,10 @@ Pruebas:
 - [x] si el servidor falla, la página del panel lo dice (al abrir y al subir un recibo, y
       el botón vuelve a funcionar)
 - [x] si no puede leer el archivo del recibo, la página lo dice y el botón vuelve a funcionar
-- [ ] el panel también lista a quienes ya tienen recibo y sin comprobante, para reemplazarlo
-      (P13), con el número del recibo vigente
+- [x] el panel también lista a quienes ya tienen recibo, para reemplazarlo (P13), con el
+      número del recibo vigente (H10 quitará de esa lista a quien ya subió su comprobante)
+- [ ] la página del panel muestra a quienes ya tienen recibo, con el número vigente, y deja
+      reemplazarlo
 
 #### H9b Avisar al egresado de una deuda encontrada al revisar SAP
 

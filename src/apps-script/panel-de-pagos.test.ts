@@ -84,6 +84,36 @@ test('abrirPanelDePagos lista solo a los preinscritos sin recibo, del más antig
   })
 })
 
+test('abrirPanelDePagos también lista a quienes ya tienen recibo, con el número del recibo vigente, para reemplazarlo', async () => {
+  // Joel (19/12, P13): un recibo que salió mal se reemplaza. El vigente es el último.
+  const google = googleConTresPreinscritos()
+  google.filasDeRecibos.push(
+    ['00000002', 'B001-0000001', 'id-ficticio-1', new Date('2026-12-21T17:00:00Z'), 'pagos@example.com'],
+    ['00000001', 'B001-0000002', 'id-ficticio-2', new Date('2026-12-22T15:00:00Z'), 'pagos@example.com'],
+    ['00000002', 'B001-0000003', 'id-ficticio-3', new Date('2026-12-22T16:00:00Z'), 'pagos@example.com'],
+  )
+  const contexto = await cargarPaquete(google.globales)
+
+  const { conRecibo } = contexto.abrirPanelDePagos()
+
+  assert.deepEqual(comoLoRecibeElNavegador(conRecibo), [
+    {
+      documento: '00000002',
+      nombre: 'Egresada Dos Ficticia Inventada',
+      preinscritoEl: '21 de diciembre de 2026',
+      comprobante: { tipo: 'boleta' },
+      numeroDeRecibo: 'B001-0000003',
+    },
+    {
+      documento: '00000001',
+      nombre: 'Egresado Uno Ficticia Inventada',
+      preinscritoEl: '22 de diciembre de 2026',
+      comprobante: { tipo: 'boleta' },
+      numeroDeRecibo: 'B001-0000002',
+    },
+  ])
+})
+
 test('abrirPanelDePagos muestra el comprobante elegido y, con factura, sus datos', async () => {
   // Joel (19/12, P11): Pagos emite la factura con el RUC, la razón social y la dirección fiscal.
   const google = googleConTresPreinscritos()
