@@ -566,7 +566,7 @@ Pruebas:
 - [x] avisa que, si la convocatoria no llega al mínimo de 10 grupos, se extiende la fecha de
       inicio (al final de "Antes de inscribirte, ten en cuenta", después de la línea que
       remite a la DJ, porque no es una condición de la DJ)
-- [ ] sin convocatoria vigente en BD_Calendario, la app responde que no hay convocatoria (si
+- [x] sin convocatoria vigente en BD_Calendario, la app responde que no hay convocatoria (si
       no puede leer BD_Calendario, sigue respondiendo sin fechas)
 - [ ] si la app responde que no hay convocatoria, la portada y "Inscríbete en línea" dicen
       "Pronto anunciaremos las nuevas fechas" y no se ve ninguna fecha
