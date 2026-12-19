@@ -1519,6 +1519,19 @@ Pruebas:
       reemplazarlo
 - [x] tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mensaje a la vista
 
+Antes de publicar (no entra en esta historia):
+- Crear la pestaña "Recibos" en BD_Inscripciones (ID, Número de recibo, ID del archivo,
+  Fecha de emisión, Cuenta), con las columnas ID y Número de recibo en formato texto.
+- Poner las propiedades del script `CUENTAS_DE_PAGOS` (pagos@ y la cuenta de Joel,
+  separadas por comas), `URL_DE_LA_APP` y `ID_GUIA_DE_PAGOS` (cuando Joel envíe la guía).
+- En la copia de prueba, comprobar que el panel reconoce la cuenta de Pagos. La app está
+  publicada para "cualquiera, incluso anónimo" (los egresados entran sin cuenta de
+  Google), y con ese acceso Google podría no entregar la cuenta de quien entra. Si el
+  panel dice "Sin acceso" a pagos@, plan B: una segunda implementación del mismo proyecto,
+  solo para usuarios de usmpvirtual.edu.pe, y el panel en esa dirección.
+- Probar en la copia de prueba que el correo del recibo llega con el PDF y la guía
+  adjuntos y que el botón "Subir mi comprobante" abre la app.
+
 #### H9b Avisar al egresado de una deuda encontrada al revisar SAP
 
 Como asistente de pagos, quiero marcar que un preinscrito tiene deuda y subir la captura de
