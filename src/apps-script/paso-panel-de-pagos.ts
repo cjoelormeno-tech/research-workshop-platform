@@ -46,8 +46,9 @@ type SolicitudDeRecibo = {
 
 // El asistente sube el recibo que emitió en SAP: va a la carpeta privada con un nombre sin
 // datos personales, y la pestaña Recibos lo une con el egresado.
-export function subirRecibo(datos: SolicitudDeRecibo): { subido: true; mensaje: string } {
+export function subirRecibo(datos: SolicitudDeRecibo): { subido: boolean; mensaje: string } {
   const propiedades = PropertiesService.getScriptProperties()
+  if (!esCuentaDePagos(propiedades)) return { subido: false, mensaje: SIN_ACCESO.mensaje }
   const { documento, numeroDeRecibo, contenido } = datos
   const bytes = Utilities.base64Decode(contenido)
   const nombre = `recibo-${Utilities.getUuid()}.pdf`

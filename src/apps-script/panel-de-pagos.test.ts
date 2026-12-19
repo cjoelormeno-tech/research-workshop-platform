@@ -145,3 +145,22 @@ test('al subir el recibo, se guarda en la carpeta privada y el egresado pasa a "
     ['00000002', '00000001'],
   )
 })
+
+test('subirRecibo no deja a una cuenta no autorizada', async () => {
+  // Cada acción del panel vuelve a revisar la cuenta: el navegador puede llamar a
+  // subirRecibo sin haber abierto el panel.
+  const google = googleConTresPreinscritos()
+  google.cuentaQueEntra.correo = 'egresada@example.com'
+  const contexto = await cargarPaquete(google.globales)
+  const archivosAntes = google.archivosEnDrive.length
+
+  const respuesta = contexto.subirRecibo({
+    documento: '00000000',
+    numeroDeRecibo: 'B001-0000001',
+    contenido: PDF_DEL_RECIBO,
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), { subido: false, mensaje: 'Sin acceso' })
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
+  assert.equal(google.filasDeRecibos.length, 1)
+})

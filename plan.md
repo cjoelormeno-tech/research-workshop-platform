@@ -1491,7 +1491,7 @@ Pruebas:
 - [x] lista solo a los preinscritos sin recibo, del más antiguo al más reciente
 - [x] muestra el comprobante elegido y, con factura, sus datos
 - [x] al subir el recibo, el egresado pasa a "recibo emitido"
-- [ ] subirRecibo no deja a una cuenta no autorizada
+- [x] subirRecibo no deja a una cuenta no autorizada
 - [ ] subirRecibo rechaza datos que no son del tipo esperado y un egresado que no está
       preinscrito
 - [ ] exige el número del recibo de SAP
