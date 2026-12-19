@@ -198,6 +198,43 @@ function correoT1(google: ReturnType<typeof googleEnMemoria>) {
   return correo
 }
 
+// El logo rojo de USMP Virtual en el Drive de la cuenta dueña (aquí, unos bytes de PNG),
+// con signo, como los guarda Apps Script.
+const LOGO_FICTICIO = [-119, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('logo ficticio')]
+
+function guardarElLogo(google: ReturnType<typeof googleEnMemoria>): void {
+  google.archivosEnDrive.push({
+    id: 'id-de-prueba-del-logo',
+    carpeta: 'id-de-prueba-de-la-carpeta-de-imagenes',
+    nombre: 'logo-usmp-virtual-rojo.png',
+    tipo: 'image/png',
+    bytes: LOGO_FICTICIO,
+  })
+  google.propiedades.setProperty('ID_LOGO_CORREO', 'id-de-prueba-del-logo')
+}
+
+test('el correo T1 termina con el botón de WhatsApp, "Atentamente," y el logo de USMP Virtual', async () => {
+  const google = googleEnMemoria()
+  guardarElLogo(google)
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+
+  contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  const correo = correoT1(google)
+  const whatsapp = correo.htmlBody.indexOf('href="https://wa.me/51963896895"')
+  const atentamente = correo.htmlBody.indexOf('<p>Atentamente,</p>')
+  const logo = correo.htmlBody.indexOf('<img src="cid:logo"')
+  assert.ok(whatsapp > 0 && whatsapp < atentamente && atentamente < logo, correo.htmlBody)
+  assert.ok(correo.htmlBody.trimEnd().endsWith('</p>'), correo.htmlBody)
+  assert.deepEqual(correo.inlineImages?.logo?.getBytes(), LOGO_FICTICIO)
+  assert.ok(correo.body.includes('WhatsApp: https://wa.me/51963896895'), correo.body)
+  assert.ok(
+    correo.body.endsWith('Atentamente,\nTaller Trabajo de Investigación – USMP Virtual'),
+    correo.body,
+  )
+})
+
 test('el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la convocatoria vigente', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

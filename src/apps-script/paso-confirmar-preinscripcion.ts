@@ -7,6 +7,7 @@ import { archivoVigente } from '../subir-documentos/documentos-subidos.ts'
 import type { CualDocumento } from '../subir-documentos/revisar-archivo.ts'
 import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 import { abrirPestana, egresadoAlDia, PROPIEDAD_ID_BD_INSCRIPCIONES } from './compartido.ts'
+import { enviarCorreo } from './correo.ts'
 import { PESTANA_DOCUMENTOS_SUBIDOS } from './paso-subir-documentos.ts'
 import {
   DECLARACION_ACEPTADA,
@@ -70,7 +71,7 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
   preinscripciones.appendRow(
     filaDeLaPreinscripcion(titulos, documento, new Date(), revision.comprobante),
   )
-  MailApp.sendEmail(
+  enviarCorreo(
     correoDeConfirmacion(egresadoAlDia(propiedades, documento), fechas.cierreDeInscripciones),
   )
   return { confirmado: true, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
