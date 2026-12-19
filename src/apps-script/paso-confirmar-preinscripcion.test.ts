@@ -527,6 +527,27 @@ test('ante un error inesperado, confirmarPreinscripcion registra el contexto sin
   assert.deepEqual(google.correosEnviados, [])
 })
 
+test('si falla el envío de un correo, la preinscripción queda confirmada y el error se registra sin datos personales', async () => {
+  // La fila ya está anotada: Pagos la ve en su panel (H9) aunque no le llegue el aviso.
+  const google = googleEnMemoria()
+  const sinCuota = {
+    sendEmail() {
+      throw new Error('Se superó la cuota diaria de correos.')
+    },
+  }
+  const contexto = await cargarPaquete({ ...google.globales, MailApp: sinCuota })
+  const sesion = completarLosPasos(contexto)
+
+  const respuesta = await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { confirmado: boolean }).confirmado, true)
+  assert.equal(google.filasDePreinscripciones.length, 2)
+  assert.deepEqual(google.errores, [
+    'No se pudo enviar el correo de confirmación al egresado. Error: Se superó la cuota diaria de correos.',
+    'No se pudo enviar el aviso a Pagos. Error: Se superó la cuota diaria de correos.',
+  ])
+})
+
 test('el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la convocatoria vigente', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

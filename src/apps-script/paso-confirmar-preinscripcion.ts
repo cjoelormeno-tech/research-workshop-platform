@@ -1,4 +1,5 @@
 // H8: el egresado con la documentación lista pide su recibo y queda preinscrito.
+import type { Correo } from '../correos/correo.ts'
 import { revisarComprobante } from '../preinscripcion/comprobante.ts'
 import type { Comprobante, SolicitudDeComprobante } from '../preinscripcion/comprobante.ts'
 import { avisoAPagos } from '../preinscripcion/aviso-a-pagos.ts'
@@ -127,8 +128,11 @@ async function confirmarConLaSesion(
   }
   if (anotarSiEsNueva(preinscripciones, documento, revision.comprobante)) {
     // Fuera del candado: enviar correos tarda, y los demás egresados esperarían.
-    enviarCorreo(correoDeConfirmacion(egresado, fechas.cierreDeInscripciones))
-    enviarCorreo(avisoAPagos(egresado, revision.comprobante, correoDePagos))
+    enviarSinDetenerse(
+      correoDeConfirmacion(egresado, fechas.cierreDeInscripciones),
+      'el correo de confirmación al egresado',
+    )
+    enviarSinDetenerse(avisoAPagos(egresado, revision.comprobante, correoDePagos), 'el aviso a Pagos')
   }
   return { confirmado: true, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
 }
@@ -151,6 +155,17 @@ function leerComprobante(datos: unknown): SolicitudDeComprobante | null {
   )
   if (!sonTextos) return null
   return { comprobante, ...datosDeLaFactura } as SolicitudDeComprobante
+}
+
+// La preinscripción ya está anotada: si un correo no sale (por ejemplo, sin cuota), el
+// egresado sigue preinscrito y Pagos la ve en su panel (H9). cual va al registro en lugar
+// del correo, que tiene datos personales.
+function enviarSinDetenerse(correo: Correo, cual: string): void {
+  try {
+    enviarCorreo(correo)
+  } catch (error) {
+    console.error(`No se pudo enviar ${cual}.`, String(error))
+  }
 }
 
 // Dos clics a la vez verían los dos que aún no hay fila: de la revisión a la fila nueva,
