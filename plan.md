@@ -1448,7 +1448,7 @@ Antes de publicar (no entra en esta historia):
   RUC que empieza con 10 lleva el DNI) y si el nombre del egresado puede ir en el asunto
   del aviso a Pagos.
 
-#### H9 Emitir el recibo desde el panel de pagos (historia actual)
+#### H9 Emitir el recibo desde el panel de pagos (historia terminada, PR #20)
 
 Como asistente de pagos, quiero ver a los preinscritos sin recibo y subir el recibo que
 emití en SAP, para que le llegue al egresado sin escribir correos a mano.
@@ -1559,7 +1559,7 @@ Antes de publicar (no entra en esta historia):
   se borran) y la columna Cuenta de Recibos; si puede exigir verificación en dos pasos en
   pagos@ (quien entre con esa cuenta ve a todos los preinscritos y envía recibos).
 
-#### H9b Avisar al egresado de una deuda encontrada al revisar SAP
+#### H9b Avisar al egresado de una deuda encontrada al revisar SAP (historia actual)
 
 Como asistente de pagos, quiero marcar que un preinscrito tiene deuda y subir la captura de
 SAP, para que el egresado sepa qué debe y a quién consultar, sin escribir el correo a mano.
@@ -1578,14 +1578,35 @@ Criterios de aceptación (Joel, 11/12):
   asistente lo marca "sin deuda" y vuelve a la lista de pendientes de recibo. El correo es
   el borrador B3 (P18). Ventas lo ve en el resumen de H13, sin monto ni captura (P17).
 
+Decisiones técnicas (en lenguaje llano, 19/12):
+- El panel escribe en la misma pestaña Deudas de H2, que suma las columnas ID de la
+  captura, Fecha y Cuenta: una fila por cada marca ("con deuda" o "sin deuda"). Vale la
+  última marca de cada egresado, y las filas son el registro de quién marcó y cuándo.
+- Se marca "con deuda" solo a un preinscrito sin recibo (los criterios dicen "antes de
+  emitir el recibo"). La captura va a la carpeta privada con un nombre sin datos
+  personales (deuda-<código>), y no cuenta para el tope de 10 archivos del egresado.
+- Como el recibo: "deuda avisada" quiere decir que el correo salió. Si no sale, la captura
+  va a la papelera y no se anota la marca. Con el candado del script, para que no se
+  crucen una marca de deuda y un recibo del mismo egresado.
+- El correo es el borrador B3 (asunto "Tu preinscripción está en pausa"), con la captura
+  adjunta, "Atentamente," y el logo. Al marcar "sin deuda" no sale correo: el siguiente es
+  el del recibo.
+
 Pruebas:
+- [ ] en la pestaña Deudas, la última marca de cada egresado es la que vale
+- [ ] marcarDeuda no deja a una cuenta no autorizada
 - [ ] no deja marcar "con deuda" sin subir la captura
 - [ ] rechaza una captura en un formato no permitido
+- [ ] solo marca "con deuda" a un preinscrito sin recibo
 - [ ] envía al egresado un correo con la captura y el correo pagos@usmpvirtual.edu.pe
-- [ ] el egresado con deuda sale de la lista de pendientes de recibo
+- [ ] el egresado con deuda sale de la lista de pendientes de recibo y pasa a "Con deuda"
 - [ ] al volver a entrar, el egresado ve el aviso de deuda
 - [ ] registra quién marcó la deuda y cuándo
+- [ ] si el correo de la deuda no sale, el panel lo dice y no anota la marca
+- [ ] marca la deuda con el candado puesto (no se cruza con un recibo del mismo egresado)
 - [ ] marcar "sin deuda" a quien regularizó lo devuelve a la lista de pendientes de recibo
+- [ ] la página del panel deja marcar "con deuda" con la captura desde la lista de pendientes
+- [ ] la página del panel lista a los egresados con deuda y deja marcarlos "sin deuda"
 
 #### H10 Subir mi comprobante de pago
 
