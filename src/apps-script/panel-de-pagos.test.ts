@@ -445,7 +445,12 @@ test('reemplazar el recibo envía el nuevo con la nota "Este recibo reemplaza al
   const recibo = { documento: '00000000', contenido: PDF_DEL_RECIBO }
 
   contexto.subirRecibo({ ...recibo, numeroDeRecibo: 'B001-0000001' })
-  const reemplazo = contexto.subirRecibo({ ...recibo, numeroDeRecibo: 'B001-0000002' })
+  // La página envía el número del recibo vigente que ve el asistente.
+  const reemplazo = contexto.subirRecibo({
+    ...recibo,
+    numeroDeRecibo: 'B001-0000002',
+    reciboVigente: 'B001-0000001',
+  })
 
   assert.deepEqual(comoLoRecibeElNavegador(reemplazo), {
     subido: true,
@@ -462,6 +467,38 @@ test('reemplazar el recibo envía el nuevo con la nota "Este recibo reemplaza al
   )
   // La pestaña Recibos guarda los dos: el vigente es el último.
   assert.equal(google.filasDeRecibos.length, 3)
+})
+
+test('si otro asistente subió un recibo después de abrir el panel, no sube el nuevo y pide recargar', async () => {
+  // Los dos asistentes usan la misma cuenta y ven la misma lista: sin esto, el segundo
+  // reemplazaría sin saberlo el recibo que el primero acaba de enviar.
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+  const recibo = { documento: '00000000', contenido: PDF_DEL_RECIBO }
+  contexto.subirRecibo({ ...recibo, numeroDeRecibo: 'B001-0000001', reciboVigente: '' })
+  const archivosAntes = google.archivosEnDrive.length
+
+  // El otro asistente lo veía pendiente, o con un recibo que ya no es el vigente.
+  const comoPendiente = contexto.subirRecibo({ ...recibo, numeroDeRecibo: 'B001-0000002' })
+  const conOtroVigente = contexto.subirRecibo({
+    ...recibo,
+    numeroDeRecibo: 'B001-0000002',
+    reciboVigente: 'B001-0000000',
+  })
+
+  const pideRecargar = {
+    subido: false,
+    mensaje:
+      'Otro asistente ya subió un recibo para este egresado. Vuelve a cargar la página y ' +
+      'revísalo antes de subir otro.',
+  }
+  assert.deepEqual(comoLoRecibeElNavegador([comoPendiente, conOtroVigente]), [
+    pideRecargar,
+    pideRecargar,
+  ])
+  assert.equal(google.correosEnviados.length, 1)
+  assert.equal(google.filasDeRecibos.length, 2)
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
 })
 
 test('registra quién subió el recibo y cuándo', async () => {

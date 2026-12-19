@@ -1526,8 +1526,10 @@ Pruebas que pidieron las revisiones de código y de seguridad (19/12):
 - [x] rechaza un número de recibo que no empieza con letra o número (la hoja lo tomaría
       como fórmula)
 - [ ] subirRecibo revisa y anota el recibo con el candado puesto
-- [ ] si otro asistente subió un recibo después de abrir el panel, no sube el nuevo y pide
-      recargar (la página envía el número vigente que estaba viendo)
+- [x] si otro asistente subió un recibo después de abrir el panel, no sube el nuevo y pide
+      recargar
+- [ ] la página envía con el recibo el número vigente que estaba viendo (vacío si estaba
+      pendiente)
 - [ ] si la guía de pagos no se puede leer de Drive, el correo sale sin ella y lo registra
 
 Antes de publicar (no entra en esta historia):

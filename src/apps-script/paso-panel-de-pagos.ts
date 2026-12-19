@@ -41,6 +41,9 @@ const MENSAJE_SIN_PREINSCRIPCION = 'Ese documento no tiene una preinscripción.'
 const MENSAJE_SIN_NUMERO_DE_RECIBO = 'Escribe el número del recibo de SAP.'
 const MENSAJE_NUMERO_DE_RECIBO_INVALIDO =
   'El número del recibo debe empezar con una letra o un número.'
+const MENSAJE_OTRO_ASISTENTE_YA_SUBIO =
+  'Otro asistente ya subió un recibo para este egresado. Vuelve a cargar la página y ' +
+  'revísalo antes de subir otro.'
 const MENSAJE_CORREO_SIN_ENVIAR =
   'No pudimos enviar el recibo al correo del egresado. Inténtalo de nuevo en unos minutos.'
 
@@ -72,6 +75,8 @@ type SolicitudDeRecibo = {
   readonly numeroDeRecibo: string
   // El recibo en base64.
   readonly contenido: string
+  // El número del recibo vigente que veía el asistente; vacío si lo veía pendiente.
+  readonly reciboVigente: string
 }
 
 // El asistente sube el recibo que emitió en SAP: va a la carpeta privada con un nombre sin
@@ -107,7 +112,13 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   // Un nombre sin el documento ni el nombre del egresado, como los archivos de H6.
   const nombre = `recibo-${Utilities.getUuid()}.${formato}`
   const recibos = abrirRecibos(propiedades)
-  const reemplazaAlAnterior = recibosVigentes(recibos).has(documento)
+  const vigente = recibosVigentes(recibos).get(documento)
+  // Los dos asistentes ven la misma lista: si el recibo cambió desde que se abrió el panel,
+  // otro ya lo subió.
+  if ((vigente ?? '') !== solicitud.reciboVigente) {
+    return { subido: false, mensaje: MENSAJE_OTRO_ASISTENTE_YA_SUBIO }
+  }
+  const reemplazaAlAnterior = vigente !== undefined
   const archivo = abrirCarpetaPrivada(propiedades).createFile(
     Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre),
   )
@@ -157,11 +168,12 @@ function leerLaGuiaDePagos(propiedades: Propiedades): GoogleAppsScript.Base.Blob
 // textos de largo razonable y el recibo en base64.
 function leerSolicitudDeRecibo(datos: unknown): SolicitudDeRecibo | null {
   if (typeof datos !== 'object' || datos === null) return null
-  const { documento, numeroDeRecibo, contenido } = datos as Record<string, unknown>
+  const { documento, numeroDeRecibo, contenido, reciboVigente = '' } = datos as Record<string, unknown>
   if (!esTextoCorto(documento)) return null
   if (!esTextoCorto(numeroDeRecibo, LONGITUD_MAXIMA_DEL_NUMERO_DE_RECIBO)) return null
   if (!esArchivoEnBase64(contenido)) return null
-  return { documento, numeroDeRecibo, contenido }
+  if (!esTextoCorto(reciboVigente, LONGITUD_MAXIMA_DEL_NUMERO_DE_RECIBO)) return null
+  return { documento, numeroDeRecibo, contenido, reciboVigente }
 }
 
 // La cuenta de Google con que entró la persona, o null si no está autorizada. Apps Script
