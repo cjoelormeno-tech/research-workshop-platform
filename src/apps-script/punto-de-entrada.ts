@@ -24,8 +24,12 @@ export function doGet(
   evento?: GoogleAppsScript.Events.DoGet,
 ): GoogleAppsScript.HTML.HtmlOutput | GoogleAppsScript.Content.TextOutput {
   if (evento?.parameter?.datos === PEDIDO_DE_FECHAS) return fechasDeLaConvocatoriaVigente()
-  return HtmlService.createHtmlOutputFromFile(PAGINA_DE_INGRESO)
-    .setTitle(TITULO_DE_LA_PAGINA)
+  return pagina(PAGINA_DE_INGRESO, TITULO_DE_LA_PAGINA)
+}
+
+function pagina(archivo: string, titulo: string): GoogleAppsScript.HTML.HtmlOutput {
+  return HtmlService.createHtmlOutputFromFile(archivo)
+    .setTitle(titulo)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
 }
 
