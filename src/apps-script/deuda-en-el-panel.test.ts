@@ -119,6 +119,24 @@ test('el egresado con deuda sale de la lista de pendientes de recibo y pasa a "C
   ])
 })
 
+test('al volver a entrar, el egresado ve el aviso de deuda', async () => {
+  // Criterio de H9b: el mismo aviso de H2, aunque ya se haya preinscrito.
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+  contexto.marcarDeuda({ documento: '00000000', contenido: CAPTURA_DE_LA_DEUDA })
+
+  const respuesta = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: '15/03/1990' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    reconocido: true,
+    puedeInscribirse: false,
+    mensaje:
+      'Hola, Egresada de Prueba. Tienes una deuda pendiente con la USMP, así que por ahora no ' +
+      'puedes inscribirte. Escribe a pagos@usmpvirtual.edu.pe para conocer el concepto, la mora ' +
+      'y otros detalles.',
+  })
+})
+
 test('rechaza una captura en un formato no permitido, o que no se puede leer', async () => {
   // Como en H6 y H9, el formato se reconoce por los primeros bytes del archivo.
   const google = googleConTresPreinscritos()
