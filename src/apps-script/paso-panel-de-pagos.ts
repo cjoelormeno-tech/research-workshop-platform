@@ -9,6 +9,7 @@ import {
   abrirPreinscripciones,
   leerEgresadosAlDia,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
+  ZONA_HORARIA_DE_LIMA,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
 
@@ -16,7 +17,6 @@ import type { Propiedades } from './compartido.ts'
 // supervisar. Las cuentas van en la propiedad, separadas por comas, no en el repositorio.
 const PROPIEDAD_CUENTAS_DE_PAGOS = 'CUENTAS_DE_PAGOS'
 const PESTANA_RECIBOS = 'Recibos'
-const ZONA_HORARIA_DE_LIMA = 'America/Lima'
 
 const SIN_ACCESO = { autorizado: false, mensaje: 'Sin acceso' } as const
 
