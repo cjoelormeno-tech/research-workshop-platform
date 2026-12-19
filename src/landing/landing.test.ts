@@ -224,6 +224,47 @@ test('si la app responde que no hay convocatoria, la portada y "Inscríbete en l
   assert.ok(pasos && estaALaVista(pasos))
 })
 
+test('con convocatoria, o si la app falla, se ven las fechas y los botones "Inscríbete", y no el aviso "Pronto anunciaremos las nuevas fechas"', async () => {
+  // Salió de la revisión de código: solo "no hay convocatoria" cambia la página. Un error
+  // pasajero de la app en plena convocatoria no debe esconder los botones "Inscríbete".
+  const respuestas: Record<string, () => Promise<RespuestaDeLaApp>> = {
+    'la app entrega las fechas': async () => ({
+      ok: true,
+      json: async () => FECHAS_DE_OTRA_CONVOCATORIA,
+    }),
+    'la app no responde': async () => {
+      throw new TypeError('Failed to fetch')
+    },
+    'la app responde con un error': async () => ({ ok: false, json: async () => SIN_CONVOCATORIA }),
+    'la respuesta no es JSON': async () => ({
+      ok: true,
+      json: async () => {
+        throw new SyntaxError('Unexpected token')
+      },
+    }),
+    'la respuesta es null': async () => ({ ok: true, json: async () => null }),
+    // Así responde la app cuando no puede leer BD_Calendario.
+    'la respuesta viene vacía': async () => ({ ok: true, json: async () => ({}) }),
+    'falta una fecha': async () => ({
+      ok: true,
+      json: async () => ({ ...FECHAS_DE_OTRA_CONVOCATORIA, anulacionDeRecibos: undefined }),
+    }),
+  }
+
+  for (const [caso, responder] of Object.entries(respuestas)) {
+    const documento = await abrirLandingConLaApp(responder)
+
+    const fechas = [...documento.querySelectorAll('[data-fecha]')]
+    assert.equal(fechas.filter(estaALaVista).length, fechas.length, caso)
+    const inscribete = [...documento.querySelectorAll('a')].filter(
+      (enlace) => textoLimpio(enlace) === 'Inscríbete',
+    )
+    assert.equal(inscribete.length, 2, caso)
+    assert.equal(inscribete.filter(estaALaVista).length, 2, caso)
+    assert.deepEqual(avisosDePronto(documento).filter(estaALaVista), [], caso)
+  }
+})
+
 test('sin convocatoria, no se ve ningún botón "Inscríbete" ni la nota de inscripción 24/7, y siguen a la vista el botón de "Contáctanos" y el flotante de WhatsApp', async () => {
   const documento = await abrirLandingConLaApp(async () => ({
     ok: true,

@@ -574,6 +574,14 @@ Pruebas:
 - [x] sin convocatoria, no se ve ningún botón "Inscríbete" ni la nota de inscripción 24/7, y
       siguen a la vista el botón de "Contáctanos" y el botón flotante de WhatsApp
 
+Salieron de la revisión de código:
+- [x] con convocatoria, o si la app falla (también si responde vacío, como cuando no puede
+      leer BD_Calendario), se ven las fechas y los botones "Inscríbete", y no el aviso
+      "Pronto anunciaremos las nuevas fechas" (vigila una decisión: pasa desde el inicio y
+      se comprobó que falla si un error de la app oculta los botones)
+- [ ] la línea del mínimo de 10 grupos va después de la que remite a la DJ, para que no
+      parezca una condición de la DJ
+
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
   y la app en esa misma dirección, terminada en /inscripcion. Los registros los configura
