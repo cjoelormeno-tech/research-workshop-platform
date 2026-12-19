@@ -265,6 +265,18 @@ test('marcar "sin deuda" a quien regularizó lo devuelve a pendientes de recibo,
   ])
 })
 
+test('marcarSinDeuda no deja a una cuenta no autorizada', async () => {
+  const google = googleConTresPreinscritos()
+  google.filasDeDeudas.push(['00000000', 'con deuda', 'id-ficticio-1', AHORA_DE_PRUEBA, 'pagos@example.com'])
+  google.cuentaQueEntra.correo = 'egresada@example.com'
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.marcarSinDeuda({ documento: '00000000' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), { marcado: false, mensaje: 'Sin acceso' })
+  assert.equal(google.filasDeDeudas.length, 2)
+})
+
 test('rechaza una captura en un formato no permitido, o que no se puede leer', async () => {
   // Como en H6 y H9, el formato se reconoce por los primeros bytes del archivo.
   const google = googleConTresPreinscritos()
