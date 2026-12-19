@@ -5,7 +5,7 @@ import { test } from 'node:test'
 
 import { comoLoRecibeElNavegador } from '../test/dobles-de-google.ts'
 import { googleConTresPreinscritos, PDF_DEL_RECIBO } from '../test/panel-de-pagos.ts'
-import { cargarPaquete } from '../test/paquete.ts'
+import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
 // La captura de la deuda en SAP, ficticia, como la sube el panel: en base64.
 const CAPTURA_DE_LA_DEUDA = PDF_DEL_RECIBO
@@ -135,6 +135,24 @@ test('al volver a entrar, el egresado ve el aviso de deuda', async () => {
       'puedes inscribirte. Escribe a pagos@usmpvirtual.edu.pe para conocer el concepto, la mora ' +
       'y otros detalles.',
   })
+})
+
+test('guarda la captura en la carpeta privada y registra quién marcó la deuda y cuándo', async () => {
+  // Toda acción de Pagos queda registrada, como el recibo de H9.
+  const google = googleConTresPreinscritos()
+  google.cuentaQueEntra.correo = 'supervision@example.com'
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.marcarDeuda({ documento: '00000000', contenido: CAPTURA_DE_LA_DEUDA })
+
+  const captura = google.archivosEnDrive.at(-1)
+  assert.equal(captura?.carpeta, 'id-de-prueba-de-la-carpeta-de-documentos')
+  assert.equal(captura?.tipo, 'application/pdf')
+  // Sin el documento ni el nombre del egresado: la pestaña Deudas los une.
+  assert.match(captura?.nombre ?? '', /^deuda-sesion-ficticia-\d+\.pdf$/)
+  assert.deepEqual(google.filasDeDeudas.slice(1), [
+    ['00000000', 'con deuda', captura?.id, AHORA_DE_PRUEBA, 'supervision@example.com'],
+  ])
 })
 
 test('rechaza una captura en un formato no permitido, o que no se puede leer', async () => {

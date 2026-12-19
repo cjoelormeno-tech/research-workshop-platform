@@ -1601,7 +1601,7 @@ Pruebas:
 - [x] envía al egresado un correo con la captura y el correo pagos@usmpvirtual.edu.pe
 - [x] el egresado con deuda sale de la lista de pendientes de recibo y pasa a "Con deuda"
 - [x] al volver a entrar, el egresado ve el aviso de deuda
-- [ ] registra quién marcó la deuda y cuándo
+- [x] registra quién marcó la deuda y cuándo
 - [ ] si el correo de la deuda no sale, el panel lo dice y no anota la marca
 - [ ] marca la deuda con el candado puesto (no se cruza con un recibo del mismo egresado)
 - [ ] marcar "sin deuda" a quien regularizó lo devuelve a la lista de pendientes de recibo

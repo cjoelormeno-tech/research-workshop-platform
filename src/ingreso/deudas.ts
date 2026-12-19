@@ -5,7 +5,13 @@ import { columnaConTitulo, documentoDeLaCelda, filaBajoSusTitulos } from '../hoj
 import type { Hoja } from '../hojas/hoja.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Deudas'
-const TITULOS = { documento: 'ID', deuda: 'Deuda' } as const
+const TITULOS = {
+  documento: 'ID',
+  deuda: 'Deuda',
+  captura: 'ID de la captura',
+  fecha: 'Fecha',
+  cuenta: 'Cuenta',
+} as const
 // La celda "Deuda" tiene una lista desplegable: "con deuda" o "sin deuda".
 const CON_DEUDA = 'con deuda'
 const MARCAS_QUE_CUENTAN: readonly string[] = [CON_DEUDA, 'sin deuda']
@@ -35,11 +41,25 @@ export function leerDocumentosConDeuda(
   return new Set(conDeuda.map(([documentoConDeuda]) => documentoConDeuda))
 }
 
-// H9b: la fila que agrega el panel cuando el asistente marca "con deuda".
-export function filaDeLaDeuda(titulos: readonly unknown[], documento: string): unknown[] {
+export type DeudaMarcada = {
+  readonly documento: string
+  readonly idDeLaCaptura: string
+  readonly fecha: Date
+  readonly cuenta: string
+}
+
+// H9b: la fila que agrega el panel cuando el asistente marca "con deuda": también dice
+// quién y cuándo.
+export function filaDeLaDeuda(titulos: readonly unknown[], deuda: DeudaMarcada): unknown[] {
   return filaBajoSusTitulos(
     titulos,
-    { [TITULOS.documento]: documento, [TITULOS.deuda]: CON_DEUDA },
+    {
+      [TITULOS.documento]: deuda.documento,
+      [TITULOS.deuda]: CON_DEUDA,
+      [TITULOS.captura]: deuda.idDeLaCaptura,
+      [TITULOS.fecha]: deuda.fecha,
+      [TITULOS.cuenta]: deuda.cuenta,
+    },
     NOMBRE_DE_LA_HOJA,
   )
 }

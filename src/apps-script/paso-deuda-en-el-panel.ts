@@ -14,7 +14,7 @@ import {
   MENSAJE_SIN_PREINSCRIPCION,
   SIN_ACCESO,
 } from './paso-panel-de-pagos.ts'
-import { esArchivoEnBase64, TIPOS_MIME } from './paso-subir-documentos.ts'
+import { abrirCarpetaPrivada, esArchivoEnBase64, TIPOS_MIME } from './paso-subir-documentos.ts'
 
 // Joel (11/12): sin captura no se puede marcar.
 const MENSAJE_SIN_CAPTURA = 'Sube la captura de la deuda en SAP.'
@@ -27,7 +27,8 @@ type RespuestaDeLaMarca = { readonly marcado: boolean; readonly mensaje: string 
 
 export function marcarDeuda(datos: unknown): RespuestaDeLaMarca {
   const propiedades = PropertiesService.getScriptProperties()
-  if (cuentaDePagos(propiedades) === null) return { marcado: false, mensaje: SIN_ACCESO.mensaje }
+  const cuenta = cuentaDePagos(propiedades)
+  if (cuenta === null) return { marcado: false, mensaje: SIN_ACCESO.mensaje }
   const solicitud = leerSolicitudDeDeuda(datos)
   if (solicitud === null) return { marcado: false, mensaje: MENSAJE_CAPTURA_ILEGIBLE }
   if (solicitud.contenido === '') return { marcado: false, mensaje: MENSAJE_SIN_CAPTURA }
@@ -44,12 +45,18 @@ export function marcarDeuda(datos: unknown): RespuestaDeLaMarca {
   }
   const fechas = leerFechasDeLaConvocatoriaVigente()
   if (!fechas) throw new Error('No hay una convocatoria vigente en BD_Calendario.')
+  // En la carpeta, un nombre sin el documento ni el nombre del egresado, como el recibo.
+  const nombre = `deuda-${Utilities.getUuid()}.${formato}`
+  const captura = abrirCarpetaPrivada(propiedades).createFile(
+    Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre),
+  )
   // El egresado recibe la captura con un nombre claro.
   const adjunto = Utilities.newBlob(bytes, TIPOS_MIME[formato], `detalle-de-la-deuda.${formato}`)
   enviarCorreo(correoDeLaDeuda(egresadoAlDia(propiedades, documento), fechas), [adjunto])
   const deudas = abrirDeudas(propiedades)
   const [titulos = []] = deudas.getDataRange().getValues()
-  deudas.appendRow(filaDeLaDeuda(titulos, documento))
+  const deuda = { documento, idDeLaCaptura: captura.getId(), fecha: new Date(), cuenta }
+  deudas.appendRow(filaDeLaDeuda(titulos, deuda))
   return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
 }
 
