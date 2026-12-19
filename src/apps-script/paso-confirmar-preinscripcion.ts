@@ -10,11 +10,11 @@ import type { CualDocumento } from '../subir-documentos/revisar-archivo.ts'
 import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 import {
   abrirPestana,
+  abrirPreinscripciones,
   egresadoAlDia,
   ESPERA_MAXIMA_POR_EL_CANDADO_MS,
   esTextoCorto,
   LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
-  PESTANA_PREINSCRIPCIONES,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
 } from './compartido.ts'
@@ -94,11 +94,7 @@ async function confirmarConLaSesion(
     return { confirmado: false, sesionVencida: true, mensaje: MENSAJE_DECLARACION_SIN_ACEPTAR }
   }
   const propiedades = PropertiesService.getScriptProperties()
-  const preinscripciones = abrirPestana(
-    propiedades,
-    PROPIEDAD_ID_BD_INSCRIPCIONES,
-    PESTANA_PREINSCRIPCIONES,
-  )
+  const preinscripciones = abrirPreinscripciones(propiedades)
   // Un segundo clic, o el botón pulsado de nuevo tras recargar: ya está preinscrito.
   if (estaPreinscrito(preinscripciones, documento)) {
     return { confirmado: true, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }

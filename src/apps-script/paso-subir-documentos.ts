@@ -11,11 +11,11 @@ import { BYTES_MAXIMOS_POR_ARCHIVO, revisarArchivo } from '../subir-documentos/r
 import type { CualDocumento, Formato } from '../subir-documentos/revisar-archivo.ts'
 import {
   abrirPestana,
+  abrirPreinscripciones,
   ESPERA_MAXIMA_POR_EL_CANDADO_MS,
   esTextoCorto,
   exigirHoraDeLima,
   LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
-  PESTANA_PREINSCRIPCIONES,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
 } from './compartido.ts'
@@ -92,12 +92,7 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   // Con la preinscripción confirmada, Pagos emite el recibo con lo que el egresado subió
   // y la carpeta ya guarda su DJ con esos archivos (H8).
   const propiedades = PropertiesService.getScriptProperties()
-  const preinscripciones = abrirPestana(
-    propiedades,
-    PROPIEDAD_ID_BD_INSCRIPCIONES,
-    PESTANA_PREINSCRIPCIONES,
-  )
-  if (estaPreinscrito(preinscripciones, documento)) {
+  if (estaPreinscrito(abrirPreinscripciones(propiedades), documento)) {
     return { subido: false, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
   }
   const bytes = Utilities.base64Decode(contenido)

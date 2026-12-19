@@ -8,12 +8,10 @@ import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import {
   abrirDatosActualizados,
-  abrirPestana,
+  abrirPreinscripciones,
   esTextoCorto,
   leerEgresadosAlDia,
   LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
-  PESTANA_PREINSCRIPCIONES,
-  PROPIEDAD_ID_BD_INSCRIPCIONES,
 } from './compartido.ts'
 import {
   DECLARACION_MOSTRADA,
@@ -72,10 +70,7 @@ function confirmarConLaSesion(solicitud: SolicitudDeConfirmacion): RespuestaDeCo
   const egresados = leerEgresadosAlDia(propiedades, pestanaDeDatosActualizados)
   const egresado = egresados.find((candidato) => candidato.documento === documento)
   if (!egresado) return SESION_VENCIDA
-  const preinscrito = estaPreinscrito(
-    abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_PREINSCRIPCIONES),
-    documento,
-  )
+  const preinscrito = estaPreinscrito(abrirPreinscripciones(propiedades), documento)
   // Joel (19/12, P6): ya preinscrito, solo cambian el correo y el celular; sus nombres ya
   // están en la DJ y en el recibo.
   const revision = revisarCambios(

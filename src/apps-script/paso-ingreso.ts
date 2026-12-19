@@ -10,10 +10,10 @@ import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import {
   abrirDatosActualizados,
   abrirPestana,
+  abrirPreinscripciones,
   ESPERA_MAXIMA_POR_EL_CANDADO_MS,
   esTextoCorto,
   leerEgresadosAlDia,
-  PESTANA_PREINSCRIPCIONES,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
 } from './compartido.ts'
@@ -55,11 +55,7 @@ export function ingresarALaApp(datos: unknown): RespuestaDeIngreso {
 // Joel (19/12, P6): quien ya se preinscribió ve que su preinscripción está confirmada.
 function conLaPreinscripcion(resultado: ResultadoDeIngreso, documento: string): ResultadoDeIngreso {
   if (!resultado.reconocido || !resultado.puedeInscribirse) return resultado
-  const preinscripciones = abrirPestana(
-    PropertiesService.getScriptProperties(),
-    PROPIEDAD_ID_BD_INSCRIPCIONES,
-    PESTANA_PREINSCRIPCIONES,
-  )
+  const preinscripciones = abrirPreinscripciones(PropertiesService.getScriptProperties())
   if (!estaPreinscrito(preinscripciones, documento)) return resultado
   return {
     ...resultado,

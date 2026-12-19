@@ -13,7 +13,7 @@ export type Propiedades = GoogleAppsScript.Properties.Properties
 const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
 export const PROPIEDAD_ID_BD_INSCRIPCIONES = 'ID_BD_INSCRIPCIONES'
 // Una fila por egresado que confirmó su preinscripción (H8).
-export const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
+const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
 const ZONA_HORARIA_DE_LIMA = 'America/Lima'
@@ -44,6 +44,10 @@ export function egresadoAlDia(propiedades: Propiedades, documento: string): Egre
   )
   if (!egresado) throw new Error('No se encontró en BD_Egresados al egresado de la sesión.')
   return egresado
+}
+
+export function abrirPreinscripciones(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_PREINSCRIPCIONES)
 }
 
 export function abrirDatosActualizados(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
