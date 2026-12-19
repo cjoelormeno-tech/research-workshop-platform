@@ -1,5 +1,6 @@
 // El correo T1 (borrador B1, aprobado por Joel el 19/12): confirma la preinscripción al
 // egresado y le dice que el recibo llega en un día hábil.
+import { comoTexto } from '../html/como-texto.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 
 // Joel (19/12, P4): los correos salen de la cuenta dueña de la app con este nombre.
@@ -30,7 +31,7 @@ export function correoDeConfirmacion(
     to: correoPersonal,
     name: REMITENTE,
     subject: ASUNTO,
-    htmlBody: parrafos.map((parrafo) => `<p>${parrafo}</p>`).join('\n'),
+    htmlBody: parrafos.map((parrafo) => `<p>${comoTexto(parrafo)}</p>`).join('\n'),
     body: parrafos.join('\n\n'),
   }
 }
