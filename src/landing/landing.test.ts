@@ -326,9 +326,11 @@ test('muestra las 4 etapas con sus semanas y las notas sobre la sustentación y 
   const fases = [...documento.querySelectorAll('#etapas h3')].map(textoVisible)
   assert.deepEqual(fases, ['Taller de Investigación, con tu asesor', 'Oficina de Grados y Títulos'])
   const etapas = [...documento.querySelectorAll('#etapas li')].map(textoVisible)
+  // Joel (19/12, P27): las semanas de las etapas I y II son las del cronograma del documento
+  // del taller, no las de su primer texto (1 a 4 y 5 a 12).
   assert.deepEqual(etapas, [
-    'Etapa I · Semanas 1 a 4. Formulación y aprobación del Plan de Trabajo de Investigación.',
-    'Etapa II · Semanas 5 a 12. Desarrollo y aprobación del Trabajo de Investigación.',
+    'Etapa I · Semanas 1 a 6. Formulación y aprobación del Plan de Trabajo de Investigación.',
+    'Etapa II · Semanas 7 a 12. Desarrollo y aprobación del Trabajo de Investigación.',
     'Etapa III · Semana 13. Presentación del Trabajo de Investigación ante la Oficina de ' +
       'Grados y Títulos de la Unidad de Virtualización Académica, para su evaluación conforme ' +
       'a la normativa institucional vigente.',
