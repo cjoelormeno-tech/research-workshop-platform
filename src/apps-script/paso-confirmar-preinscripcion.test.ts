@@ -143,6 +143,35 @@ test('con factura, confirmarPreinscripcion exige RUC de 11 dígitos, razón soci
   ])
 })
 
+// La razón social y la dirección fiscal van a la hoja que revisa Pagos: un texto que empieza
+// con "=", "+", "-" o "@" la hoja lo puede tomar como fórmula.
+test('con factura, la razón social y la dirección fiscal deben empezar con una letra o un número', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+  const pedirElRecibo = async (cambios: Record<string, string>) =>
+    comoLoRecibeElNavegador(await contexto.confirmarPreinscripcion({ sesion, ...FACTURA, ...cambios }))
+
+  const rechazadas = [
+    await pedirElRecibo({ razonSocial: '=HYPERLINK("https://example.com","Empresa")' }),
+    await pedirElRecibo({ razonSocial: '@Empresa Ficticia' }),
+    await pedirElRecibo({ direccionFiscal: '+51 Av. Inventada' }),
+    await pedirElRecibo({ direccionFiscal: '-1' }),
+  ]
+  const conTildeYNumero = [
+    await pedirElRecibo({ razonSocial: 'Ñandú Ficticio E.I.R.L.', direccionFiscal: '123 Calle Inventada' }),
+  ]
+
+  assert.deepEqual(rechazadas, [
+    { confirmado: false, mensaje: 'Escribe la razón social de la empresa: empieza con una letra o un número.' },
+    { confirmado: false, mensaje: 'Escribe la razón social de la empresa: empieza con una letra o un número.' },
+    { confirmado: false, mensaje: 'Escribe la dirección fiscal de la empresa: empieza con una letra o un número.' },
+    { confirmado: false, mensaje: 'Escribe la dirección fiscal de la empresa: empieza con una letra o un número.' },
+  ])
+  assert.equal((conTildeYNumero[0] as { confirmado: boolean }).confirmado, true)
+  assert.equal(google.filasDePreinscripciones.length, 2)
+})
+
 test('al confirmar, envía el correo T1 al correo actualizado del egresado, con el nombre del taller como remitente', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

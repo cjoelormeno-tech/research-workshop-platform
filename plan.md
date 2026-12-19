@@ -1358,7 +1358,7 @@ Pruebas:
 
 Pruebas que salieron de las revisiones de código y de seguridad (19/12):
 - [x] la prueba de cerrarSesion sube también la firma, para que cuente la marca de la firma
-- [ ] la razón social y la dirección fiscal empiezan con letra o número (una que empieza
+- [x] la razón social y la dirección fiscal empiezan con letra o número (una que empieza
       con "=" sería una fórmula en la hoja de Pagos)
 - [ ] si falla un correo, el registro no guarda direcciones de correo (MailApp las pone en
       el mensaje de error)
