@@ -503,6 +503,12 @@ test('avisa que, si la convocatoria no llega al mínimo de 10 grupos, se extiend
     inversion,
     /El taller necesita un mínimo de 10 grupos por convocatoria, sin importar cuántos integrantes tenga cada grupo\. Si no se llega a ese mínimo, se extiende la fecha de inicio\./,
   )
+  // No es una condición de la DJ: va después de la línea que remite a ella.
+  const condiciones = [...documento.querySelectorAll('.tarjeta-inversion li')].map(textoLimpio)
+  const remiteALaDJ = condiciones.findIndex((linea) => linea?.startsWith('Estas y las demás condiciones'))
+  const minimoDeGrupos = condiciones.findIndex((linea) => linea?.includes('mínimo de 10 grupos'))
+  assert.notEqual(remiteALaDJ, -1)
+  assert.ok(minimoDeGrupos > remiteALaDJ, 'el mínimo de 10 grupos va después de la línea de la DJ')
 })
 
 test('el botón "Inscríbete" apunta a la dirección de la app', () => {

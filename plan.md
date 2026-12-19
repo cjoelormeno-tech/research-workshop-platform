@@ -579,8 +579,8 @@ Salieron de la revisión de código:
       leer BD_Calendario), se ven las fechas y los botones "Inscríbete", y no el aviso
       "Pronto anunciaremos las nuevas fechas" (vigila una decisión: pasa desde el inicio y
       se comprobó que falla si un error de la app oculta los botones)
-- [ ] la línea del mínimo de 10 grupos va después de la que remite a la DJ, para que no
-      parezca una condición de la DJ
+- [x] la línea del mínimo de 10 grupos va después de la que remite a la DJ, para que no
+      parezca una condición de la DJ (se comprobó que falla si se invierten)
 
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
