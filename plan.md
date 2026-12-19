@@ -1352,6 +1352,7 @@ Pruebas:
 - [x] al confirmar, la página muestra que la preinscripción está confirmada
 - [x] al volver a entrar ya preinscrito, la página muestra el estado y solo el cambio de
       correo y celular
+- [x] cerrarSesion borra del servidor la sesión y sus marcas (DJ y firma)
 - [ ] el botón "Terminar" cierra la sesión también en el servidor y vuelve al ingreso
       (pendiente de H6 y H7 para computadoras compartidas)
 

@@ -6,6 +6,7 @@
 import type { FechasEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 
+export { cerrarSesion } from './paso-cerrar-sesion.ts'
 export { confirmarDatos } from './paso-confirmar-datos.ts'
 export { confirmarPreinscripcion } from './paso-confirmar-preinscripcion.ts'
 export { aceptarDeclaracion } from './paso-declaracion-jurada.ts'
