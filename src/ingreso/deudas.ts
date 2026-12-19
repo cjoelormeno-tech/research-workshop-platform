@@ -8,7 +8,8 @@ const NOMBRE_DE_LA_HOJA = 'la pestaña Deudas'
 const TITULOS = { documento: 'ID', deuda: 'Deuda' } as const
 // La celda "Deuda" tiene una lista desplegable: "con deuda" o "sin deuda".
 const CON_DEUDA = 'con deuda'
-const MARCAS_CONOCIDAS: readonly string[] = [CON_DEUDA, 'sin deuda', '']
+const MARCAS_QUE_CUENTAN: readonly string[] = [CON_DEUDA, 'sin deuda']
+const MARCAS_CONOCIDAS: readonly string[] = [...MARCAS_QUE_CUENTAN, '']
 
 // Si falta una columna, falla: si no, nadie quedaría marcado y las deudas se
 // ignorarían sin aviso. avisar recibe un mensaje técnico, sin datos personales.
@@ -22,11 +23,16 @@ export function leerDocumentosConDeuda(
   const marcas = filas.map((fila) => marcaDeLaCelda(fila[deuda]))
   const desconocidas = marcas.filter((marca) => !MARCAS_CONOCIDAS.includes(marca)).length
   if (desconocidas > 0) avisar(avisoDeMarcasDesconocidas(desconocidas))
-  return new Set(
-    filas
-      .filter((_fila, i) => marcas[i] === CON_DEUDA)
-      .map((fila) => documentoDeLaCelda(fila[documento])),
-  )
+  // H9b: el panel agrega una fila por marca, y vale la última. Una fila sin marca (o con
+  // una desconocida) no cambia la anterior.
+  const ultimaMarca = new Map<string, string>()
+  filas.forEach((fila, i) => {
+    const marca = marcas[i] ?? ''
+    if (!MARCAS_QUE_CUENTAN.includes(marca)) return
+    ultimaMarca.set(documentoDeLaCelda(fila[documento]), marca)
+  })
+  const conDeuda = [...ultimaMarca].filter(([, marca]) => marca === CON_DEUDA)
+  return new Set(conDeuda.map(([documentoConDeuda]) => documentoConDeuda))
 }
 
 // Una marca escrita a mano ("Con deuda", "con deuda ") vale igual que la de la lista.

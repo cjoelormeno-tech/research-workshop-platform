@@ -1593,7 +1593,7 @@ Decisiones técnicas (en lenguaje llano, 19/12):
   el del recibo.
 
 Pruebas:
-- [ ] en la pestaña Deudas, la última marca de cada egresado es la que vale
+- [x] en la pestaña Deudas, la última marca de cada egresado es la que vale
 - [ ] marcarDeuda no deja a una cuenta no autorizada
 - [ ] no deja marcar "con deuda" sin subir la captura
 - [ ] rechaza una captura en un formato no permitido
