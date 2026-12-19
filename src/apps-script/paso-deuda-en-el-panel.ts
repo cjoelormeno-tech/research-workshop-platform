@@ -143,9 +143,9 @@ function leerDocumentoDeLaSolicitud(datos: unknown): string | null {
 // Lo que llega del navegador puede venir manipulado, aun desde una cuenta autorizada. Sin
 // captura, el contenido queda vacío.
 function leerSolicitudDeDeuda(datos: unknown): { documento: string; contenido: string } | null {
-  if (typeof datos !== 'object' || datos === null) return null
-  const { documento, contenido = '' } = datos as Record<string, unknown>
-  if (!esTextoCorto(documento)) return null
+  const documento = leerDocumentoDeLaSolicitud(datos)
+  if (documento === null) return null
+  const { contenido = '' } = datos as Record<string, unknown>
   if (contenido !== '' && !esArchivoEnBase64(contenido)) return null
   return { documento, contenido: contenido as string }
 }
