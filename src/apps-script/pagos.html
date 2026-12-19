@@ -147,7 +147,9 @@
       }
 
       // El recibo que el asistente emitió en SAP, con su número.
-      function formularioDelRecibo(documento, textoDelBoton) {
+      // reciboVigente es el número que ve el asistente (vacío si está pendiente): el servidor
+      // no sube nada si otro asistente lo cambió mientras tanto.
+      function formularioDelRecibo(documento, reciboVigente, textoDelBoton) {
         const formulario = document.createElement('form')
         formulario.id = 'formulario-del-recibo-' + documento
         const [etiquetaDelNumero, numero] = campo(
@@ -203,7 +205,7 @@
                   'No pudimos subir el recibo. Revisa tu conexión e inténtalo de nuevo.'
                 boton.disabled = false
               })
-              .subirRecibo({ documento, numeroDeRecibo: numero.value, contenido })
+              .subirRecibo({ documento, numeroDeRecibo: numero.value, contenido, reciboVigente })
           })
           lector.addEventListener('error', () => {
             mensaje.textContent =
@@ -220,7 +222,9 @@
         const fila = document.createElement('tr')
         const recibo = document.createElement('td')
         recibo.className = 'recibo'
-        recibo.append(formularioDelRecibo(preinscrito.documento, textoDelBoton))
+        recibo.append(
+          formularioDelRecibo(preinscrito.documento, preinscrito.numeroDeRecibo || '', textoDelBoton),
+        )
         fila.append(
           celda(preinscrito.documento),
           celda(preinscrito.nombre),

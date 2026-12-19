@@ -83,9 +83,15 @@ test('la página del panel lista a los pendientes y sube el recibo con su númer
   document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000002')!.requestSubmit()
   await esperarHasta(() => recibidos.length === 1)
 
-  // El número va tal cual: el servidor le quita los espacios.
+  // El número va tal cual: el servidor le quita los espacios. Estaba pendiente: sin recibo
+  // vigente.
   assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
-    { documento: '00000002', numeroDeRecibo: ' B001-0000001 ', contenido: enBase64(PDF_DEL_RECIBO) },
+    {
+      documento: '00000002',
+      numeroDeRecibo: ' B001-0000001 ',
+      contenido: enBase64(PDF_DEL_RECIBO),
+      reciboVigente: '',
+    },
   ])
   assert.equal(textoDe(dom, 'mensaje-del-recibo-00000002'), 'El recibo quedó emitido.')
   dom.window.close()
@@ -128,8 +134,14 @@ test('la página del panel muestra a quienes ya tienen recibo, con el número vi
   formulario.requestSubmit()
   await esperarHasta(() => recibidos.length === 1)
 
+  // Con el número vigente que ve el asistente: si otro lo cambió, el servidor no reemplaza.
   assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
-    { documento: '00000003', numeroDeRecibo: 'B001-0000002', contenido: enBase64(PDF_DEL_RECIBO) },
+    {
+      documento: '00000003',
+      numeroDeRecibo: 'B001-0000002',
+      contenido: enBase64(PDF_DEL_RECIBO),
+      reciboVigente: 'B001-0000001',
+    },
   ])
   dom.window.close()
 })
