@@ -488,6 +488,31 @@ test('después de confirmar la preinscripción, ya no deja reemplazar el documen
   assert.deepEqual(google.archivosEnLaPapelera, [])
 })
 
+test('subirDocumento revisa con el candado puesto que no esté preinscrito', async () => {
+  // Otra pestaña confirma la preinscripción mientras esta sube una firma nueva: la firma
+  // no debe cambiar después de que la DJ firmada quedó en la carpeta.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+  const archivosAntes = google.archivosEnDrive.length
+  const { candado, filasDePreinscripciones } = google
+  const { waitLock } = candado
+  candado.waitLock = (espera: number) => {
+    filasDePreinscripciones.push(['00000000', AHORA_DE_PRUEBA, 'Boleta', '', '', ''])
+    waitLock(espera)
+  }
+
+  const respuesta = contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    subido: false,
+    mensaje:
+      'Tu preinscripción ya está confirmada: ya no puedes cambiar tu documento de identidad ni tu firma.',
+  })
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
+  assert.deepEqual(google.archivosEnLaPapelera, [])
+})
+
 test('ya preinscrito, descargarDeclaracion entrega la DJ sin reemplazar el PDF único guardado al confirmar', async () => {
   // La carpeta guarda la DJ que se firmó al confirmar: después ya no cambia.
   const google = googleEnMemoria()

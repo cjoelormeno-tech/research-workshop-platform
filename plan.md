@@ -1367,7 +1367,7 @@ Pruebas que salieron de las revisiones de código y de seguridad (19/12):
       volver a pulsar el botón
 - [x] ya preinscrito, descargarDeclaracion entrega la DJ sin reemplazar el PDF único guardado
       al confirmar
-- [ ] subirDocumento revisa con el candado puesto que no esté preinscrito
+- [x] subirDocumento revisa con el candado puesto que no esté preinscrito
 
 #### H9 Emitir el recibo desde el panel de pagos
 

@@ -39,9 +39,13 @@ export async function guardarElPdfUnico(
   const propiedades = PropertiesService.getScriptProperties()
   if (estaPreinscrito(abrirPreinscripciones(propiedades), egresado.documento)) return declaracion
   const declaracionConDocumento = await conElDocumentoSiSePuede(declaracion, idDelDocumentoDeIdentidad)
-  if (!guardarEnLugarDelAnterior(egresado.documento, 'declaracionJurada', declaracionConDocumento, 'pdf')) {
-    return null
-  }
+  const guardado = guardarEnLugarDelAnterior(
+    egresado.documento,
+    'declaracionJurada',
+    declaracionConDocumento,
+    'pdf',
+  )
+  if (guardado === 'llegoAlTope') return null
   return declaracion
 }
 

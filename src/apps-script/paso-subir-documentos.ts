@@ -98,9 +98,9 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   const bytes = Utilities.base64Decode(contenido)
   const revision = revisarArchivo(cual, bytes)
   if (!revision.valido) return { subido: false, mensaje: revision.mensaje }
-  if (!guardarEnLugarDelAnterior(documento, cual, bytes, revision.formato)) {
-    return { subido: false, mensaje: MENSAJE_LIMITE_DE_SUBIDAS }
-  }
+  const guardado = guardarEnLugarDelAnterior(documento, cual, bytes, revision.formato)
+  if (guardado === 'yaPreinscrito') return { subido: false, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
+  if (guardado === 'llegoAlTope') return { subido: false, mensaje: MENSAJE_LIMITE_DE_SUBIDAS }
   // La DJ con la firma solo se descarga en la sesión en que se subió la firma (H7).
   if (cual === 'firma') {
     CacheService.getScriptCache().put(PREFIJO_DE_FIRMA + sesion, FIRMA_SUBIDA, SEGUNDOS_DE_SESION)
@@ -126,14 +126,14 @@ export function llegoAlTopeDeSubidas(
 }
 
 // Guarda el archivo en la carpeta privada, lo anota en "Documentos subidos" y manda
-// a la papelera el que reemplaza. false si el egresado ya llegó al tope de subidas.
-// También guarda el PDF de la DJ (H7).
+// a la papelera el que reemplaza. No guarda nada si el egresado ya llegó al tope de
+// subidas o ya está preinscrito (H8). También guarda el PDF de la DJ (H7).
 export function guardarEnLugarDelAnterior(
   documento: string,
   cual: DocumentoGuardado,
   bytes: GoogleAppsScript.Byte[],
   formato: Formato,
-): boolean {
+): 'guardado' | 'llegoAlTope' | 'yaPreinscrito' {
   const propiedades = PropertiesService.getScriptProperties()
   const carpeta = DriveApp.getFolderById(
     propiedadObligatoria(propiedades, PROPIEDAD_ID_CARPETA_DOCUMENTOS),
@@ -146,9 +146,12 @@ export function guardarEnLugarDelAnterior(
   const candado = LockService.getScriptLock()
   candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
   try {
+    // Con el mismo candado con que se anota la preinscripción: si otra pestaña la confirmó
+    // mientras tanto, la DJ firmada ya quedó en la carpeta con los archivos anteriores.
+    if (estaPreinscrito(abrirPreinscripciones(propiedades), documento)) return 'yaPreinscrito'
     if (llegoAlTopeDeSubidas(pestana, documento)) {
       console.warn(`Un egresado llegó al límite de ${SUBIDAS_MAXIMAS_EN_24_HORAS} archivos en 24 horas.`)
-      return false
+      return 'llegoAlTope'
     }
     const anterior = archivoVigente(pestana, documento, cual)
     const [titulos = []] = pestana.getDataRange().getValues()
@@ -164,7 +167,7 @@ export function guardarEnLugarDelAnterior(
     // El nuevo reemplaza al anterior: la papelera de Drive lo borra a los 30 días, así
     // no quedan copias de más del documento de identidad.
     if (anterior !== undefined) mandarALaPapelera(anterior)
-    return true
+    return 'guardado'
   } finally {
     candado.releaseLock()
   }
