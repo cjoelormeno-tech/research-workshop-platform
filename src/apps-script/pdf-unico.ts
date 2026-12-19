@@ -1,0 +1,82 @@
+// El PDF único de H7b (Joel, 14/12): la DJ firmada y después el documento de identidad, en
+// la carpeta privada. Lo guardan la descarga de la DJ (H7) y la preinscripción (H8).
+import {
+  DocumentoIlegible,
+  unirDeclaracionYDocumento,
+} from '../declaracion-jurada/declaracion-con-documento.ts'
+import type { DocumentoDeIdentidad } from '../declaracion-jurada/declaracion-con-documento.ts'
+import { declaracionParaImprimir } from '../declaracion-jurada/declaracion-para-imprimir.ts'
+import type { Egresado } from '../ingreso/reconocer-egresado.ts'
+import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
+import { guardarEnLugarDelAnterior } from './paso-subir-documentos.ts'
+
+const TIPO_PDF = 'application/pdf'
+
+// Los archivos vigentes del egresado, por su ID en Drive.
+export type ArchivosVigentes = {
+  readonly idDeLaFirma: string
+  readonly idDelDocumentoDeIdentidad: string
+}
+
+// Arma la DJ con los datos del egresado y la firma vigente, la guarda unida con el
+// documento en lugar de la anterior y devuelve la DJ sola. null si el egresado llegó al
+// tope de archivos en 24 horas y no se guardó.
+export async function guardarElPdfUnico(
+  egresado: Egresado,
+  { idDeLaFirma, idDelDocumentoDeIdentidad }: ArchivosVigentes,
+): Promise<GoogleAppsScript.Byte[] | null> {
+  const firma = DriveApp.getFileById(idDeLaFirma).getBlob()
+  const html = declaracionParaImprimir({
+    egresado,
+    fecha: new Date(),
+    firma: { tipo: firma.getContentType() ?? '', base64: Utilities.base64Encode(firma.getBytes()) },
+  })
+  const declaracion = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
+  const declaracionConDocumento = await conElDocumentoSiSePuede(declaracion, idDelDocumentoDeIdentidad)
+  if (!guardarEnLugarDelAnterior(egresado.documento, 'declaracionJurada', declaracionConDocumento, 'pdf')) {
+    return null
+  }
+  return declaracion
+}
+
+// La DJ con el documento de identidad. Si el documento no se puede leer (dañado, o un PDF
+// con contraseña), la DJ sola: el egresado no tiene por qué quedarse sin su DJ, y el
+// documento sigue en la carpeta tal como lo subió, para que el equipo lo revise.
+async function conElDocumentoSiSePuede(
+  declaracion: GoogleAppsScript.Byte[],
+  idDelDocumentoDeIdentidad: string,
+): Promise<GoogleAppsScript.Byte[]> {
+  const documentoDeIdentidad = DriveApp.getFileById(idDelDocumentoDeIdentidad).getBlob().getBytes()
+  try {
+    return conSigno(
+      await unirDeclaracionYDocumento(sinSigno(declaracion), paraUnir(documentoDeIdentidad)),
+    )
+  } catch (error) {
+    if (!(error instanceof DocumentoIlegible)) throw error
+    // El motivo es un texto fijo de la app y el archivo va por su ID en Drive: nunca el
+    // número de documento ni el nombre.
+    console.error(
+      `Se guardó la DJ sin el documento de identidad, que no se pudo leer (${error.motivo}). Archivo:`,
+      idDelDocumentoDeIdentidad,
+    )
+    return declaracion
+  }
+}
+
+// El documento de identidad, con el formato que reconoció H6 por sus primeros bytes. Si
+// alguien lo cambió a mano en Drive, puede que ya no sea ninguno de los tres.
+function paraUnir(bytes: GoogleAppsScript.Byte[]): DocumentoDeIdentidad {
+  const revision = revisarArchivo('documentoDeIdentidad', bytes)
+  if (!revision.valido) throw new DocumentoIlegible('no es PDF, PNG ni JPG')
+  return { formato: revision.formato, bytes: sinSigno(bytes) }
+}
+
+// Apps Script entrega y recibe los bytes con signo (de -128 a 127); pdf-lib, sin signo
+// (de 0 a 255).
+function sinSigno(bytes: GoogleAppsScript.Byte[]): Uint8Array {
+  return Uint8Array.from(bytes, (byte) => byte & 0xff)
+}
+
+function conSigno(bytes: Uint8Array): GoogleAppsScript.Byte[] {
+  return Array.from(new Int8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength))
+}
