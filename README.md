@@ -30,7 +30,10 @@ Kent Beck: desarrollo guiado por pruebas, commits pequeños y diseño simple.
   `prepararLanding` (en `src/landing/preparar-landing.ts`) pone la dirección de la app web
   publicada antes de publicar la página. Al abrirse, la página pide a esa app las fechas de
   la convocatoria vigente (`?datos=calendario`); si no responde, quedan las fechas escritas
-  en la página.
+  en la página. Si BD_Calendario no tiene una convocatoria vigente, la app responde
+  `{"sinConvocatoria": true}` y la página dice "Pronto anunciaremos las nuevas fechas": oculta
+  lo marcado con `data-con-convocatoria` (fechas, plazo y botones "Inscríbete") y mantiene el
+  contacto y el botón flotante de WhatsApp.
 
 ## Propiedades del script (Apps Script)
 

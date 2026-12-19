@@ -31,22 +31,26 @@ export function doGet(
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
 }
 
+// Entre convocatorias, la landing dice "Pronto anunciaremos las nuevas fechas" (Joel, 19/12).
+const SIN_CONVOCATORIA = { sinConvocatoria: true } as const
+
 // Las fechas que muestra la landing, ya escritas en palabras. Son datos públicos: no
-// lleva nada de los egresados. Sin fechas que dar, la landing deja las suyas.
+// lleva nada de los egresados. Si la app no pudo leerlas, responde sin fechas y la
+// landing deja las suyas.
 function fechasDeLaConvocatoriaVigente(): GoogleAppsScript.Content.TextOutput {
   return ContentService.createTextOutput(JSON.stringify(leerFechasParaLaLanding())).setMimeType(
     ContentService.MimeType.JSON,
   )
 }
 
-function leerFechasParaLaLanding(): Partial<FechasEnPalabras> {
+function leerFechasParaLaLanding(): Partial<FechasEnPalabras> | typeof SIN_CONVOCATORIA {
   try {
     const propiedades = PropertiesService.getScriptProperties()
     const hoja = abrirPestana(propiedades, PROPIEDAD_ID_BD_CALENDARIO, PESTANA_BD_CALENDARIO)
     const zonaHoraria = hoja.getParent().getSpreadsheetTimeZone()
     const convocatorias = leerConvocatorias(hoja, (aviso) => console.warn(aviso))
     const convocatoria = convocatoriaVigente(convocatorias, new Date())
-    return convocatoria ? convocatoriaEnPalabras(convocatoria, zonaHoraria) : {}
+    return convocatoria ? convocatoriaEnPalabras(convocatoria, zonaHoraria) : SIN_CONVOCATORIA
   } catch (error) {
     // Por ejemplo, falta la propiedad ID_BD_CALENDARIO o una columna de la hoja.
     console.error('No se pudieron leer las fechas de BD_Calendario.', String(error))

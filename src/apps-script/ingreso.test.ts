@@ -359,7 +359,8 @@ test('la DJ de la página tiene las once declaraciones del Anexo 3 y el párrafo
     'No tengo ningún tipo de deudas pendientes con la USMP.',
     'si acumulo más del 30% de inasistencias, quedaré automáticamente desaprobado',
     'presentar la propuesta del proyecto a desarrollar solo durante la duración del Taller',
-    'estaré sujeto a las evaluaciones del avance de la tesis',
+    // Joel (19/12, P28): "del trabajo de investigación" donde el Anexo 3 dice "de la tesis".
+    'estaré sujeto a las evaluaciones del avance del trabajo de investigación',
     // Joel (13/12, pregunta 29): el nombre y el precio del taller, no "Taller de Tesis".
     'Acepto que el costo del Taller Trabajo de Investigación es de S/ 4,600.',
     'solo podré solicitar mi retiro hasta la primera semana de iniciado el taller',

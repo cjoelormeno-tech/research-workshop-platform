@@ -118,7 +118,7 @@ test('doGet lleva al registro el aviso de filas de BD_Calendario con fechas a me
   ])
 })
 
-test('sin convocatoria vigente en BD_Calendario, doGet responde sin fechas', async () => {
+test('sin convocatoria vigente en BD_Calendario, doGet responde que no hay convocatoria', async () => {
   const { respuestas, ContentService } = contentServiceEnMemoria()
   const contexto = await cargarPaquete(
     { ...googleEnMemoria().globales, ContentService },
@@ -127,9 +127,10 @@ test('sin convocatoria vigente en BD_Calendario, doGet responde sin fechas', asy
 
   contexto.doGet({ parameter: { datos: 'calendario' } })
 
-  // Después del cierre de abril no queda ninguna: la landing deja sus propias fechas.
+  // Después del cierre de abril no queda ninguna: la landing dice "Pronto anunciaremos las
+  // nuevas fechas" (Joel, 19/12, P42). Distinto de no poder leer BD_Calendario (abajo).
   assert.equal(respuestas[0]?.tipo, 'JSON')
-  assert.deepEqual(JSON.parse(respuestas[0]?.texto ?? ''), {})
+  assert.deepEqual(JSON.parse(respuestas[0]?.texto ?? ''), { sinConvocatoria: true })
 })
 
 test('si BD_Calendario no se puede leer, doGet responde sin fechas y registra el error', async () => {
