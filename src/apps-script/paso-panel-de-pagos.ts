@@ -1,7 +1,7 @@
 // H9: el panel de pagos. Solo entran las cuentas de la propiedad CUENTAS_DE_PAGOS.
 import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
-import { documentosConRecibo } from '../pagos/recibos.ts'
+import { documentosConRecibo, filaDelRecibo } from '../pagos/recibos.ts'
 import type { Comprobante } from '../preinscripcion/comprobante.ts'
 import { leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
 import {
@@ -13,6 +13,7 @@ import {
   ZONA_HORARIA_DE_LIMA,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
+import { abrirCarpetaPrivada } from './paso-subir-documentos.ts'
 
 // Joel (19/12, P2): los dos asistentes entran con la cuenta de Pagos, y Joel para
 // supervisar. Las cuentas van en la propiedad, separadas por comas, no en el repositorio.
@@ -34,6 +35,29 @@ export function abrirPanelDePagos(): Panel {
   const propiedades = PropertiesService.getScriptProperties()
   if (!esCuentaDePagos(propiedades)) return SIN_ACCESO
   return { autorizado: true, pendientes: pendientesDeRecibo(propiedades) }
+}
+
+type SolicitudDeRecibo = {
+  readonly documento: string
+  readonly numeroDeRecibo: string
+  // El recibo en base64.
+  readonly contenido: string
+}
+
+// El asistente sube el recibo que emitió en SAP: va a la carpeta privada con un nombre sin
+// datos personales, y la pestaña Recibos lo une con el egresado.
+export function subirRecibo(datos: SolicitudDeRecibo): { subido: true; mensaje: string } {
+  const propiedades = PropertiesService.getScriptProperties()
+  const { documento, numeroDeRecibo, contenido } = datos
+  const bytes = Utilities.base64Decode(contenido)
+  const nombre = `recibo-${Utilities.getUuid()}.pdf`
+  const archivo = abrirCarpetaPrivada(propiedades).createFile(
+    Utilities.newBlob(bytes, 'application/pdf', nombre),
+  )
+  const recibos = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS)
+  const [titulos = []] = recibos.getDataRange().getValues()
+  recibos.appendRow(filaDelRecibo(titulos, documento, numeroDeRecibo, archivo.getId()))
+  return { subido: true, mensaje: 'El recibo quedó emitido.' }
 }
 
 // La cuenta de Google con que entró la persona. Apps Script la entrega vacía si no es del

@@ -11,6 +11,8 @@ import {
 import { cargarPaquete } from '../test/paquete.ts'
 
 const SIN_ACCESO = { autorizado: false, mensaje: 'Sin acceso' }
+// Un recibo ficticio en PDF, como lo sube el panel: en base64.
+const PDF_DEL_RECIBO = Buffer.from('%PDF-1.4 recibo ficticio').toString('base64')
 const [TITULOS_DE_BD_EGRESADOS = [], EGRESADA_DE_PRUEBA = []] = FILAS_DE_PRUEBA_BD_EGRESADOS
 
 // Otro egresado ficticio de la MSC, como la egresada de prueba con otro documento y nombre.
@@ -113,5 +115,33 @@ test('abrirPanelDePagos muestra el comprobante elegido y, con factura, sus datos
         },
       },
     ],
+  )
+})
+
+test('al subir el recibo, se guarda en la carpeta privada y el egresado pasa a "recibo emitido"', async () => {
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.subirRecibo({
+    documento: '00000000',
+    numeroDeRecibo: 'B001-0000001',
+    contenido: PDF_DEL_RECIBO,
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    subido: true,
+    mensaje: 'El recibo quedó emitido.',
+  })
+  const recibo = google.archivosEnDrive.at(-1)
+  assert.equal(recibo?.carpeta, 'id-de-prueba-de-la-carpeta-de-documentos')
+  assert.equal(recibo?.tipo, 'application/pdf')
+  // Sin el documento ni el nombre del egresado: la pestaña Recibos los une.
+  assert.match(recibo?.nombre ?? '', /^recibo-sesion-ficticia-\d+\.pdf$/)
+  const { pendientes } = comoLoRecibeElNavegador(contexto.abrirPanelDePagos()) as {
+    pendientes: { documento: string }[]
+  }
+  assert.deepEqual(
+    pendientes.map(({ documento }) => documento),
+    ['00000002', '00000001'],
   )
 })
