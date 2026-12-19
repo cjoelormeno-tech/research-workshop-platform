@@ -1509,8 +1509,10 @@ Pruebas:
 - [x] la página del panel lista a los pendientes y sube el recibo con su número
 - [x] la página del panel muestra los datos como texto, aunque traigan etiquetas HTML
 - [x] sin número o sin archivo, la página lo pide y no llama al servidor
-- [ ] mientras sube un recibo, su botón queda desactivado (sin dos correos por un doble clic)
-- [ ] si el servidor falla, la página del panel lo dice
+- [x] mientras sube un recibo, su botón queda desactivado (sin dos correos por un doble clic)
+- [ ] si el servidor falla, la página del panel lo dice (al abrir y al subir un recibo, y
+      el botón vuelve a funcionar)
+- [ ] si no puede leer el archivo del recibo, la página lo dice y el botón vuelve a funcionar
 - [ ] el panel también lista a quienes ya tienen recibo y sin comprobante, para reemplazarlo
       (P13), con el número del recibo vigente
 

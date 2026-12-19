@@ -152,6 +152,8 @@
         formulario.append(etiquetaDelNumero, numero, etiquetaDelArchivo, archivo, boton, mensaje)
         formulario.addEventListener('submit', (evento) => {
           evento.preventDefault()
+          // Un doble clic enviaría dos correos al egresado (el segundo, como reemplazo).
+          if (boton.disabled) return
           // El servidor revisa lo mismo; aquí evita esperar a que suba un recibo incompleto.
           if (numero.value.trim() === '') {
             mensaje.textContent = 'Escribe el número del recibo de SAP.'
@@ -161,6 +163,7 @@
             mensaje.textContent = 'Elige el archivo del recibo antes de subirlo.'
             return
           }
+          boton.disabled = true
           const lector = new FileReader()
           lector.addEventListener('load', () => {
             // lector.result es "data:<tipo>;base64,<contenido>": va solo el contenido, y el
@@ -169,6 +172,7 @@
             google.script.run
               .withSuccessHandler((respuesta) => {
                 mensaje.textContent = respuesta.mensaje
+                boton.disabled = false
               })
               .subirRecibo({ documento, numeroDeRecibo: numero.value, contenido })
           })

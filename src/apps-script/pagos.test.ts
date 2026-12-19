@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import type { JSDOM } from 'jsdom'
 
 import { elegirArchivo, enBase64, esperarHasta } from '../test/archivos-en-la-pagina.ts'
-import { servidorEnMemoria, textoDe } from '../test/pagina-de-ingreso.ts'
+import { servidorEnMemoria, servidorQueTarda, textoDe } from '../test/pagina-de-ingreso.ts'
 import { abrirPanelConServidor } from '../test/pagina-del-panel.ts'
 
 // Lo que responde abrirPanelDePagos a una cuenta de Pagos: dos preinscritos ficticios.
@@ -116,6 +116,29 @@ test('sin número o sin archivo, la página lo pide y no llama al servidor', () 
   )
 
   assert.equal(llamadas, 0)
+  dom.window.close()
+})
+
+test('mientras sube un recibo, su botón queda desactivado (sin dos correos por un doble clic)', async () => {
+  const servidor = servidorQueTarda('subirRecibo', {
+    abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const { document } = dom.window
+  const formulario = document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000001')!
+  const boton = formulario.querySelector('button')!
+  document.querySelector<HTMLInputElement>('#numero-de-recibo-00000001')!.value = 'B001-0000001'
+  elegirArchivo(dom, 'archivo-del-recibo-00000001', PDF_DEL_RECIBO, 'recibo.pdf', 'application/pdf')
+
+  formulario.requestSubmit()
+  await esperarHasta(() => servidor.llamadas.length === 1)
+  formulario.requestSubmit()
+  await new Promise((resolver) => setTimeout(resolver, 20))
+
+  assert.equal(boton.disabled, true)
+  assert.equal(servidor.llamadas.length, 1)
+  servidor.llamadas[0]?.responder({ subido: true, mensaje: 'El recibo quedó emitido.' })
+  assert.equal(boton.disabled, false)
   dom.window.close()
 })
 
