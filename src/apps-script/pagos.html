@@ -152,6 +152,15 @@
         formulario.append(etiquetaDelNumero, numero, etiquetaDelArchivo, archivo, boton, mensaje)
         formulario.addEventListener('submit', (evento) => {
           evento.preventDefault()
+          // El servidor revisa lo mismo; aquí evita esperar a que suba un recibo incompleto.
+          if (numero.value.trim() === '') {
+            mensaje.textContent = 'Escribe el número del recibo de SAP.'
+            return
+          }
+          if (!archivo.files[0]) {
+            mensaje.textContent = 'Elige el archivo del recibo antes de subirlo.'
+            return
+          }
           const lector = new FileReader()
           lector.addEventListener('load', () => {
             // lector.result es "data:<tipo>;base64,<contenido>": va solo el contenido, y el

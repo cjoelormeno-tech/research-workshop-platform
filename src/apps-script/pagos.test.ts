@@ -90,6 +90,35 @@ test('la página del panel lista a los pendientes y sube el recibo con su númer
   dom.window.close()
 })
 
+test('sin número o sin archivo, la página lo pide y no llama al servidor', () => {
+  let llamadas = 0
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+      subirRecibo: () => {
+        llamadas += 1
+        return { subido: true, mensaje: 'El recibo quedó emitido.' }
+      },
+    }),
+  )
+  const { document } = dom.window
+
+  document.querySelector<HTMLInputElement>('#numero-de-recibo-00000001')!.value = '   '
+  elegirArchivo(dom, 'archivo-del-recibo-00000001', PDF_DEL_RECIBO, 'recibo.pdf', 'application/pdf')
+  document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000001')!.requestSubmit()
+  assert.equal(textoDe(dom, 'mensaje-del-recibo-00000001'), 'Escribe el número del recibo de SAP.')
+
+  document.querySelector<HTMLInputElement>('#numero-de-recibo-00000002')!.value = 'B001-0000002'
+  document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000002')!.requestSubmit()
+  assert.equal(
+    textoDe(dom, 'mensaje-del-recibo-00000002'),
+    'Elige el archivo del recibo antes de subirlo.',
+  )
+
+  assert.equal(llamadas, 0)
+  dom.window.close()
+})
+
 test('la página del panel muestra los datos como texto, aunque traigan etiquetas HTML', () => {
   // La razón social la escribe el egresado, y los nombres vienen de las hojas.
   const conEtiquetas = '<img src="x" onerror="window.atacado = true">'
