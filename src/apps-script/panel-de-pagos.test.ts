@@ -501,6 +501,33 @@ test('si otro asistente subió un recibo después de abrir el panel, no sube el 
   assert.equal(google.archivosEnDrive.length, archivosAntes)
 })
 
+test('subirRecibo revisa y anota el recibo con el candado puesto', async () => {
+  // Dos subidas a la vez leerían las dos "sin recibo" y enviarían dos primeros recibos. Aquí
+  // la otra sube el suyo mientras esta espera el candado.
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+  const { candado, filasDeRecibos } = google
+  const { waitLock } = candado
+  candado.waitLock = (espera: number) => {
+    filasDeRecibos.push(['00000000', 'B001-0000001', 'id-ficticio-1', AHORA_DE_PRUEBA, 'pagos@example.com'])
+    waitLock(espera)
+  }
+
+  const respuesta = contexto.subirRecibo({
+    documento: '00000000',
+    numeroDeRecibo: 'B001-0000002',
+    contenido: PDF_DEL_RECIBO,
+  })
+
+  assert.equal(
+    (comoLoRecibeElNavegador(respuesta) as { mensaje: string }).mensaje,
+    'Otro asistente ya subió un recibo para este egresado. Vuelve a cargar la página y ' +
+      'revísalo antes de subir otro.',
+  )
+  assert.equal(google.correosEnviados.length, 0)
+  assert.equal(candado.tomado, false, 'suelta el candado al terminar')
+})
+
 test('registra quién subió el recibo y cuándo', async () => {
   // Toda acción de Pagos queda registrada. Joel (19/12, P2): la cuenta es la compartida de
   // Pagos, o la de supervisión.

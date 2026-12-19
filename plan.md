@@ -1525,7 +1525,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (19/12):
 - [x] si a la pestaña Recibos le falta una columna, no guarda el recibo ni envía el correo
 - [x] rechaza un número de recibo que no empieza con letra o número (la hoja lo tomaría
       como fórmula)
-- [ ] subirRecibo revisa y anota el recibo con el candado puesto
+- [x] subirRecibo revisa y anota el recibo con el candado puesto
 - [x] si otro asistente subió un recibo después de abrir el panel, no sube el nuevo y pide
       recargar
 - [x] la página envía con el recibo el número vigente que estaba viendo (vacío si estaba

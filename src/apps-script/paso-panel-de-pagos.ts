@@ -13,6 +13,7 @@ import {
   abrirPestana,
   abrirPreinscripciones,
   egresadoAlDia,
+  ESPERA_MAXIMA_POR_EL_CANDADO_MS,
   esTextoCorto,
   leerEgresadosAlDia,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
@@ -112,39 +113,46 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   // Un nombre sin el documento ni el nombre del egresado, como los archivos de H6.
   const nombre = `recibo-${Utilities.getUuid()}.${formato}`
   const recibos = abrirRecibos(propiedades)
-  const vigente = recibosVigentes(recibos).get(documento)
-  // Los dos asistentes ven la misma lista: si el recibo cambió desde que se abrió el panel,
-  // otro ya lo subió.
-  if ((vigente ?? '') !== solicitud.reciboVigente) {
-    return { subido: false, mensaje: MENSAJE_OTRO_ASISTENTE_YA_SUBIO }
-  }
-  const reemplazaAlAnterior = vigente !== undefined
-  const archivo = abrirCarpetaPrivada(propiedades).createFile(
-    Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre),
-  )
-  // "Recibo emitido" quiere decir que el egresado lo recibió: el correo sale antes de
-  // anotarlo. El egresado recibe el recibo con un nombre claro, no el interno de la carpeta.
+  const carpeta = abrirCarpetaPrivada(propiedades)
+  // Dos subidas a la vez leerían el mismo recibo vigente y enviarían dos correos: de la
+  // lectura a la fila, de a una subida.
+  const candado = LockService.getScriptLock()
+  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
   try {
-    enviarCorreo(correoDelRecibo(egresado, fechas, urlDeLaApp, reemplazaAlAnterior), [
-      Utilities.newBlob(bytes, TIPOS_MIME[formato], `recibo-de-pago.${formato}`),
-      ...guiaDePagos,
-    ])
-  } catch (error) {
-    console.error('No se pudo enviar el correo del recibo.', sinDirecciones(String(error)))
-    archivo.setTrashed(true)
-    return { subido: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
+    const vigente = recibosVigentes(recibos).get(documento)
+    // Los dos asistentes ven la misma lista: si el recibo cambió desde que se abrió el
+    // panel, otro ya lo subió.
+    if ((vigente ?? '') !== solicitud.reciboVigente) {
+      return { subido: false, mensaje: MENSAJE_OTRO_ASISTENTE_YA_SUBIO }
+    }
+    const reemplazaAlAnterior = vigente !== undefined
+    const archivo = carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre))
+    // "Recibo emitido" quiere decir que el egresado lo recibió: el correo sale antes de
+    // anotarlo. El egresado recibe el recibo con un nombre claro, no el interno de la carpeta.
+    try {
+      enviarCorreo(correoDelRecibo(egresado, fechas, urlDeLaApp, reemplazaAlAnterior), [
+        Utilities.newBlob(bytes, TIPOS_MIME[formato], `recibo-de-pago.${formato}`),
+        ...guiaDePagos,
+      ])
+    } catch (error) {
+      console.error('No se pudo enviar el correo del recibo.', sinDirecciones(String(error)))
+      archivo.setTrashed(true)
+      return { subido: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
+    }
+    const [titulos = []] = recibos.getDataRange().getValues()
+    recibos.appendRow(
+      filaDelRecibo(titulos, {
+        documento,
+        numeroDeRecibo,
+        idDelArchivo: archivo.getId(),
+        fecha: new Date(),
+        cuenta,
+      }),
+    )
+    return { subido: true, mensaje: 'El recibo quedó emitido.' }
+  } finally {
+    candado.releaseLock()
   }
-  const [titulos = []] = recibos.getDataRange().getValues()
-  recibos.appendRow(
-    filaDelRecibo(titulos, {
-      documento,
-      numeroDeRecibo,
-      idDelArchivo: archivo.getId(),
-      fecha: new Date(),
-      cuenta,
-    }),
-  )
-  return { subido: true, mensaje: 'El recibo quedó emitido.' }
 }
 
 function abrirRecibos(propiedades: Propiedades) {
