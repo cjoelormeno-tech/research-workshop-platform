@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { CARA_DEL_DNI, pdfFicticio } from '../test/archivos-ficticios.ts'
 import {
   comoLoRecibeElNavegador,
+  FILAS_DE_PRUEBA_BD_CALENDARIO,
   googleEnMemoria,
   TITULOS_DE_PREINSCRIPCIONES,
 } from '../test/dobles-de-google.ts'
@@ -162,6 +163,32 @@ test('al confirmar, envía el correo T1 al correo actualizado del egresado, con 
     assert.ok(correo?.htmlBody.includes(frase), `Falta en el HTML: ${frase}`)
     assert.ok(correo?.body.includes(frase), `Falta en el texto: ${frase}`)
   }
+})
+
+test('sin convocatoria vigente, confirmarPreinscripcion no confirma ni anota nada y dice que la inscripción está cerrada', async () => {
+  const soloUnaConvocatoriaPasada = [
+    FILAS_DE_PRUEBA_BD_CALENDARIO[0] ?? [],
+    [
+      'Ficticia pasada',
+      new Date('2026-11-02T05:00:00Z'),
+      new Date('2026-11-30T05:00:00Z'),
+      new Date('2026-12-01T05:00:00Z'),
+      new Date('2026-12-07T05:00:00Z'),
+    ],
+  ]
+  const google = googleEnMemoria(undefined, undefined, soloUnaConvocatoriaPasada)
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+
+  const respuesta = contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    confirmado: false,
+    mensaje:
+      'Las inscripciones están cerradas por ahora. Escríbenos por WhatsApp para conocer la próxima convocatoria.',
+  })
+  assert.deepEqual(google.filasDePreinscripciones, [TITULOS_DE_PREINSCRIPCIONES])
+  assert.deepEqual(google.correosEnviados, [])
 })
 
 // El correo que recibe el egresado al confirmar su preinscripción.

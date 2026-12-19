@@ -20,6 +20,9 @@ const MENSAJE_DECLARACION_SIN_ACEPTAR = 'Primero acepta la declaración jurada p
 // Joel (19/12, P5): Pagos emite el recibo en un plazo máximo de 1 día hábil.
 const MENSAJE_PREINSCRIPCION_CONFIRMADA =
   'Confirmamos tu preinscripción. En un plazo máximo de 1 día hábil te enviaremos a tu correo tu recibo de pago.'
+// Joel (19/12, P42): entre convocatorias, la atención es por WhatsApp.
+const MENSAJE_INSCRIPCION_CERRADA =
+  'Las inscripciones están cerradas por ahora. Escríbenos por WhatsApp para conocer la próxima convocatoria.'
 const NOMBRES_DE_LOS_ARCHIVOS: Readonly<Record<CualDocumento, string>> = {
   documentoDeIdentidad: 'tu documento de identidad',
   firma: 'tu firma',
@@ -56,6 +59,8 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
   }
   const revision = revisarComprobante(solicitudDeComprobante)
   if (!revision.valido) return { confirmado: false, mensaje: revision.mensaje }
+  const fechas = leerFechasDeLaConvocatoriaVigente()
+  if (!fechas) return { confirmado: false, mensaje: MENSAJE_INSCRIPCION_CERRADA }
   const preinscripciones = abrirPestana(
     propiedades,
     PROPIEDAD_ID_BD_INSCRIPCIONES,
@@ -65,8 +70,6 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
   preinscripciones.appendRow(
     filaDeLaPreinscripcion(titulos, documento, new Date(), revision.comprobante),
   )
-  const fechas = leerFechasDeLaConvocatoriaVigente()
-  if (!fechas) throw new Error('No hay una convocatoria vigente en BD_Calendario.')
   MailApp.sendEmail(
     correoDeConfirmacion(egresadoAlDia(propiedades, documento), fechas.cierreDeInscripciones),
   )

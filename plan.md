@@ -1320,7 +1320,7 @@ Pruebas:
 - [x] el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la
       convocatoria vigente de BD_Calendario
 - [x] el nombre del egresado va escapado en el HTML del correo T1
-- [ ] sin convocatoria vigente (inscripción cerrada), no confirma ni anota nada y dice que
+- [x] sin convocatoria vigente (inscripción cerrada), no confirma ni anota nada y dice que
       la inscripción está cerrada
 - [ ] el correo T1 termina con "Atentamente,", el logo de USMP Virtual y el botón de WhatsApp
 - [ ] sin la propiedad `ID_LOGO_CORREO`, el correo T1 sale sin logo y lo registra
