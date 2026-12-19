@@ -280,6 +280,25 @@ test('avisa a Pagos que hay un recibo por emitir, con el nombre y el comprobante
   }
 })
 
+test('confirmar dos veces no repite la fila ni los correos', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+
+  const primera = contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+  const segunda = contexto.confirmarPreinscripcion({ sesion, ...FACTURA })
+
+  assert.deepEqual(comoLoRecibeElNavegador(segunda), comoLoRecibeElNavegador(primera))
+  assert.deepEqual(google.filasDePreinscripciones, [
+    TITULOS_DE_PREINSCRIPCIONES,
+    ['00000000', AHORA_DE_PRUEBA, 'Boleta', '', '', ''],
+  ])
+  assert.deepEqual(
+    google.correosEnviados.map((correo) => correo.to),
+    ['egresada@example.com', 'pagos@example.com'],
+  )
+})
+
 test('el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la convocatoria vigente', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

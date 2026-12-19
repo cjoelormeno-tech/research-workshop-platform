@@ -1,6 +1,7 @@
 // La pestaña "Preinscripciones" de BD_Inscripciones, donde la app anota a cada egresado
 // que pidió su recibo (H8): una fila por preinscripción.
-import { filaBajoSusTitulos } from '../hojas/hoja.ts'
+import { columnaConTitulo, documentoDeLaCelda, filaBajoSusTitulos } from '../hojas/hoja.ts'
+import type { Hoja } from '../hojas/hoja.ts'
 import type { Comprobante } from './comprobante.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Preinscripciones'
@@ -27,6 +28,13 @@ export function filaDeLaPreinscripcion(
     },
     NOMBRE_DE_LA_HOJA,
   )
+}
+
+// Si el egresado ya tiene su fila: entonces ya pidió su recibo.
+export function estaPreinscrito(hoja: Hoja, documento: string): boolean {
+  const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  const columnaDelDocumento = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)
+  return filas.some((fila) => documentoDeLaCelda(fila[columnaDelDocumento]) === documento)
 }
 
 function datosDelComprobante(comprobante: Comprobante): Record<string, string> {

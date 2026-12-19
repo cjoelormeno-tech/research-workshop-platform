@@ -1326,7 +1326,9 @@ Pruebas:
 - [x] sin la propiedad `ID_LOGO_CORREO`, el correo T1 sale sin logo y lo registra
 - [x] avisa a Pagos que hay un recibo por emitir, con el nombre y el comprobante, sin el
       número de documento
-- [ ] confirmar dos veces no repite la fila ni los correos
+- [x] confirmar dos veces no repite la fila ni los correos
+- [ ] revisa si ya está preinscrito y lo anota con el candado del script puesto, para que
+      dos clics a la vez no repitan la fila
 - [ ] al confirmar, guarda el PDF único de H7b (DJ y documento) con los archivos vigentes,
       aunque el egresado no haya descargado su DJ (Joel, 14/12)
 - [ ] después de confirmar la preinscripción, ya no deja reemplazar el documento de

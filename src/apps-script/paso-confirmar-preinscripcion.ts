@@ -3,7 +3,7 @@ import { revisarComprobante } from '../preinscripcion/comprobante.ts'
 import type { SolicitudDeComprobante } from '../preinscripcion/comprobante.ts'
 import { avisoAPagos } from '../preinscripcion/aviso-a-pagos.ts'
 import { correoDeConfirmacion } from '../preinscripcion/correo-de-confirmacion.ts'
-import { filaDeLaPreinscripcion } from '../preinscripcion/preinscripciones.ts'
+import { estaPreinscrito, filaDeLaPreinscripcion } from '../preinscripcion/preinscripciones.ts'
 import { archivoVigente } from '../subir-documentos/documentos-subidos.ts'
 import type { CualDocumento } from '../subir-documentos/revisar-archivo.ts'
 import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
@@ -54,6 +54,15 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
     return { confirmado: false, sesionVencida: true, mensaje: MENSAJE_DECLARACION_SIN_ACEPTAR }
   }
   const propiedades = PropertiesService.getScriptProperties()
+  const preinscripciones = abrirPestana(
+    propiedades,
+    PROPIEDAD_ID_BD_INSCRIPCIONES,
+    PESTANA_PREINSCRIPCIONES,
+  )
+  // Un segundo clic, o el botón pulsado de nuevo tras recargar: ya está preinscrito.
+  if (estaPreinscrito(preinscripciones, documento)) {
+    return { confirmado: true, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
+  }
   const documentosSubidos = abrirPestana(
     propiedades,
     PROPIEDAD_ID_BD_INSCRIPCIONES,
@@ -72,11 +81,6 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
   if (!fechas) return { confirmado: false, mensaje: MENSAJE_INSCRIPCION_CERRADA }
   const correoDePagos = propiedadObligatoria(propiedades, PROPIEDAD_CORREO_PAGOS)
   const egresado = egresadoAlDia(propiedades, documento)
-  const preinscripciones = abrirPestana(
-    propiedades,
-    PROPIEDAD_ID_BD_INSCRIPCIONES,
-    PESTANA_PREINSCRIPCIONES,
-  )
   const [titulos = []] = preinscripciones.getDataRange().getValues()
   preinscripciones.appendRow(
     filaDeLaPreinscripcion(titulos, documento, new Date(), revision.comprobante),
