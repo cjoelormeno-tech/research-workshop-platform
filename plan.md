@@ -26,7 +26,12 @@ funcionando y se pasa a la siguiente.
   detalles.
 - El recibo lo emite a mano el asistente de pagos. El sistema no emite recibos ni valida
   pagos por su cuenta: registra lo que el asistente confirma.
-- Los correos salen de no-reply@aulavirtualusmp.pe. El único canal de atención es WhatsApp.
+- Los correos salen de la cuenta dueña de la app (la del área de investigación), con el
+  nombre "Taller Trabajo de Investigación – USMP Virtual": Sistemas no habilitará
+  no-reply (Joel, 19/12, P4). Joel configura en esa cuenta una respuesta automática que
+  remite a WhatsApp, el único canal de atención.
+- Todos los correos al egresado terminan con "Atentamente," y, debajo, el logo de USMP
+  Virtual en rojo con fondo transparente (Joel, 19/12).
 - Recordatorios de pago aprobados: T2.1 a los 3 días de la preinscripción, T2.2 el
   02/02/2027 y T2.3 la mañana del 03/02/2027.
 
@@ -42,8 +47,8 @@ En lenguaje llano:
   escriben en BD_Egresados y en una hoja nueva, BD_Inscripciones.
 - Los archivos (DNI, firma, DJ, recibos y comprobantes) van a una carpeta privada de Google
   Drive, no a la hoja.
-- Los correos salen de la cuenta no-reply (plan A). Si Sistemas no la habilita a tiempo, se
-  cambia solo la pieza que envía correos por un servicio como Brevo (plan B).
+- Los correos salen de la cuenta dueña de la app, con el servicio de correo de Apps Script
+  (Joel, 19/12: no habrá no-reply ni servicio externo).
 - Los recordatorios, los avisos a Ventas y la anulación del 04/02 los ejecuta un
   activador diario de Apps Script, sin que nadie tenga que acordarse.
 - El panel de pagos solo lo abren las cuentas institucionales autorizadas, con el inicio de
@@ -79,7 +84,7 @@ Para el equipo técnico:
 ## Riesgos que hay que despejar primero (con Joel o Sistemas)
 
 1. Una cuenta institucional dueña del proyecto, con acceso a BD_Egresados y, si se puede,
-   permiso para enviar como no-reply.
+   permiso para enviar correos (Joel, 19/12: sin no-reply).
 2. Que Workspace permita publicar la app para personas de fuera de la USMP: los egresados
    entran con su correo personal o sin cuenta.
 3. Una copia de prueba de BD_Egresados con datos ficticios y las mismas columnas.
@@ -1138,7 +1143,7 @@ ficticios, descargar la DJ y ver el PDF con los datos y la firma, y en Drive y e
 "Documentos subidos" la DJ guardada con un nombre sin datos personales. Volver a entrar,
 ver que pide subir otra vez la firma, subirla y descargar la DJ otra vez.
 
-## Historia actual: H7b Guardar la DJ y el documento de identidad en un solo PDF
+## Historia terminada: H7b Guardar la DJ y el documento de identidad en un solo PDF
 
 Como USMP Virtual, quiero un solo PDF por egresado con su DJ firmada y su documento de
 identidad por ambas caras, para revisar y archivar su inscripción en un solo archivo.
@@ -1270,34 +1275,71 @@ la hoja 2; luego repetir con una foto del documento.
 
 ### Para el lanzamiento del 21/12
 
-#### H8 Confirmar mi preinscripción
+#### H8 Confirmar mi preinscripción (historia actual)
 
-Como egresado con la documentación lista, quiero pulsar "Documentación lista, emitir
-recibo" y recibir la confirmación, para saber que el siguiente paso es el pago.
+Como egresado con la documentación lista, quiero elegir boleta o factura, pulsar
+"Documentación lista, emitir recibo" y recibir la confirmación, para saber que el
+siguiente paso es el pago.
 Como asistente de pagos, quiero enterarme de cada preinscripción nueva, para emitir el
 recibo a tiempo.
 
-Criterios de aceptación:
-- El botón solo funciona con los datos confirmados, la DJ aceptada y el DNI y la firma
-  subidos. Si falta algo, dice qué falta.
-- Al pulsarlo, el egresado queda "preinscrito", recibe el correo T1 "Confirmamos tu
-  pre-inscripción" en su correo actualizado y el asistente de pagos recibe un aviso.
-- Si vuelve a entrar, ve "Tu preinscripción está confirmada: pronto recibirás tu recibo".
-- Pulsar dos veces no repite los correos.
+Criterios de aceptación (con las respuestas de Joel del 19/12):
+- Antes de pulsar el botón, el egresado elige el comprobante que necesita: boleta o
+  factura. Con factura escribe RUC, razón social y dirección fiscal (P11).
+- El botón solo funciona con los datos confirmados, la DJ aceptada y el documento de
+  identidad y la firma subidos. Si falta algo, dice qué falta.
+- Al pulsarlo, el egresado queda "preinscrito" (pestaña "Preinscripciones" de
+  BD_Inscripciones) y recibe el correo T1 del borrador B1 en su correo actualizado: "En un
+  plazo máximo de 1 día hábil te enviaremos tu recibo de pago por S/ 4,600" (P5, P8).
+- El correo no lleva la DJ adjunta (P7) y termina con "Atentamente," y el logo de USMP
+  Virtual en rojo.
+- Pagos recibe al momento un aviso por cada preinscripción, con el nombre y el
+  comprobante elegido, sin el número de documento (P3). El correo de Pagos va en una
+  propiedad del script.
+- Si vuelve a entrar, ve "Tu preinscripción está confirmada: pronto recibirás tu recibo" y
+  solo puede actualizar su correo y su celular: nombres, documento y firma ya no cambian
+  (P6).
+- Pulsar dos veces no repite la fila ni los correos.
+- Al confirmar se guarda el PDF único de H7b con los archivos vigentes.
+
+Decisiones técnicas (en lenguaje llano):
+- El RUC se revisa como 11 dígitos. La razón social y la dirección fiscal se aceptan
+  hasta 150 caracteres.
+- El logo del correo es un archivo PNG en el Drive de la cuenta dueña, con su ID en la
+  propiedad `ID_LOGO_CORREO`, y va dentro del correo (no como enlace a internet). Si falta,
+  el correo sale igual, sin logo, y queda un aviso en el registro.
+- Los datos del egresado que van en un correo se escriben escapados, como en el PDF de la DJ.
 
 Pruebas:
 - [ ] no confirma si falta un paso y dice cuál falta
-- [ ] confirma la preinscripción cuando todos los pasos están completos
-- [ ] envía el correo T1 al correo actualizado del egresado
-- [ ] el correo T1 sale de la cuenta no-reply e incluye el botón de WhatsApp (correo en memoria)
-- [ ] avisa al asistente de pagos que hay un recibo por emitir
-- [ ] confirmar dos veces no repite los correos
-- [ ] al volver a entrar, el egresado ve que su preinscripción está confirmada
+- [ ] confirma la preinscripción con boleta cuando todos los pasos están completos y la
+      anota en "Preinscripciones"
+- [ ] con factura, exige RUC de 11 dígitos, razón social y dirección fiscal, y los anota
+- [ ] envía el correo T1 al correo actualizado del egresado, con el nombre del taller como
+      remitente (correo en memoria)
+- [ ] el correo T1 termina con "Atentamente,", el logo de USMP Virtual y el botón de WhatsApp
+- [ ] sin la propiedad `ID_LOGO_CORREO`, el correo T1 sale sin logo y lo registra
+- [ ] avisa a Pagos que hay un recibo por emitir, con el nombre y el comprobante, sin el
+      número de documento
+- [ ] confirmar dos veces no repite la fila ni los correos
+- [ ] al confirmar, guarda el PDF único de H7b (DJ y documento) con los archivos vigentes,
+      aunque el egresado no haya descargado su DJ (Joel, 14/12)
 - [ ] después de confirmar la preinscripción, ya no deja reemplazar el documento de
       identidad ni la firma (criterio de H6)
-- [ ] al confirmar, guarda el PDF único de H7b (DJ y documento) con los archivos vigentes,
-      aunque el egresado no haya descargado su DJ: así la carpeta siempre lo tiene
-      (Joel pidió que se guarde automáticamente, 14/12)
+- [ ] al volver a entrar, ingresarALaApp dice que la preinscripción está confirmada
+- [ ] ya preinscrito, confirmarDatos guarda el correo y el celular nuevos, pero no cambia
+      los nombres
+- [ ] confirmarPreinscripcion rechaza datos que no son del tipo esperado
+- [ ] ante un error inesperado, confirmarPreinscripcion registra el contexto sin datos
+      personales y muestra un mensaje genérico
+- [ ] la página ofrece boleta o factura y el botón "Documentación lista, emitir recibo"
+      después de subir el documento y la firma
+- [ ] con factura, la página pide RUC, razón social y dirección fiscal
+- [ ] al confirmar, la página muestra que la preinscripción está confirmada
+- [ ] al volver a entrar ya preinscrito, la página muestra el estado y solo el cambio de
+      correo y celular
+- [ ] el botón "Terminar" cierra la sesión también en el servidor y vuelve al ingreso
+      (pendiente de H6 y H7 para computadoras compartidas)
 
 #### H9 Emitir el recibo desde el panel de pagos
 
@@ -1311,12 +1353,28 @@ Criterios de aceptación:
   (S/ 4,600), la fecha límite (03/02/2027) y un botón a la app para subir su comprobante.
 - Cada acción queda registrada: quién, cuándo y qué cambió.
 
+Decisiones de Joel (19/12):
+- Los dos asistentes entran con una sola cuenta compartida de Pagos, y Joel también entra
+  para supervisar (P2). El registro dirá esa cuenta, no la persona (pregunta 39).
+- Un solo recibo de S/ 4,600 (P9). El asistente anota el número del recibo de SAP (P12).
+- Un recibo que salió mal se reemplaza mientras no haya comprobante (P13).
+- El correo del recibo (borrador B2) dice que se paga en agencias bancarias, agentes, banca
+  móvil o banca por internet, y adjunta el PDF de la guía de pagos de USMP Virtual, que
+  Joel enviará (P10, P15).
+- El panel muestra el comprobante elegido en H8 y, con factura, el RUC, la razón social y
+  la dirección fiscal (P11). El 02 y el 03/02 Pagos emite los recibos en el día (P14).
+
 Pruebas:
 - [ ] no deja entrar a una cuenta no autorizada
 - [ ] lista solo a los preinscritos sin recibo, del más antiguo al más reciente
+- [ ] muestra el comprobante elegido y, con factura, sus datos
 - [ ] al subir el recibo, el egresado pasa a "recibo emitido"
-- [ ] envía el recibo al egresado con el monto, la fecha límite y el botón para subir el comprobante
+- [ ] exige el número del recibo de SAP
+- [ ] envía el recibo al egresado con el monto, la fecha límite, el botón para subir el
+      comprobante y la guía de pagos adjunta
 - [ ] rechaza un recibo en un formato no permitido
+- [ ] reemplazar el recibo, sin comprobante subido, envía el nuevo con la nota "Este recibo
+      reemplaza al anterior"
 - [ ] registra quién subió el recibo y cuándo
 
 #### H9b Avisar al egresado de una deuda encontrada al revisar SAP
@@ -1328,12 +1386,15 @@ Criterios de aceptación (Joel, 11/12):
 - Antes de emitir el recibo, el asistente revisa la deuda en SAP. Si la encuentra, marca
   "con deuda" desde la lista de preinscritos y sube la captura de la deuda (PNG, JPG o
   PDF). Sin captura no se puede marcar.
-- El egresado recibe un correo desde no-reply con la captura y el correo
+- El egresado recibe un correo desde la cuenta de la app con la captura y el correo
   pagos@usmpvirtual.edu.pe para consultar el concepto, la mora y otros detalles.
 - La preinscripción queda detenida "con deuda" y sale de la lista de pendientes de recibo.
   Si el egresado vuelve a entrar, ve el mismo aviso de deuda de H2.
 - La captura se guarda en la carpeta privada, como los demás archivos.
 - Queda registrado quién marcó la deuda y cuándo.
+- (Joel, 19/12, P16) Si el egresado regulariza su deuda antes del 03/02, avisa a Pagos; el
+  asistente lo marca "sin deuda" y vuelve a la lista de pendientes de recibo. El correo es
+  el borrador B3 (P18). Ventas lo ve en el resumen de H13, sin monto ni captura (P17).
 
 Pruebas:
 - [ ] no deja marcar "con deuda" sin subir la captura
@@ -1342,6 +1403,7 @@ Pruebas:
 - [ ] el egresado con deuda sale de la lista de pendientes de recibo
 - [ ] al volver a entrar, el egresado ve el aviso de deuda
 - [ ] registra quién marcó la deuda y cuándo
+- [ ] marcar "sin deuda" a quien regularizó lo devuelve a la lista de pendientes de recibo
 
 #### H10 Subir mi comprobante de pago
 
@@ -1350,13 +1412,15 @@ validen mi pago sin mandar correos.
 
 Criterios de aceptación:
 - Al entrar con mi documento, veo "Sube tu comprobante" si ya tengo recibo.
-- Acepta PDF, PNG o JPG de hasta 10 MB.
-- Mi estado pasa a "comprobante en revisión" y el asistente de pagos recibe un aviso.
+- Acepta una captura PNG o JPG de la transacción exitosa, de hasta 10 MB (Joel, 19/12,
+  P10). Solo el archivo, sin otros datos del pago (P19).
+- Mi estado pasa a "comprobante en revisión", la app me dice que Pagos lo valida en un
+  plazo máximo de 1 día hábil (P20) y el asistente de pagos recibe un aviso al momento (P3).
 - Sin recibo no puedo subir comprobante.
 
 Pruebas:
 - [ ] ofrece subir el comprobante solo a quien ya tiene recibo
-- [ ] acepta el comprobante en PDF, PNG o JPG y rechaza otros formatos
+- [ ] acepta el comprobante en PNG o JPG y rechaza otros formatos, también PDF
 - [ ] guarda el comprobante en la carpeta privada y pasa el estado a "en revisión"
 - [ ] avisa al asistente de pagos que hay un comprobante por validar
 
@@ -1373,11 +1437,22 @@ Criterios de aceptación:
   subir otro comprobante. Puede repetirse las veces que haga falta.
 - Cada acción queda registrada: quién, cuándo y qué resultado.
 
+Decisiones de Joel (19/12):
+- Motivos de "no válido", de una lista: monto incompleto, pago no encontrado en SAP,
+  archivo ilegible, no corresponde al recibo, y "Otro" con texto libre (P21). Correo B4.
+- El correo T3 (borrador B5) lleva los accesos a Canvas: el enlace sale de la pestaña "LMS"
+  y el usuario y la contraseña de la pestaña "Accesos", que Joel crea en el archivo de
+  egresados (P23; columnas en la pregunta 38). También dice: "Recibirás tu comprobante de
+  pago como máximo en 1 día hábil, desde el correo pagos@usmpvirtual.edu.pe" (P11).
+- Registros Académicos no recibe un aviso por cada inscrito: le basta el reporte de E2 (P24).
+
 Pruebas:
 - [ ] lista los comprobantes en revisión, del más antiguo al más reciente
 - [ ] marcar válido deja al egresado inscrito
 - [ ] marcar válido envía el correo T3 con los próximos pasos
-- [ ] marcar no válido exige un motivo
+- [ ] el correo T3 lleva el enlace, el usuario y la contraseña de Canvas del egresado
+- [ ] el correo T3 dice que el comprobante de pago llega en 1 día hábil desde Pagos
+- [ ] marcar no válido exige un motivo de la lista, y texto si es "Otro"
 - [ ] marcar no válido avisa al egresado con el motivo y el botón para subir otro comprobante
 - [ ] el egresado puede subir otro comprobante después de uno no válido
 - [ ] registra quién validó, cuándo y con qué resultado
@@ -1395,10 +1470,14 @@ Criterios de aceptación:
   ya tiene recibo y no subió comprobante.
 - Sale una sola vez por egresado.
 - Desde el 02/02/2027 ya no sale: lo cubren T2.2 y T2.3.
+- (Joel, 19/12) Si a los 3 días aún no tenía recibo, sale 3 días después de recibirlo
+  (P33). El 25/12 y el 01/01 no sale: pasa al día siguiente (P34). Texto: borrador B6.
 
 Pruebas:
 - [ ] no envía nada si nadie cumple 3 días
 - [ ] envía T2.1 a quien cumple 3 días de preinscrito, con recibo y sin comprobante
+- [ ] si el recibo llegó después del tercer día, envía T2.1 a los 3 días del recibo
+- [ ] el 25/12 y el 01/01 no envía: lo hace al día siguiente
 - [ ] no envía a quien ya subió comprobante o ya está inscrito
 - [ ] no envía dos veces al mismo egresado
 - [ ] no envía T2.1 desde el 02/02/2027
@@ -1409,19 +1488,24 @@ Pruebas:
 Como asesor de Ventas, quiero saber quién dejó su inscripción a medias, para escribirle por
 WhatsApp y ayudarlo.
 
-Criterios de aceptación (propuestos, falta que Joel los confirme):
+Criterios de aceptación (Joel los confirmó el 19/12, P36, P37 y P17):
 - Abandonó quien lleva más de 48 horas en el mismo paso, en cualquier paso. No cuenta
   quien espera una acción del asistente de pagos.
 - Ventas recibe un resumen diario por correo, a las 8 de la mañana, con nombre, celular,
-  paso en que se quedó y desde cuándo.
+  paso en que se quedó y desde cuándo, sin DNI ni fecha de nacimiento.
+- Los destinatarios están en la pestaña "Asesores de ventas" (Nombre, correo
+  institucional) del archivo de egresados, que Joel mantiene al día: los asesores rotan.
+- También aparece quien quedó detenido por deuda (H9b), sin el monto ni la captura.
 - Cada egresado aparece una sola vez por paso.
 
-Pruebas (preliminares):
+Pruebas:
 - [ ] no envía el resumen si nadie abandonó
 - [ ] incluye a quien lleva más de 48 horas en el mismo paso
 - [ ] no incluye a quien espera una acción del asistente de pagos
 - [ ] no repite al mismo egresado por el mismo paso
 - [ ] el resumen muestra nombre, celular, paso y desde cuándo
+- [ ] envía el resumen a los asesores de la pestaña "Asesores de ventas"
+- [ ] incluye a quien quedó detenido por deuda, sin monto ni captura
 
 #### H14 Recordatorios T2.2 y T2.3 (listos antes del 02/02/2027)
 
@@ -1440,24 +1524,31 @@ Pruebas:
 - [ ] no envía a inscritos ni a quien tiene un comprobante en revisión
 - [ ] cada recordatorio sale una sola vez por egresado
 
-#### H15 Anular las preinscripciones sin pago (lista antes del 04/02/2027)
+#### H15 Cerrar la convocatoria: sin comprobante, validado o anulado (lista antes del 04/02/2027)
 
-Como asistente de pagos, quiero que el sistema anule las preinscripciones sin pago la
-mañana del 04/02, para cerrar la convocatoria sin revisar caso por caso.
+Como asistente de pagos, quiero que la mañana del 04/02 el sistema me muestre a quienes no
+subieron comprobante, para revisar en SAP si pagaron y validarlos o anularlos.
 
-Criterios de aceptación:
-- La mañana del 04/02/2027 se anulan las preinscripciones sin comprobante válido ni en
-  revisión, y cada anulado recibe un correo con el botón de WhatsApp.
-- Los comprobantes subidos hasta el 03/02 a las 23:59 se validan aunque sea después
-  (propuesta, falta que Joel la confirme).
+Criterios de aceptación (Joel, 19/12, P38 a P41):
+- La mañana del 04/02/2027 el sistema pasa a "Sin comprobante" a quien tiene recibo y no
+  subió comprobante (ni válido ni en revisión), y avisa a Pagos con un solo correo y un
+  botón a su panel.
+- En el panel, el asistente revisa cada caso en SAP: si pagó sin subir el comprobante, lo
+  marca "Validado" (queda inscrito y recibe T3); si no pagó, "Anulado" (Pagos anula el
+  recibo en SAP y el egresado recibe el correo B9 con el botón de WhatsApp).
+- Los comprobantes subidos hasta el 03/02 a las 11:59 p. m. se validan aunque sea después.
+- Si alguien pagó después de anulado, escribe por WhatsApp y Pagos decide cada caso.
 - Si un anulado vuelve a entrar, ve que su preinscripción fue anulada.
 
 Pruebas:
-- [ ] no anula nada antes del 04/02/2027
-- [ ] el 04/02/2027 anula las preinscripciones sin comprobante
-- [ ] no anula a inscritos ni a quien tiene un comprobante en revisión
-- [ ] avisa a cada anulado por correo con el botón de WhatsApp
+- [ ] no cambia nada antes del 04/02/2027
+- [ ] el 04/02/2027 pasa a "Sin comprobante" a quien tiene recibo y no subió comprobante
+- [ ] no cambia a inscritos ni a quien tiene un comprobante en revisión
+- [ ] avisa a Pagos con un solo correo y un botón a su panel
+- [ ] en el panel, "Validado" deja al egresado inscrito y le envía T3
+- [ ] en el panel, "Anulado" le envía al egresado el correo de anulación
 - [ ] un anulado que vuelve a entrar ve que su preinscripción fue anulada
+- [ ] registra quién cambió cada estado y cuándo
 
 #### H16 Subir la DJ firmada digitalmente (opcional)
 
@@ -1466,7 +1557,7 @@ sistema, para usar mi firma digital. Se planifica si Joel la prioriza.
 
 ### Para enero (se priorizan con Joel a inicios de enero)
 
-- **E1 Email marketing:** Marketing sube una pieza PNG y se envía desde no-reply a los
+- **E1 Email marketing:** Marketing sube una pieza PNG y se envía desde la cuenta de la app a los
   egresados que aún no se inscriben. Sugerencia: primero de enero, para que la campaña
   alcance a llegar antes del cierre del 03/02.
 - **E2 Reporte para Registros Académicos:** hoja con los inscritos completos (inscripción y
@@ -1475,6 +1566,15 @@ sistema, para usar mi firma digital. Se planifica si Joel la prioriza.
 - **E4 Vista del Decisor:** avance de la convocatoria e históricos para los jefes.
 - **E5 Convocatorias siguientes:** fechas tomadas de BD_Calendario en lugar de las fechas
   fijas del piloto.
+
+Respuestas de Joel (19/12): el orden es E1, E2, E3 y E4, después IA1 e IA2 (P45). E1: tres
+envíos (07/01, 18/01 y 27/01); las piezas las aprueba el encargado de Marketing y las
+gestiona el asistente de Marketing en el módulo (P46), con un enlace para dejar de recibir
+correos mientras Legal revisa la Ley 28493 (P47). E2: solo las columnas ID, Mes (en
+palabras, por ejemplo "febrero") y Año del inicio del taller (P48). E3 empieza con
+preinscritos, inscritos, conversión y abandonos por paso (P49). Los destinatarios de E4 e
+IA2 los dio Joel y van en las propiedades del script (P50). El 21/12, la apertura se
+anuncia con un correo masivo fuera del sistema y en redes (P29).
 
 ### Funciones con IA generativa (Joel aprobó la propuesta el 12/12)
 
@@ -1575,7 +1675,7 @@ convocatoria, para saber cómo va sin abrir hojas de cálculo.
 
 Criterios de aceptación:
 - Cada lunes, entre las 8 y las 9 de Lima, los destinatarios configurados reciben un correo
-  desde no-reply con un párrafo y la tabla de cifras.
+  desde la cuenta de la app con un párrafo y la tabla de cifras.
 - Las cifras las calcula el sistema desde BD_Inscripciones: preinscritos, con recibo,
   comprobantes en revisión, inscritos, abandonos por paso e ingreso confirmado (inscritos
   por S/ 4,600), con la variación frente a la semana anterior.
@@ -1603,7 +1703,7 @@ Pruebas:
 - [ ] si el modelo falla, envía solo la tabla
 - [ ] no envía el informe fuera de una convocatoria
 - [ ] no envía y lo registra si no hay destinatarios configurados
-- [ ] el informe sale de la cuenta no-reply (correo en memoria)
+- [ ] el informe sale de la cuenta de la app (correo en memoria)
 - [ ] lee los estados desde BD_Inscripciones (hoja en memoria)
 - [ ] el activador de los lunes llama al envío del informe
 
@@ -1684,20 +1784,15 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 
 1. (Respondida el 11/12: ver abajo.)
 2. (Respondida el 12/12: ver abajo.)
-3. (H8, H9, H13) Los correos del asistente o los asistentes de pagos y del equipo de Ventas.
-4. (H9 a H11) ¿Es un solo recibo de S/ 4,600 o dos (S/ 3,000 de inscripción y S/ 1,600 de
-   derecho de asesor), como separa el documento del taller?
-5. (H9b) Si el egresado paga su deuda antes del 03/02, ¿puede seguir con su inscripción?
+3. (Respondida el 19/12: ver abajo.)
+4. (Respondida el 19/12: ver abajo.)
+5. (Respondida el 19/12: ver abajo.)
 6. (Respondida el 13/12: ver abajo.)
-7. (H11) El texto de "próximos pasos" del correo T3 para el egresado ya inscrito.
-8. (H13) ¿Qué cuenta como abandono y cada cuánto avisar a Ventas? Propuesta: 48 horas en
-   el mismo paso y un resumen diario a las 8 de la mañana.
-9. (H15) ¿Se respetan los comprobantes subidos hasta el 03/02 aunque se validen el 04/02?
-   Propuesta: sí.
+7. (Respondida el 19/12: ver abajo.)
+8. (Respondida el 19/12: ver abajo.)
+9. (Respondida el 19/12: ver abajo.)
 10. (Respondida el 13/12: ver abajo.)
-11. (H1) Si alguien bloquea a propósito el documento de otro egresado (hasta 6 horas),
-    ¿qué le responde Ventas por WhatsApp? Propuesta: pedirle que espere y, si urge, que el
-    equipo técnico quite el bloqueo.
+11. (Respondida el 19/12: ver abajo.)
 12. (Respondida el 12/12: ver abajo.)
 13. (Respondida el 12/12: ver abajo.)
 14. (Respondida el 12/12: ver abajo.)
@@ -1715,14 +1810,10 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     dice la landing? Propuesta: "Pronto anunciaremos las nuevas fechas" y el WhatsApp de
     Ventas, sin botón "Inscríbete".
 20. (Respondida el 13/12: ver abajo.)
-21. (IA1) ¿Qué preguntas frecuentes aprobadas usa el asistente, además del documento del
-    taller? Propuesta: las de la landing. ¿Quién revisa cada semana una muestra de sus
-    respuestas durante el piloto?
-22. (IA1) ¿Cuánto tiempo se guarda el registro de preguntas del asistente? Propuesta:
-    hasta tres meses después del cierre de la convocatoria.
-23. (IA2) ¿Quiénes reciben el informe de los lunes? Sus correos van en las propiedades del
-    script, no en el repositorio.
-24. (IA3) El texto del mensaje de rescate de cada paso.
+21. (Respondida el 19/12: ver abajo.)
+22. (Respondida el 19/12: ver abajo.)
+23. (Respondida el 19/12: ver abajo.)
+24. (Respondida el 19/12: ver abajo; los textos los redacta Ventas.)
 25. (H4, para la universidad) ¿Cuánto tiempo se conserva el historial de la pestaña
     "Datos actualizados"? ¿Quiénes pueden ver BD_Inscripciones, que ahora guarda los datos
     de contacto corregidos?
@@ -1747,8 +1838,30 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     privada: como lo subió el egresado y dentro del PDF único. ¿Se conservan los dos? Cuando
     el egresado lo reemplaza, el anterior va a la papelera y Drive lo borra a los 30 días:
     ¿es suficiente? ¿Hasta cuántas páginas puede tener el documento (hoy, 10)?
+38. (H11) ¿Qué columnas tienen las pestañas "LMS" (el enlace a Canvas) y "Accesos" (usuario
+    y contraseña de cada egresado) que Joel crea en el archivo de egresados? ¿El enlace es
+    uno solo por convocatoria?
+39. (H9, sin apuro) Con una cuenta de Pagos compartida, el registro no sabe cuál de los dos
+    asistentes emitió un recibo o validó un pago. ¿Basta así, o el panel les pide elegir
+    su nombre en cada acción?
+40. (H11, para la universidad) El correo T3 lleva la contraseña de Canvas. ¿La USMP la
+    envía así hoy, y se pide cambiarla en el primer ingreso?
 
 ### Respondidas
+
+- (Preguntas 3 a 5, 7 a 9, 11 y 21 a 24, Joel, 19/12, en el documento "Preguntas de negocio
+  para avanzar hasta el viernes 18/12", P1 a P53.) Pagos: los dos asistentes usan una
+  cuenta compartida, que recibe los avisos y entra al panel, y Joel también entra (3). Un
+  solo recibo de S/ 4,600, en un solo pago (4). Quien regulariza su deuda antes del 03/02
+  sigue con su inscripción (5). T3 sigue el borrador B5, con los accesos a Canvas (7).
+  Abandono: 48 horas en el mismo paso, resumen diario a las 8 a. m. a los asesores de la
+  pestaña "Asesores de ventas" (3, 8). Los comprobantes subidos hasta el 03/02 a las
+  11:59 p. m. se validan aunque sea después (9). Ante un bloqueo, Ventas pide esperar unas
+  horas y, si urge, el equipo técnico lo quita (11). IA1 usa las preguntas frecuentes de la
+  landing y un asesor revisa 10 respuestas cada lunes (21); su registro se guarda hasta
+  tres meses después del cierre (22). Los destinatarios de IA2 van en las propiedades del
+  script (23). Los mensajes de rescate los redacta Ventas con Gemini y los aprueba Joel
+  (24). Las decisiones que cambian cada historia están en H8 a H15 y en "Para enero".
 
 - (Pregunta 36, H7b, 14/12) El egresado descarga solo su DJ, como en H7. El PDF único con
   la DJ y el documento de identidad queda solo en la carpeta privada: el egresado ya tiene
