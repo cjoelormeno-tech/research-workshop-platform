@@ -22,6 +22,14 @@ export function enviarCorreo(correo: Correo, adjuntos: GoogleAppsScript.Base.Blo
   })
 }
 
+// MailApp pone la dirección en algunos mensajes de error ("Invalid email: ..."): el registro
+// no lleva datos personales.
+const DIRECCION_DE_CORREO = /[^\s@]+@[^\s@]+/g
+
+export function sinDirecciones(texto: string): string {
+  return texto.replace(DIRECCION_DE_CORREO, '[correo]')
+}
+
 // El logo, o null si falta la propiedad o no se puede leer de Drive (y lo registra): el
 // correo sale igual, sin el logo.
 function leerElLogo(): GoogleAppsScript.Base.Blob | null {
