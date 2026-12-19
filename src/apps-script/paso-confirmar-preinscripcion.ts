@@ -45,6 +45,8 @@ const LONGITUD_MAXIMA_DE_UN_DATO_DE_LA_FACTURA = 150
 const MENSAJE_COMPROBANTE_ILEGIBLE =
   'Revisa tu comprobante: elige boleta o factura y, con factura, escribe el RUC, la razón ' +
   `social y la dirección fiscal (hasta ${LONGITUD_MAXIMA_DE_UN_DATO_DE_LA_FACTURA} caracteres cada uno).`
+const MENSAJE_ERROR_AL_CONFIRMAR =
+  'Tuvimos un problema al confirmar tu preinscripción. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 const NOMBRES_DE_LOS_ARCHIVOS: Readonly<Record<CualDocumento, string>> = {
   documentoDeIdentidad: 'tu documento de identidad',
   firma: 'tu firma',
@@ -54,18 +56,36 @@ type RespuestaDePreinscripcion =
   | { readonly confirmado: true; readonly mensaje: string }
   | { readonly confirmado: false; readonly mensaje: string; readonly sesionVencida?: true }
 
+// Un código vencido (la caché lo borra a la hora, o antes) y uno inventado se tratan igual.
+const SESION_VENCIDA = {
+  confirmado: false,
+  sesionVencida: true,
+  mensaje: MENSAJE_SESION_VENCIDA,
+} as const
+
 // Es asíncrona porque arma el PDF único con pdf-lib (H7b), como descargarDeclaracion.
 export async function confirmarPreinscripcion(datos: unknown): Promise<RespuestaDePreinscripcion> {
   const sesion = leerSesion(datos)
-  if (sesion === null) {
-    return { confirmado: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
-  }
+  if (sesion === null) return SESION_VENCIDA
   const solicitudDeComprobante = leerComprobante(datos)
-  if (solicitudDeComprobante === null) return { confirmado: false, mensaje: MENSAJE_COMPROBANTE_ILEGIBLE }
-  const documento = documentoDeLaSesion(sesion)
-  if (documento === null) {
-    return { confirmado: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
+  if (solicitudDeComprobante === null) {
+    return { confirmado: false, mensaje: MENSAJE_COMPROBANTE_ILEGIBLE }
   }
+  try {
+    return await confirmarConLaSesion(sesion, solicitudDeComprobante)
+  } catch (error) {
+    // Al registro va solo el error técnico, nunca el documento ni los datos del comprobante.
+    console.error('No se pudo confirmar una preinscripción.', String(error))
+    return { confirmado: false, mensaje: MENSAJE_ERROR_AL_CONFIRMAR }
+  }
+}
+
+async function confirmarConLaSesion(
+  sesion: string,
+  solicitudDeComprobante: SolicitudDeComprobante,
+): Promise<RespuestaDePreinscripcion> {
+  const documento = documentoDeLaSesion(sesion)
+  if (documento === null) return SESION_VENCIDA
   // Si la caché perdió la marca, en la página la DJ ya no se ve: se vuelve al ingreso.
   if (CacheService.getScriptCache().get(PREFIJO_DE_DECLARACION + sesion) !== DECLARACION_ACEPTADA) {
     return { confirmado: false, sesionVencida: true, mensaje: MENSAJE_DECLARACION_SIN_ACEPTAR }

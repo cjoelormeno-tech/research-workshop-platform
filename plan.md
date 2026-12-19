@@ -1339,10 +1339,12 @@ Pruebas:
 - [x] ya preinscrito, confirmarDatos guarda el correo y el celular nuevos, pero no cambia
       los nombres
 - [x] confirmarPreinscripcion rechaza datos que no son del tipo esperado
-- [ ] ante un error inesperado, confirmarPreinscripcion registra el contexto sin datos
+- [x] ante un error inesperado, confirmarPreinscripcion registra el contexto sin datos
       personales y muestra un mensaje genérico
 - [ ] con BD_Inscripciones fuera de la hora de Lima, no anota la preinscripción (como las
       demás pestañas con fecha)
+- [ ] si falla el envío de un correo, la preinscripción queda confirmada y el error se
+      registra sin datos personales (Pagos la ve igual en su panel, H9)
 - [ ] la página ofrece boleta o factura y el botón "Documentación lista, emitir recibo"
       después de subir el documento y la firma
 - [ ] con factura, la página pide RUC, razón social y dirección fiscal

@@ -503,6 +503,30 @@ test('confirmarPreinscripcion rechaza datos que no son del tipo esperado', async
   assert.deepEqual(google.correosEnviados, [])
 })
 
+test('ante un error inesperado, confirmarPreinscripcion registra el contexto sin datos personales y muestra un mensaje genérico', async () => {
+  const google = googleEnMemoria()
+  const sinConversiones = {
+    createHtmlOutput() {
+      throw new Error('Se superó la cuota diaria de conversiones.')
+    },
+  }
+  const contexto = await cargarPaquete({ ...google.globales, HtmlService: sinConversiones })
+  const sesion = completarLosPasos(contexto)
+
+  const respuesta = await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    confirmado: false,
+    mensaje:
+      'Tuvimos un problema al confirmar tu preinscripción. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.',
+  })
+  assert.deepEqual(google.errores, [
+    'No se pudo confirmar una preinscripción. Error: Se superó la cuota diaria de conversiones.',
+  ])
+  assert.deepEqual(google.filasDePreinscripciones, [TITULOS_DE_PREINSCRIPCIONES])
+  assert.deepEqual(google.correosEnviados, [])
+})
+
 test('el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la convocatoria vigente', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
