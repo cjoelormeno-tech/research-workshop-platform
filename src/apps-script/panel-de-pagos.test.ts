@@ -8,7 +8,7 @@ import {
   FILAS_DE_PRUEBA_BD_EGRESADOS,
   googleEnMemoria,
 } from '../test/dobles-de-google.ts'
-import { cargarPaquete } from '../test/paquete.ts'
+import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
 const SIN_ACCESO = { autorizado: false, mensaje: 'Sin acceso' }
 // Un recibo ficticio en PDF, como lo sube el panel: en base64.
@@ -361,4 +361,22 @@ test('reemplazar el recibo envía el nuevo con la nota "Este recibo reemplaza al
   )
   // La pestaña Recibos guarda los dos: el vigente es el último.
   assert.equal(google.filasDeRecibos.length, 3)
+})
+
+test('registra quién subió el recibo y cuándo', async () => {
+  // Toda acción de Pagos queda registrada. Joel (19/12, P2): la cuenta es la compartida de
+  // Pagos, o la de supervisión.
+  const google = googleConTresPreinscritos()
+  google.cuentaQueEntra.correo = 'supervision@example.com'
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.subirRecibo({ documento: '00000000', numeroDeRecibo: 'B001-0000001', contenido: PDF_DEL_RECIBO })
+
+  assert.deepEqual(google.filasDeRecibos.at(-1), [
+    '00000000',
+    'B001-0000001',
+    google.archivosEnDrive.at(-1)?.id,
+    AHORA_DE_PRUEBA,
+    'supervision@example.com',
+  ])
 })

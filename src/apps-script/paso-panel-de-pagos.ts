@@ -52,7 +52,7 @@ type Panel = typeof SIN_ACCESO | { readonly autorizado: true; readonly pendiente
 
 export function abrirPanelDePagos(): Panel {
   const propiedades = PropertiesService.getScriptProperties()
-  if (!esCuentaDePagos(propiedades)) return SIN_ACCESO
+  if (cuentaDePagos(propiedades) === null) return SIN_ACCESO
   return { autorizado: true, pendientes: pendientesDeRecibo(propiedades) }
 }
 
@@ -67,7 +67,8 @@ type SolicitudDeRecibo = {
 // datos personales, y la pestaña Recibos lo une con el egresado.
 export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string } {
   const propiedades = PropertiesService.getScriptProperties()
-  if (!esCuentaDePagos(propiedades)) return { subido: false, mensaje: SIN_ACCESO.mensaje }
+  const cuenta = cuentaDePagos(propiedades)
+  if (cuenta === null) return { subido: false, mensaje: SIN_ACCESO.mensaje }
   const solicitud = leerSolicitudDeRecibo(datos)
   if (solicitud === null) return { subido: false, mensaje: MENSAJE_RECIBO_ILEGIBLE }
   const { documento, contenido } = solicitud
@@ -108,7 +109,15 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
     return { subido: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
   }
   const [titulos = []] = recibos.getDataRange().getValues()
-  recibos.appendRow(filaDelRecibo(titulos, documento, numeroDeRecibo, archivo.getId()))
+  recibos.appendRow(
+    filaDelRecibo(titulos, {
+      documento,
+      numeroDeRecibo,
+      idDelArchivo: archivo.getId(),
+      fecha: new Date(),
+      cuenta,
+    }),
+  )
   return { subido: true, mensaje: 'El recibo quedó emitido.' }
 }
 
@@ -138,13 +147,14 @@ function leerSolicitudDeRecibo(datos: unknown): SolicitudDeRecibo | null {
 
 // La cuenta de Google con que entró la persona. Apps Script la entrega vacía si no es del
 // mismo dominio que la cuenta dueña: vacía nunca entra, aunque la propiedad falte.
-function esCuentaDePagos(propiedades: Propiedades): boolean {
+// null si no es una cuenta autorizada.
+function cuentaDePagos(propiedades: Propiedades): string | null {
   const cuenta = Session.getActiveUser().getEmail().trim().toLowerCase()
-  if (cuenta === '') return false
+  if (cuenta === '') return null
   const autorizadas = (propiedades.getProperty(PROPIEDAD_CUENTAS_DE_PAGOS) ?? '')
     .split(',')
     .map((autorizada) => autorizada.trim().toLowerCase())
-  return autorizadas.includes(cuenta)
+  return autorizadas.includes(cuenta) ? cuenta : null
 }
 
 // Los preinscritos sin recibo, del más antiguo al más reciente.
