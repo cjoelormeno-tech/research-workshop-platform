@@ -14,7 +14,8 @@ const TITULOS = {
 } as const
 // La celda "Deuda" tiene una lista desplegable: "con deuda" o "sin deuda".
 const CON_DEUDA = 'con deuda'
-const MARCAS_QUE_CUENTAN: readonly string[] = [CON_DEUDA, 'sin deuda']
+const SIN_DEUDA = 'sin deuda'
+const MARCAS_QUE_CUENTAN: readonly string[] = [CON_DEUDA, SIN_DEUDA]
 const MARCAS_CONOCIDAS: readonly string[] = [...MARCAS_QUE_CUENTAN, '']
 
 // Si falta una columna, falla: si no, nadie quedaría marcado y las deudas se
@@ -43,19 +44,21 @@ export function leerDocumentosConDeuda(
 
 export type DeudaMarcada = {
   readonly documento: string
+  readonly conDeuda: boolean
+  // "Sin deuda" no lleva captura: queda vacío.
   readonly idDeLaCaptura: string
   readonly fecha: Date
   readonly cuenta: string
 }
 
-// H9b: la fila que agrega el panel cuando el asistente marca "con deuda": también dice
-// quién y cuándo.
+// H9b: la fila que agrega el panel cuando el asistente marca "con deuda" o "sin deuda":
+// también dice quién y cuándo.
 export function filaDeLaDeuda(titulos: readonly unknown[], deuda: DeudaMarcada): unknown[] {
   return filaBajoSusTitulos(
     titulos,
     {
       [TITULOS.documento]: deuda.documento,
-      [TITULOS.deuda]: CON_DEUDA,
+      [TITULOS.deuda]: deuda.conDeuda ? CON_DEUDA : SIN_DEUDA,
       [TITULOS.captura]: deuda.idDeLaCaptura,
       [TITULOS.fecha]: deuda.fecha,
       [TITULOS.cuenta]: deuda.cuenta,

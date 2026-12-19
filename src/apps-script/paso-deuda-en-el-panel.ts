@@ -72,6 +72,20 @@ export function marcarDeuda(datos: unknown): RespuestaDeLaMarca {
   }
 }
 
+// Joel (19/12, P16): si el egresado regulariza su deuda, el asistente lo marca "sin deuda"
+// y vuelve a la lista de pendientes de recibo. No sale correo: el siguiente es el del recibo.
+export function marcarSinDeuda(datos: unknown): RespuestaDeLaMarca {
+  const propiedades = PropertiesService.getScriptProperties()
+  const cuenta = cuentaDePagos(propiedades)
+  if (cuenta === null) return { marcado: false, mensaje: SIN_ACCESO.mensaje }
+  const { documento } = datos as { documento: string }
+  const deudas = abrirDeudas(propiedades)
+  const [titulos = []] = deudas.getDataRange().getValues()
+  const marca = { documento, conDeuda: false, idDeLaCaptura: '', fecha: new Date(), cuenta }
+  deudas.appendRow(filaDeLaDeuda(titulos, marca))
+  return { marcado: true, mensaje: 'El egresado volvió a la lista de pendientes de recibo.' }
+}
+
 type DeudaPorAvisar = {
   readonly documento: string
   readonly cuenta: string
@@ -102,7 +116,13 @@ function avisarDeLaDeuda(
   }
   const [titulos = []] = deudas.getDataRange().getValues()
   const { documento, cuenta } = deuda
-  const marca = { documento, idDeLaCaptura: captura.getId(), fecha: new Date(), cuenta }
+  const marca = {
+    documento,
+    conDeuda: true,
+    idDeLaCaptura: captura.getId(),
+    fecha: new Date(),
+    cuenta,
+  }
   deudas.appendRow(filaDeLaDeuda(titulos, marca))
   return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
 }

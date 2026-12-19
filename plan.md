@@ -1606,7 +1606,7 @@ Pruebas:
 - [x] marca la deuda con el candado puesto (no se cruza con un recibo del mismo egresado)
 - [x] subirRecibo no emite el recibo a quien quedó con deuda (aunque el panel se abriera
       antes de la marca)
-- [ ] marcar "sin deuda" a quien regularizó lo devuelve a la lista de pendientes de recibo
+- [x] marcar "sin deuda" a quien regularizó lo devuelve a la lista de pendientes de recibo
 - [ ] la página del panel deja marcar "con deuda" con la captura desde la lista de pendientes
 - [ ] la página del panel lista a los egresados con deuda y deja marcarlos "sin deuda"
 

@@ -26,6 +26,7 @@ test('el paquete para Apps Script solo deja al navegador llamar a doGet, los pas
     'doGet',
     'ingresarALaApp',
     'marcarDeuda',
+    'marcarSinDeuda',
     'subirDocumento',
     'subirRecibo',
   ])
