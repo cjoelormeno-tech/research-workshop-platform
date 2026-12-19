@@ -1356,6 +1356,19 @@ Pruebas:
 - [x] el botón "Terminar" cierra la sesión también en el servidor y vuelve al ingreso
       (pendiente de H6 y H7 para computadoras compartidas)
 
+Pruebas que salieron de las revisiones de código y de seguridad (19/12):
+- [x] la prueba de cerrarSesion sube también la firma, para que cuente la marca de la firma
+- [ ] la razón social y la dirección fiscal empiezan con letra o número (una que empieza
+      con "=" sería una fórmula en la hoja de Pagos)
+- [ ] si falla un correo, el registro no guarda direcciones de correo (MailApp las pone en
+      el mensaje de error)
+- [ ] si el logo no se puede leer de Drive, el correo sale sin logo y lo registra
+- [ ] si el documento o la firma cambian mientras se arma el PDF único, no confirma y pide
+      volver a pulsar el botón
+- [ ] subirDocumento revisa con el candado puesto que no esté preinscrito
+- [ ] ya preinscrito, descargarDeclaracion entrega la DJ sin reemplazar el PDF único guardado
+      al confirmar
+
 #### H9 Emitir el recibo desde el panel de pagos
 
 Como asistente de pagos, quiero ver a los preinscritos sin recibo y subir el recibo que
