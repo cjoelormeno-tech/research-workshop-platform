@@ -145,9 +145,9 @@ function leerSolicitudDeRecibo(datos: unknown): SolicitudDeRecibo | null {
   return { documento, numeroDeRecibo, contenido }
 }
 
-// La cuenta de Google con que entró la persona. Apps Script la entrega vacía si no es del
-// mismo dominio que la cuenta dueña: vacía nunca entra, aunque la propiedad falte.
-// null si no es una cuenta autorizada.
+// La cuenta de Google con que entró la persona, o null si no está autorizada. Apps Script
+// la entrega vacía si no es del mismo dominio que la cuenta dueña: vacía nunca entra,
+// aunque la propiedad falte.
 function cuentaDePagos(propiedades: Propiedades): string | null {
   const cuenta = Session.getActiveUser().getEmail().trim().toLowerCase()
   if (cuenta === '') return null
