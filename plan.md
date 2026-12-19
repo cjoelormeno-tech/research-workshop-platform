@@ -93,6 +93,11 @@ publicadas con la aprobación de Joel. H7 es la holgura: si el tiempo no alcanza
 se guardan la aceptación y la firma, y el PDF de la DJ llega unos días después para todos.
 Después del 21/12 siguen H12 a H15, cada una antes de la fecha en que hace falta.
 
+Decisión de Joel (14/12): si el 21/12 no están H1 a H11, con H9b, terminadas y probadas,
+el lanzamiento pasa al lunes siguiente (28/12), y así cada lunes hasta que estén listas.
+Lectura del equipo técnico, por confirmar con Joel: se mueve solo el inicio de las
+inscripciones; el cierre del 03/02/2027 y el inicio del taller el 08/02/2027 no cambian.
+
 ## Historia terminada: H1 Reconocer al egresado por su documento y su fecha de nacimiento
 
 Como egresado de la MSC, quiero entrar con mi número de documento y mi fecha de nacimiento
