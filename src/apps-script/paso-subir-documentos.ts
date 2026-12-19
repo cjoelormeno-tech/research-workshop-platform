@@ -217,8 +217,13 @@ function leerSubida(datos: unknown): SolicitudDeSubida | null {
   const { sesion, cual, contenido } = datos as Record<string, unknown>
   if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)) return null
   if (!DOCUMENTOS_QUE_SE_SUBEN.includes(cual)) return null
-  if (!esTextoCorto(contenido, LONGITUD_MAXIMA_DEL_CONTENIDO)) return null
-  // Un base64 completo tiene un largo múltiplo de 4: si no, llegó cortado.
-  if (!SOLO_BASE64.test(contenido) || contenido.length % 4 !== 0) return null
+  if (!esArchivoEnBase64(contenido)) return null
   return { sesion, cual: cual as CualDocumento, contenido }
+}
+
+// Un archivo en base64 de hasta 10 MB. Lo usan también los recibos del panel (H9).
+export function esArchivoEnBase64(contenido: unknown): contenido is string {
+  if (!esTextoCorto(contenido, LONGITUD_MAXIMA_DEL_CONTENIDO)) return false
+  // Un base64 completo tiene un largo múltiplo de 4: si no, llegó cortado.
+  return SOLO_BASE64.test(contenido) && contenido.length % 4 === 0
 }
