@@ -190,6 +190,13 @@
               .withSuccessHandler((respuesta) => {
                 mensaje.textContent = respuesta.mensaje
                 boton.disabled = false
+                if (!respuesta.subido) return
+                // Ya emitido, el egresado pasa a "Con recibo emitido"; el mensaje sigue a la
+                // vista en su nueva fila.
+                cargarPanel(() => {
+                  document.getElementById('mensaje-del-recibo-' + documento).textContent =
+                    respuesta.mensaje
+                })
               })
               .withFailureHandler(() => {
                 mensaje.textContent =
@@ -230,8 +237,8 @@
         seccion.hidden = false
       }
 
-      // Pide las listas al servidor y las muestra.
-      function cargarPanel() {
+      // Pide las listas al servidor y las muestra; alTerminar corre después de mostrarlas.
+      function cargarPanel(alTerminar) {
         google.script.run
           .withSuccessHandler((respuesta) => {
             if (!respuesta.autorizado) {
@@ -250,6 +257,7 @@
                 filaDelPreinscrito(conRecibo, [celda(conRecibo.numeroDeRecibo)], 'Reemplazar recibo'),
               ),
             )
+            alTerminar()
           })
           .withFailureHandler(() => {
             mensajeDelPanel.textContent =
@@ -258,7 +266,7 @@
           .abrirPanelDePagos()
       }
 
-      cargarPanel()
+      cargarPanel(() => {})
     </script>
   </body>
 </html>

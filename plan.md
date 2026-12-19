@@ -1517,6 +1517,7 @@ Pruebas:
       número del recibo vigente (H10 quitará de esa lista a quien ya subió su comprobante)
 - [x] la página del panel muestra a quienes ya tienen recibo, con el número vigente, y deja
       reemplazarlo
+- [x] tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mensaje a la vista
 
 #### H9b Avisar al egresado de una deuda encontrada al revisar SAP
 

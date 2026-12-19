@@ -134,6 +134,37 @@ test('la página del panel muestra a quienes ya tienen recibo, con el número vi
   dom.window.close()
 })
 
+test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mensaje a la vista', async () => {
+  let emitido = false
+  const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => ({
+        autorizado: true,
+        pendientes: emitido ? [] : [pendiente],
+        conRecibo: emitido ? [{ ...pendiente, numeroDeRecibo: 'B001-0000001' }] : [],
+      }),
+      subirRecibo: () => {
+        emitido = true
+        return { subido: true, mensaje: 'El recibo quedó emitido.' }
+      },
+    }),
+  )
+  const { document } = dom.window
+  document.querySelector<HTMLInputElement>('#numero-de-recibo-00000001')!.value = 'B001-0000001'
+  elegirArchivo(dom, 'archivo-del-recibo-00000001', PDF_DEL_RECIBO, 'recibo.pdf', 'application/pdf')
+
+  document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000001')!.requestSubmit()
+  await esperarHasta(() => emitido)
+
+  assert.deepEqual(filasDe(dom, 'pendientes'), [])
+  assert.deepEqual(filasDe(dom, 'con-recibo'), [
+    ['00000001', 'Egresado Uno Ficticio', '21 de diciembre de 2026', 'Boleta', 'B001-0000001'],
+  ])
+  assert.equal(textoDe(dom, 'mensaje-del-recibo-00000001'), 'El recibo quedó emitido.')
+  dom.window.close()
+})
+
 test('sin número o sin archivo, la página lo pide y no llama al servidor', () => {
   let llamadas = 0
   const dom = abrirPanelConServidor(
