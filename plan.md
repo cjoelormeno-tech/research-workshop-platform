@@ -1333,7 +1333,7 @@ Pruebas:
       aunque el egresado no haya descargado su DJ (Joel, 14/12)
 - [x] si el egresado llegó al tope de 10 archivos en 24 horas, no confirma (no habría PDF
       único) y le dice que vuelva a intentarlo mañana
-- [ ] después de confirmar la preinscripción, ya no deja reemplazar el documento de
+- [x] después de confirmar la preinscripción, ya no deja reemplazar el documento de
       identidad ni la firma (criterio de H6)
 - [ ] al volver a entrar, ingresarALaApp dice que la preinscripción está confirmada
 - [ ] ya preinscrito, confirmarDatos guarda el correo y el celular nuevos, pero no cambia

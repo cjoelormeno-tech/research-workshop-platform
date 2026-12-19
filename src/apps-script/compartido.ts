@@ -12,6 +12,8 @@ export type Propiedades = GoogleAppsScript.Properties.Properties
 
 const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
 export const PROPIEDAD_ID_BD_INSCRIPCIONES = 'ID_BD_INSCRIPCIONES'
+// Una fila por egresado que confirmó su preinscripción (H8).
+export const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
 const ZONA_HORARIA_DE_LIMA = 'America/Lima'

@@ -391,6 +391,29 @@ test('si llegó al tope de 10 archivos en 24 horas, no confirma ni avisa y le pi
   assert.deepEqual(google.correosEnviados, [])
 })
 
+test('después de confirmar la preinscripción, ya no deja reemplazar el documento de identidad ni la firma', async () => {
+  // Pagos emite el recibo y la carpeta guarda la DJ con lo que el egresado subió (H6).
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+  await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+  const archivosAlConfirmar = google.archivosEnDrive.length
+
+  const respuestas = [
+    contexto.subirDocumento({ sesion, cual: 'documentoDeIdentidad', contenido: enBase64(PDF_FICTICIO) }),
+    contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64(PNG_FICTICIO) }),
+  ]
+
+  const yaConfirmada = {
+    subido: false,
+    mensaje:
+      'Tu preinscripción ya está confirmada: ya no puedes cambiar tu documento de identidad ni tu firma.',
+  }
+  assert.deepEqual(comoLoRecibeElNavegador(respuestas), [yaConfirmada, yaConfirmada])
+  assert.equal(google.archivosEnDrive.length, archivosAlConfirmar)
+  assert.deepEqual(google.archivosEnLaPapelera, [])
+})
+
 test('el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la convocatoria vigente', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

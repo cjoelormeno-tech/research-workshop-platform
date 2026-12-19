@@ -1,4 +1,5 @@
 // H6: el egresado sube su documento de identidad y su firma a la carpeta privada.
+import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import {
   archivoVigente,
   filaDelDocumentoSubido,
@@ -14,6 +15,7 @@ import {
   esTextoCorto,
   exigirHoraDeLima,
   LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
+  PESTANA_PREINSCRIPCIONES,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
 } from './compartido.ts'
@@ -42,6 +44,8 @@ const MENSAJE_ERROR_AL_SUBIR =
   'Tuvimos un problema al guardar tu archivo. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 const MENSAJE_DECLARACION_SIN_ACEPTAR =
   'Primero acepta la declaración jurada para subir tus documentos.'
+const MENSAJE_PREINSCRIPCION_CONFIRMADA =
+  'Tu preinscripción ya está confirmada: ya no puedes cambiar tu documento de identidad ni tu firma.'
 const MENSAJES_DE_ARCHIVO_RECIBIDO: Readonly<Record<CualDocumento, string>> = {
   documentoDeIdentidad: 'Recibimos tu documento de identidad.',
   firma: 'Recibimos tu firma.',
@@ -84,6 +88,17 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   // para aceptarla de nuevo.
   if (estadoDeLaDeclaracion !== DECLARACION_ACEPTADA) {
     return { subido: false, sesionVencida: true, mensaje: MENSAJE_DECLARACION_SIN_ACEPTAR }
+  }
+  // Con la preinscripción confirmada, Pagos emite el recibo con lo que el egresado subió
+  // y la carpeta ya guarda su DJ con esos archivos (H8).
+  const propiedades = PropertiesService.getScriptProperties()
+  const preinscripciones = abrirPestana(
+    propiedades,
+    PROPIEDAD_ID_BD_INSCRIPCIONES,
+    PESTANA_PREINSCRIPCIONES,
+  )
+  if (estaPreinscrito(preinscripciones, documento)) {
+    return { subido: false, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
   }
   const bytes = Utilities.base64Decode(contenido)
   const revision = revisarArchivo(cual, bytes)

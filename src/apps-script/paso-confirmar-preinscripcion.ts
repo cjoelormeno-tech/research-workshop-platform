@@ -11,6 +11,7 @@ import {
   abrirPestana,
   egresadoAlDia,
   ESPERA_MAXIMA_POR_EL_CANDADO_MS,
+  PESTANA_PREINSCRIPCIONES,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
 } from './compartido.ts'
@@ -24,7 +25,6 @@ import {
   PREFIJO_DE_DECLARACION,
 } from './sesion.ts'
 
-const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
 // El correo de Pagos va en las propiedades del script, no en el repositorio.
 const PROPIEDAD_CORREO_PAGOS = 'CORREO_PAGOS'
 const MENSAJE_DECLARACION_SIN_ACEPTAR = 'Primero acepta la declaración jurada para pedir tu recibo.'
