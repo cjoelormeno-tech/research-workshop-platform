@@ -63,9 +63,9 @@ test('abrirPanelDePagos lista solo a los preinscritos sin recibo, del más antig
   ])
   const contexto = await cargarPaquete(google.globales)
 
-  const panel = contexto.abrirPanelDePagos()
+  const { autorizado, pendientes } = contexto.abrirPanelDePagos()
 
-  assert.deepEqual(comoLoRecibeElNavegador(panel), {
+  assert.deepEqual(comoLoRecibeElNavegador({ autorizado, pendientes }), {
     autorizado: true,
     pendientes: [
       {
