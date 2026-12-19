@@ -3,6 +3,12 @@ import { comoTexto } from '../html/como-texto.ts'
 
 // Joel (19/12, P4): los correos salen de la cuenta dueña de la app con este nombre.
 const REMITENTE = 'Taller Trabajo de Investigación – USMP Virtual'
+// El único canal de atención es WhatsApp: el mismo número de la landing.
+export const ENLACE_DE_WHATSAPP = 'https://wa.me/51963896895'
+export const BOTON_DE_WHATSAPP =
+  `<p><a href="${ENLACE_DE_WHATSAPP}" style="display:inline-block;padding:10px 18px;` +
+  'background:#25d366;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold">' +
+  'Escríbenos por WhatsApp</a></p>'
 
 // Como lo recibe MailApp.sendEmail(mensaje). body es el mismo texto, para los programas de
 // correo que no muestran HTML.
