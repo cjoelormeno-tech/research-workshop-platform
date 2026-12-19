@@ -6,7 +6,13 @@ import { recibosVigentes } from '../pagos/recibos.ts'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
-import { abrirDeudas, abrirPreinscripciones, egresadoAlDia, esTextoCorto } from './compartido.ts'
+import {
+  abrirDeudas,
+  abrirPreinscripciones,
+  egresadoAlDia,
+  ESPERA_MAXIMA_POR_EL_CANDADO_MS,
+  esTextoCorto,
+} from './compartido.ts'
 import { enviarCorreo, sinDirecciones } from './correo.ts'
 import {
   abrirRecibos,
@@ -42,32 +48,41 @@ export function marcarDeuda(datos: unknown): RespuestaDeLaMarca {
   if (!estaPreinscrito(abrirPreinscripciones(propiedades), documento)) {
     return { marcado: false, mensaje: MENSAJE_SIN_PREINSCRIPCION }
   }
-  if (recibosVigentes(abrirRecibos(propiedades)).has(documento)) {
-    return { marcado: false, mensaje: MENSAJE_YA_TIENE_RECIBO }
-  }
+  const egresado = egresadoAlDia(propiedades, documento)
   const fechas = leerFechasDeLaConvocatoriaVigente()
   if (!fechas) throw new Error('No hay una convocatoria vigente en BD_Calendario.')
-  // En la carpeta, un nombre sin el documento ni el nombre del egresado, como el recibo.
-  const nombre = `deuda-${Utilities.getUuid()}.${formato}`
-  const captura = abrirCarpetaPrivada(propiedades).createFile(
-    Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre),
-  )
-  // El egresado recibe la captura con un nombre claro.
-  const adjunto = Utilities.newBlob(bytes, TIPOS_MIME[formato], `detalle-de-la-deuda.${formato}`)
-  // "Deuda avisada" quiere decir que el egresado recibió el aviso: el correo sale antes de
-  // anotar la marca.
-  try {
-    enviarCorreo(correoDeLaDeuda(egresadoAlDia(propiedades, documento), fechas), [adjunto])
-  } catch (error) {
-    console.error('No se pudo enviar el correo de la deuda.', sinDirecciones(String(error)))
-    captura.setTrashed(true)
-    return { marcado: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
-  }
+  const recibos = abrirRecibos(propiedades)
   const deudas = abrirDeudas(propiedades)
-  const [titulos = []] = deudas.getDataRange().getValues()
-  const deuda = { documento, idDeLaCaptura: captura.getId(), fecha: new Date(), cuenta }
-  deudas.appendRow(filaDeLaDeuda(titulos, deuda))
-  return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
+  const carpeta = abrirCarpetaPrivada(propiedades)
+  // Una marca y un recibo del mismo egresado a la vez leerían los dos "sin recibo": de la
+  // lectura a la fila, de a una acción del panel.
+  const candado = LockService.getScriptLock()
+  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
+  try {
+    if (recibosVigentes(recibos).has(documento)) {
+      return { marcado: false, mensaje: MENSAJE_YA_TIENE_RECIBO }
+    }
+    // En la carpeta, un nombre sin el documento ni el nombre del egresado, como el recibo.
+    const nombre = `deuda-${Utilities.getUuid()}.${formato}`
+    const captura = carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre))
+    // El egresado recibe la captura con un nombre claro.
+    const adjunto = Utilities.newBlob(bytes, TIPOS_MIME[formato], `detalle-de-la-deuda.${formato}`)
+    // "Deuda avisada" quiere decir que el egresado recibió el aviso: el correo sale antes de
+    // anotar la marca.
+    try {
+      enviarCorreo(correoDeLaDeuda(egresado, fechas), [adjunto])
+    } catch (error) {
+      console.error('No se pudo enviar el correo de la deuda.', sinDirecciones(String(error)))
+      captura.setTrashed(true)
+      return { marcado: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
+    }
+    const [titulos = []] = deudas.getDataRange().getValues()
+    const deuda = { documento, idDeLaCaptura: captura.getId(), fecha: new Date(), cuenta }
+    deudas.appendRow(filaDeLaDeuda(titulos, deuda))
+    return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
+  } finally {
+    candado.releaseLock()
+  }
 }
 
 // Lo que llega del navegador puede venir manipulado, aun desde una cuenta autorizada. Sin

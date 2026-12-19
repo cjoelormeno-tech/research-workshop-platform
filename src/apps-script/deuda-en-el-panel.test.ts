@@ -179,6 +179,31 @@ test('si el correo de la deuda no sale, el panel lo dice, no anota la marca y el
   ])
 })
 
+test('marcarDeuda revisa y anota la marca con el candado puesto', async () => {
+  // Una marca y un recibo a la vez leerían los dos "sin recibo": el egresado recibiría el
+  // recibo y el aviso de deuda. Aquí otro asistente sube el recibo mientras esta espera.
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+  const { candado, filasDeRecibos } = google
+  const { waitLock } = candado
+  candado.waitLock = (espera: number) => {
+    filasDeRecibos.push(['00000000', 'B001-0000001', 'id-ficticio-1', AHORA_DE_PRUEBA, 'pagos@example.com'])
+    waitLock(espera)
+  }
+  const archivosAntes = google.archivosEnDrive.length
+
+  const respuesta = contexto.marcarDeuda({ documento: '00000000', contenido: CAPTURA_DE_LA_DEUDA })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    marcado: false,
+    mensaje: 'Ese egresado ya tiene su recibo: la deuda se marca antes de emitirlo.',
+  })
+  assert.equal(google.correosEnviados.length, 0)
+  assert.deepEqual(google.filasDeDeudas.slice(1), [])
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
+  assert.equal(candado.tomado, false, 'suelta el candado al terminar')
+})
+
 test('rechaza una captura en un formato no permitido, o que no se puede leer', async () => {
   // Como en H6 y H9, el formato se reconoce por los primeros bytes del archivo.
   const google = googleConTresPreinscritos()

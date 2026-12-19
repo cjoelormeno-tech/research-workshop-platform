@@ -1603,7 +1603,7 @@ Pruebas:
 - [x] al volver a entrar, el egresado ve el aviso de deuda
 - [x] registra quién marcó la deuda y cuándo
 - [x] si el correo de la deuda no sale, el panel lo dice y no anota la marca
-- [ ] marca la deuda con el candado puesto (no se cruza con un recibo del mismo egresado)
+- [x] marca la deuda con el candado puesto (no se cruza con un recibo del mismo egresado)
 - [ ] marcar "sin deuda" a quien regularizó lo devuelve a la lista de pendientes de recibo
 - [ ] la página del panel deja marcar "con deuda" con la captura desde la lista de pendientes
 - [ ] la página del panel lista a los egresados con deuda y deja marcarlos "sin deuda"
