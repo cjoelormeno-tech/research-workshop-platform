@@ -1,25 +1,34 @@
 // H9: el panel de pagos. Solo entran las cuentas de la propiedad CUENTAS_DE_PAGOS.
 import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
+import { correoDelRecibo } from '../pagos/correo-del-recibo.ts'
 import { documentosConRecibo, filaDelRecibo } from '../pagos/recibos.ts'
 import type { Comprobante } from '../preinscripcion/comprobante.ts'
 import { estaPreinscrito, leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
+import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 import {
   abrirDatosActualizados,
   abrirPestana,
   abrirPreinscripciones,
+  egresadoAlDia,
   esTextoCorto,
   leerEgresadosAlDia,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
+  propiedadObligatoria,
   ZONA_HORARIA_DE_LIMA,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
+import { enviarCorreo } from './correo.ts'
 import { abrirCarpetaPrivada, esArchivoEnBase64 } from './paso-subir-documentos.ts'
 
 // Joel (19/12, P2): los dos asistentes entran con la cuenta de Pagos, y Joel para
 // supervisar. Las cuentas van en la propiedad, separadas por comas, no en el repositorio.
 const PROPIEDAD_CUENTAS_DE_PAGOS = 'CUENTAS_DE_PAGOS'
 const PESTANA_RECIBOS = 'Recibos'
+// La dirección de la app, para el botón "Subir mi comprobante" del correo del recibo.
+const PROPIEDAD_URL_DE_LA_APP = 'URL_DE_LA_APP'
+// La guía de pagos de USMP Virtual (Joel, 19/12, P10): un PDF en el Drive de la cuenta dueña.
+const PROPIEDAD_ID_GUIA_DE_PAGOS = 'ID_GUIA_DE_PAGOS'
 
 const SIN_ACCESO = { autorizado: false, mensaje: 'Sin acceso' } as const
 // Decisión técnica (19/12): el número del recibo de SAP, hasta 30 caracteres.
@@ -65,6 +74,15 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   if (!estaPreinscrito(abrirPreinscripciones(propiedades), documento)) {
     return { subido: false, mensaje: MENSAJE_SIN_PREINSCRIPCION }
   }
+  // Lo que necesita el correo se lee antes de guardar: si falta algo, no queda un recibo
+  // anotado que el egresado no recibió.
+  const egresado = egresadoAlDia(propiedades, documento)
+  const fechas = leerFechasDeLaConvocatoriaVigente()
+  if (!fechas) throw new Error('No hay una convocatoria vigente en BD_Calendario.')
+  const urlDeLaApp = propiedadObligatoria(propiedades, PROPIEDAD_URL_DE_LA_APP)
+  const guiaDePagos = DriveApp.getFileById(
+    propiedadObligatoria(propiedades, PROPIEDAD_ID_GUIA_DE_PAGOS),
+  ).getBlob()
   const bytes = Utilities.base64Decode(contenido)
   const nombre = `recibo-${Utilities.getUuid()}.pdf`
   const archivo = abrirCarpetaPrivada(propiedades).createFile(
@@ -73,6 +91,11 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   const recibos = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS)
   const [titulos = []] = recibos.getDataRange().getValues()
   recibos.appendRow(filaDelRecibo(titulos, documento, numeroDeRecibo, archivo.getId()))
+  // El egresado recibe el recibo con un nombre claro, no el interno de la carpeta.
+  enviarCorreo(correoDelRecibo(egresado, fechas, urlDeLaApp), [
+    Utilities.newBlob(bytes, 'application/pdf', 'recibo-de-pago.pdf'),
+    guiaDePagos,
+  ])
   return { subido: true, mensaje: 'El recibo quedó emitido.' }
 }
 

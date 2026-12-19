@@ -7,13 +7,19 @@ import type { Correo } from '../correos/correo.ts'
 // enlace a internet: así se ve aunque el programa de correo bloquee las imágenes externas.
 const PROPIEDAD_ID_LOGO_CORREO = 'ID_LOGO_CORREO'
 
-export function enviarCorreo(correo: Correo): void {
+// adjuntos son los archivos que van con el correo (H9: el recibo y la guía de pagos).
+export function enviarCorreo(correo: Correo, adjuntos: GoogleAppsScript.Base.Blob[] = []): void {
+  const conAdjuntos = adjuntos.length > 0 ? { attachments: adjuntos } : {}
   const logo = leerElLogo()
   if (logo === null) {
-    MailApp.sendEmail(conFirma(correo, false))
+    MailApp.sendEmail({ ...conFirma(correo, false), ...conAdjuntos })
     return
   }
-  MailApp.sendEmail({ ...conFirma(correo, true), inlineImages: { [CLAVE_DEL_LOGO]: logo } })
+  MailApp.sendEmail({
+    ...conFirma(correo, true),
+    inlineImages: { [CLAVE_DEL_LOGO]: logo },
+    ...conAdjuntos,
+  })
 }
 
 // El logo, o null si falta la propiedad o no se puede leer de Drive (y lo registra): el

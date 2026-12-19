@@ -326,6 +326,8 @@ export type CorreoEnMemoria = {
   readonly name: string
   // Las imágenes que van dentro del correo: la clave es la del src="cid:clave" del HTML.
   readonly inlineImages?: Readonly<Record<string, { getBytes(): number[] }>>
+  // Los archivos adjuntos (H9: el recibo y la guía de pagos).
+  readonly attachments?: readonly { getBytes(): number[]; getName(): string }[]
 }
 
 // Los servicios de Google que usa ingresarALaApp, con BD_Egresados en memoria.

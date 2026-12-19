@@ -34,6 +34,7 @@ function googleConTresPreinscritos() {
     ['00000002', new Date('2026-12-21T16:00:00Z'), 'Boleta', '', '', ''],
   )
   google.cuentaQueEntra.correo = 'pagos@example.com'
+  prepararElCorreoDelRecibo(google)
   return google
 }
 
@@ -205,4 +206,53 @@ test('subirRecibo exige el número del recibo de SAP', async () => {
   const sinNumero = { subido: false, mensaje: 'Escribe el número del recibo de SAP.' }
   assert.deepEqual(comoLoRecibeElNavegador(respuestas), [sinNumero, sinNumero])
   assert.equal(google.filasDeRecibos.length, 1)
+})
+
+// La guía de pagos de USMP Virtual (Joel, 19/12, P10), un PDF ficticio en el Drive de la
+// cuenta dueña, y la dirección de la app para el botón "Subir mi comprobante".
+const GUIA_FICTICIA = [...Buffer.from('%PDF-1.4 guia de pagos ficticia')]
+
+function prepararElCorreoDelRecibo(google: ReturnType<typeof googleEnMemoria>): void {
+  google.archivosEnDrive.push({
+    id: 'id-de-prueba-de-la-guia',
+    carpeta: 'id-de-prueba-de-otra-carpeta',
+    nombre: 'guia-de-pagos-usmp-virtual.pdf',
+    tipo: 'application/pdf',
+    bytes: GUIA_FICTICIA,
+  })
+  google.propiedades.setProperty('ID_GUIA_DE_PAGOS', 'id-de-prueba-de-la-guia')
+  google.propiedades.setProperty('URL_DE_LA_APP', 'https://example.com/inscripcion')
+}
+
+test('al subir el recibo, envía al egresado el correo con el monto, la fecha límite, el botón y la guía de pagos adjunta', async () => {
+  // Borrador B2 (Joel, 19/12, P15) con las formas de pago de P10.
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.subirRecibo({ documento: '00000000', numeroDeRecibo: 'B001-0000001', contenido: PDF_DEL_RECIBO })
+
+  assert.equal(google.correosEnviados.length, 1)
+  const [correo] = google.correosEnviados
+  assert.equal(correo?.to, 'egresada@example.com')
+  assert.equal(correo?.subject, 'Tu recibo de pago del Taller Trabajo de Investigación')
+  for (const frase of [
+    'Hola, Egresada de Prueba: te enviamos adjunto tu recibo de pago por S/ 4,600.',
+    'agencias bancarias, agentes, banca móvil o banca por internet',
+    'Paga hasta el miércoles 3 de febrero de 2027',
+    'una captura en PNG o JPG de la operación exitosa',
+    'tu preinscripción se anulará el jueves 4 de febrero de 2027',
+  ]) {
+    assert.ok(correo?.body.includes(frase), `el correo dice "${frase}":\n${correo?.body}`)
+  }
+  assert.ok(correo?.htmlBody.includes('href="https://example.com/inscripcion"'), correo?.htmlBody)
+  assert.ok(correo?.htmlBody.includes('Subir mi comprobante'), correo?.htmlBody)
+  assert.deepEqual(
+    comoLoRecibeElNavegador(
+      correo?.attachments?.map((adjunto) => [adjunto.getName(), adjunto.getBytes()]),
+    ),
+    [
+      ['recibo-de-pago.pdf', [...Buffer.from('%PDF-1.4 recibo ficticio')]],
+      ['guia-de-pagos-usmp-virtual.pdf', GUIA_FICTICIA],
+    ],
+  )
 })
