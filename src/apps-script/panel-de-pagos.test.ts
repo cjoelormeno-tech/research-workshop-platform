@@ -51,6 +51,17 @@ test('abrirPanelDePagos no deja entrar a una cuenta no autorizada', async () => 
   assert.deepEqual(comoLoRecibeElNavegador([sinCuenta, otraCuenta]), [SIN_ACCESO, SIN_ACCESO])
 })
 
+test('abrirPanelDePagos reconoce la cuenta aunque la propiedad traiga mayúsculas o espacios', async () => {
+  // La propiedad la escribe una persona en la configuración del script.
+  const google = googleConTresPreinscritos()
+  google.propiedades.setProperty('CUENTAS_DE_PAGOS', ' Pagos@Example.com , supervision@example.com')
+  const contexto = await cargarPaquete(google.globales)
+
+  const panel = contexto.abrirPanelDePagos()
+
+  assert.equal(panel.autorizado, true)
+})
+
 test('sin la propiedad CUENTAS_DE_PAGOS, o con una coma de más, una cuenta vacía no entra', async () => {
   // Una visita sin cuenta del dominio llega con la cuenta vacía: nunca debe ver la lista.
   const google = googleConTresPreinscritos()
