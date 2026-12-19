@@ -8,22 +8,29 @@ import type { Correo } from '../correos/correo.ts'
 const PROPIEDAD_ID_LOGO_CORREO = 'ID_LOGO_CORREO'
 
 export function enviarCorreo(correo: Correo): void {
-  const idDelLogo = PropertiesService.getScriptProperties().getProperty(PROPIEDAD_ID_LOGO_CORREO)
-  if (!idDelLogo) {
-    console.warn(`Falta la propiedad del script ${PROPIEDAD_ID_LOGO_CORREO}: el correo salió sin el logo.`)
+  const logo = leerElLogo()
+  if (logo === null) {
     MailApp.sendEmail(conFirma(correo, false))
     return
   }
-  let logo: GoogleAppsScript.Base.Blob
+  MailApp.sendEmail({ ...conFirma(correo, true), inlineImages: { [CLAVE_DEL_LOGO]: logo } })
+}
+
+// El logo, o null si falta la propiedad o no se puede leer de Drive (y lo registra): el
+// correo sale igual, sin el logo.
+function leerElLogo(): GoogleAppsScript.Base.Blob | null {
+  const idDelLogo = PropertiesService.getScriptProperties().getProperty(PROPIEDAD_ID_LOGO_CORREO)
+  if (!idDelLogo) {
+    console.warn(`Falta la propiedad del script ${PROPIEDAD_ID_LOGO_CORREO}: el correo salió sin el logo.`)
+    return null
+  }
   try {
-    logo = DriveApp.getFileById(idDelLogo).getBlob()
+    return DriveApp.getFileById(idDelLogo).getBlob()
   } catch (error) {
     console.error(
       `No se pudo leer el logo de la propiedad ${PROPIEDAD_ID_LOGO_CORREO}: el correo salió sin el logo.`,
       String(error),
     )
-    MailApp.sendEmail(conFirma(correo, false))
-    return
+    return null
   }
-  MailApp.sendEmail({ ...conFirma(correo, true), inlineImages: { [CLAVE_DEL_LOGO]: logo } })
 }
