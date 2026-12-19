@@ -1,0 +1,171 @@
+// La página de ingreso (ingreso.html) abierta en jsdom, con un servidor en memoria en lugar
+// de google.script.run, y los pasos que da el egresado en ella. Lo usan las pruebas de la
+// página (ingreso.test.ts y las de cada historia).
+import { JSDOM } from 'jsdom'
+
+import { paginaDeIngreso } from '../empaquetado/empaquetar.ts'
+
+// La página tal como se sube a Apps Script, con el texto del Anexo 3 en la DJ.
+const PAGINA_DE_INGRESO = await paginaDeIngreso()
+
+export type Responder = (datos: unknown) => unknown
+
+type Manejador = (valor: unknown) => void
+
+// Llama al responder de una función del servidor y entrega su resultado. Si el
+// responder lanza un error, la llamada falla como cuando no hay conexión.
+function responderAlInstante(responder: Responder, alTenerExito: Manejador, alFallar: Manejador) {
+  return (datos: unknown) => {
+    let resultado: unknown
+    try {
+      resultado = responder(datos)
+    } catch (error) {
+      alFallar(error)
+      return
+    }
+    alTenerExito(resultado)
+  }
+}
+
+function funcionesAlInstante(
+  funciones: Record<string, Responder>,
+  alTenerExito: Manejador,
+  alFallar: Manejador,
+) {
+  return Object.fromEntries(
+    Object.entries(funciones).map(([nombre, responder]) => [
+      nombre,
+      responderAlInstante(responder, alTenerExito, alFallar),
+    ]),
+  )
+}
+
+// Como google.script.run: se encadena con withSuccessHandler y withFailureHandler
+// y luego se llama a la función del servidor.
+export function servidorEnMemoria(funciones: Record<string, Responder>) {
+  const crearLlamada = (alTenerExito: Manejador, alFallar: Manejador): Record<string, unknown> => ({
+    withSuccessHandler: (manejador: Manejador) => crearLlamada(manejador, alFallar),
+    withFailureHandler: (manejador: Manejador) => crearLlamada(alTenerExito, manejador),
+    ...funcionesAlInstante(funciones, alTenerExito, alFallar),
+  })
+  return crearLlamada(
+    () => {},
+    () => {},
+  )
+}
+
+// Un servidor cuya función funcionQueTarda todavía no responde: guarda cada llamada para
+// responderla después. Las funciones de alInstante responden en el momento.
+export function servidorQueTarda(
+  funcionQueTarda = 'ingresarALaApp',
+  alInstante: Record<string, Responder> = {},
+) {
+  const llamadas: { datos: unknown; responder: Manejador; fallar: Manejador }[] = []
+  const crearLlamada = (alTenerExito: Manejador, alFallar: Manejador): Record<string, unknown> => ({
+    withSuccessHandler: (manejador: Manejador) => crearLlamada(manejador, alFallar),
+    withFailureHandler: (manejador: Manejador) => crearLlamada(alTenerExito, manejador),
+    ...funcionesAlInstante(alInstante, alTenerExito, alFallar),
+    [funcionQueTarda]: (datos: unknown) =>
+      llamadas.push({ datos, responder: alTenerExito, fallar: alFallar }),
+  })
+  return {
+    run: crearLlamada(
+      () => {},
+      () => {},
+    ),
+    llamadas,
+  }
+}
+
+export function abrirPaginaDeIngreso(responder: Responder) {
+  return abrirPaginaConServidor(servidorEnMemoria({ ingresarALaApp: responder }))
+}
+
+export function abrirPaginaConServidor(run: unknown) {
+  return new JSDOM(PAGINA_DE_INGRESO, {
+    runScripts: 'dangerously',
+    beforeParse(window) {
+      Object.assign(window, { google: { script: { run } } })
+    },
+  })
+}
+
+export function ingresar(dom: JSDOM, documento: string, fechaNacimiento: string): void {
+  const { document } = dom.window
+  document.querySelector<HTMLInputElement>('#documento')!.value = documento
+  document.querySelector<HTMLInputElement>('#fecha-de-nacimiento')!.value = fechaNacimiento
+  document.querySelector('form')!.requestSubmit()
+}
+
+// Lo que responde ingresarALaApp a quien puede inscribirse (H4).
+export const BIENVENIDA = {
+  reconocido: true,
+  puedeInscribirse: true,
+  mensaje: 'Bienvenido(a), Egresada de Prueba',
+  datos: {
+    nombres: 'Egresada de Prueba',
+    apellidoPaterno: 'Ficticia',
+    apellidoMaterno: 'Inventada',
+    correoPersonal: 'e*****@example.com',
+    celular: '******000',
+  },
+  sesion: 'sesion-ficticia-1',
+}
+
+export function valorDe(dom: JSDOM, id: string): string | undefined {
+  return dom.window.document.querySelector<HTMLInputElement>(`#${id}`)?.value
+}
+
+export function confirmar(dom: JSDOM, cambios: Record<string, string> = {}): void {
+  const { document } = dom.window
+  for (const [id, valor] of Object.entries(cambios)) {
+    document.querySelector<HTMLInputElement>(`#${id}`)!.value = valor
+  }
+  document.querySelector<HTMLFormElement>('#formulario-de-datos')!.requestSubmit()
+}
+
+// Lo que responde confirmarDatos cuando confirma (H5): los datos que lleva la DJ.
+export const CONFIRMACION_CON_DJ = {
+  confirmado: true,
+  mensaje: 'Gracias. Tus datos están confirmados.',
+  declaracion: {
+    nombreCompleto: 'Egresada de Prueba Ficticia Inventada',
+    documento: '*****000',
+    maestria: 'Maestría en Solución de Conflictos',
+    correo: 'e*****@example.com',
+    celular: '******000',
+  },
+}
+
+export function textoDe(dom: JSDOM, id: string): string | null | undefined {
+  return dom.window.document.querySelector(`#${id}`)?.textContent
+}
+
+export function aceptar(dom: JSDOM, acepto: boolean): void {
+  const { document } = dom.window
+  document.querySelector<HTMLInputElement>('#acepto')!.checked = acepto
+  document.querySelector<HTMLFormElement>('#formulario-de-declaracion')!.requestSubmit()
+}
+
+// H6: lo que responde aceptarDeclaracion cuando registra la aceptación.
+export const DECLARACION_ACEPTADA = {
+  aceptado: true,
+  mensaje: 'Gracias. Registramos que aceptaste la declaración jurada.',
+}
+
+// Un servidor en el que el egresado ya puede llegar a "Sube tu documento de identidad y tu firma".
+export function servidorHastaLosDocumentos(subirDocumento: Responder = () => ({ subido: true, mensaje: '' })) {
+  return servidorEnMemoria({
+    ingresarALaApp: () => BIENVENIDA,
+    confirmarDatos: () => CONFIRMACION_CON_DJ,
+    aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+    subirDocumento,
+  })
+}
+
+// Como en la página: entra, confirma sus datos y acepta la DJ.
+export function llegarALosDocumentos(dom: JSDOM): void {
+  ingresar(dom, '00000000', '15/03/1990')
+  confirmar(dom)
+  aceptar(dom, true)
+}
