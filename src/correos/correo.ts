@@ -1,4 +1,8 @@
 // Lo que comparten los correos de la app (B1 a B9).
+import { comoTexto } from '../html/como-texto.ts'
+
+// Joel (19/12, P4): los correos salen de la cuenta dueña de la app con este nombre.
+const REMITENTE = 'Taller Trabajo de Investigación – USMP Virtual'
 
 // Como lo recibe MailApp.sendEmail(mensaje). body es el mismo texto, para los programas de
 // correo que no muestran HTML.
@@ -8,6 +12,32 @@ export type Correo = {
   readonly subject: string
   readonly htmlBody: string
   readonly body: string
+}
+
+// Un correo con párrafos de texto: en el HTML van escapados, y al final, si hay, el HTML
+// ya armado (por ejemplo, un botón). En el texto sin HTML va textoFinal en su lugar.
+export function correoConParrafos({
+  to,
+  subject,
+  parrafos,
+  htmlFinal = [],
+  textoFinal = [],
+}: {
+  to: string
+  subject: string
+  parrafos: readonly string[]
+  htmlFinal?: readonly string[]
+  textoFinal?: readonly string[]
+}): Correo {
+  return {
+    to,
+    name: REMITENTE,
+    subject,
+    htmlBody: [...parrafos.map((parrafo) => `<p>${comoTexto(parrafo)}</p>`), ...htmlFinal].join(
+      '\n',
+    ),
+    body: [...parrafos, ...textoFinal].join('\n\n'),
+  }
 }
 
 // La clave del logo entre las imágenes que van dentro del correo (src="cid:logo").
