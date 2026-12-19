@@ -24,7 +24,7 @@ export type RevisionDelComprobante =
 const RUC_DE_11_DIGITOS = /^\d{11}$/
 // Van a la hoja que revisa Pagos: un texto que empieza con "=", "+", "-" o "@" la hoja lo
 // puede tomar como fórmula. Una razón social o una dirección empieza con letra o número.
-const EMPIEZA_CON_LETRA_O_NUMERO = /^[\p{L}\p{N}]/u
+export const EMPIEZA_CON_LETRA_O_NUMERO = /^[\p{L}\p{N}]/u
 
 export function revisarComprobante(solicitud: SolicitudDeComprobante): RevisionDelComprobante {
   if (solicitud.comprobante !== 'factura') return { valido: true, comprobante: { tipo: 'boleta' } }
