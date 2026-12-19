@@ -172,8 +172,16 @@ function enviarSinDetenerse(correo: Correo, cual: string): void {
   try {
     enviarCorreo(correo)
   } catch (error) {
-    console.error(`No se pudo enviar ${cual}.`, String(error))
+    console.error(`No se pudo enviar ${cual}.`, sinDirecciones(String(error)))
   }
+}
+
+// MailApp pone la dirección en algunos mensajes de error ("Invalid email: ..."): el registro
+// no lleva datos personales.
+const DIRECCION_DE_CORREO = /[^\s@]+@[^\s@]+/g
+
+function sinDirecciones(texto: string): string {
+  return texto.replace(DIRECCION_DE_CORREO, '[correo]')
 }
 
 // Dos clics a la vez verían los dos que aún no hay fila: de la revisión a la fila nueva,

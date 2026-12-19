@@ -577,6 +577,25 @@ test('si falla el envío de un correo, la preinscripción queda confirmada y el 
   ])
 })
 
+test('si un correo falla por la dirección, el registro no guarda la dirección', async () => {
+  // MailApp pone la dirección en el mensaje de error, y el registro no lleva datos personales.
+  const google = googleEnMemoria()
+  const direccionRechazada = {
+    sendEmail(correo: { to: string }) {
+      throw new Error(`Invalid email: ${correo.to}`)
+    },
+  }
+  const contexto = await cargarPaquete({ ...google.globales, MailApp: direccionRechazada })
+  const sesion = completarLosPasos(contexto)
+
+  await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  assert.deepEqual(google.errores, [
+    'No se pudo enviar el correo de confirmación al egresado. Error: Invalid email: [correo]',
+    'No se pudo enviar el aviso a Pagos. Error: Invalid email: [correo]',
+  ])
+})
+
 test('el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la convocatoria vigente', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

@@ -1360,7 +1360,7 @@ Pruebas que salieron de las revisiones de código y de seguridad (19/12):
 - [x] la prueba de cerrarSesion sube también la firma, para que cuente la marca de la firma
 - [x] la razón social y la dirección fiscal empiezan con letra o número (una que empieza
       con "=" sería una fórmula en la hoja de Pagos)
-- [ ] si falla un correo, el registro no guarda direcciones de correo (MailApp las pone en
+- [x] si falla un correo, el registro no guarda direcciones de correo (MailApp las pone en
       el mensaje de error)
 - [ ] si el logo no se puede leer de Drive, el correo sale sin logo y lo registra
 - [ ] si el documento o la firma cambian mientras se arma el PDF único, no confirma y pide
