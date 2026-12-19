@@ -174,6 +174,11 @@
                 mensaje.textContent = respuesta.mensaje
                 boton.disabled = false
               })
+              .withFailureHandler(() => {
+                mensaje.textContent =
+                  'No pudimos subir el recibo. Revisa tu conexión e inténtalo de nuevo.'
+                boton.disabled = false
+              })
               .subirRecibo({ documento, numeroDeRecibo: numero.value, contenido })
           })
           lector.readAsDataURL(archivo.files[0])
@@ -204,6 +209,10 @@
           }
           cuerpoDeLaTabla.replaceChildren(...respuesta.pendientes.map(filaDelPendiente))
           seccionDePendientes.hidden = false
+        })
+        .withFailureHandler(() => {
+          mensajeDelPanel.textContent =
+            'No pudimos abrir el panel. Revisa tu conexión y vuelve a cargar la página.'
         })
         .abrirPanelDePagos()
     </script>

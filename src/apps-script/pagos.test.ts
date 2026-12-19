@@ -142,6 +142,38 @@ test('mientras sube un recibo, su botón queda desactivado (sin dos correos por 
   dom.window.close()
 })
 
+test('si el servidor falla, la página del panel lo dice (al abrir y al subir un recibo, y el botón vuelve a funcionar)', async () => {
+  const sinConexion = () => {
+    throw new Error('Sin conexión')
+  }
+  const alAbrir = abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: sinConexion }))
+  assert.equal(
+    textoDe(alAbrir, 'mensaje-del-panel'),
+    'No pudimos abrir el panel. Revisa tu conexión y vuelve a cargar la página.',
+  )
+  alAbrir.window.close()
+
+  const servidor = servidorQueTarda('subirRecibo', {
+    abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const { document } = dom.window
+  const formulario = document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000001')!
+  document.querySelector<HTMLInputElement>('#numero-de-recibo-00000001')!.value = 'B001-0000001'
+  elegirArchivo(dom, 'archivo-del-recibo-00000001', PDF_DEL_RECIBO, 'recibo.pdf', 'application/pdf')
+  formulario.requestSubmit()
+  await esperarHasta(() => servidor.llamadas.length === 1)
+
+  servidor.llamadas[0]?.fallar(new Error('Sin conexión'))
+
+  assert.equal(
+    textoDe(dom, 'mensaje-del-recibo-00000001'),
+    'No pudimos subir el recibo. Revisa tu conexión e inténtalo de nuevo.',
+  )
+  assert.equal(formulario.querySelector('button')?.disabled, false)
+  dom.window.close()
+})
+
 test('la página del panel muestra los datos como texto, aunque traigan etiquetas HTML', () => {
   // La razón social la escribe el egresado, y los nombres vienen de las hojas.
   const conEtiquetas = '<img src="x" onerror="window.atacado = true">'
