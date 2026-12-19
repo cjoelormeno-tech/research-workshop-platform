@@ -4,6 +4,8 @@
 // punto 5 dice "avance del trabajo de investigación" donde decía "avance de la tesis".
 // Está en un solo lugar para la DJ de la página (el empaquetado lo pone en ingreso.html)
 // y para el PDF de la DJ (H7).
+import { COSTO_DEL_TALLER } from '../preinscripcion/costo-del-taller.ts'
+
 export const DECLARACIONES_DEL_ANEXO_3 = `<p>Ante Ud. con el debido respeto me presento y DECLARO BAJO JURAMENTO QUE:</p>
 <ol id="dj-declaraciones">
   <li>
@@ -25,7 +27,7 @@ export const DECLARACIONES_DEL_ANEXO_3 = `<p>Ante Ud. con el debido respeto me p
     no culmine el proyecto por problemas de asistencia quedaré automáticamente desaprobado
     del mismo.
   </li>
-  <li>Acepto que el costo del Taller Trabajo de Investigación es de S/ 4,600.</li>
+  <li>Acepto que el costo del Taller Trabajo de Investigación es de ${COSTO_DEL_TALLER}.</li>
   <li>
     Acepto que solo podré solicitar mi retiro hasta la primera semana de iniciado el taller
     perdiendo todo derecho de devolución.

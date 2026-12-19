@@ -3,13 +3,12 @@
 // inscripción tiene su archivo (paso-*.ts); lo que comparten está en compartido.ts
 // y en sesion.ts.
 
-import { leerConvocatorias } from '../calendario/bd-calendario.ts'
-import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
-import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import type { FechasEnPalabras } from '../calendario/fecha-en-palabras.ts'
-import { abrirPestana } from './compartido.ts'
+import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 
+export { cerrarSesion } from './paso-cerrar-sesion.ts'
 export { confirmarDatos } from './paso-confirmar-datos.ts'
+export { confirmarPreinscripcion } from './paso-confirmar-preinscripcion.ts'
 export { aceptarDeclaracion } from './paso-declaracion-jurada.ts'
 export { descargarDeclaracion } from './paso-descargar-declaracion.ts'
 export { ingresarALaApp } from './paso-ingreso.ts'
@@ -17,8 +16,6 @@ export { subirDocumento } from './paso-subir-documentos.ts'
 
 const PAGINA_DE_INGRESO = 'ingreso'
 const TITULO_DE_LA_PAGINA = 'Inscripción | Taller Trabajo de Investigación'
-const PROPIEDAD_ID_BD_CALENDARIO = 'ID_BD_CALENDARIO'
-const PESTANA_BD_CALENDARIO = 'BD_Calendario'
 // La landing pide las fechas con ?datos=calendario.
 const PEDIDO_DE_FECHAS = 'calendario'
 
@@ -45,12 +42,7 @@ function fechasDeLaConvocatoriaVigente(): GoogleAppsScript.Content.TextOutput {
 
 function leerFechasParaLaLanding(): Partial<FechasEnPalabras> | typeof SIN_CONVOCATORIA {
   try {
-    const propiedades = PropertiesService.getScriptProperties()
-    const hoja = abrirPestana(propiedades, PROPIEDAD_ID_BD_CALENDARIO, PESTANA_BD_CALENDARIO)
-    const zonaHoraria = hoja.getParent().getSpreadsheetTimeZone()
-    const convocatorias = leerConvocatorias(hoja, (aviso) => console.warn(aviso))
-    const convocatoria = convocatoriaVigente(convocatorias, new Date())
-    return convocatoria ? convocatoriaEnPalabras(convocatoria, zonaHoraria) : SIN_CONVOCATORIA
+    return leerFechasDeLaConvocatoriaVigente() ?? SIN_CONVOCATORIA
   } catch (error) {
     // Por ejemplo, falta la propiedad ID_BD_CALENDARIO o una columna de la hoja.
     console.error('No se pudieron leer las fechas de BD_Calendario.', String(error))

@@ -33,6 +33,14 @@ export function abrirSesion(resultado: ResultadoDeIngreso, documento: string): R
   return { ...resultado, sesion }
 }
 
+// Borra la sesión y sus marcas: desde ese momento, el código no sirve para nada (H8).
+export function borrarSesion(sesion: string): void {
+  const cache = CacheService.getScriptCache()
+  for (const prefijo of [PREFIJO_DE_SESION, PREFIJO_DE_DECLARACION, PREFIJO_DE_FIRMA]) {
+    cache.remove(prefijo + sesion)
+  }
+}
+
 // El documento del egresado que abrió la sesión, o null si el código venció o es inventado.
 export function documentoDeLaSesion(sesion: string): string | null {
   return CacheService.getScriptCache().get(PREFIJO_DE_SESION + sesion)

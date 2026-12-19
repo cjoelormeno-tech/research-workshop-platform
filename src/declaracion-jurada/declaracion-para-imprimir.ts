@@ -1,6 +1,7 @@
 // La DJ completa que el egresado descarga en PDF (H7): el Anexo 3 con sus datos, la
 // fecha y su firma.
 import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
+import { comoTexto } from '../html/como-texto.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 import { NOMBRE_DEL_PROGRAMA_DEL_PILOTO } from '../ingreso/requisitos.ts'
 import { DECLARACIONES_DEL_ANEXO_3 } from './anexo-3.ts'
@@ -57,20 +58,6 @@ export function declaracionParaImprimir({
     </div>
   </body>
 </html>`
-}
-
-const CARACTERES_DE_HTML: Readonly<Record<string, string>> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-}
-
-// Lo que viene de las hojas o de Drive se escribe como texto: un nombre con "<" o
-// comillas no puede agregar nada al documento.
-function comoTexto(valor: string): string {
-  return valor.replace(/[&<>"']/g, (caracter) => CARACTERES_DE_HTML[caracter] ?? caracter)
 }
 
 // "San Isidro, 21 de diciembre de 2026": el día en Lima.

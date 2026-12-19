@@ -12,6 +12,8 @@ export type Propiedades = GoogleAppsScript.Properties.Properties
 
 const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
 export const PROPIEDAD_ID_BD_INSCRIPCIONES = 'ID_BD_INSCRIPCIONES'
+// Una fila por egresado que confirmó su preinscripción (H8).
+const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
 const ZONA_HORARIA_DE_LIMA = 'America/Lima'
@@ -32,6 +34,20 @@ export function leerEgresadosAlDia(
     ),
     leerDatosActualizados(pestanaDeDatosActualizados),
   )
+}
+
+// El egresado de una sesión abierta, con sus datos al día. Si no está, la hoja cambió
+// después del ingreso: es un error de la hoja, no del egresado.
+export function egresadoAlDia(propiedades: Propiedades, documento: string): Egresado {
+  const egresado = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades)).find(
+    (candidato) => candidato.documento === documento,
+  )
+  if (!egresado) throw new Error('No se encontró en BD_Egresados al egresado de la sesión.')
+  return egresado
+}
+
+export function abrirPreinscripciones(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_PREINSCRIPCIONES)
 }
 
 export function abrirDatosActualizados(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {

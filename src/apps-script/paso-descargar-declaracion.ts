@@ -1,26 +1,18 @@
 // H7: el egresado descarga su declaración jurada en PDF, con sus datos y su firma.
-import {
-  DocumentoIlegible,
-  unirDeclaracionYDocumento,
-} from '../declaracion-jurada/declaracion-con-documento.ts'
-import type { DocumentoDeIdentidad } from '../declaracion-jurada/declaracion-con-documento.ts'
-import { declaracionParaImprimir } from '../declaracion-jurada/declaracion-para-imprimir.ts'
 import { archivoVigente } from '../subir-documentos/documentos-subidos.ts'
-import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import {
-  abrirDatosActualizados,
   abrirPestana,
+  egresadoAlDia,
   esTextoCorto,
-  leerEgresadosAlDia,
   LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
 } from './compartido.ts'
 import {
-  guardarEnLugarDelAnterior,
   llegoAlTopeDeSubidas,
   PESTANA_DOCUMENTOS_SUBIDOS,
   SUBIDAS_MAXIMAS_EN_24_HORAS,
 } from './paso-subir-documentos.ts'
+import { guardarElPdfUnico } from './pdf-unico.ts'
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
@@ -30,7 +22,6 @@ import {
   PREFIJO_DE_FIRMA,
 } from './sesion.ts'
 
-const TIPO_PDF = 'application/pdf'
 const MENSAJE_DECLARACION_LISTA = 'Tu declaración jurada está lista.'
 const MENSAJE_DECLARACION_SIN_ACEPTAR = 'Primero acepta la declaración jurada para descargarla.'
 const MENSAJE_FALTAN_DOCUMENTOS =
@@ -83,10 +74,7 @@ async function descargarConLaSesion({ sesion }: SolicitudDeDescarga): Promise<Re
     return { descargado: false, sesionVencida: true, mensaje: MENSAJE_DECLARACION_SIN_ACEPTAR }
   }
   const propiedades = PropertiesService.getScriptProperties()
-  const egresado = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades)).find(
-    (candidato) => candidato.documento === documento,
-  )
-  if (!egresado) throw new Error('No se encontró en BD_Egresados al egresado de la sesión.')
+  const egresado = egresadoAlDia(propiedades, documento)
   const pestana = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DOCUMENTOS_SUBIDOS)
   // Joel (13/12, pregunta 31): la DJ se arma al final, con los dos archivos ya subidos.
   const idDeLaFirma = archivoVigente(pestana, documento, 'firma')
@@ -104,19 +92,9 @@ async function descargarConLaSesion({ sesion }: SolicitudDeDescarga): Promise<Re
   if (llegoAlTopeDeSubidas(pestana, documento)) {
     return { descargado: false, mensaje: MENSAJE_LIMITE_DE_DESCARGAS }
   }
-  const firma = DriveApp.getFileById(idDeLaFirma).getBlob()
-  const html = declaracionParaImprimir({
-    egresado,
-    fecha: new Date(),
-    firma: { tipo: firma.getContentType() ?? '', base64: Utilities.base64Encode(firma.getBytes()) },
-  })
-  const declaracion = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
-  // H7b (Joel, 14/12): en la carpeta queda un solo PDF, la DJ y después el documento.
-  const declaracionConDocumento = await conElDocumentoSiSePuede(declaracion, idDelDocumentoDeIdentidad)
   // Sin guardarla, la USMP no tendría la DJ firmada: tampoco se entrega.
-  if (!guardarEnLugarDelAnterior(documento, 'declaracionJurada', declaracionConDocumento, 'pdf')) {
-    return { descargado: false, mensaje: MENSAJE_LIMITE_DE_DESCARGAS }
-  }
+  const declaracion = await guardarElPdfUnico(egresado, { idDeLaFirma, idDelDocumentoDeIdentidad })
+  if (declaracion === null) return { descargado: false, mensaje: MENSAJE_LIMITE_DE_DESCARGAS }
   // Joel (pregunta 36): el egresado descarga solo su DJ. Así, quien conozca el DNI y la
   // fecha de nacimiento de otro no se lleva la imagen de su documento.
   return {
@@ -124,48 +102,6 @@ async function descargarConLaSesion({ sesion }: SolicitudDeDescarga): Promise<Re
     mensaje: MENSAJE_DECLARACION_LISTA,
     contenido: Utilities.base64Encode(declaracion),
   }
-}
-
-// La DJ con el documento de identidad. Si el documento no se puede leer (dañado, o un PDF
-// con contraseña), la DJ sola: el egresado no tiene por qué quedarse sin su DJ, y el
-// documento sigue en la carpeta tal como lo subió, para que el equipo lo revise.
-async function conElDocumentoSiSePuede(
-  declaracion: GoogleAppsScript.Byte[],
-  idDelDocumentoDeIdentidad: string,
-): Promise<GoogleAppsScript.Byte[]> {
-  const documentoDeIdentidad = DriveApp.getFileById(idDelDocumentoDeIdentidad).getBlob().getBytes()
-  try {
-    return conSigno(
-      await unirDeclaracionYDocumento(sinSigno(declaracion), paraUnir(documentoDeIdentidad)),
-    )
-  } catch (error) {
-    if (!(error instanceof DocumentoIlegible)) throw error
-    // El motivo es un texto fijo de la app y el archivo va por su ID en Drive: nunca el
-    // número de documento ni el nombre.
-    console.error(
-      `Se guardó la DJ sin el documento de identidad, que no se pudo leer (${error.motivo}). Archivo:`,
-      idDelDocumentoDeIdentidad,
-    )
-    return declaracion
-  }
-}
-
-// El documento de identidad, con el formato que reconoció H6 por sus primeros bytes. Si
-// alguien lo cambió a mano en Drive, puede que ya no sea ninguno de los tres.
-function paraUnir(bytes: GoogleAppsScript.Byte[]): DocumentoDeIdentidad {
-  const revision = revisarArchivo('documentoDeIdentidad', bytes)
-  if (!revision.valido) throw new DocumentoIlegible('no es PDF, PNG ni JPG')
-  return { formato: revision.formato, bytes: sinSigno(bytes) }
-}
-
-// Apps Script entrega y recibe los bytes con signo (de -128 a 127); pdf-lib, sin signo
-// (de 0 a 255).
-function sinSigno(bytes: GoogleAppsScript.Byte[]): Uint8Array {
-  return Uint8Array.from(bytes, (byte) => byte & 0xff)
-}
-
-function conSigno(bytes: Uint8Array): GoogleAppsScript.Byte[] {
-  return Array.from(new Int8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength))
 }
 
 // Lo que llega del navegador puede venir manipulado: solo un código de sesión de largo

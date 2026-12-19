@@ -100,25 +100,34 @@
       <p id="mensaje" aria-live="polite"></p>
       <!-- H4: después de entrar, el egresado confirma o corrige sus datos de contacto. -->
       <section id="confirmar-datos" hidden>
-        <h2>Confirma tus datos</h2>
-        <p>
-          Revisa tus nombres y apellidos y corrígelos si hace falta. Por tu seguridad, tu correo y
-          tu celular se ven en parte: si cambiaron, escribe los nuevos; si no, deja esos campos
-          vacíos.
-        </p>
+        <h2 id="titulo-de-datos">Confirma tus datos</h2>
         <form id="formulario-de-datos">
-          <label for="nombres">Nombres</label>
-          <input id="nombres" name="nombres" type="text" maxlength="100" autocomplete="given-name" />
-          <label for="apellido-paterno">Apellido paterno</label>
-          <input
-            id="apellido-paterno"
-            name="apellidoPaterno"
-            type="text"
-            maxlength="100"
-            autocomplete="family-name"
-          />
-          <label for="apellido-materno">Apellido materno</label>
-          <input id="apellido-materno" name="apellidoMaterno" type="text" maxlength="100" />
+          <!-- Ya preinscrito, sus nombres están en la DJ y en el recibo: no cambian (P6). -->
+          <div id="campos-de-nombres">
+            <p>Revisa tus nombres y apellidos y corrígelos si hace falta.</p>
+            <label for="nombres">Nombres</label>
+            <input
+              id="nombres"
+              name="nombres"
+              type="text"
+              maxlength="100"
+              autocomplete="given-name"
+            />
+            <label for="apellido-paterno">Apellido paterno</label>
+            <input
+              id="apellido-paterno"
+              name="apellidoPaterno"
+              type="text"
+              maxlength="100"
+              autocomplete="family-name"
+            />
+            <label for="apellido-materno">Apellido materno</label>
+            <input id="apellido-materno" name="apellidoMaterno" type="text" maxlength="100" />
+          </div>
+          <p>
+            Por tu seguridad, tu correo y tu celular se ven en parte: si cambiaron, escribe los
+            nuevos; si no, deja esos campos vacíos.
+          </p>
           <label for="correo-personal">
             Correo personal (registrado: <span id="correo-registrado"></span>)
           </label>
@@ -199,7 +208,39 @@
           <button type="submit">Descargar mi declaración jurada</button>
         </form>
         <p id="mensaje-de-descarga" aria-live="polite"></p>
+        <!-- H8: con los dos archivos subidos, el egresado elige su comprobante (Joel, 19/12,
+             P11) y pide su recibo. -->
+        <h3>Pide tu recibo de pago</h3>
+        <form id="formulario-de-recibo">
+          <fieldset>
+            <legend>¿Qué comprobante necesitas?</legend>
+            <label class="casilla">
+              <input name="comprobante" type="radio" value="boleta" checked /> Boleta
+            </label>
+            <label class="casilla">
+              <input name="comprobante" type="radio" value="factura" /> Factura
+            </label>
+          </fieldset>
+          <!-- Con factura, los datos de la empresa (Joel, 19/12, P11). -->
+          <div id="datos-de-la-factura" hidden>
+            <label for="ruc">RUC</label>
+            <input id="ruc" name="ruc" type="text" maxlength="11" inputmode="numeric" />
+            <label for="razon-social">Razón social</label>
+            <input id="razon-social" name="razonSocial" type="text" maxlength="150" />
+            <label for="direccion-fiscal">Dirección fiscal</label>
+            <input id="direccion-fiscal" name="direccionFiscal" type="text" maxlength="150" />
+          </div>
+          <button type="submit">Documentación lista, emitir recibo</button>
+        </form>
+        <p id="mensaje-de-recibo" aria-live="polite"></p>
       </section>
+      <!-- H8: el egresado ya pidió su recibo; el siguiente paso es el pago. -->
+      <section id="preinscripcion-confirmada" hidden>
+        <h2>Tu preinscripción está confirmada</h2>
+        <p id="mensaje-de-preinscripcion" aria-live="polite"></p>
+      </section>
+      <!-- H8: en una computadora compartida, el egresado cierra su sesión al terminar. -->
+      <button id="terminar" type="button" hidden>Terminar</button>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
         Escríbenos por WhatsApp
@@ -232,13 +273,26 @@
       const MENSAJE_ARCHIVO_PESADO =
         'El archivo pesa más de 10 MB. Elige uno más liviano, por ejemplo una foto con menos resolución.'
       const MILISEGUNDOS_PARA_SOLTAR_EL_PDF = 60 * 1000
+      const formularioDeRecibo = document.getElementById('formulario-de-recibo')
+      const mensajeDeRecibo = document.getElementById('mensaje-de-recibo')
+      const datosDeLaFactura = document.getElementById('datos-de-la-factura')
+      const seccionDePreinscripcion = document.getElementById('preinscripcion-confirmada')
+      const mensajeDePreinscripcion = document.getElementById('mensaje-de-preinscripcion')
+      const botonTerminar = document.getElementById('terminar')
+      const MENSAJE_SESION_CERRADA =
+        'Cerraste tu sesión. Para volver, ingresa con tu documento y tu fecha de nacimiento.'
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
 
       // Quien puede inscribirse recibe sus datos: el correo y el celular ya vienen ocultos.
-      function mostrarDatosParaConfirmar(datos) {
+      // Ya preinscrito, solo puede cambiar su correo y su celular (Joel, 19/12, P6).
+      function mostrarDatosParaConfirmar(datos, preinscrito) {
         formulario.hidden = true
+        document.getElementById('campos-de-nombres').hidden = Boolean(preinscrito)
+        document.getElementById('titulo-de-datos').textContent = preinscrito
+          ? 'Actualiza tu correo o tu celular'
+          : 'Confirma tus datos'
         // Sin restos de quien usó la página antes: su correo, su celular o su mensaje.
         formularioDeDatos.reset()
         mensajeDeDatos.textContent = ''
@@ -289,9 +343,18 @@
         seccionDeDatos.hidden = true
         seccionDeDeclaracion.hidden = true
         seccionDeDocumentos.hidden = true
+        seccionDePreinscripcion.hidden = true
+        botonTerminar.hidden = true
         formulario.hidden = false
         mensaje.textContent = mensajeDelServidor
       }
+
+      // El servidor borra la sesión; la página no espera su respuesta para volver al ingreso.
+      botonTerminar.addEventListener('click', () => {
+        google.script.run.cerrarSesion({ sesion })
+        sesion = null
+        volverAlIngreso(MENSAJE_SESION_CERRADA)
+      })
 
       formulario.addEventListener('submit', (evento) => {
         evento.preventDefault()
@@ -306,10 +369,11 @@
             boton.disabled = false
             if (resultado.sesion) {
               sesion = resultado.sesion
+              botonTerminar.hidden = false
               // El documento y la fecha son la llave del egresado: en una computadora
               // compartida no deben quedar escritos para quien llegue después.
               formulario.reset()
-              mostrarDatosParaConfirmar(resultado.datos)
+              mostrarDatosParaConfirmar(resultado.datos, resultado.preinscrito)
             }
           })
           .withFailureHandler(() => {
@@ -443,6 +507,34 @@
         enviarPaso(boton, mensajeDeDescarga, 'descargarDeclaracion', { sesion }, (respuesta) => {
           if (respuesta.descargado) descargarPdf(respuesta.contenido)
         })
+      })
+
+      // H8: el servidor revisa los pasos, guarda la DJ con el documento y avisa a Pagos.
+      formularioDeRecibo.addEventListener('submit', (evento) => {
+        evento.preventDefault()
+        const boton = formularioDeRecibo.querySelector('button')
+        const campos = formularioDeRecibo.elements
+        const datos = { sesion, comprobante: campos.comprobante.value }
+        if (datos.comprobante === 'factura') {
+          datos.ruc = campos.ruc.value
+          datos.razonSocial = campos.razonSocial.value
+          datos.direccionFiscal = campos.direccionFiscal.value
+        }
+        enviarPaso(boton, mensajeDeRecibo, 'confirmarPreinscripcion', datos, (respuesta) => {
+          if (respuesta.confirmado) mostrarPreinscripcionConfirmada(respuesta.mensaje)
+        })
+      })
+
+      // Ya preinscrito: los documentos dejan de verse y queda el mensaje del servidor.
+      function mostrarPreinscripcionConfirmada(mensajeDelServidor) {
+        seccionDeDocumentos.hidden = true
+        mensajeDePreinscripcion.textContent = mensajeDelServidor
+        seccionDePreinscripcion.hidden = false
+      }
+
+      // Los datos de la empresa se ven solo con factura.
+      formularioDeRecibo.addEventListener('change', () => {
+        datosDeLaFactura.hidden = formularioDeRecibo.elements.comprobante.value !== 'factura'
       })
     </script>
   </body>

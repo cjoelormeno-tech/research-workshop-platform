@@ -31,6 +31,8 @@ export type ResultadoDeIngreso =
       readonly puedeInscribirse: true
       readonly mensaje: string
       readonly datos: DatosDeContacto
+      // Ya confirmó su preinscripción (H8): solo puede actualizar su correo y su celular.
+      readonly preinscrito?: true
     }
 
 // El mismo mensaje para un documento inexistente y para una fecha equivocada:

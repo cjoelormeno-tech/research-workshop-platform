@@ -57,6 +57,16 @@ export const TITULOS_DE_DECLARACIONES_JURADAS = ['ID', 'Fecha de aceptación']
 // La pestaña "Documentos subidos" de BD_Inscripciones (H6).
 export const TITULOS_DE_DOCUMENTOS_SUBIDOS = ['ID', 'Documento', 'ID del archivo', 'Fecha de subida']
 
+// La pestaña "Preinscripciones" de BD_Inscripciones (H8).
+export const TITULOS_DE_PREINSCRIPCIONES = [
+  'ID',
+  'Fecha de preinscripción',
+  'Comprobante',
+  'RUC',
+  'Razón social',
+  'Dirección fiscal',
+]
+
 // Medianoche en Lima, como entrega Sheets las fechas de una hoja en America/Lima.
 function enLima(dia: string): Date {
   return new Date(`${dia}T00:00:00-05:00`)
@@ -304,6 +314,17 @@ export function driveEnMemoria(idDeLaCarpeta: string) {
   return { archivos, enLaPapelera, carpeta, DriveApp }
 }
 
+// Un correo como lo recibe MailApp.sendEmail(mensaje): solo los campos que la app usa.
+export type CorreoEnMemoria = {
+  readonly to: string
+  readonly subject: string
+  readonly htmlBody: string
+  readonly body: string
+  readonly name: string
+  // Las imágenes que van dentro del correo: la clave es la del src="cid:clave" del HTML.
+  readonly inlineImages?: Readonly<Record<string, { getBytes(): number[] }>>
+}
+
 // Los servicios de Google que usa ingresarALaApp, con BD_Egresados en memoria.
 // usosSinCandado anota cada uso de los intentos guardados sin el candado del script
 // tomado, y lecturasDeLaHojaConCandado, cada lectura de BD_Egresados o de la
@@ -336,6 +357,7 @@ export function googleEnMemoria(
       ID_BD_CALENDARIO: ID_DE_BD_CALENDARIO,
       ID_CARPETA_DOCUMENTOS: ID_DE_LA_CARPETA_DE_DOCUMENTOS,
       SECRETO_INTENTOS: SECRETO_DE_PRUEBA,
+      CORREO_PAGOS: 'pagos@example.com',
     },
     (uso, clave) => {
       if (clave.startsWith('intentos_') && !candado.tomado) usosSinCandado.push(uso)
@@ -366,6 +388,7 @@ export function googleEnMemoria(
   const filasDeDatosActualizados: unknown[][] = [[...TITULOS_DE_DATOS_ACTUALIZADOS]]
   const filasDeDeclaraciones: unknown[][] = [[...TITULOS_DE_DECLARACIONES_JURADAS]]
   const filasDeDocumentosSubidos: unknown[][] = [[...TITULOS_DE_DOCUMENTOS_SUBIDOS]]
+  const filasDePreinscripciones: unknown[][] = [[...TITULOS_DE_PREINSCRIPCIONES]]
   const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: pestanaDeBdInscripciones('Deudas', filasDeDeudas),
@@ -381,12 +404,18 @@ export function googleEnMemoria(
       ...pestanaDeBdInscripciones('Documentos subidos', filasDeDocumentosSubidos),
       appendRow: (fila: unknown[]) => filasDeDocumentosSubidos.push(fila),
     },
+    [`${ID_DE_BD_INSCRIPCIONES}/Preinscripciones`]: {
+      ...pestanaDeBdInscripciones('Preinscripciones', filasDePreinscripciones),
+      appendRow: (fila: unknown[]) => filasDePreinscripciones.push(fila),
+    },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',
       filasDeCalendario,
       zonaHorariaDelCalendario,
     ),
   }
+  // Los correos que la app manda con MailApp.sendEmail(mensaje): aquí no sale ninguno.
+  const correosEnviados: CorreoEnMemoria[] = []
   const globales = {
     console: {
       error: (...partes: unknown[]) => errores.push(unirPartes(partes)),
@@ -396,6 +425,7 @@ export function googleEnMemoria(
     DriveApp: drive.DriveApp,
     HtmlService: htmlServiceQueArmaPdf(),
     LockService: { getScriptLock: () => candado },
+    MailApp: { sendEmail: (correo: CorreoEnMemoria) => correosEnviados.push(correo) },
     PropertiesService: { getScriptProperties: () => propiedades },
     SpreadsheetApp: {
       openById: (id: string) => ({
@@ -419,6 +449,8 @@ export function googleEnMemoria(
     filasDeDatosActualizados,
     filasDeDeclaraciones,
     filasDeDocumentosSubidos,
+    filasDePreinscripciones,
+    correosEnviados,
     bdInscripciones,
     candado,
     usosSinCandado,
