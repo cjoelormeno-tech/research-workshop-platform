@@ -414,6 +414,26 @@ test('después de confirmar la preinscripción, ya no deja reemplazar el documen
   assert.deepEqual(google.archivosEnLaPapelera, [])
 })
 
+test('al volver a entrar, ingresarALaApp dice que la preinscripción está confirmada', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  await contexto.confirmarPreinscripcion({ sesion: completarLosPasos(contexto), comprobante: 'boleta' })
+
+  const respuesta = comoLoRecibeElNavegador(contexto.ingresarALaApp(DATOS_CORRECTOS)) as Record<
+    string,
+    unknown
+  >
+
+  assert.equal(respuesta.preinscrito, true)
+  assert.equal(
+    respuesta.mensaje,
+    'Bienvenido(a), Egresada de Prueba. Tu preinscripción está confirmada: pronto recibirás tu recibo de pago.',
+  )
+  // Puede actualizar su correo y su celular (Joel, 19/12, P6).
+  assert.equal(typeof respuesta.sesion, 'string')
+  assert.ok(respuesta.datos)
+})
+
 test('el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la convocatoria vigente', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

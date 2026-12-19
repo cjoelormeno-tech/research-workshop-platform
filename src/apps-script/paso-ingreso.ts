@@ -6,12 +6,14 @@ import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.t
 import { normalizarDocumento } from '../ingreso/reconocer-egresado.ts'
 import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
 import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
+import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import {
   abrirDatosActualizados,
   abrirPestana,
   ESPERA_MAXIMA_POR_EL_CANDADO_MS,
   esTextoCorto,
   leerEgresadosAlDia,
+  PESTANA_PREINSCRIPCIONES,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
 } from './compartido.ts'
@@ -32,6 +34,8 @@ const PROPIEDAD_ULTIMA_LIMPIEZA = 'ultima_limpieza_de_intentos'
 const MILISEGUNDOS_ENTRE_LIMPIEZAS = 60 * 60 * 1000
 const MENSAJE_DATOS_ILEGIBLES =
   'Revisa tus datos: escribe solo tu número de documento y tu fecha de nacimiento.'
+const MENSAJE_PREINSCRIPCION_CONFIRMADA =
+  'Tu preinscripción está confirmada: pronto recibirás tu recibo de pago.'
 const MENSAJE_ERROR_INESPERADO =
   'Tuvimos un problema al revisar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 
@@ -39,11 +43,28 @@ export function ingresarALaApp(datos: unknown): RespuestaDeIngreso {
   const solicitud = leerSolicitud(datos)
   if (!solicitud) return { reconocido: false, mensaje: MENSAJE_DATOS_ILEGIBLES }
   try {
-    return abrirSesion(ingresarConElCandado(solicitud), normalizarDocumento(solicitud.documento))
+    const documento = normalizarDocumento(solicitud.documento)
+    return abrirSesion(conLaPreinscripcion(ingresarConElCandado(solicitud), documento), documento)
   } catch (error) {
     // Al registro va solo el error técnico, nunca el documento ni la fecha.
     console.error('No se pudo atender un ingreso.', String(error))
     return { reconocido: false, mensaje: MENSAJE_ERROR_INESPERADO }
+  }
+}
+
+// Joel (19/12, P6): quien ya se preinscribió ve que su preinscripción está confirmada.
+function conLaPreinscripcion(resultado: ResultadoDeIngreso, documento: string): ResultadoDeIngreso {
+  if (!resultado.reconocido || !resultado.puedeInscribirse) return resultado
+  const preinscripciones = abrirPestana(
+    PropertiesService.getScriptProperties(),
+    PROPIEDAD_ID_BD_INSCRIPCIONES,
+    PESTANA_PREINSCRIPCIONES,
+  )
+  if (!estaPreinscrito(preinscripciones, documento)) return resultado
+  return {
+    ...resultado,
+    preinscrito: true,
+    mensaje: `${resultado.mensaje}. ${MENSAJE_PREINSCRIPCION_CONFIRMADA}`,
   }
 }
 

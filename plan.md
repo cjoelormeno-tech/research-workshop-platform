@@ -1335,7 +1335,7 @@ Pruebas:
       único) y le dice que vuelva a intentarlo mañana
 - [x] después de confirmar la preinscripción, ya no deja reemplazar el documento de
       identidad ni la firma (criterio de H6)
-- [ ] al volver a entrar, ingresarALaApp dice que la preinscripción está confirmada
+- [x] al volver a entrar, ingresarALaApp dice que la preinscripción está confirmada
 - [ ] ya preinscrito, confirmarDatos guarda el correo y el celular nuevos, pero no cambia
       los nombres
 - [ ] confirmarPreinscripcion rechaza datos que no son del tipo esperado
