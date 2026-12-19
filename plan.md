@@ -1349,7 +1349,7 @@ Pruebas:
 - [x] la página ofrece boleta o factura y el botón "Documentación lista, emitir recibo"
       en el paso de documentos, debajo de la descarga (el servidor dice si falta algo)
 - [x] con factura, la página pide RUC, razón social y dirección fiscal
-- [ ] al confirmar, la página muestra que la preinscripción está confirmada
+- [x] al confirmar, la página muestra que la preinscripción está confirmada
 - [ ] al volver a entrar ya preinscrito, la página muestra el estado y solo el cambio de
       correo y celular
 - [ ] el botón "Terminar" cierra la sesión también en el servidor y vuelve al ingreso

@@ -108,3 +108,28 @@ test('con factura, la página pide RUC, razón social y dirección fiscal y los 
   ])
   dom.window.close()
 })
+
+// Lo que responde confirmarPreinscripcion cuando confirma (H8).
+const PREINSCRIPCION_CONFIRMADA = {
+  confirmado: true,
+  mensaje:
+    'Confirmamos tu preinscripción. En un plazo máximo de 1 día hábil te enviaremos a tu correo tu recibo de pago.',
+}
+
+test('al confirmar, la página deja los documentos y muestra que la preinscripción está confirmada', () => {
+  const dom = abrirPaginaConServidor(servidorHastaElRecibo(() => PREINSCRIPCION_CONFIRMADA))
+  const { document } = dom.window
+  llegarALosDocumentos(dom)
+
+  pedirElRecibo(dom)
+
+  const seccion = document.querySelector<HTMLElement>('#preinscripcion-confirmada')
+  assert.equal(document.querySelector<HTMLElement>('#subir-documentos')?.hidden, true)
+  assert.equal(seccion?.hidden, false)
+  assert.equal(seccion?.querySelector('h2')?.textContent, 'Tu preinscripción está confirmada')
+  assert.equal(
+    document.querySelector('#mensaje-de-preinscripcion')?.textContent,
+    PREINSCRIPCION_CONFIRMADA.mensaje,
+  )
+  dom.window.close()
+})

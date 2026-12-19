@@ -225,6 +225,11 @@
         </form>
         <p id="mensaje-de-recibo" aria-live="polite"></p>
       </section>
+      <!-- H8: el egresado ya pidió su recibo; el siguiente paso es el pago. -->
+      <section id="preinscripcion-confirmada" hidden>
+        <h2>Tu preinscripción está confirmada</h2>
+        <p id="mensaje-de-preinscripcion" aria-live="polite"></p>
+      </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
         Escríbenos por WhatsApp
@@ -260,6 +265,8 @@
       const formularioDeRecibo = document.getElementById('formulario-de-recibo')
       const mensajeDeRecibo = document.getElementById('mensaje-de-recibo')
       const datosDeLaFactura = document.getElementById('datos-de-la-factura')
+      const seccionDePreinscripcion = document.getElementById('preinscripcion-confirmada')
+      const mensajeDePreinscripcion = document.getElementById('mensaje-de-preinscripcion')
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -484,8 +491,17 @@
           datos.razonSocial = campos.razonSocial.value
           datos.direccionFiscal = campos.direccionFiscal.value
         }
-        enviarPaso(boton, mensajeDeRecibo, 'confirmarPreinscripcion', datos, () => {})
+        enviarPaso(boton, mensajeDeRecibo, 'confirmarPreinscripcion', datos, (respuesta) => {
+          if (respuesta.confirmado) mostrarPreinscripcionConfirmada(respuesta.mensaje)
+        })
       })
+
+      // Ya preinscrito: los documentos dejan de verse y queda el mensaje del servidor.
+      function mostrarPreinscripcionConfirmada(mensajeDelServidor) {
+        seccionDeDocumentos.hidden = true
+        mensajeDePreinscripcion.textContent = mensajeDelServidor
+        seccionDePreinscripcion.hidden = false
+      }
 
       // Los datos de la empresa se ven solo con factura.
       formularioDeRecibo.addEventListener('change', () => {
