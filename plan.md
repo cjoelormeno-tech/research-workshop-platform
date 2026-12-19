@@ -1544,6 +1544,20 @@ Antes de publicar (no entra en esta historia):
   solo para usuarios de usmpvirtual.edu.pe, y el panel en esa dirección.
 - Probar en la copia de prueba que el correo del recibo llega con el PDF y la guía
   adjuntos y que el botón "Subir mi comprobante" abre la app.
+- La cuenta dueña que despliega la app debe ser de usmpvirtual.edu.pe: con otra, Google no
+  entrega la cuenta de Pagos y el panel siempre dice "Sin acceso". Al desplegar, la cuenta
+  dueña vuelve a autorizar la app (el panel pide ver el correo de quien entra).
+- Pagos abre el panel en un perfil del navegador solo con pagos@: con varias cuentas
+  abiertas, Apps Script puede tomar otra. Incluirlo en la prueba de la copia.
+- Antes de contar con el plan B de arriba, comprobar que dos implementaciones del mismo
+  proyecto pueden tener distinto acceso. La revisión de la cuenta en el servidor se queda.
+- Pendiente técnico (bajo, revisión del 19/12): una fila de Preinscripciones con la fecha
+  borrada a mano deja el panel sin abrir; conviene saltarla y avisar en el registro. Y el
+  campo del número de recibo del panel no limita a 30 caracteres (el servidor responde un
+  mensaje que confunde).
+- Preguntas para la universidad: cuánto tiempo se guardan los recibos (los reemplazados no
+  se borran) y la columna Cuenta de Recibos; si puede exigir verificación en dos pasos en
+  pagos@ (quien entre con esa cuenta ve a todos los preinscritos y envía recibos).
 
 #### H9b Avisar al egresado de una deuda encontrada al revisar SAP
 
@@ -2015,6 +2029,12 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     su nombre en cada acción?
 40. (H11, para la universidad) El correo T3 lleva la contraseña de Canvas. ¿La USMP la
     envía así hoy, y se pide cambiarla en el primer ingreso?
+41. (H9, para Joel) ¿El número del recibo de SAP siempre tiene la forma serie y
+    correlativo (como B001-0000001)? Con eso el panel puede revisar el número. Y tu
+    cuenta de supervisión, ¿solo mira el panel o también puede emitir recibos? (Hoy puede.)
+42. (H9, sin apuro) ¿Cómo se reparten los dos asistentes a los pendientes? Si los dos
+    suben un recibo para el mismo egresado, el segundo ve "Otro asistente ya subió un
+    recibo" y debe recargar la página.
 
 ### Respondidas
 
