@@ -37,11 +37,17 @@ export function filaDelRecibo(titulos: readonly unknown[], recibo: ReciboSubido)
 }
 
 // El número del recibo vigente de cada egresado que ya tiene uno, por su documento: el de
-// su última fila.
+// su última fila. La pestaña se crea a mano: exige todas las columnas, para que un título
+// mal escrito se note antes de guardar el recibo o enviar el correo.
 export function recibosVigentes(hoja: Hoja): Map<string, string> {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
-  const columnaDelDocumento = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)
-  const columnaDelNumero = columnaConTitulo(titulos, TITULO_DEL_NUMERO, NOMBRE_DE_LA_HOJA)
+  const [columnaDelDocumento = 0, columnaDelNumero = 0] = [
+    TITULO_DEL_DOCUMENTO,
+    TITULO_DEL_NUMERO,
+    TITULO_DEL_ARCHIVO,
+    TITULO_DE_LA_FECHA,
+    TITULO_DE_LA_CUENTA,
+  ].map((titulo) => columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA))
   return new Map(
     filas.map((fila) => [documentoDeLaCelda(fila[columnaDelDocumento]), String(fila[columnaDelNumero])]),
   )

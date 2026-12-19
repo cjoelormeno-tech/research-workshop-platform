@@ -373,6 +373,28 @@ test('si el correo del recibo no sale, el panel lo dice, el egresado sigue pendi
   ])
 })
 
+test('si a la pestaña Recibos le falta una columna, no guarda el recibo ni envía el correo', async () => {
+  // La pestaña se crea a mano: un título mal escrito no debe dejar un correo enviado sin su
+  // fila, que el asistente volvería a enviar.
+  const google = googleConTresPreinscritos()
+  google.filasDeRecibos[0] = ['ID', 'Número de recibo', 'ID del archivo', 'Fecha de emision', 'Cuenta']
+  const contexto = await cargarPaquete(google.globales)
+  const archivosAntes = google.archivosEnDrive.length
+
+  assert.throws(
+    () =>
+      contexto.subirRecibo({
+        documento: '00000000',
+        numeroDeRecibo: 'B001-0000001',
+        contenido: PDF_DEL_RECIBO,
+      }),
+    /A la pestaña Recibos le falta la columna "Fecha de emisión"/,
+  )
+
+  assert.equal(google.correosEnviados.length, 0)
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
+})
+
 test('subirRecibo rechaza un recibo que no está en PDF, PNG o JPG, y guarda un PNG como PNG', async () => {
   // El formato se reconoce por los primeros bytes del archivo, como en H6.
   const google = googleConTresPreinscritos()
