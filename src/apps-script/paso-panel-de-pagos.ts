@@ -38,7 +38,7 @@ export const SIN_ACCESO = { autorizado: false, mensaje: 'Sin acceso' } as const
 const LONGITUD_MAXIMA_DEL_NUMERO_DE_RECIBO = 30
 const MENSAJE_RECIBO_ILEGIBLE =
   'No pudimos leer el recibo. Elige el archivo otra vez e inténtalo de nuevo.'
-const MENSAJE_SIN_PREINSCRIPCION = 'Ese documento no tiene una preinscripción.'
+export const MENSAJE_SIN_PREINSCRIPCION = 'Ese documento no tiene una preinscripción.'
 const MENSAJE_SIN_NUMERO_DE_RECIBO = 'Escribe el número del recibo de SAP.'
 const MENSAJE_NUMERO_DE_RECIBO_INVALIDO =
   'El número del recibo debe empezar con una letra o un número.'
@@ -178,7 +178,7 @@ function emitirRecibo(
   return { subido: true, mensaje: 'El recibo quedó emitido.' }
 }
 
-function abrirRecibos(propiedades: Propiedades) {
+export function abrirRecibos(propiedades: Propiedades) {
   return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS)
 }
 

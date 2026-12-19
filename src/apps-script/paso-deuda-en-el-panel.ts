@@ -3,13 +3,13 @@
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
+import { abrirPreinscripciones, esTextoCorto } from './compartido.ts'
 import {
-  abrirPestana,
-  abrirPreinscripciones,
-  esTextoCorto,
-  PROPIEDAD_ID_BD_INSCRIPCIONES,
-} from './compartido.ts'
-import { cuentaDePagos, SIN_ACCESO } from './paso-panel-de-pagos.ts'
+  abrirRecibos,
+  cuentaDePagos,
+  MENSAJE_SIN_PREINSCRIPCION,
+  SIN_ACCESO,
+} from './paso-panel-de-pagos.ts'
 import { esArchivoEnBase64 } from './paso-subir-documentos.ts'
 
 // Joel (11/12): sin captura no se puede marcar.
@@ -31,10 +31,11 @@ export function marcarDeuda(datos: unknown): RespuestaDeLaMarca {
   if (!revision.valido) return { marcado: false, mensaje: revision.mensaje }
   const { documento } = solicitud
   if (!estaPreinscrito(abrirPreinscripciones(propiedades), documento)) {
-    return { marcado: false, mensaje: 'Ese documento no tiene una preinscripción.' }
+    return { marcado: false, mensaje: MENSAJE_SIN_PREINSCRIPCION }
   }
-  const recibos = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, 'Recibos')
-  if (recibosVigentes(recibos).has(documento)) return { marcado: false, mensaje: MENSAJE_YA_TIENE_RECIBO }
+  if (recibosVigentes(abrirRecibos(propiedades)).has(documento)) {
+    return { marcado: false, mensaje: MENSAJE_YA_TIENE_RECIBO }
+  }
   return { marcado: false, mensaje: '' }
 }
 
