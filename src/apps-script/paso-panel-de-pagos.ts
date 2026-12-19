@@ -80,9 +80,7 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   const fechas = leerFechasDeLaConvocatoriaVigente()
   if (!fechas) throw new Error('No hay una convocatoria vigente en BD_Calendario.')
   const urlDeLaApp = propiedadObligatoria(propiedades, PROPIEDAD_URL_DE_LA_APP)
-  const guiaDePagos = DriveApp.getFileById(
-    propiedadObligatoria(propiedades, PROPIEDAD_ID_GUIA_DE_PAGOS),
-  ).getBlob()
+  const guiaDePagos = leerLaGuiaDePagos(propiedades)
   const bytes = Utilities.base64Decode(contenido)
   const nombre = `recibo-${Utilities.getUuid()}.pdf`
   const archivo = abrirCarpetaPrivada(propiedades).createFile(
@@ -94,9 +92,22 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   // El egresado recibe el recibo con un nombre claro, no el interno de la carpeta.
   enviarCorreo(correoDelRecibo(egresado, fechas, urlDeLaApp), [
     Utilities.newBlob(bytes, 'application/pdf', 'recibo-de-pago.pdf'),
-    guiaDePagos,
+    ...guiaDePagos,
   ])
   return { subido: true, mensaje: 'El recibo quedó emitido.' }
+}
+
+// La guía de pagos, o ninguna si falta la propiedad (y lo registra): la universidad la
+// está diseñando, y el recibo no espera por ella.
+function leerLaGuiaDePagos(propiedades: Propiedades): GoogleAppsScript.Base.Blob[] {
+  const idDeLaGuia = propiedades.getProperty(PROPIEDAD_ID_GUIA_DE_PAGOS)
+  if (!idDeLaGuia) {
+    console.warn(
+      `Falta la propiedad del script ${PROPIEDAD_ID_GUIA_DE_PAGOS}: el correo del recibo salió sin la guía de pagos.`,
+    )
+    return []
+  }
+  return [DriveApp.getFileById(idDeLaGuia).getBlob()]
 }
 
 // Lo que llega del navegador puede venir manipulado, aun desde una cuenta autorizada:

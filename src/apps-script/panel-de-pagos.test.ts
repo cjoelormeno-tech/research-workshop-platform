@@ -256,3 +256,29 @@ test('al subir el recibo, envía al egresado el correo con el monto, la fecha l�
     ],
   )
 })
+
+test('sin la propiedad ID_GUIA_DE_PAGOS, el correo del recibo sale sin la guía y lo registra', async () => {
+  // La guía la está diseñando la universidad: el recibo no espera por ella.
+  const google = googleConTresPreinscritos()
+  google.propiedades.deleteProperty('ID_GUIA_DE_PAGOS')
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.subirRecibo({
+    documento: '00000000',
+    numeroDeRecibo: 'B001-0000001',
+    contenido: PDF_DEL_RECIBO,
+  })
+
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { subido: boolean }).subido, true)
+  const [correo] = google.correosEnviados
+  assert.deepEqual(
+    comoLoRecibeElNavegador(correo?.attachments?.map((adjunto) => adjunto.getName())),
+    ['recibo-de-pago.pdf'],
+  )
+  assert.ok(
+    google.avisos.includes(
+      'Falta la propiedad del script ID_GUIA_DE_PAGOS: el correo del recibo salió sin la guía de pagos.',
+    ),
+    google.avisos.join('\n'),
+  )
+})
