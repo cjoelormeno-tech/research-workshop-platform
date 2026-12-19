@@ -1336,7 +1336,7 @@ la hoja 2; luego repetir con una foto del documento.
 
 ### Para el lanzamiento del 21/12
 
-#### H8 Confirmar mi preinscripción (historia actual)
+#### H8 Confirmar mi preinscripción (historia terminada, PR #19)
 
 Como egresado con la documentación lista, quiero elegir boleta o factura, pulsar
 "Documentación lista, emitir recibo" y recibir la confirmación, para saber que el
@@ -1448,7 +1448,7 @@ Antes de publicar (no entra en esta historia):
   RUC que empieza con 10 lleva el DNI) y si el nombre del egresado puede ir en el asunto
   del aviso a Pagos.
 
-#### H9 Emitir el recibo desde el panel de pagos
+#### H9 Emitir el recibo desde el panel de pagos (historia actual)
 
 Como asistente de pagos, quiero ver a los preinscritos sin recibo y subir el recibo que
 emití en SAP, para que le llegue al egresado sin escribir correos a mano.
@@ -1471,6 +1471,21 @@ Decisiones de Joel (19/12):
 - El panel muestra el comprobante elegido en H8 y, con factura, el RUC, la razón social y
   la dirección fiscal (P11). El 02 y el 03/02 Pagos emite los recibos en el día (P14).
 
+Decisiones técnicas (en lenguaje llano):
+- El panel es otra página de la misma app (su dirección con `?vista=pagos`). La app
+  reconoce la cuenta de Google con que entra la persona, porque las cuentas de Pagos y de
+  Joel son del mismo dominio que la cuenta dueña. Las cuentas autorizadas van en la
+  propiedad del script `CUENTAS_DE_PAGOS`, no en el repositorio, y cada acción del panel
+  vuelve a revisar la cuenta.
+- Pestaña "Recibos" de BD_Inscripciones: ID, Número de recibo, ID del archivo, Fecha de
+  emisión y Cuenta. Una fila por recibo subido; el vigente es el último. Esa fila es el
+  registro de quién subió el recibo y cuándo.
+- El recibo va a la carpeta privada con un nombre sin datos personales. No cuenta para el
+  tope de 10 archivos del egresado.
+- La guía de pagos es un PDF en el Drive de la cuenta dueña, con su ID en la propiedad
+  `ID_GUIA_DE_PAGOS`. El botón "Subir mi comprobante" lleva a la dirección de la app
+  (propiedad `URL_DE_LA_APP`).
+
 Pruebas:
 - [ ] no deja entrar a una cuenta no autorizada
 - [ ] lista solo a los preinscritos sin recibo, del más antiguo al más reciente
@@ -1483,6 +1498,9 @@ Pruebas:
 - [ ] reemplazar el recibo, sin comprobante subido, envía el nuevo con la nota "Este recibo
       reemplaza al anterior"
 - [ ] registra quién subió el recibo y cuándo
+- [ ] la dirección de la app con `?vista=pagos` abre la página del panel
+- [ ] la página del panel muestra "Sin acceso" a una cuenta no autorizada
+- [ ] la página del panel lista a los pendientes y sube el recibo con su número
 
 #### H9b Avisar al egresado de una deuda encontrada al revisar SAP
 
