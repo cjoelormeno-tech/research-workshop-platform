@@ -69,12 +69,49 @@ test('abrirPanelDePagos lista solo a los preinscritos sin recibo, del más antig
         documento: '00000000',
         nombre: 'Egresada de Prueba Ficticia Inventada',
         preinscritoEl: '21 de diciembre de 2026',
+        comprobante: { tipo: 'boleta' },
       },
       {
         documento: '00000001',
         nombre: 'Egresado Uno Ficticia Inventada',
         preinscritoEl: '22 de diciembre de 2026',
+        comprobante: { tipo: 'boleta' },
       },
     ],
   })
+})
+
+test('abrirPanelDePagos muestra el comprobante elegido y, con factura, sus datos', async () => {
+  // Joel (19/12, P11): Pagos emite la factura con el RUC, la razón social y la dirección fiscal.
+  const google = googleConTresPreinscritos()
+  google.filasDePreinscripciones[1] = [
+    '00000001',
+    new Date('2026-12-22T14:00:00Z'),
+    'Factura',
+    '20000000001',
+    'Empresa Ficticia S.A.C.',
+    'Av. Inventada 123, Lima',
+  ]
+  const contexto = await cargarPaquete(google.globales)
+
+  const { pendientes } = comoLoRecibeElNavegador(contexto.abrirPanelDePagos()) as {
+    pendientes: { documento: string; comprobante: unknown }[]
+  }
+
+  assert.deepEqual(
+    pendientes.map(({ documento, comprobante }) => ({ documento, comprobante })),
+    [
+      { documento: '00000000', comprobante: { tipo: 'boleta' } },
+      { documento: '00000002', comprobante: { tipo: 'boleta' } },
+      {
+        documento: '00000001',
+        comprobante: {
+          tipo: 'factura',
+          ruc: '20000000001',
+          razonSocial: 'Empresa Ficticia S.A.C.',
+          direccionFiscal: 'Av. Inventada 123, Lima',
+        },
+      },
+    ],
+  )
 })

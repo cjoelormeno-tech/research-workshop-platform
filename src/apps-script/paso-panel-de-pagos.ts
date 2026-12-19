@@ -2,6 +2,7 @@
 import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
 import { documentosConRecibo } from '../pagos/recibos.ts'
+import type { Comprobante } from '../preinscripcion/comprobante.ts'
 import { leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
 import {
   abrirDatosActualizados,
@@ -24,6 +25,7 @@ type Pendiente = {
   readonly documento: string
   readonly nombre: string
   readonly preinscritoEl: string
+  readonly comprobante: Comprobante
 }
 
 type Panel = typeof SIN_ACCESO | { readonly autorizado: true; readonly pendientes: Pendiente[] }
@@ -60,6 +62,7 @@ function pendientesDeRecibo(propiedades: Propiedades): Pendiente[] {
         documento: preinscripcion.documento,
         nombre: egresado ? nombreCompleto(egresado) : '',
         preinscritoEl: diaMesYAnio(preinscripcion.fecha, ZONA_HORARIA_DE_LIMA),
+        comprobante: preinscripcion.comprobante,
       }
     })
 }
