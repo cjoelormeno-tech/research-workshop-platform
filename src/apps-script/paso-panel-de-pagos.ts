@@ -33,7 +33,7 @@ const PROPIEDAD_URL_DE_LA_APP = 'URL_DE_LA_APP'
 // La guía de pagos de USMP Virtual (Joel, 19/12, P10): un PDF en el Drive de la cuenta dueña.
 const PROPIEDAD_ID_GUIA_DE_PAGOS = 'ID_GUIA_DE_PAGOS'
 
-const SIN_ACCESO = { autorizado: false, mensaje: 'Sin acceso' } as const
+export const SIN_ACCESO = { autorizado: false, mensaje: 'Sin acceso' } as const
 // Decisión técnica (19/12): el número del recibo de SAP, hasta 30 caracteres.
 const LONGITUD_MAXIMA_DEL_NUMERO_DE_RECIBO = 30
 const MENSAJE_RECIBO_ILEGIBLE =
@@ -218,7 +218,7 @@ function leerSolicitudDeRecibo(datos: unknown): SolicitudDeRecibo | null {
 // La cuenta de Google con que entró la persona, o null si no está autorizada. Apps Script
 // la entrega vacía si no es del mismo dominio que la cuenta dueña: vacía nunca entra,
 // aunque la propiedad falte.
-function cuentaDePagos(propiedades: Propiedades): string | null {
+export function cuentaDePagos(propiedades: Propiedades): string | null {
   const cuenta = Session.getActiveUser().getEmail().trim().toLowerCase()
   if (cuenta === '') return null
   const autorizadas = (propiedades.getProperty(PROPIEDAD_CUENTAS_DE_PAGOS) ?? '')
