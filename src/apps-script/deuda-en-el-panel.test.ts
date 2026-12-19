@@ -277,6 +277,27 @@ test('marcarSinDeuda no deja a una cuenta no autorizada', async () => {
   assert.equal(google.filasDeDeudas.length, 2)
 })
 
+test('solo marca "sin deuda" a quien tiene la deuda marcada, y rechaza datos manipulados', async () => {
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuestas = [
+    contexto.marcarSinDeuda({ documento: '00000001' }),
+    contexto.marcarSinDeuda(null),
+    contexto.marcarSinDeuda({ documento: 12345678 }),
+  ]
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuestas), [
+    {
+      marcado: false,
+      mensaje: 'Ese egresado no tiene una deuda marcada. Vuelve a cargar la página.',
+    },
+    { marcado: false, mensaje: 'No pudimos leer la solicitud. Vuelve a cargar la página.' },
+    { marcado: false, mensaje: 'No pudimos leer la solicitud. Vuelve a cargar la página.' },
+  ])
+  assert.deepEqual(google.filasDeDeudas.slice(1), [])
+})
+
 test('rechaza una captura en un formato no permitido, o que no se puede leer', async () => {
   // Como en H6 y H9, el formato se reconoce por los primeros bytes del archivo.
   const google = googleConTresPreinscritos()

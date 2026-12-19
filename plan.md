@@ -1608,7 +1608,7 @@ Pruebas:
       antes de la marca)
 - [x] marcar "sin deuda" a quien regularizó lo devuelve a la lista de pendientes de recibo
 - [x] marcarSinDeuda no deja a una cuenta no autorizada
-- [ ] solo marca "sin deuda" a quien tiene la deuda marcada (y rechaza datos manipulados)
+- [x] solo marca "sin deuda" a quien tiene la deuda marcada (y rechaza datos manipulados)
 - [ ] la página del panel deja marcar "con deuda" con la captura desde la lista de pendientes
 - [ ] la página del panel lista a los egresados con deuda y deja marcarlos "sin deuda"
 
