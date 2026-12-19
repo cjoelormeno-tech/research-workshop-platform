@@ -67,6 +67,9 @@ export const TITULOS_DE_PREINSCRIPCIONES = [
   'Dirección fiscal',
 ]
 
+// La pestaña "Recibos" de BD_Inscripciones (H9): una fila por recibo que sube Pagos.
+export const TITULOS_DE_RECIBOS = ['ID', 'Número de recibo', 'ID del archivo', 'Fecha de emisión', 'Cuenta']
+
 // Medianoche en Lima, como entrega Sheets las fechas de una hoja en America/Lima.
 function enLima(dia: string): Date {
   return new Date(`${dia}T00:00:00-05:00`)
@@ -390,6 +393,7 @@ export function googleEnMemoria(
   const filasDeDeclaraciones: unknown[][] = [[...TITULOS_DE_DECLARACIONES_JURADAS]]
   const filasDeDocumentosSubidos: unknown[][] = [[...TITULOS_DE_DOCUMENTOS_SUBIDOS]]
   const filasDePreinscripciones: unknown[][] = [[...TITULOS_DE_PREINSCRIPCIONES]]
+  const filasDeRecibos: unknown[][] = [[...TITULOS_DE_RECIBOS]]
   const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: pestanaDeBdInscripciones('Deudas', filasDeDeudas),
@@ -408,6 +412,10 @@ export function googleEnMemoria(
     [`${ID_DE_BD_INSCRIPCIONES}/Preinscripciones`]: {
       ...pestanaDeBdInscripciones('Preinscripciones', filasDePreinscripciones),
       appendRow: (fila: unknown[]) => filasDePreinscripciones.push(fila),
+    },
+    [`${ID_DE_BD_INSCRIPCIONES}/Recibos`]: {
+      ...pestanaDeBdInscripciones('Recibos', filasDeRecibos),
+      appendRow: (fila: unknown[]) => filasDeRecibos.push(fila),
     },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',
@@ -455,6 +463,7 @@ export function googleEnMemoria(
     filasDeDeclaraciones,
     filasDeDocumentosSubidos,
     filasDePreinscripciones,
+    filasDeRecibos,
     correosEnviados,
     cuentaQueEntra,
     bdInscripciones,

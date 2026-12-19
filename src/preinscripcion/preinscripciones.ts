@@ -37,6 +37,22 @@ export function estaPreinscrito(hoja: Hoja, documento: string): boolean {
   return filas.some((fila) => documentoDeLaCelda(fila[columnaDelDocumento]) === documento)
 }
 
+export type Preinscripcion = {
+  readonly documento: string
+  readonly fecha: Date
+}
+
+// Las preinscripciones anotadas, en el orden de la hoja (H9).
+export function leerPreinscripciones(hoja: Hoja): Preinscripcion[] {
+  const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  const columnaDelDocumento = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)
+  const columnaDeLaFecha = columnaConTitulo(titulos, TITULO_DE_LA_FECHA, NOMBRE_DE_LA_HOJA)
+  return filas.map((fila) => ({
+    documento: documentoDeLaCelda(fila[columnaDelDocumento]),
+    fecha: fila[columnaDeLaFecha] as Date,
+  }))
+}
+
 function datosDelComprobante(comprobante: Comprobante): Record<string, string> {
   if (comprobante.tipo === 'boleta') return { [TITULO_DEL_COMPROBANTE]: 'Boleta' }
   return {

@@ -1488,7 +1488,7 @@ Decisiones técnicas (en lenguaje llano):
 
 Pruebas:
 - [x] no deja entrar a una cuenta no autorizada
-- [ ] lista solo a los preinscritos sin recibo, del más antiguo al más reciente
+- [x] lista solo a los preinscritos sin recibo, del más antiguo al más reciente
 - [ ] muestra el comprobante elegido y, con factura, sus datos
 - [ ] al subir el recibo, el egresado pasa a "recibo emitido"
 - [ ] exige el número del recibo de SAP

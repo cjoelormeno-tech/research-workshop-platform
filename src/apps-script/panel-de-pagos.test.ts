@@ -3,10 +3,37 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { comoLoRecibeElNavegador, googleEnMemoria } from '../test/dobles-de-google.ts'
+import {
+  comoLoRecibeElNavegador,
+  FILAS_DE_PRUEBA_BD_EGRESADOS,
+  googleEnMemoria,
+} from '../test/dobles-de-google.ts'
 import { cargarPaquete } from '../test/paquete.ts'
 
 const SIN_ACCESO = { autorizado: false, mensaje: 'Sin acceso' }
+const [TITULOS_DE_BD_EGRESADOS = [], EGRESADA_DE_PRUEBA = []] = FILAS_DE_PRUEBA_BD_EGRESADOS
+
+// Otro egresado ficticio de la MSC, como la egresada de prueba con otro documento y nombre.
+function egresadoFicticio(documento: string, nombres: string): unknown[] {
+  return [documento, EGRESADA_DE_PRUEBA[1], nombres, ...EGRESADA_DE_PRUEBA.slice(3)]
+}
+
+// Tres egresados ficticios preinscritos: 00000000, 00000001 y 00000002.
+function googleConTresPreinscritos() {
+  const google = googleEnMemoria([
+    TITULOS_DE_BD_EGRESADOS,
+    EGRESADA_DE_PRUEBA,
+    egresadoFicticio('00000001', 'Egresado Uno'),
+    egresadoFicticio('00000002', 'Egresada Dos'),
+  ])
+  google.filasDePreinscripciones.push(
+    ['00000001', new Date('2026-12-22T14:00:00Z'), 'Boleta', '', '', ''],
+    ['00000000', new Date('2026-12-21T15:00:00Z'), 'Boleta', '', '', ''],
+    ['00000002', new Date('2026-12-21T16:00:00Z'), 'Boleta', '', '', ''],
+  )
+  google.cuentaQueEntra.correo = 'pagos@example.com'
+  return google
+}
 
 test('abrirPanelDePagos no deja entrar a una cuenta no autorizada', async () => {
   // Las cuentas autorizadas están en la propiedad CUENTAS_DE_PAGOS. Un egresado entra sin
@@ -19,4 +46,35 @@ test('abrirPanelDePagos no deja entrar a una cuenta no autorizada', async () => 
   const otraCuenta = contexto.abrirPanelDePagos()
 
   assert.deepEqual(comoLoRecibeElNavegador([sinCuenta, otraCuenta]), [SIN_ACCESO, SIN_ACCESO])
+})
+
+test('abrirPanelDePagos lista solo a los preinscritos sin recibo, del más antiguo al más reciente', async () => {
+  const google = googleConTresPreinscritos()
+  // 00000002 ya tiene su recibo.
+  google.filasDeRecibos.push([
+    '00000002',
+    'B001-0000001',
+    'id-de-un-recibo-ficticio',
+    new Date('2026-12-21T17:00:00Z'),
+    'pagos@example.com',
+  ])
+  const contexto = await cargarPaquete(google.globales)
+
+  const panel = contexto.abrirPanelDePagos()
+
+  assert.deepEqual(comoLoRecibeElNavegador(panel), {
+    autorizado: true,
+    pendientes: [
+      {
+        documento: '00000000',
+        nombre: 'Egresada de Prueba Ficticia Inventada',
+        preinscritoEl: '21 de diciembre de 2026',
+      },
+      {
+        documento: '00000001',
+        nombre: 'Egresado Uno Ficticia Inventada',
+        preinscritoEl: '22 de diciembre de 2026',
+      },
+    ],
+  })
 })
