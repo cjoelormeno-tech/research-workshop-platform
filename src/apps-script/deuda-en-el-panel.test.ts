@@ -155,6 +155,30 @@ test('guarda la captura en la carpeta privada y registra quién marcó la deuda 
   ])
 })
 
+test('si el correo de la deuda no sale, el panel lo dice, no anota la marca y el error se registra sin datos personales', async () => {
+  // "Deuda avisada" quiere decir que el egresado recibió el aviso: si no, Pagos lo vuelve a marcar.
+  const google = googleConTresPreinscritos()
+  const direccionRechazada = {
+    sendEmail(correo: { to: string }) {
+      throw new Error(`Invalid email: ${correo.to}`)
+    },
+  }
+  const contexto = await cargarPaquete({ ...google.globales, MailApp: direccionRechazada })
+
+  const respuesta = contexto.marcarDeuda({ documento: '00000000', contenido: CAPTURA_DE_LA_DEUDA })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    marcado: false,
+    mensaje: 'No pudimos enviar el aviso al correo del egresado. Inténtalo de nuevo en unos minutos.',
+  })
+  assert.deepEqual(google.filasDeDeudas.slice(1), [])
+  // La captura guardada va a la papelera: no queda una captura sin su fila.
+  assert.deepEqual(google.archivosEnLaPapelera, [google.archivosEnDrive.at(-1)?.id])
+  assert.deepEqual(google.errores, [
+    'No se pudo enviar el correo de la deuda. Error: Invalid email: [correo]',
+  ])
+})
+
 test('rechaza una captura en un formato no permitido, o que no se puede leer', async () => {
   // Como en H6 y H9, el formato se reconoce por los primeros bytes del archivo.
   const google = googleConTresPreinscritos()

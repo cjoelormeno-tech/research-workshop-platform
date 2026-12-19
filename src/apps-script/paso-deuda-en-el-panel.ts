@@ -7,7 +7,7 @@ import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 import { abrirDeudas, abrirPreinscripciones, egresadoAlDia, esTextoCorto } from './compartido.ts'
-import { enviarCorreo } from './correo.ts'
+import { enviarCorreo, sinDirecciones } from './correo.ts'
 import {
   abrirRecibos,
   cuentaDePagos,
@@ -22,6 +22,8 @@ const MENSAJE_CAPTURA_ILEGIBLE =
   'No pudimos leer la captura. Elige el archivo otra vez e inténtalo de nuevo.'
 // Joel (11/12): la deuda se revisa en SAP antes de emitir el recibo.
 const MENSAJE_YA_TIENE_RECIBO = 'Ese egresado ya tiene su recibo: la deuda se marca antes de emitirlo.'
+const MENSAJE_CORREO_SIN_ENVIAR =
+  'No pudimos enviar el aviso al correo del egresado. Inténtalo de nuevo en unos minutos.'
 
 type RespuestaDeLaMarca = { readonly marcado: boolean; readonly mensaje: string }
 
@@ -52,7 +54,15 @@ export function marcarDeuda(datos: unknown): RespuestaDeLaMarca {
   )
   // El egresado recibe la captura con un nombre claro.
   const adjunto = Utilities.newBlob(bytes, TIPOS_MIME[formato], `detalle-de-la-deuda.${formato}`)
-  enviarCorreo(correoDeLaDeuda(egresadoAlDia(propiedades, documento), fechas), [adjunto])
+  // "Deuda avisada" quiere decir que el egresado recibió el aviso: el correo sale antes de
+  // anotar la marca.
+  try {
+    enviarCorreo(correoDeLaDeuda(egresadoAlDia(propiedades, documento), fechas), [adjunto])
+  } catch (error) {
+    console.error('No se pudo enviar el correo de la deuda.', sinDirecciones(String(error)))
+    captura.setTrashed(true)
+    return { marcado: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
+  }
   const deudas = abrirDeudas(propiedades)
   const [titulos = []] = deudas.getDataRange().getValues()
   const deuda = { documento, idDeLaCaptura: captura.getId(), fecha: new Date(), cuenta }
