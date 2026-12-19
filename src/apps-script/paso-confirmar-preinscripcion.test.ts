@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { CARA_DEL_DNI, pdfFicticio } from '../test/archivos-ficticios.ts'
+import { CARA_DEL_DNI, hojasDe, pdfFicticio } from '../test/archivos-ficticios.ts'
 import {
   comoLoRecibeElNavegador,
   FILAS_DE_PRUEBA_BD_CALENDARIO,
   googleEnMemoria,
+  htmlDelPdf,
   TITULOS_DE_PREINSCRIPCIONES,
 } from '../test/dobles-de-google.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
@@ -26,6 +27,8 @@ const SIN_CAMBIOS = {
 const PDF_FICTICIO = [...(await pdfFicticio(CARA_DEL_DNI))]
 const PNG_FICTICIO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('firma ficticia')]
 const enBase64 = (bytes: number[]) => Buffer.from(bytes).toString('base64')
+// Apps Script guarda los bytes con signo (de -128 a 127); pdf-lib los lee sin signo.
+const sinSigno = (bytes: readonly number[]) => Uint8Array.from(bytes, (byte) => byte & 0xff)
 
 // Como en la página: entra, confirma sus datos y acepta la DJ. Devuelve el código de sesión.
 function aceptarLaDeclaracion(contexto: Contexto): string {
@@ -46,14 +49,14 @@ function subirLaFirma(contexto: Contexto, sesion: string): void {
 test('confirmarPreinscripcion no confirma si falta un paso y dice cuál falta', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
-  const pedirElRecibo = (sesion: string) =>
-    comoLoRecibeElNavegador(contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' }))
+  const pedirElRecibo = async (sesion: string) =>
+    comoLoRecibeElNavegador(await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' }))
   const { sesion: sinDeclaracion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
   const sesion = aceptarLaDeclaracion(contexto)
 
-  const respuestas = [pedirElRecibo(sinDeclaracion), pedirElRecibo(sesion)]
+  const respuestas = [await pedirElRecibo(sinDeclaracion), await pedirElRecibo(sesion)]
   subirElDocumentoDeIdentidad(contexto, sesion)
-  respuestas.push(pedirElRecibo(sesion))
+  respuestas.push(await pedirElRecibo(sesion))
 
   assert.deepEqual(respuestas, [
     {
@@ -83,7 +86,7 @@ test('confirmarPreinscripcion con boleta confirma la preinscripción y la anota 
   const contexto = await cargarPaquete(google.globales)
   const sesion = completarLosPasos(contexto)
 
-  const respuesta = contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+  const respuesta = await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
 
   assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
     confirmado: true,
@@ -109,16 +112,16 @@ test('con factura, confirmarPreinscripcion exige RUC de 11 dígitos, razón soci
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
   const sesion = completarLosPasos(contexto)
-  const pedirElRecibo = (cambios: Record<string, string>) =>
-    comoLoRecibeElNavegador(contexto.confirmarPreinscripcion({ sesion, ...FACTURA, ...cambios }))
+  const pedirElRecibo = async (cambios: Record<string, string>) =>
+    comoLoRecibeElNavegador(await contexto.confirmarPreinscripcion({ sesion, ...FACTURA, ...cambios }))
 
   const incompletas = [
-    pedirElRecibo({ ruc: '2000000000' }),
-    pedirElRecibo({ ruc: '2000000000A' }),
-    pedirElRecibo({ razonSocial: '  ' }),
-    pedirElRecibo({ direccionFiscal: '' }),
+    await pedirElRecibo({ ruc: '2000000000' }),
+    await pedirElRecibo({ ruc: '2000000000A' }),
+    await pedirElRecibo({ razonSocial: '  ' }),
+    await pedirElRecibo({ direccionFiscal: '' }),
   ]
-  const completa = pedirElRecibo({ ruc: ' 20000000001 ' })
+  const completa = await pedirElRecibo({ ruc: ' 20000000001 ' })
 
   assert.deepEqual(incompletas, [
     { confirmado: false, mensaje: 'Escribe el RUC de la empresa: son 11 dígitos.' },
@@ -149,7 +152,7 @@ test('al confirmar, envía el correo T1 al correo actualizado del egresado, con 
   subirElDocumentoDeIdentidad(contexto, sesion)
   subirLaFirma(contexto, sesion)
 
-  contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+  await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
 
   const correos = google.correosEnviados.filter((correo) => correo.to === 'correo-nuevo@example.com')
   assert.equal(correos.length, 1)
@@ -180,7 +183,7 @@ test('sin convocatoria vigente, confirmarPreinscripcion no confirma ni anota nad
   const contexto = await cargarPaquete(google.globales)
   const sesion = completarLosPasos(contexto)
 
-  const respuesta = contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+  const respuesta = await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
 
   assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
     confirmado: false,
@@ -219,7 +222,7 @@ test('el correo T1 termina con el botón de WhatsApp, "Atentamente," y el logo d
   const contexto = await cargarPaquete(google.globales)
   const sesion = completarLosPasos(contexto)
 
-  contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+  await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
 
   const correo = correoT1(google)
   const whatsapp = correo.htmlBody.indexOf('href="https://wa.me/51963896895"')
@@ -240,7 +243,7 @@ test('sin la propiedad ID_LOGO_CORREO, el correo T1 sale sin logo y lo registra'
   const contexto = await cargarPaquete(google.globales)
   const sesion = completarLosPasos(contexto)
 
-  contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+  await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
 
   const correo = correoT1(google)
   assert.ok(correo.htmlBody.trimEnd().endsWith('<p>Atentamente,</p>'), correo.htmlBody)
@@ -262,7 +265,7 @@ test('avisa a Pagos que hay un recibo por emitir, con el nombre y el comprobante
   const contexto = await cargarPaquete(google.globales)
   const sesion = completarLosPasos(contexto)
 
-  contexto.confirmarPreinscripcion({ sesion, ...FACTURA })
+  await contexto.confirmarPreinscripcion({ sesion, ...FACTURA })
 
   const avisos = google.correosEnviados.filter((correo) => correo.to === 'pagos@example.com')
   assert.equal(avisos.length, 1)
@@ -285,8 +288,8 @@ test('confirmar dos veces no repite la fila ni los correos', async () => {
   const contexto = await cargarPaquete(google.globales)
   const sesion = completarLosPasos(contexto)
 
-  const primera = contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
-  const segunda = contexto.confirmarPreinscripcion({ sesion, ...FACTURA })
+  const primera = await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+  const segunda = await contexto.confirmarPreinscripcion({ sesion, ...FACTURA })
 
   assert.deepEqual(comoLoRecibeElNavegador(segunda), comoLoRecibeElNavegador(primera))
   assert.deepEqual(google.filasDePreinscripciones, [
@@ -305,7 +308,7 @@ test('revisa si ya está preinscrito y lo anota con el candado del script puesto
   const contexto = await cargarPaquete(google.globales)
   const sesion = completarLosPasos(contexto)
   const pasos: string[] = []
-  const { candado, filasDePreinscripciones, correosEnviados } = google
+  const { candado, filasDePreinscripciones, filasDeDocumentosSubidos, correosEnviados } = google
   const { waitLock, releaseLock } = candado
   candado.waitLock = (espera: number) => {
     pasos.push('tomar el candado')
@@ -319,15 +322,23 @@ test('revisa si ya está preinscrito y lo anota con el candado del script puesto
     pasos.push('anotar la fila')
     return Array.prototype.push.apply(filasDePreinscripciones, filas)
   }
+  filasDeDocumentosSubidos.push = (...filas: unknown[][]) => {
+    pasos.push('anotar el PDF único')
+    return Array.prototype.push.apply(filasDeDocumentosSubidos, filas)
+  }
   correosEnviados.push = (...correos) => {
     pasos.push('enviar un correo')
     return Array.prototype.push.apply(correosEnviados, correos)
   }
   google.lecturasDeLaHojaConCandado.length = 0
 
-  contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+  await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
 
+  // El PDF único se guarda antes, con su propio candado (H6).
   assert.deepEqual(pasos, [
+    'tomar el candado',
+    'anotar el PDF único',
+    'soltar el candado',
     'tomar el candado',
     'anotar la fila',
     'soltar el candado',
@@ -340,12 +351,32 @@ test('revisa si ya está preinscrito y lo anota con el candado del script puesto
   )
 })
 
+test('al confirmar, guarda en la carpeta privada el PDF único (DJ y documento), aunque no haya descargado su DJ', async () => {
+  // Joel (14/12): la USMP necesita la DJ firmada de cada preinscrito, la descargue o no.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+
+  await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  const guardado = google.archivosEnDrive[2]
+  assert.match(guardado?.nombre ?? '', /^declaracion-jurada-.+\.pdf$/)
+  assert.match(htmlDelPdf(guardado?.bytes ?? []), /Yo, Egresada de Prueba Ficticia Inventada/)
+  assert.equal((await hojasDe(sinSigno(guardado?.bytes ?? []))).length, 2)
+  assert.deepEqual(google.filasDeDocumentosSubidos.at(-1), [
+    '00000000',
+    'Declaración jurada',
+    guardado?.id,
+    AHORA_DE_PRUEBA,
+  ])
+})
+
 test('el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la convocatoria vigente', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
   const sesion = completarLosPasos(contexto)
 
-  contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+  await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
 
   // AHORA_DE_PRUEBA es el 21/12/2026: rige el piloto, que cierra el 03/02/2027.
   const frase = 'Tienes hasta el miércoles 3 de febrero de 2027 para pagar y subir tu comprobante en la app.'

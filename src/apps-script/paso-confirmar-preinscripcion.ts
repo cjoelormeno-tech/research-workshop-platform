@@ -16,6 +16,7 @@ import {
 } from './compartido.ts'
 import { enviarCorreo } from './correo.ts'
 import { PESTANA_DOCUMENTOS_SUBIDOS } from './paso-subir-documentos.ts'
+import { guardarElPdfUnico } from './pdf-unico.ts'
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
@@ -42,7 +43,8 @@ type RespuestaDePreinscripcion =
   | { readonly confirmado: true; readonly mensaje: string }
   | { readonly confirmado: false; readonly mensaje: string; readonly sesionVencida?: true }
 
-export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripcion {
+// Es asíncrona porque arma el PDF único con pdf-lib (H7b), como descargarDeclaracion.
+export async function confirmarPreinscripcion(datos: unknown): Promise<RespuestaDePreinscripcion> {
   const { sesion, ...solicitudDeComprobante } = datos as SolicitudDeComprobante & {
     sesion: string
   }
@@ -69,12 +71,14 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
     PROPIEDAD_ID_BD_INSCRIPCIONES,
     PESTANA_DOCUMENTOS_SUBIDOS,
   )
-  const faltan = (['documentoDeIdentidad', 'firma'] as const).filter(
-    (cual) => archivoVigente(documentosSubidos, documento, cual) === undefined,
-  )
-  if (faltan.length > 0) {
-    const archivos = faltan.map((cual) => NOMBRES_DE_LOS_ARCHIVOS[cual]).join(' y ')
-    return { confirmado: false, mensaje: `Antes de pedir tu recibo, sube ${archivos}.` }
+  const idDelDocumentoDeIdentidad = archivoVigente(documentosSubidos, documento, 'documentoDeIdentidad')
+  const idDeLaFirma = archivoVigente(documentosSubidos, documento, 'firma')
+  if (idDelDocumentoDeIdentidad === undefined || idDeLaFirma === undefined) {
+    const faltan = [
+      ...(idDelDocumentoDeIdentidad === undefined ? [NOMBRES_DE_LOS_ARCHIVOS.documentoDeIdentidad] : []),
+      ...(idDeLaFirma === undefined ? [NOMBRES_DE_LOS_ARCHIVOS.firma] : []),
+    ]
+    return { confirmado: false, mensaje: `Antes de pedir tu recibo, sube ${faltan.join(' y ')}.` }
   }
   const revision = revisarComprobante(solicitudDeComprobante)
   if (!revision.valido) return { confirmado: false, mensaje: revision.mensaje }
@@ -82,6 +86,9 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
   if (!fechas) return { confirmado: false, mensaje: MENSAJE_INSCRIPCION_CERRADA }
   const correoDePagos = propiedadObligatoria(propiedades, PROPIEDAD_CORREO_PAGOS)
   const egresado = egresadoAlDia(propiedades, documento)
+  // Joel (14/12): al confirmar, la carpeta privada guarda la DJ firmada con el documento,
+  // aunque el egresado no la haya descargado.
+  await guardarElPdfUnico(egresado, { idDeLaFirma, idDelDocumentoDeIdentidad })
   if (anotarSiEsNueva(preinscripciones, documento, revision.comprobante)) {
     // Fuera del candado: enviar correos tarda, y los demás egresados esperarían.
     enviarCorreo(correoDeConfirmacion(egresado, fechas.cierreDeInscripciones))

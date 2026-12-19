@@ -1329,10 +1329,10 @@ Pruebas:
 - [x] confirmar dos veces no repite la fila ni los correos
 - [x] revisa si ya está preinscrito y lo anota con el candado del script puesto, para que
       dos clics a la vez no repitan la fila
-- [ ] con BD_Inscripciones fuera de la hora de Lima, no anota la preinscripción (como las
-      demás pestañas con fecha)
-- [ ] al confirmar, guarda el PDF único de H7b (DJ y documento) con los archivos vigentes,
+- [x] al confirmar, guarda el PDF único de H7b (DJ y documento) con los archivos vigentes,
       aunque el egresado no haya descargado su DJ (Joel, 14/12)
+- [ ] si el egresado llegó al tope de 10 archivos en 24 horas, no confirma (no habría PDF
+      único) y le dice que vuelva a intentarlo mañana
 - [ ] después de confirmar la preinscripción, ya no deja reemplazar el documento de
       identidad ni la firma (criterio de H6)
 - [ ] al volver a entrar, ingresarALaApp dice que la preinscripción está confirmada
@@ -1341,6 +1341,8 @@ Pruebas:
 - [ ] confirmarPreinscripcion rechaza datos que no son del tipo esperado
 - [ ] ante un error inesperado, confirmarPreinscripcion registra el contexto sin datos
       personales y muestra un mensaje genérico
+- [ ] con BD_Inscripciones fuera de la hora de Lima, no anota la preinscripción (como las
+      demás pestañas con fecha)
 - [ ] la página ofrece boleta o factura y el botón "Documentación lista, emitir recibo"
       después de subir el documento y la firma
 - [ ] con factura, la página pide RUC, razón social y dirección fiscal

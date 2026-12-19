@@ -12,6 +12,7 @@ import {
   PESTANA_DOCUMENTOS_SUBIDOS,
   SUBIDAS_MAXIMAS_EN_24_HORAS,
 } from './paso-subir-documentos.ts'
+import { guardarElPdfUnico } from './pdf-unico.ts'
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
@@ -20,7 +21,6 @@ import {
   PREFIJO_DE_DECLARACION,
   PREFIJO_DE_FIRMA,
 } from './sesion.ts'
-import { guardarElPdfUnico } from './pdf-unico.ts'
 
 const MENSAJE_DECLARACION_LISTA = 'Tu declaración jurada está lista.'
 const MENSAJE_DECLARACION_SIN_ACEPTAR = 'Primero acepta la declaración jurada para descargarla.'
