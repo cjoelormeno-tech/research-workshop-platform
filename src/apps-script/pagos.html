@@ -94,12 +94,29 @@
           <tbody></tbody>
         </table>
       </section>
+      <section id="con-recibo" hidden>
+        <h2>Con recibo emitido</h2>
+        <p>Si un recibo salió mal, sube el correcto: le llega al egresado como reemplazo.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Documento</th>
+              <th>Nombre</th>
+              <th>Preinscrito el</th>
+              <th>Comprobante</th>
+              <th>Recibo vigente</th>
+              <th>Reemplazar</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
     </main>
     <script>
       // H9: la cuenta la revisa el servidor; la página solo muestra lo que responde.
       const mensajeDelPanel = document.querySelector('#mensaje-del-panel')
       const seccionDePendientes = document.querySelector('#pendientes')
-      const cuerpoDeLaTabla = seccionDePendientes.querySelector('tbody')
+      const seccionConRecibo = document.querySelector('#con-recibo')
 
       // Los datos vienen de las hojas, y la razón social la escribió el egresado: van
       // siempre como texto (textContent), nunca como HTML.
@@ -130,7 +147,7 @@
       }
 
       // El recibo que el asistente emitió en SAP, con su número.
-      function formularioDelRecibo(documento) {
+      function formularioDelRecibo(documento, textoDelBoton) {
         const formulario = document.createElement('form')
         formulario.id = 'formulario-del-recibo-' + documento
         const [etiquetaDelNumero, numero] = campo(
@@ -145,7 +162,7 @@
         )
         archivo.accept = '.pdf,.png,.jpg,.jpeg'
         const boton = document.createElement('button')
-        boton.textContent = 'Subir recibo'
+        boton.textContent = textoDelBoton
         const mensaje = document.createElement('p')
         mensaje.id = 'mensaje-del-recibo-' + documento
         mensaje.setAttribute('role', 'status')
@@ -191,19 +208,26 @@
         return formulario
       }
 
-      function filaDelPendiente(pendiente) {
+      // Con recibo, la fila suma el número del vigente antes del formulario.
+      function filaDelPreinscrito(preinscrito, celdasDelRecibo, textoDelBoton) {
         const fila = document.createElement('tr')
         const recibo = document.createElement('td')
         recibo.className = 'recibo'
-        recibo.append(formularioDelRecibo(pendiente.documento))
+        recibo.append(formularioDelRecibo(preinscrito.documento, textoDelBoton))
         fila.append(
-          celda(pendiente.documento),
-          celda(pendiente.nombre),
-          celda(pendiente.preinscritoEl),
-          celda(textoDelComprobante(pendiente.comprobante)),
+          celda(preinscrito.documento),
+          celda(preinscrito.nombre),
+          celda(preinscrito.preinscritoEl),
+          celda(textoDelComprobante(preinscrito.comprobante)),
+          ...celdasDelRecibo,
           recibo,
         )
         return fila
+      }
+
+      function mostrarLista(seccion, filas) {
+        seccion.querySelector('tbody').replaceChildren(...filas)
+        seccion.hidden = false
       }
 
       google.script.run
@@ -212,8 +236,16 @@
             mensajeDelPanel.textContent = respuesta.mensaje
             return
           }
-          cuerpoDeLaTabla.replaceChildren(...respuesta.pendientes.map(filaDelPendiente))
-          seccionDePendientes.hidden = false
+          mostrarLista(
+            seccionDePendientes,
+            respuesta.pendientes.map((pendiente) => filaDelPreinscrito(pendiente, [], 'Subir recibo')),
+          )
+          mostrarLista(
+            seccionConRecibo,
+            respuesta.conRecibo.map((conRecibo) =>
+              filaDelPreinscrito(conRecibo, [celda(conRecibo.numeroDeRecibo)], 'Reemplazar recibo'),
+            ),
+          )
         })
         .withFailureHandler(() => {
           mensajeDelPanel.textContent =

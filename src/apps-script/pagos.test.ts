@@ -30,6 +30,7 @@ const PANEL_CON_DOS_PENDIENTES = {
       },
     },
   ],
+  conRecibo: [],
 }
 
 const PDF_DEL_RECIBO = [...Buffer.from('%PDF-1.7\nrecibo ficticio')]
@@ -87,6 +88,49 @@ test('la página del panel lista a los pendientes y sube el recibo con su númer
     { documento: '00000002', numeroDeRecibo: ' B001-0000001 ', contenido: enBase64(PDF_DEL_RECIBO) },
   ])
   assert.equal(textoDe(dom, 'mensaje-del-recibo-00000002'), 'El recibo quedó emitido.')
+  dom.window.close()
+})
+
+test('la página del panel muestra a quienes ya tienen recibo, con el número vigente, y deja reemplazarlo', async () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => ({
+        autorizado: true,
+        pendientes: [],
+        conRecibo: [
+          {
+            documento: '00000003',
+            nombre: 'Egresada Tres Ficticia',
+            preinscritoEl: '21 de diciembre de 2026',
+            comprobante: { tipo: 'boleta' },
+            numeroDeRecibo: 'B001-0000001',
+          },
+        ],
+      }),
+      subirRecibo: (datos) => {
+        recibidos.push(datos)
+        return { subido: true, mensaje: 'El recibo quedó emitido.' }
+      },
+    }),
+  )
+  const { document } = dom.window
+
+  assert.equal(document.querySelector<HTMLElement>('#con-recibo')?.hidden, false)
+  assert.deepEqual(filasDe(dom, 'con-recibo'), [
+    ['00000003', 'Egresada Tres Ficticia', '21 de diciembre de 2026', 'Boleta', 'B001-0000001'],
+  ])
+  const formulario = document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000003')!
+  assert.equal(formulario.querySelector('button')?.textContent, 'Reemplazar recibo')
+
+  document.querySelector<HTMLInputElement>('#numero-de-recibo-00000003')!.value = 'B001-0000002'
+  elegirArchivo(dom, 'archivo-del-recibo-00000003', PDF_DEL_RECIBO, 'recibo.pdf', 'application/pdf')
+  formulario.requestSubmit()
+  await esperarHasta(() => recibidos.length === 1)
+
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    { documento: '00000003', numeroDeRecibo: 'B001-0000002', contenido: enBase64(PDF_DEL_RECIBO) },
+  ])
   dom.window.close()
 })
 
@@ -225,6 +269,7 @@ test('la página del panel muestra los datos como texto, aunque traigan etiqueta
             },
           },
         ],
+        conRecibo: [],
       }),
     }),
   )

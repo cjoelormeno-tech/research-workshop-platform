@@ -1515,7 +1515,7 @@ Pruebas:
 - [x] si no puede leer el archivo del recibo, la página lo dice y el botón vuelve a funcionar
 - [x] el panel también lista a quienes ya tienen recibo, para reemplazarlo (P13), con el
       número del recibo vigente (H10 quitará de esa lista a quien ya subió su comprobante)
-- [ ] la página del panel muestra a quienes ya tienen recibo, con el número vigente, y deja
+- [x] la página del panel muestra a quienes ya tienen recibo, con el número vigente, y deja
       reemplazarlo
 
 #### H9b Avisar al egresado de una deuda encontrada al revisar SAP
