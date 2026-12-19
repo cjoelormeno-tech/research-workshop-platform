@@ -1504,7 +1504,7 @@ Pruebas:
 - [x] reemplazar el recibo, sin comprobante subido, envía el nuevo con la nota "Este recibo
       reemplaza al anterior"
 - [x] registra quién subió el recibo y cuándo
-- [ ] la dirección de la app con `?vista=pagos` abre la página del panel
+- [x] la dirección de la app con `?vista=pagos` abre la página del panel
 - [ ] la página del panel muestra "Sin acceso" a una cuenta no autorizada
 - [ ] la página del panel lista a los pendientes y sube el recibo con su número
 

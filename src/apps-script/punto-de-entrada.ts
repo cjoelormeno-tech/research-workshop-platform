@@ -19,11 +19,18 @@ const PAGINA_DE_INGRESO = 'ingreso'
 const TITULO_DE_LA_PAGINA = 'Inscripción | Taller Trabajo de Investigación'
 // La landing pide las fechas con ?datos=calendario.
 const PEDIDO_DE_FECHAS = 'calendario'
+// El panel de pagos (H9) es la dirección de la app con ?vista=pagos.
+const VISTA_DE_PAGOS = 'pagos'
+const PAGINA_DEL_PANEL_DE_PAGOS = 'pagos'
+const TITULO_DEL_PANEL_DE_PAGOS = 'Panel de pagos | Taller Trabajo de Investigación'
 
 export function doGet(
   evento?: GoogleAppsScript.Events.DoGet,
 ): GoogleAppsScript.HTML.HtmlOutput | GoogleAppsScript.Content.TextOutput {
   if (evento?.parameter?.datos === PEDIDO_DE_FECHAS) return fechasDeLaConvocatoriaVigente()
+  if (evento?.parameter?.vista === VISTA_DE_PAGOS) {
+    return pagina(PAGINA_DEL_PANEL_DE_PAGOS, TITULO_DEL_PANEL_DE_PAGOS)
+  }
   return pagina(PAGINA_DE_INGRESO, TITULO_DE_LA_PAGINA)
 }
 
