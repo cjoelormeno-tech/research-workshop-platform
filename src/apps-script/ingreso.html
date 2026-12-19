@@ -100,25 +100,34 @@
       <p id="mensaje" aria-live="polite"></p>
       <!-- H4: después de entrar, el egresado confirma o corrige sus datos de contacto. -->
       <section id="confirmar-datos" hidden>
-        <h2>Confirma tus datos</h2>
-        <p>
-          Revisa tus nombres y apellidos y corrígelos si hace falta. Por tu seguridad, tu correo y
-          tu celular se ven en parte: si cambiaron, escribe los nuevos; si no, deja esos campos
-          vacíos.
-        </p>
+        <h2 id="titulo-de-datos">Confirma tus datos</h2>
         <form id="formulario-de-datos">
-          <label for="nombres">Nombres</label>
-          <input id="nombres" name="nombres" type="text" maxlength="100" autocomplete="given-name" />
-          <label for="apellido-paterno">Apellido paterno</label>
-          <input
-            id="apellido-paterno"
-            name="apellidoPaterno"
-            type="text"
-            maxlength="100"
-            autocomplete="family-name"
-          />
-          <label for="apellido-materno">Apellido materno</label>
-          <input id="apellido-materno" name="apellidoMaterno" type="text" maxlength="100" />
+          <!-- Ya preinscrito, sus nombres están en la DJ y en el recibo: no cambian (P6). -->
+          <div id="campos-de-nombres">
+            <p>Revisa tus nombres y apellidos y corrígelos si hace falta.</p>
+            <label for="nombres">Nombres</label>
+            <input
+              id="nombres"
+              name="nombres"
+              type="text"
+              maxlength="100"
+              autocomplete="given-name"
+            />
+            <label for="apellido-paterno">Apellido paterno</label>
+            <input
+              id="apellido-paterno"
+              name="apellidoPaterno"
+              type="text"
+              maxlength="100"
+              autocomplete="family-name"
+            />
+            <label for="apellido-materno">Apellido materno</label>
+            <input id="apellido-materno" name="apellidoMaterno" type="text" maxlength="100" />
+          </div>
+          <p>
+            Por tu seguridad, tu correo y tu celular se ven en parte: si cambiaron, escribe los
+            nuevos; si no, deja esos campos vacíos.
+          </p>
           <label for="correo-personal">
             Correo personal (registrado: <span id="correo-registrado"></span>)
           </label>
@@ -272,8 +281,13 @@
       let sesion = null
 
       // Quien puede inscribirse recibe sus datos: el correo y el celular ya vienen ocultos.
-      function mostrarDatosParaConfirmar(datos) {
+      // Ya preinscrito, solo puede cambiar su correo y su celular (Joel, 19/12, P6).
+      function mostrarDatosParaConfirmar(datos, preinscrito) {
         formulario.hidden = true
+        document.getElementById('campos-de-nombres').hidden = Boolean(preinscrito)
+        document.getElementById('titulo-de-datos').textContent = preinscrito
+          ? 'Actualiza tu correo o tu celular'
+          : 'Confirma tus datos'
         // Sin restos de quien usó la página antes: su correo, su celular o su mensaje.
         formularioDeDatos.reset()
         mensajeDeDatos.textContent = ''
@@ -344,7 +358,7 @@
               // El documento y la fecha son la llave del egresado: en una computadora
               // compartida no deben quedar escritos para quien llegue después.
               formulario.reset()
-              mostrarDatosParaConfirmar(resultado.datos)
+              mostrarDatosParaConfirmar(resultado.datos, resultado.preinscrito)
             }
           })
           .withFailureHandler(() => {

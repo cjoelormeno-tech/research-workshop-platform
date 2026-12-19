@@ -8,9 +8,12 @@ import {
   abrirPaginaConServidor,
   BIENVENIDA,
   CONFIRMACION_CON_DJ,
+  confirmar,
   DECLARACION_ACEPTADA,
+  ingresar,
   llegarALosDocumentos,
   servidorEnMemoria,
+  textoDe,
 } from '../test/pagina-de-ingreso.ts'
 import type { Responder } from '../test/pagina-de-ingreso.ts'
 
@@ -115,6 +118,48 @@ const PREINSCRIPCION_CONFIRMADA = {
   mensaje:
     'Confirmamos tu preinscripción. En un plazo máximo de 1 día hábil te enviaremos a tu correo tu recibo de pago.',
 }
+
+// Lo que responde ingresarALaApp a quien ya se preinscribió (Joel, 19/12, P6).
+const BIENVENIDA_PREINSCRITA = {
+  ...BIENVENIDA,
+  preinscrito: true,
+  mensaje:
+    'Bienvenido(a), Egresada de Prueba. Tu preinscripción está confirmada: pronto recibirás tu recibo de pago.',
+}
+
+test('al volver a entrar ya preinscrito, la página muestra el estado y solo el cambio de correo y celular', () => {
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA_PREINSCRITA,
+      confirmarDatos: () => ({
+        confirmado: true,
+        preinscrito: true,
+        mensaje: 'Gracias. Guardamos tu correo y tu celular.',
+      }),
+    }),
+  )
+  const { document } = dom.window
+  const seccion = document.querySelector<HTMLElement>('#confirmar-datos')
+
+  ingresar(dom, '00000000', '15/03/1990')
+  const alEntrar = {
+    mensaje: textoDe(dom, 'mensaje'),
+    titulo: seccion?.querySelector('h2')?.textContent,
+    nombresOcultos: document.querySelector<HTMLElement>('#campos-de-nombres')?.hidden,
+    seccionOculta: seccion?.hidden,
+  }
+  confirmar(dom, { 'correo-personal': 'correo-nuevo@example.com' })
+
+  assert.deepEqual(alEntrar, {
+    mensaje: BIENVENIDA_PREINSCRITA.mensaje,
+    titulo: 'Actualiza tu correo o tu celular',
+    nombresOcultos: true,
+    seccionOculta: false,
+  })
+  assert.equal(textoDe(dom, 'mensaje-de-datos'), 'Gracias. Guardamos tu correo y tu celular.')
+  assert.equal(document.querySelector<HTMLElement>('#declaracion-jurada')?.hidden, true)
+  dom.window.close()
+})
 
 test('al confirmar, la página deja los documentos y muestra que la preinscripción está confirmada', () => {
   const dom = abrirPaginaConServidor(servidorHastaElRecibo(() => PREINSCRIPCION_CONFIRMADA))
