@@ -1,4 +1,5 @@
 // H8: el egresado con la documentación lista pide su recibo y queda preinscrito.
+import { filaDeLaPreinscripcion } from '../preinscripcion/preinscripciones.ts'
 import { archivoVigente } from '../subir-documentos/documentos-subidos.ts'
 import type { CualDocumento } from '../subir-documentos/revisar-archivo.ts'
 import { abrirPestana, PROPIEDAD_ID_BD_INSCRIPCIONES } from './compartido.ts'
@@ -10,9 +11,11 @@ import {
   PREFIJO_DE_DECLARACION,
 } from './sesion.ts'
 
+const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
 const MENSAJE_DECLARACION_SIN_ACEPTAR = 'Primero acepta la declaración jurada para pedir tu recibo.'
+// Joel (19/12, P5): Pagos emite el recibo en un plazo máximo de 1 día hábil.
 const MENSAJE_PREINSCRIPCION_CONFIRMADA =
-  'Confirmamos tu preinscripción: pronto recibirás tu recibo.'
+  'Confirmamos tu preinscripción. En un plazo máximo de 1 día hábil te enviaremos a tu correo tu recibo de pago.'
 const NOMBRES_DE_LOS_ARCHIVOS: Readonly<Record<CualDocumento, string>> = {
   documentoDeIdentidad: 'tu documento de identidad',
   firma: 'tu firma',
@@ -44,5 +47,12 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
     const archivos = faltan.map((cual) => NOMBRES_DE_LOS_ARCHIVOS[cual]).join(' y ')
     return { confirmado: false, mensaje: `Antes de pedir tu recibo, sube ${archivos}.` }
   }
+  const preinscripciones = abrirPestana(
+    PropertiesService.getScriptProperties(),
+    PROPIEDAD_ID_BD_INSCRIPCIONES,
+    PESTANA_PREINSCRIPCIONES,
+  )
+  const [titulos = []] = preinscripciones.getDataRange().getValues()
+  preinscripciones.appendRow(filaDeLaPreinscripcion(titulos, documento, new Date()))
   return { confirmado: true, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
 }

@@ -7,7 +7,7 @@ import {
   googleEnMemoria,
   TITULOS_DE_PREINSCRIPCIONES,
 } from '../test/dobles-de-google.ts'
-import { cargarPaquete } from '../test/paquete.ts'
+import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
 type Contexto = Awaited<ReturnType<typeof cargarPaquete>>
 
@@ -67,4 +67,31 @@ test('confirmarPreinscripcion no confirma si falta un paso y dice cuál falta', 
     { confirmado: false, mensaje: 'Antes de pedir tu recibo, sube tu firma.' },
   ])
   assert.deepEqual(google.filasDePreinscripciones, [TITULOS_DE_PREINSCRIPCIONES])
+})
+
+// Como en la página: entra, confirma sus datos, acepta la DJ y sube sus dos archivos.
+function completarLosPasos(contexto: Contexto): string {
+  const sesion = aceptarLaDeclaracion(contexto)
+  subirElDocumentoDeIdentidad(contexto, sesion)
+  subirLaFirma(contexto, sesion)
+  return sesion
+}
+
+test('confirmarPreinscripcion con boleta confirma la preinscripción y la anota en "Preinscripciones"', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+
+  const respuesta = contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    confirmado: true,
+    mensaje:
+      'Confirmamos tu preinscripción. En un plazo máximo de 1 día hábil te enviaremos a tu correo tu recibo de pago.',
+  })
+  // AHORA_DE_PRUEBA es el lunes 21/12/2026 a las 10:00 de Lima.
+  assert.deepEqual(google.filasDePreinscripciones, [
+    TITULOS_DE_PREINSCRIPCIONES,
+    ['00000000', AHORA_DE_PRUEBA, 'Boleta', '', '', ''],
+  ])
 })

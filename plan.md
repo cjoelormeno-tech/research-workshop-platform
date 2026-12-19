@@ -1312,7 +1312,7 @@ Decisiones técnicas (en lenguaje llano):
 
 Pruebas:
 - [x] no confirma si falta un paso y dice cuál falta
-- [ ] confirma la preinscripción con boleta cuando todos los pasos están completos y la
+- [x] confirma la preinscripción con boleta cuando todos los pasos están completos y la
       anota en "Preinscripciones"
 - [ ] con factura, exige RUC de 11 dígitos, razón social y dirección fiscal, y los anota
 - [ ] envía el correo T1 al correo actualizado del egresado, con el nombre del taller como
