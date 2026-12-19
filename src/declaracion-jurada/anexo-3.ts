@@ -1,8 +1,9 @@
 // El texto del Anexo 3 del documento del taller: lo que el egresado declara bajo
 // juramento. Joel (13/12, pregunta 29): dice "Taller Trabajo de Investigación" y
-// "S/ 4,600" donde el Anexo 3 dice "taller de tesis" y "S/. 4600". Está en un solo
-// lugar para la DJ de la página (el empaquetado lo pone en ingreso.html) y para el PDF
-// de la DJ (H7).
+// "S/ 4,600" donde el Anexo 3 dice "taller de tesis" y "S/. 4600". Joel (19/12, P28): el
+// punto 5 dice "avance del trabajo de investigación" donde decía "avance de la tesis".
+// Está en un solo lugar para la DJ de la página (el empaquetado lo pone en ingreso.html)
+// y para el PDF de la DJ (H7).
 export const DECLARACIONES_DEL_ANEXO_3 = `<p>Ante Ud. con el debido respeto me presento y DECLARO BAJO JURAMENTO QUE:</p>
 <ol id="dj-declaraciones">
   <li>
@@ -20,8 +21,9 @@ export const DECLARACIONES_DEL_ANEXO_3 = `<p>Ante Ud. con el debido respeto me p
   </li>
   <li>
     Acepto que, en el desarrollo del Taller Trabajo de Investigación, estaré sujeto a las
-    evaluaciones del avance de la tesis, en caso no se me declare apto o no culmine el
-    proyecto por problemas de asistencia quedaré automáticamente desaprobado del mismo.
+    evaluaciones del avance del trabajo de investigación, en caso no se me declare apto o
+    no culmine el proyecto por problemas de asistencia quedaré automáticamente desaprobado
+    del mismo.
   </li>
   <li>Acepto que el costo del Taller Trabajo de Investigación es de S/ 4,600.</li>
   <li>

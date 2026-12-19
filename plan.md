@@ -560,8 +560,8 @@ Decisiones técnicas (en lenguaje llano):
   nadie aceptó la DJ anterior.
 
 Pruebas:
-- [ ] el punto 5 de la DJ habla de las evaluaciones del avance del trabajo de investigación,
-      no de la tesis
+- [x] el punto 5 de la DJ habla de las evaluaciones del avance del trabajo de investigación,
+      no de la tesis (también cambia el fragmento que vigila la DJ de la página de ingreso)
 - [ ] las etapas I y II siguen el cronograma del documento del taller: semanas 1 a 6 y 7 a 12
 - [ ] avisa que, si la convocatoria no llega al mínimo de 10 grupos, se extiende la fecha de
       inicio
