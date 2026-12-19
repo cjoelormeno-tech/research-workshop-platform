@@ -571,8 +571,8 @@ Pruebas:
 - [x] si la app responde que no hay convocatoria, la portada y "Inscríbete en línea" dicen
       "Pronto anunciaremos las nuevas fechas" y no se ve ninguna fecha (se comprobó que
       falla si se quita la regla que oculta de verdad lo marcado como oculto)
-- [ ] sin convocatoria, no se ve ningún botón "Inscríbete", y siguen a la vista el botón de
-      "Contáctanos" y el botón flotante de WhatsApp
+- [x] sin convocatoria, no se ve ningún botón "Inscríbete" ni la nota de inscripción 24/7, y
+      siguen a la vista el botón de "Contáctanos" y el botón flotante de WhatsApp
 
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe

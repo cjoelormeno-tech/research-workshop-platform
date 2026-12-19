@@ -223,6 +223,29 @@ test('si la app responde que no hay convocatoria, la portada y "Inscríbete en l
   assert.ok(pasos && estaALaVista(pasos))
 })
 
+test('sin convocatoria, no se ve ningún botón "Inscríbete" ni la nota de inscripción 24/7, y siguen a la vista el botón de "Contáctanos" y el flotante de WhatsApp', async () => {
+  const documento = await abrirLandingConLaApp(async () => ({
+    ok: true,
+    json: async () => SIN_CONVOCATORIA,
+  }))
+
+  const inscribete = [...documento.querySelectorAll('a')].filter(
+    (enlace) => textoVisible(enlace) === 'Inscríbete',
+  )
+  assert.notEqual(inscribete.length, 0)
+  assert.deepEqual(inscribete.filter(estaALaVista), [])
+  const nota = documento.querySelector('.nota-portada')
+  assert.ok(nota && !estaALaVista(nota), 'la nota "Inscripción en línea 24/7" no se ve')
+  // Joel (19/12, P42): se mantienen el botón de "Contáctanos" y el flotante de WhatsApp.
+  const contacto = elementoDeSeccion(documento, 'Contáctanos')
+  const masInformacion = [...(contacto?.querySelectorAll('a') ?? [])].find(
+    (enlace) => textoVisible(enlace) === 'Más información',
+  )
+  assert.ok(masInformacion && estaALaVista(masInformacion), 'se ve "Más información"')
+  const flotante = documento.querySelector('#whatsapp')
+  assert.ok(flotante && estaALaVista(flotante), 'se ve el botón flotante de WhatsApp')
+})
+
 test('el título y el subtítulo nuevos, con el cierre de inscripciones y pagos y el inicio de asesoría', () => {
   const documento = abrirLanding()
 
