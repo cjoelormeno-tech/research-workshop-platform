@@ -582,6 +582,13 @@ Salieron de la revisión de código:
 - [x] la línea del mínimo de 10 grupos va después de la que remite a la DJ, para que no
       parezca una condición de la DJ (se comprobó que falla si se invierten)
 
+Notas de la revisión para más adelante (con E5, cuando haya otra convocatoria):
+- Después del 03/02/2027, si la app no responde, la landing muestra las fechas escritas en
+  la página, ya vencidas, con los botones "Inscríbete" (ya era así antes de este cambio).
+  La app de ingreso igual dice "inscripciones cerradas".
+- "Esta primera edición es exclusiva para la Maestría en Solución de Conflictos" quedará
+  desactualizado después del piloto: preguntarle a Joel el texto para la siguiente.
+
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
   y la app en esa misma dirección, terminada en /inscripcion. Los registros los configura
