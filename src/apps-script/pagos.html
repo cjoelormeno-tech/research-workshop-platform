@@ -230,28 +230,35 @@
         seccion.hidden = false
       }
 
-      google.script.run
-        .withSuccessHandler((respuesta) => {
-          if (!respuesta.autorizado) {
-            mensajeDelPanel.textContent = respuesta.mensaje
-            return
-          }
-          mostrarLista(
-            seccionDePendientes,
-            respuesta.pendientes.map((pendiente) => filaDelPreinscrito(pendiente, [], 'Subir recibo')),
-          )
-          mostrarLista(
-            seccionConRecibo,
-            respuesta.conRecibo.map((conRecibo) =>
-              filaDelPreinscrito(conRecibo, [celda(conRecibo.numeroDeRecibo)], 'Reemplazar recibo'),
-            ),
-          )
-        })
-        .withFailureHandler(() => {
-          mensajeDelPanel.textContent =
-            'No pudimos abrir el panel. Revisa tu conexión y vuelve a cargar la página.'
-        })
-        .abrirPanelDePagos()
+      // Pide las listas al servidor y las muestra.
+      function cargarPanel() {
+        google.script.run
+          .withSuccessHandler((respuesta) => {
+            if (!respuesta.autorizado) {
+              mensajeDelPanel.textContent = respuesta.mensaje
+              return
+            }
+            mostrarLista(
+              seccionDePendientes,
+              respuesta.pendientes.map((pendiente) =>
+                filaDelPreinscrito(pendiente, [], 'Subir recibo'),
+              ),
+            )
+            mostrarLista(
+              seccionConRecibo,
+              respuesta.conRecibo.map((conRecibo) =>
+                filaDelPreinscrito(conRecibo, [celda(conRecibo.numeroDeRecibo)], 'Reemplazar recibo'),
+              ),
+            )
+          })
+          .withFailureHandler(() => {
+            mensajeDelPanel.textContent =
+              'No pudimos abrir el panel. Revisa tu conexión y vuelve a cargar la página.'
+          })
+          .abrirPanelDePagos()
+      }
+
+      cargarPanel()
     </script>
   </body>
 </html>
