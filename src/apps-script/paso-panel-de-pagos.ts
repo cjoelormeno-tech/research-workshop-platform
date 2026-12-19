@@ -3,17 +3,18 @@ import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
 import { documentosConRecibo, filaDelRecibo } from '../pagos/recibos.ts'
 import type { Comprobante } from '../preinscripcion/comprobante.ts'
-import { leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
+import { estaPreinscrito, leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
 import {
   abrirDatosActualizados,
   abrirPestana,
   abrirPreinscripciones,
+  esTextoCorto,
   leerEgresadosAlDia,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   ZONA_HORARIA_DE_LIMA,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
-import { abrirCarpetaPrivada } from './paso-subir-documentos.ts'
+import { abrirCarpetaPrivada, esArchivoEnBase64 } from './paso-subir-documentos.ts'
 
 // Joel (19/12, P2): los dos asistentes entran con la cuenta de Pagos, y Joel para
 // supervisar. Las cuentas van en la propiedad, separadas por comas, no en el repositorio.
@@ -21,6 +22,11 @@ const PROPIEDAD_CUENTAS_DE_PAGOS = 'CUENTAS_DE_PAGOS'
 const PESTANA_RECIBOS = 'Recibos'
 
 const SIN_ACCESO = { autorizado: false, mensaje: 'Sin acceso' } as const
+// Decisión técnica (19/12): el número del recibo de SAP, hasta 30 caracteres.
+const LONGITUD_MAXIMA_DEL_NUMERO_DE_RECIBO = 30
+const MENSAJE_RECIBO_ILEGIBLE =
+  'No pudimos leer el recibo. Elige el archivo otra vez e inténtalo de nuevo.'
+const MENSAJE_SIN_PREINSCRIPCION = 'Ese documento no tiene una preinscripción.'
 
 type Pendiente = {
   readonly documento: string
@@ -46,10 +52,15 @@ type SolicitudDeRecibo = {
 
 // El asistente sube el recibo que emitió en SAP: va a la carpeta privada con un nombre sin
 // datos personales, y la pestaña Recibos lo une con el egresado.
-export function subirRecibo(datos: SolicitudDeRecibo): { subido: boolean; mensaje: string } {
+export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string } {
   const propiedades = PropertiesService.getScriptProperties()
   if (!esCuentaDePagos(propiedades)) return { subido: false, mensaje: SIN_ACCESO.mensaje }
-  const { documento, numeroDeRecibo, contenido } = datos
+  const solicitud = leerSolicitudDeRecibo(datos)
+  if (solicitud === null) return { subido: false, mensaje: MENSAJE_RECIBO_ILEGIBLE }
+  const { documento, numeroDeRecibo, contenido } = solicitud
+  if (!estaPreinscrito(abrirPreinscripciones(propiedades), documento)) {
+    return { subido: false, mensaje: MENSAJE_SIN_PREINSCRIPCION }
+  }
   const bytes = Utilities.base64Decode(contenido)
   const nombre = `recibo-${Utilities.getUuid()}.pdf`
   const archivo = abrirCarpetaPrivada(propiedades).createFile(
@@ -59,6 +70,17 @@ export function subirRecibo(datos: SolicitudDeRecibo): { subido: boolean; mensaj
   const [titulos = []] = recibos.getDataRange().getValues()
   recibos.appendRow(filaDelRecibo(titulos, documento, numeroDeRecibo, archivo.getId()))
   return { subido: true, mensaje: 'El recibo quedó emitido.' }
+}
+
+// Lo que llega del navegador puede venir manipulado, aun desde una cuenta autorizada:
+// textos de largo razonable y el recibo en base64.
+function leerSolicitudDeRecibo(datos: unknown): SolicitudDeRecibo | null {
+  if (typeof datos !== 'object' || datos === null) return null
+  const { documento, numeroDeRecibo, contenido } = datos as Record<string, unknown>
+  if (!esTextoCorto(documento)) return null
+  if (!esTextoCorto(numeroDeRecibo, LONGITUD_MAXIMA_DEL_NUMERO_DE_RECIBO)) return null
+  if (!esArchivoEnBase64(contenido)) return null
+  return { documento, numeroDeRecibo, contenido }
 }
 
 // La cuenta de Google con que entró la persona. Apps Script la entrega vacía si no es del

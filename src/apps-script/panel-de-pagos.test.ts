@@ -164,3 +164,29 @@ test('subirRecibo no deja a una cuenta no autorizada', async () => {
   assert.equal(google.archivosEnDrive.length, archivosAntes)
   assert.equal(google.filasDeRecibos.length, 1)
 })
+
+test('subirRecibo rechaza datos que no son del tipo esperado y un egresado que no está preinscrito', async () => {
+  // Lo que llega del navegador puede venir manipulado, aun desde una cuenta autorizada.
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+  const recibo = { documento: '00000000', numeroDeRecibo: 'B001-0000001', contenido: PDF_DEL_RECIBO }
+
+  const ilegibles = [
+    null,
+    { ...recibo, documento: 12345678 },
+    { ...recibo, numeroDeRecibo: 'x'.repeat(31) },
+    { ...recibo, contenido: 'esto no es base64' },
+  ].map((datos) => contexto.subirRecibo(datos))
+  const sinPreinscripcion = contexto.subirRecibo({ ...recibo, documento: '00000009' })
+
+  const ilegible = {
+    subido: false,
+    mensaje: 'No pudimos leer el recibo. Elige el archivo otra vez e inténtalo de nuevo.',
+  }
+  assert.deepEqual(comoLoRecibeElNavegador(ilegibles), [ilegible, ilegible, ilegible, ilegible])
+  assert.deepEqual(comoLoRecibeElNavegador(sinPreinscripcion), {
+    subido: false,
+    mensaje: 'Ese documento no tiene una preinscripción.',
+  })
+  assert.equal(google.filasDeRecibos.length, 1)
+})
