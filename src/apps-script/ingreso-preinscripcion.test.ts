@@ -59,3 +59,52 @@ test('en el paso de documentos, la página ofrece boleta o factura y el botón "
   ])
   dom.window.close()
 })
+
+function elegirComprobante(dom: JSDOM, valor: 'boleta' | 'factura'): void {
+  const opcion = dom.window.document.querySelector<HTMLInputElement>(
+    `#formulario-de-recibo input[value="${valor}"]`,
+  )!
+  opcion.checked = true
+  opcion.dispatchEvent(new dom.window.Event('change', { bubbles: true }))
+}
+
+function escribir(dom: JSDOM, id: string, valor: string): void {
+  dom.window.document.querySelector<HTMLInputElement>(`#${id}`)!.value = valor
+}
+
+test('con factura, la página pide RUC, razón social y dirección fiscal y los envía', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPaginaConServidor(
+    servidorHastaElRecibo((datos) => {
+      recibidos.push(datos)
+      return { confirmado: false, mensaje: '' }
+    }),
+  )
+  llegarALosDocumentos(dom)
+  const datosDeLaFactura = dom.window.document.querySelector<HTMLElement>('#datos-de-la-factura')
+  const conBoleta = datosDeLaFactura?.hidden
+
+  elegirComprobante(dom, 'factura')
+  const conFactura = datosDeLaFactura?.hidden
+  escribir(dom, 'ruc', '20000000001')
+  escribir(dom, 'razon-social', 'Empresa Ficticia S.A.C.')
+  escribir(dom, 'direccion-fiscal', 'Av. Inventada 123, Lima')
+  pedirElRecibo(dom)
+
+  assert.equal(conBoleta, true, 'con boleta no se ven')
+  assert.equal(conFactura, false)
+  const largos = ['ruc', 'razon-social', 'direccion-fiscal'].map(
+    (id) => dom.window.document.querySelector<HTMLInputElement>(`#${id}`)?.maxLength,
+  )
+  assert.deepEqual(largos, [11, 150, 150])
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    {
+      sesion: 'sesion-ficticia-1',
+      comprobante: 'factura',
+      ruc: '20000000001',
+      razonSocial: 'Empresa Ficticia S.A.C.',
+      direccionFiscal: 'Av. Inventada 123, Lima',
+    },
+  ])
+  dom.window.close()
+})

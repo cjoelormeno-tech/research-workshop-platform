@@ -212,6 +212,15 @@
               <input name="comprobante" type="radio" value="factura" /> Factura
             </label>
           </fieldset>
+          <!-- Con factura, los datos de la empresa (Joel, 19/12, P11). -->
+          <div id="datos-de-la-factura" hidden>
+            <label for="ruc">RUC</label>
+            <input id="ruc" name="ruc" type="text" maxlength="11" inputmode="numeric" />
+            <label for="razon-social">Razón social</label>
+            <input id="razon-social" name="razonSocial" type="text" maxlength="150" />
+            <label for="direccion-fiscal">Dirección fiscal</label>
+            <input id="direccion-fiscal" name="direccionFiscal" type="text" maxlength="150" />
+          </div>
           <button type="submit">Documentación lista, emitir recibo</button>
         </form>
         <p id="mensaje-de-recibo" aria-live="polite"></p>
@@ -250,6 +259,7 @@
       const MILISEGUNDOS_PARA_SOLTAR_EL_PDF = 60 * 1000
       const formularioDeRecibo = document.getElementById('formulario-de-recibo')
       const mensajeDeRecibo = document.getElementById('mensaje-de-recibo')
+      const datosDeLaFactura = document.getElementById('datos-de-la-factura')
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -467,8 +477,19 @@
       formularioDeRecibo.addEventListener('submit', (evento) => {
         evento.preventDefault()
         const boton = formularioDeRecibo.querySelector('button')
-        const datos = { sesion, comprobante: formularioDeRecibo.elements.comprobante.value }
+        const campos = formularioDeRecibo.elements
+        const datos = { sesion, comprobante: campos.comprobante.value }
+        if (datos.comprobante === 'factura') {
+          datos.ruc = campos.ruc.value
+          datos.razonSocial = campos.razonSocial.value
+          datos.direccionFiscal = campos.direccionFiscal.value
+        }
         enviarPaso(boton, mensajeDeRecibo, 'confirmarPreinscripcion', datos, () => {})
+      })
+
+      // Los datos de la empresa se ven solo con factura.
+      formularioDeRecibo.addEventListener('change', () => {
+        datosDeLaFactura.hidden = formularioDeRecibo.elements.comprobante.value !== 'factura'
       })
     </script>
   </body>
