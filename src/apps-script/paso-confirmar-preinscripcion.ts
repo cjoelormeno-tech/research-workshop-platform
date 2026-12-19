@@ -18,9 +18,11 @@ import {
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
 } from './compartido.ts'
+import type { Propiedades } from './compartido.ts'
 import { enviarCorreo } from './correo.ts'
 import { PESTANA_DOCUMENTOS_SUBIDOS, SUBIDAS_MAXIMAS_EN_24_HORAS } from './paso-subir-documentos.ts'
 import { guardarElPdfUnico } from './pdf-unico.ts'
+import type { ArchivosVigentes } from './pdf-unico.ts'
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
@@ -101,20 +103,8 @@ async function confirmarConLaSesion(
   if (estaPreinscrito(preinscripciones, documento)) {
     return { confirmado: true, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
   }
-  const documentosSubidos = abrirPestana(
-    propiedades,
-    PROPIEDAD_ID_BD_INSCRIPCIONES,
-    PESTANA_DOCUMENTOS_SUBIDOS,
-  )
-  const idDelDocumentoDeIdentidad = archivoVigente(documentosSubidos, documento, 'documentoDeIdentidad')
-  const idDeLaFirma = archivoVigente(documentosSubidos, documento, 'firma')
-  if (idDelDocumentoDeIdentidad === undefined || idDeLaFirma === undefined) {
-    const faltan = [
-      ...(idDelDocumentoDeIdentidad === undefined ? [NOMBRES_DE_LOS_ARCHIVOS.documentoDeIdentidad] : []),
-      ...(idDeLaFirma === undefined ? [NOMBRES_DE_LOS_ARCHIVOS.firma] : []),
-    ]
-    return { confirmado: false, mensaje: `Antes de pedir tu recibo, sube ${faltan.join(' y ')}.` }
-  }
+  const archivos = leerArchivosVigentes(propiedades, documento)
+  if (typeof archivos === 'string') return { confirmado: false, mensaje: archivos }
   const revision = revisarComprobante(solicitudDeComprobante)
   if (!revision.valido) return { confirmado: false, mensaje: revision.mensaje }
   const fechas = leerFechasDeLaConvocatoriaVigente()
@@ -123,7 +113,7 @@ async function confirmarConLaSesion(
   const egresado = egresadoAlDia(propiedades, documento)
   // Joel (14/12): al confirmar, la carpeta privada guarda la DJ firmada con el documento,
   // aunque el egresado no la haya descargado.
-  if ((await guardarElPdfUnico(egresado, { idDeLaFirma, idDelDocumentoDeIdentidad })) === null) {
+  if ((await guardarElPdfUnico(egresado, archivos)) === null) {
     return { confirmado: false, mensaje: MENSAJE_LIMITE_DE_ARCHIVOS }
   }
   if (anotarSiEsNueva(preinscripciones, documento, revision.comprobante)) {
@@ -155,6 +145,28 @@ function leerComprobante(datos: unknown): SolicitudDeComprobante | null {
   )
   if (!sonTextos) return null
   return { comprobante, ...datosDeLaFactura } as SolicitudDeComprobante
+}
+
+// El documento de identidad y la firma vigentes, o el mensaje que dice cuáles faltan.
+function leerArchivosVigentes(
+  propiedades: Propiedades,
+  documento: string,
+): ArchivosVigentes | string {
+  const documentosSubidos = abrirPestana(
+    propiedades,
+    PROPIEDAD_ID_BD_INSCRIPCIONES,
+    PESTANA_DOCUMENTOS_SUBIDOS,
+  )
+  const idDelDocumentoDeIdentidad = archivoVigente(documentosSubidos, documento, 'documentoDeIdentidad')
+  const idDeLaFirma = archivoVigente(documentosSubidos, documento, 'firma')
+  if (idDelDocumentoDeIdentidad !== undefined && idDeLaFirma !== undefined) {
+    return { idDelDocumentoDeIdentidad, idDeLaFirma }
+  }
+  const faltan = [
+    ...(idDelDocumentoDeIdentidad === undefined ? [NOMBRES_DE_LOS_ARCHIVOS.documentoDeIdentidad] : []),
+    ...(idDeLaFirma === undefined ? [NOMBRES_DE_LOS_ARCHIVOS.firma] : []),
+  ]
+  return `Antes de pedir tu recibo, sube ${faltan.join(' y ')}.`
 }
 
 // La preinscripción ya está anotada: si un correo no sale (por ejemplo, sin cuota), el
