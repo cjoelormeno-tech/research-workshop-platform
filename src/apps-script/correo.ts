@@ -14,6 +14,16 @@ export function enviarCorreo(correo: Correo): void {
     MailApp.sendEmail(conFirma(correo, false))
     return
   }
-  const logo = DriveApp.getFileById(idDelLogo).getBlob()
+  let logo: GoogleAppsScript.Base.Blob
+  try {
+    logo = DriveApp.getFileById(idDelLogo).getBlob()
+  } catch (error) {
+    console.error(
+      `No se pudo leer el logo de la propiedad ${PROPIEDAD_ID_LOGO_CORREO}: el correo salió sin el logo.`,
+      String(error),
+    )
+    MailApp.sendEmail(conFirma(correo, false))
+    return
+  }
   MailApp.sendEmail({ ...conFirma(correo, true), inlineImages: { [CLAVE_DEL_LOGO]: logo } })
 }

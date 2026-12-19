@@ -289,6 +289,25 @@ test('sin la propiedad ID_LOGO_CORREO, el correo T1 sale sin logo y lo registra'
   ])
 })
 
+test('si el logo no se puede leer de Drive, el correo sale sin logo y lo registra', async () => {
+  // Por ejemplo, alguien borró el logo del Drive de la cuenta dueña.
+  const google = googleEnMemoria()
+  google.propiedades.setProperty('ID_LOGO_CORREO', 'id-de-un-logo-que-ya-no-esta')
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+
+  await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  const correo = correoT1(google)
+  assert.ok(correo.htmlBody.trimEnd().endsWith('<p>Atentamente,</p>'), correo.htmlBody)
+  assert.equal(correo.inlineImages, undefined)
+  assert.equal(google.correosEnviados.length, 2)
+  assert.deepEqual(google.errores, [
+    'No se pudo leer el logo de la propiedad ID_LOGO_CORREO: el correo salió sin el logo. Error: No se encontró el archivo.',
+    'No se pudo leer el logo de la propiedad ID_LOGO_CORREO: el correo salió sin el logo. Error: No se encontró el archivo.',
+  ])
+})
+
 test('avisa a Pagos que hay un recibo por emitir, con el nombre y el comprobante, sin el número de documento', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

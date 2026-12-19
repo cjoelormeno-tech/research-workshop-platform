@@ -1362,7 +1362,7 @@ Pruebas que salieron de las revisiones de código y de seguridad (19/12):
       con "=" sería una fórmula en la hoja de Pagos)
 - [x] si falla un correo, el registro no guarda direcciones de correo (MailApp las pone en
       el mensaje de error)
-- [ ] si el logo no se puede leer de Drive, el correo sale sin logo y lo registra
+- [x] si el logo no se puede leer de Drive, el correo sale sin logo y lo registra
 - [ ] si el documento o la firma cambian mientras se arma el PDF único, no confirma y pide
       volver a pulsar el botón
 - [ ] subirDocumento revisa con el candado puesto que no esté preinscrito
