@@ -358,6 +358,7 @@ export function googleEnMemoria(
       ID_CARPETA_DOCUMENTOS: ID_DE_LA_CARPETA_DE_DOCUMENTOS,
       SECRETO_INTENTOS: SECRETO_DE_PRUEBA,
       CORREO_PAGOS: 'pagos@example.com',
+      CUENTAS_DE_PAGOS: 'pagos@example.com,supervision@example.com',
     },
     (uso, clave) => {
       if (clave.startsWith('intentos_') && !candado.tomado) usosSinCandado.push(uso)
@@ -416,6 +417,9 @@ export function googleEnMemoria(
   }
   // Los correos que la app manda con MailApp.sendEmail(mensaje): aquí no sale ninguno.
   const correosEnviados: CorreoEnMemoria[] = []
+  // La cuenta de Google con que entra la persona (Session.getActiveUser). Un egresado entra
+  // sin cuenta del dominio: Apps Script la entrega vacía.
+  const cuentaQueEntra = { correo: '' }
   const globales = {
     console: {
       error: (...partes: unknown[]) => errores.push(unirPartes(partes)),
@@ -427,6 +431,7 @@ export function googleEnMemoria(
     LockService: { getScriptLock: () => candado },
     MailApp: { sendEmail: (correo: CorreoEnMemoria) => correosEnviados.push(correo) },
     PropertiesService: { getScriptProperties: () => propiedades },
+    Session: { getActiveUser: () => ({ getEmail: () => cuentaQueEntra.correo }) },
     SpreadsheetApp: {
       openById: (id: string) => ({
         getSheetByName: (nombre: string) => hojas[`${id}/${nombre}`] ?? null,
@@ -451,6 +456,7 @@ export function googleEnMemoria(
     filasDeDocumentosSubidos,
     filasDePreinscripciones,
     correosEnviados,
+    cuentaQueEntra,
     bdInscripciones,
     candado,
     usosSinCandado,

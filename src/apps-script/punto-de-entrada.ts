@@ -12,6 +12,7 @@ export { confirmarPreinscripcion } from './paso-confirmar-preinscripcion.ts'
 export { aceptarDeclaracion } from './paso-declaracion-jurada.ts'
 export { descargarDeclaracion } from './paso-descargar-declaracion.ts'
 export { ingresarALaApp } from './paso-ingreso.ts'
+export { abrirPanelDePagos } from './paso-panel-de-pagos.ts'
 export { subirDocumento } from './paso-subir-documentos.ts'
 
 const PAGINA_DE_INGRESO = 'ingreso'
