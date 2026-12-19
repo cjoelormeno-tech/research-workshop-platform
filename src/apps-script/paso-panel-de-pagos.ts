@@ -112,6 +112,14 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   const { formato } = revision
   // Un nombre sin el documento ni el nombre del egresado, como los archivos de H6.
   const nombre = `recibo-${Utilities.getUuid()}.${formato}`
+  const archivo = Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre)
+  // El egresado recibe el recibo con un nombre claro, no el interno de la carpeta.
+  const adjunto = Utilities.newBlob(bytes, TIPOS_MIME[formato], `recibo-de-pago.${formato}`)
+  const enviarElCorreo = (reemplazaAlAnterior: boolean) =>
+    enviarCorreo(correoDelRecibo(egresado, fechas, urlDeLaApp, reemplazaAlAnterior), [
+      adjunto,
+      ...guiaDePagos,
+    ])
   const recibos = abrirRecibos(propiedades)
   const carpeta = abrirCarpetaPrivada(propiedades)
   // Dos subidas a la vez leerían el mismo recibo vigente y enviarían dos correos: de la
@@ -119,40 +127,55 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   const candado = LockService.getScriptLock()
   candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
   try {
-    const vigente = recibosVigentes(recibos).get(documento)
-    // Los dos asistentes ven la misma lista: si el recibo cambió desde que se abrió el
-    // panel, otro ya lo subió.
-    if ((vigente ?? '') !== solicitud.reciboVigente) {
-      return { subido: false, mensaje: MENSAJE_OTRO_ASISTENTE_YA_SUBIO }
-    }
-    const reemplazaAlAnterior = vigente !== undefined
-    const archivo = carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre))
-    // "Recibo emitido" quiere decir que el egresado lo recibió: el correo sale antes de
-    // anotarlo. El egresado recibe el recibo con un nombre claro, no el interno de la carpeta.
-    try {
-      enviarCorreo(correoDelRecibo(egresado, fechas, urlDeLaApp, reemplazaAlAnterior), [
-        Utilities.newBlob(bytes, TIPOS_MIME[formato], `recibo-de-pago.${formato}`),
-        ...guiaDePagos,
-      ])
-    } catch (error) {
-      console.error('No se pudo enviar el correo del recibo.', sinDirecciones(String(error)))
-      archivo.setTrashed(true)
-      return { subido: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
-    }
-    const [titulos = []] = recibos.getDataRange().getValues()
-    recibos.appendRow(
-      filaDelRecibo(titulos, {
-        documento,
-        numeroDeRecibo,
-        idDelArchivo: archivo.getId(),
-        fecha: new Date(),
-        cuenta,
-      }),
-    )
-    return { subido: true, mensaje: 'El recibo quedó emitido.' }
+    const { reciboVigente } = solicitud
+    const recibo = { documento, numeroDeRecibo, reciboVigente, cuenta, archivo }
+    return emitirRecibo(recibos, carpeta, recibo, enviarElCorreo)
   } finally {
     candado.releaseLock()
   }
+}
+
+type ReciboPorEmitir = {
+  readonly documento: string
+  readonly numeroDeRecibo: string
+  readonly reciboVigente: string
+  readonly cuenta: string
+  readonly archivo: GoogleAppsScript.Base.Blob
+}
+
+// Con el candado puesto: guarda el recibo, se lo envía al egresado y lo anota.
+function emitirRecibo(
+  recibos: GoogleAppsScript.Spreadsheet.Sheet,
+  carpeta: GoogleAppsScript.Drive.Folder,
+  recibo: ReciboPorEmitir,
+  enviarElCorreo: (reemplazaAlAnterior: boolean) => void,
+): { subido: boolean; mensaje: string } {
+  const vigente = recibosVigentes(recibos).get(recibo.documento)
+  // Los dos asistentes ven la misma lista: si el recibo cambió desde que se abrió el panel,
+  // otro ya lo subió.
+  if ((vigente ?? '') !== recibo.reciboVigente) {
+    return { subido: false, mensaje: MENSAJE_OTRO_ASISTENTE_YA_SUBIO }
+  }
+  const archivo = carpeta.createFile(recibo.archivo)
+  // "Recibo emitido" quiere decir que el egresado lo recibió: el correo sale antes de anotarlo.
+  try {
+    enviarElCorreo(vigente !== undefined)
+  } catch (error) {
+    console.error('No se pudo enviar el correo del recibo.', sinDirecciones(String(error)))
+    archivo.setTrashed(true)
+    return { subido: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
+  }
+  const [titulos = []] = recibos.getDataRange().getValues()
+  recibos.appendRow(
+    filaDelRecibo(titulos, {
+      documento: recibo.documento,
+      numeroDeRecibo: recibo.numeroDeRecibo,
+      idDelArchivo: archivo.getId(),
+      fecha: new Date(),
+      cuenta: recibo.cuenta,
+    }),
+  )
+  return { subido: true, mensaje: 'El recibo quedó emitido.' }
 }
 
 function abrirRecibos(propiedades: Propiedades) {
