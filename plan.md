@@ -1498,7 +1498,7 @@ Pruebas:
 - [x] envía el recibo al egresado con el monto, la fecha límite, el botón para subir el
       comprobante y la guía de pagos adjunta
 - [x] sin la guía de pagos (falta `ID_GUIA_DE_PAGOS`), el correo sale sin ella y lo registra
-- [ ] si el correo del recibo no sale, el panel lo dice y el error se registra sin datos
+- [x] si el correo del recibo no sale, el panel lo dice y el error se registra sin datos
       personales
 - [ ] rechaza un recibo en un formato no permitido
 - [ ] reemplazar el recibo, sin comprobante subido, envía el nuevo con la nota "Este recibo

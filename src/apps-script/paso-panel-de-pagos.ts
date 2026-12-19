@@ -18,7 +18,7 @@ import {
   ZONA_HORARIA_DE_LIMA,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
-import { enviarCorreo } from './correo.ts'
+import { enviarCorreo, sinDirecciones } from './correo.ts'
 import { abrirCarpetaPrivada, esArchivoEnBase64 } from './paso-subir-documentos.ts'
 
 // Joel (19/12, P2): los dos asistentes entran con la cuenta de Pagos, y Joel para
@@ -37,6 +37,8 @@ const MENSAJE_RECIBO_ILEGIBLE =
   'No pudimos leer el recibo. Elige el archivo otra vez e inténtalo de nuevo.'
 const MENSAJE_SIN_PREINSCRIPCION = 'Ese documento no tiene una preinscripción.'
 const MENSAJE_SIN_NUMERO_DE_RECIBO = 'Escribe el número del recibo de SAP.'
+const MENSAJE_CORREO_SIN_ENVIAR =
+  'No pudimos enviar el recibo al correo del egresado. Inténtalo de nuevo en unos minutos.'
 
 type Pendiente = {
   readonly documento: string
@@ -86,14 +88,21 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   const archivo = abrirCarpetaPrivada(propiedades).createFile(
     Utilities.newBlob(bytes, 'application/pdf', nombre),
   )
+  // "Recibo emitido" quiere decir que el egresado lo recibió: el correo sale antes de
+  // anotarlo. El egresado recibe el recibo con un nombre claro, no el interno de la carpeta.
+  try {
+    enviarCorreo(correoDelRecibo(egresado, fechas, urlDeLaApp), [
+      Utilities.newBlob(bytes, 'application/pdf', 'recibo-de-pago.pdf'),
+      ...guiaDePagos,
+    ])
+  } catch (error) {
+    console.error('No se pudo enviar el correo del recibo.', sinDirecciones(String(error)))
+    archivo.setTrashed(true)
+    return { subido: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
+  }
   const recibos = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS)
   const [titulos = []] = recibos.getDataRange().getValues()
   recibos.appendRow(filaDelRecibo(titulos, documento, numeroDeRecibo, archivo.getId()))
-  // El egresado recibe el recibo con un nombre claro, no el interno de la carpeta.
-  enviarCorreo(correoDelRecibo(egresado, fechas, urlDeLaApp), [
-    Utilities.newBlob(bytes, 'application/pdf', 'recibo-de-pago.pdf'),
-    ...guiaDePagos,
-  ])
   return { subido: true, mensaje: 'El recibo quedó emitido.' }
 }
 

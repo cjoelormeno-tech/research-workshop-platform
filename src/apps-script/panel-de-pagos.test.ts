@@ -282,3 +282,32 @@ test('sin la propiedad ID_GUIA_DE_PAGOS, el correo del recibo sale sin la guía 
     google.avisos.join('\n'),
   )
 })
+
+test('si el correo del recibo no sale, el panel lo dice, el egresado sigue pendiente y el error se registra sin datos personales', async () => {
+  // "Recibo emitido" quiere decir que el egresado lo recibió: si no, Pagos lo vuelve a subir.
+  const google = googleConTresPreinscritos()
+  const direccionRechazada = {
+    sendEmail(correo: { to: string }) {
+      throw new Error(`Invalid email: ${correo.to}`)
+    },
+  }
+  const contexto = await cargarPaquete({ ...google.globales, MailApp: direccionRechazada })
+
+  const respuesta = contexto.subirRecibo({
+    documento: '00000000',
+    numeroDeRecibo: 'B001-0000001',
+    contenido: PDF_DEL_RECIBO,
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    subido: false,
+    mensaje:
+      'No pudimos enviar el recibo al correo del egresado. Inténtalo de nuevo en unos minutos.',
+  })
+  assert.equal(google.filasDeRecibos.length, 1)
+  // El archivo guardado va a la papelera: no queda un recibo sin su fila.
+  assert.deepEqual(google.archivosEnLaPapelera, [google.archivosEnDrive.at(-1)?.id])
+  assert.deepEqual(google.errores, [
+    'No se pudo enviar el correo del recibo. Error: Invalid email: [correo]',
+  ])
+})
