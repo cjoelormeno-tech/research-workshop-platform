@@ -41,20 +41,20 @@ const MENSAJE_SIN_NUMERO_DE_RECIBO = 'Escribe el número del recibo de SAP.'
 const MENSAJE_CORREO_SIN_ENVIAR =
   'No pudimos enviar el recibo al correo del egresado. Inténtalo de nuevo en unos minutos.'
 
-type Pendiente = {
+type Preinscrito = {
   readonly documento: string
   readonly nombre: string
   readonly preinscritoEl: string
   readonly comprobante: Comprobante
 }
 
-type ConRecibo = Pendiente & { readonly numeroDeRecibo: string }
+type ConRecibo = Preinscrito & { readonly numeroDeRecibo: string }
 
 type Panel =
   | typeof SIN_ACCESO
   | {
       readonly autorizado: true
-      readonly pendientes: Pendiente[]
+      readonly pendientes: Preinscrito[]
       readonly conRecibo: ConRecibo[]
     }
 
@@ -99,7 +99,7 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   const { formato } = revision
   // Un nombre sin el documento ni el nombre del egresado, como los archivos de H6.
   const nombre = `recibo-${Utilities.getUuid()}.${formato}`
-  const recibos = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS)
+  const recibos = abrirRecibos(propiedades)
   const reemplazaAlAnterior = recibosVigentes(recibos).has(documento)
   const archivo = abrirCarpetaPrivada(propiedades).createFile(
     Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre),
@@ -127,6 +127,10 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
     }),
   )
   return { subido: true, mensaje: 'El recibo quedó emitido.' }
+}
+
+function abrirRecibos(propiedades: Propiedades) {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS)
 }
 
 // La guía de pagos, o ninguna si falta la propiedad (y lo registra): la universidad la
@@ -168,11 +172,9 @@ function cuentaDePagos(propiedades: Propiedades): string | null {
 // Los preinscritos, del más antiguo al más reciente: los que esperan su recibo y los que ya
 // lo tienen, con el número del vigente (Joel, 19/12, P13: se puede reemplazar).
 function preinscritosDelPanel(propiedades: Propiedades) {
-  const vigentes = recibosVigentes(
-    abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS),
-  )
+  const vigentes = recibosVigentes(abrirRecibos(propiedades))
   const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
-  const preinscritos: Pendiente[] = leerPreinscripciones(abrirPreinscripciones(propiedades))
+  const preinscritos: Preinscrito[] = leerPreinscripciones(abrirPreinscripciones(propiedades))
     .sort((una, otra) => una.fecha.getTime() - otra.fecha.getTime())
     .map((preinscripcion) => {
       const egresado = egresados.find((candidato) => candidato.documento === preinscripcion.documento)
