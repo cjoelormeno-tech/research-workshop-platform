@@ -239,6 +239,8 @@
         <h2>Tu preinscripción está confirmada</h2>
         <p id="mensaje-de-preinscripcion" aria-live="polite"></p>
       </section>
+      <!-- H8: en una computadora compartida, el egresado cierra su sesión al terminar. -->
+      <button id="terminar" type="button" hidden>Terminar</button>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
         Escríbenos por WhatsApp
@@ -276,6 +278,9 @@
       const datosDeLaFactura = document.getElementById('datos-de-la-factura')
       const seccionDePreinscripcion = document.getElementById('preinscripcion-confirmada')
       const mensajeDePreinscripcion = document.getElementById('mensaje-de-preinscripcion')
+      const botonTerminar = document.getElementById('terminar')
+      const MENSAJE_SESION_CERRADA =
+        'Cerraste tu sesión. Para volver, ingresa con tu documento y tu fecha de nacimiento.'
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -338,9 +343,18 @@
         seccionDeDatos.hidden = true
         seccionDeDeclaracion.hidden = true
         seccionDeDocumentos.hidden = true
+        seccionDePreinscripcion.hidden = true
+        botonTerminar.hidden = true
         formulario.hidden = false
         mensaje.textContent = mensajeDelServidor
       }
+
+      // El servidor borra la sesión; la página no espera su respuesta para volver al ingreso.
+      botonTerminar.addEventListener('click', () => {
+        google.script.run.cerrarSesion({ sesion })
+        sesion = null
+        volverAlIngreso(MENSAJE_SESION_CERRADA)
+      })
 
       formulario.addEventListener('submit', (evento) => {
         evento.preventDefault()
@@ -355,6 +369,7 @@
             boton.disabled = false
             if (resultado.sesion) {
               sesion = resultado.sesion
+              botonTerminar.hidden = false
               // El documento y la fecha son la llave del egresado: en una computadora
               // compartida no deben quedar escritos para quien llegue después.
               formulario.reset()

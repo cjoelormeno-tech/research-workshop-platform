@@ -119,6 +119,45 @@ const PREINSCRIPCION_CONFIRMADA = {
     'Confirmamos tu preinscripción. En un plazo máximo de 1 día hábil te enviaremos a tu correo tu recibo de pago.',
 }
 
+test('el botón "Terminar" cierra la sesión también en el servidor y vuelve al ingreso', () => {
+  // En una computadora compartida, quien llegue después no ve ni usa lo del egresado anterior.
+  const cerradas: unknown[] = []
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => CONFIRMACION_CON_DJ,
+      aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+      confirmarPreinscripcion: () => PREINSCRIPCION_CONFIRMADA,
+      cerrarSesion: (datos) => {
+        cerradas.push(datos)
+        return { cerrado: true }
+      },
+    }),
+  )
+  const { document } = dom.window
+  const terminar = document.querySelector<HTMLButtonElement>('#terminar')
+  const antesDeIngresar = terminar?.hidden
+  llegarALosDocumentos(dom)
+  pedirElRecibo(dom)
+  const conLaSesion = terminar?.hidden
+
+  terminar?.click()
+
+  assert.deepEqual([antesDeIngresar, conLaSesion, terminar?.hidden], [true, false, true])
+  assert.deepEqual(JSON.parse(JSON.stringify(cerradas)), [{ sesion: 'sesion-ficticia-1' }])
+  const ocultas = ['confirmar-datos', 'declaracion-jurada', 'subir-documentos', 'preinscripcion-confirmada']
+  assert.deepEqual(
+    ocultas.map((id) => document.querySelector<HTMLElement>(`#${id}`)?.hidden),
+    [true, true, true, true],
+  )
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-ingreso')?.hidden, false)
+  assert.equal(
+    textoDe(dom, 'mensaje'),
+    'Cerraste tu sesión. Para volver, ingresa con tu documento y tu fecha de nacimiento.',
+  )
+  dom.window.close()
+})
+
 // Lo que responde ingresarALaApp a quien ya se preinscribió (Joel, 19/12, P6).
 const BIENVENIDA_PREINSCRITA = {
   ...BIENVENIDA,
