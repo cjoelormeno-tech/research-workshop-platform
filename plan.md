@@ -1338,7 +1338,7 @@ Pruebas:
 - [x] al volver a entrar, ingresarALaApp dice que la preinscripción está confirmada
 - [x] ya preinscrito, confirmarDatos guarda el correo y el celular nuevos, pero no cambia
       los nombres
-- [ ] confirmarPreinscripcion rechaza datos que no son del tipo esperado
+- [x] confirmarPreinscripcion rechaza datos que no son del tipo esperado
 - [ ] ante un error inesperado, confirmarPreinscripcion registra el contexto sin datos
       personales y muestra un mensaje genérico
 - [ ] con BD_Inscripciones fuera de la hora de Lima, no anota la preinscripción (como las

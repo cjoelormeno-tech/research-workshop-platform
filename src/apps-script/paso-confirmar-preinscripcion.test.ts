@@ -461,6 +461,48 @@ test('ya preinscrito, confirmarDatos guarda el correo y el celular nuevos, pero 
   ])
 })
 
+test('confirmarPreinscripcion rechaza datos que no son del tipo esperado', async () => {
+  // Lo que llega del navegador puede venir manipulado.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+  const pedirElRecibo = async (datos: unknown) =>
+    comoLoRecibeElNavegador(await contexto.confirmarPreinscripcion(datos))
+
+  const sinSesionValida = [
+    null,
+    'sesion-ficticia-1',
+    {},
+    { sesion: 1, comprobante: 'boleta' },
+    { sesion: 'x'.repeat(101), comprobante: 'boleta' },
+  ]
+  const conComprobanteInvalido = [
+    { sesion, comprobante: 'recibo' },
+    { sesion, comprobante: 1 },
+    { sesion, ...FACTURA, ruc: 20000000001 },
+    { sesion, ...FACTURA, razonSocial: 'x'.repeat(151) },
+    { sesion, ...FACTURA, direccionFiscal: ['Av. Inventada 123'] },
+  ]
+
+  for (const datos of sinSesionValida) {
+    assert.deepEqual(await pedirElRecibo(datos), {
+      confirmado: false,
+      sesionVencida: true,
+      mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+    })
+  }
+  for (const datos of conComprobanteInvalido) {
+    assert.deepEqual(await pedirElRecibo(datos), {
+      confirmado: false,
+      mensaje:
+        'Revisa tu comprobante: elige boleta o factura y, con factura, escribe el RUC, la razón ' +
+        'social y la dirección fiscal (hasta 150 caracteres cada uno).',
+    })
+  }
+  assert.deepEqual(google.filasDePreinscripciones, [TITULOS_DE_PREINSCRIPCIONES])
+  assert.deepEqual(google.correosEnviados, [])
+})
+
 test('el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la convocatoria vigente', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

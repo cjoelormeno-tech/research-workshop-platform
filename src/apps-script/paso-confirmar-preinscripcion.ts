@@ -11,6 +11,8 @@ import {
   abrirPestana,
   egresadoAlDia,
   ESPERA_MAXIMA_POR_EL_CANDADO_MS,
+  esTextoCorto,
+  LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
   PESTANA_PREINSCRIPCIONES,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
@@ -38,6 +40,11 @@ const MENSAJE_INSCRIPCION_CERRADA =
 const MENSAJE_LIMITE_DE_ARCHIVOS =
   'Hoy ya no podemos registrar tu preinscripción: llegaste al límite de ' +
   `${SUBIDAS_MAXIMAS_EN_24_HORAS} archivos en 24 horas. Vuelve a intentarlo mañana o escríbenos por WhatsApp.`
+// Decisión técnica (19/12): la razón social y la dirección fiscal, hasta 150 caracteres.
+const LONGITUD_MAXIMA_DE_UN_DATO_DE_LA_FACTURA = 150
+const MENSAJE_COMPROBANTE_ILEGIBLE =
+  'Revisa tu comprobante: elige boleta o factura y, con factura, escribe el RUC, la razón ' +
+  `social y la dirección fiscal (hasta ${LONGITUD_MAXIMA_DE_UN_DATO_DE_LA_FACTURA} caracteres cada uno).`
 const NOMBRES_DE_LOS_ARCHIVOS: Readonly<Record<CualDocumento, string>> = {
   documentoDeIdentidad: 'tu documento de identidad',
   firma: 'tu firma',
@@ -49,9 +56,12 @@ type RespuestaDePreinscripcion =
 
 // Es asíncrona porque arma el PDF único con pdf-lib (H7b), como descargarDeclaracion.
 export async function confirmarPreinscripcion(datos: unknown): Promise<RespuestaDePreinscripcion> {
-  const { sesion, ...solicitudDeComprobante } = datos as SolicitudDeComprobante & {
-    sesion: string
+  const sesion = leerSesion(datos)
+  if (sesion === null) {
+    return { confirmado: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
   }
+  const solicitudDeComprobante = leerComprobante(datos)
+  if (solicitudDeComprobante === null) return { confirmado: false, mensaje: MENSAJE_COMPROBANTE_ILEGIBLE }
   const documento = documentoDeLaSesion(sesion)
   if (documento === null) {
     return { confirmado: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
@@ -101,6 +111,26 @@ export async function confirmarPreinscripcion(datos: unknown): Promise<Respuesta
     enviarCorreo(avisoAPagos(egresado, revision.comprobante, correoDePagos))
   }
   return { confirmado: true, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
+}
+
+// Lo que llega del navegador puede venir manipulado: un código de sesión de largo
+// razonable. Lo demás se trata como un código inventado.
+function leerSesion(datos: unknown): string | null {
+  if (typeof datos !== 'object' || datos === null) return null
+  const { sesion } = datos as Record<string, unknown>
+  return esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO) ? sesion : null
+}
+
+// Boleta o factura, y los datos de la factura como textos de largo razonable (o ausentes).
+function leerComprobante(datos: unknown): SolicitudDeComprobante | null {
+  const { comprobante, ruc, razonSocial, direccionFiscal } = datos as Record<string, unknown>
+  if (comprobante !== 'boleta' && comprobante !== 'factura') return null
+  const datosDeLaFactura = { ruc, razonSocial, direccionFiscal }
+  const sonTextos = Object.values(datosDeLaFactura).every(
+    (valor) => valor === undefined || esTextoCorto(valor, LONGITUD_MAXIMA_DE_UN_DATO_DE_LA_FACTURA),
+  )
+  if (!sonTextos) return null
+  return { comprobante, ...datosDeLaFactura } as SolicitudDeComprobante
 }
 
 // Dos clics a la vez verían los dos que aún no hay fila: de la revisión a la fila nueva,
