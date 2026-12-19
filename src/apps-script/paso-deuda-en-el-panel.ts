@@ -27,7 +27,8 @@ const MENSAJE_SIN_CAPTURA = 'Sube la captura de la deuda en SAP.'
 const MENSAJE_CAPTURA_ILEGIBLE =
   'No pudimos leer la captura. Elige el archivo otra vez e inténtalo de nuevo.'
 // Joel (11/12): la deuda se revisa en SAP antes de emitir el recibo.
-const MENSAJE_YA_TIENE_RECIBO = 'Ese egresado ya tiene su recibo: la deuda se marca antes de emitirlo.'
+const MENSAJE_YA_TIENE_RECIBO =
+  'Ese egresado ya tiene su recibo: la deuda se marca antes de emitirlo.'
 const MENSAJE_CORREO_SIN_ENVIAR =
   'No pudimos enviar el aviso al correo del egresado. Inténtalo de nuevo en unos minutos.'
 
@@ -51,6 +52,12 @@ export function marcarDeuda(datos: unknown): RespuestaDeLaMarca {
   const egresado = egresadoAlDia(propiedades, documento)
   const fechas = leerFechasDeLaConvocatoriaVigente()
   if (!fechas) throw new Error('No hay una convocatoria vigente en BD_Calendario.')
+  // En la carpeta, un nombre sin el documento ni el nombre del egresado, como el recibo.
+  const nombre = `deuda-${Utilities.getUuid()}.${formato}`
+  const captura = Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre)
+  // El egresado recibe la captura con un nombre claro.
+  const adjunto = Utilities.newBlob(bytes, TIPOS_MIME[formato], `detalle-de-la-deuda.${formato}`)
+  const enviarElAviso = () => enviarCorreo(correoDeLaDeuda(egresado, fechas), [adjunto])
   const recibos = abrirRecibos(propiedades)
   const deudas = abrirDeudas(propiedades)
   const carpeta = abrirCarpetaPrivada(propiedades)
@@ -59,30 +66,45 @@ export function marcarDeuda(datos: unknown): RespuestaDeLaMarca {
   const candado = LockService.getScriptLock()
   candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
   try {
-    if (recibosVigentes(recibos).has(documento)) {
-      return { marcado: false, mensaje: MENSAJE_YA_TIENE_RECIBO }
-    }
-    // En la carpeta, un nombre sin el documento ni el nombre del egresado, como el recibo.
-    const nombre = `deuda-${Utilities.getUuid()}.${formato}`
-    const captura = carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre))
-    // El egresado recibe la captura con un nombre claro.
-    const adjunto = Utilities.newBlob(bytes, TIPOS_MIME[formato], `detalle-de-la-deuda.${formato}`)
-    // "Deuda avisada" quiere decir que el egresado recibió el aviso: el correo sale antes de
-    // anotar la marca.
-    try {
-      enviarCorreo(correoDeLaDeuda(egresado, fechas), [adjunto])
-    } catch (error) {
-      console.error('No se pudo enviar el correo de la deuda.', sinDirecciones(String(error)))
-      captura.setTrashed(true)
-      return { marcado: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
-    }
-    const [titulos = []] = deudas.getDataRange().getValues()
-    const deuda = { documento, idDeLaCaptura: captura.getId(), fecha: new Date(), cuenta }
-    deudas.appendRow(filaDeLaDeuda(titulos, deuda))
-    return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
+    return avisarDeLaDeuda(recibos, deudas, carpeta, { documento, cuenta, captura }, enviarElAviso)
   } finally {
     candado.releaseLock()
   }
+}
+
+type DeudaPorAvisar = {
+  readonly documento: string
+  readonly cuenta: string
+  readonly captura: GoogleAppsScript.Base.Blob
+}
+
+// Con el candado puesto: revisa que siga sin recibo, guarda la captura, avisa al egresado y
+// anota la marca.
+function avisarDeLaDeuda(
+  recibos: GoogleAppsScript.Spreadsheet.Sheet,
+  deudas: GoogleAppsScript.Spreadsheet.Sheet,
+  carpeta: GoogleAppsScript.Drive.Folder,
+  deuda: DeudaPorAvisar,
+  enviarElAviso: () => void,
+): RespuestaDeLaMarca {
+  if (recibosVigentes(recibos).has(deuda.documento)) {
+    return { marcado: false, mensaje: MENSAJE_YA_TIENE_RECIBO }
+  }
+  const captura = carpeta.createFile(deuda.captura)
+  // "Deuda avisada" quiere decir que el egresado recibió el aviso: el correo sale antes de
+  // anotar la marca.
+  try {
+    enviarElAviso()
+  } catch (error) {
+    console.error('No se pudo enviar el correo de la deuda.', sinDirecciones(String(error)))
+    captura.setTrashed(true)
+    return { marcado: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
+  }
+  const [titulos = []] = deudas.getDataRange().getValues()
+  const { documento, cuenta } = deuda
+  const marca = { documento, idDeLaCaptura: captura.getId(), fecha: new Date(), cuenta }
+  deudas.appendRow(filaDeLaDeuda(titulos, marca))
+  return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
 }
 
 // Lo que llega del navegador puede venir manipulado, aun desde una cuenta autorizada. Sin
