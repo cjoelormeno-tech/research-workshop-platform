@@ -10,6 +10,7 @@ import type { FechasEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import { abrirPestana } from './compartido.ts'
 
 export { confirmarDatos } from './paso-confirmar-datos.ts'
+export { confirmarPreinscripcion } from './paso-confirmar-preinscripcion.ts'
 export { aceptarDeclaracion } from './paso-declaracion-jurada.ts'
 export { descargarDeclaracion } from './paso-descargar-declaracion.ts'
 export { ingresarALaApp } from './paso-ingreso.ts'

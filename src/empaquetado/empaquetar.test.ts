@@ -9,7 +9,7 @@ import { DECLARACIONES_DEL_ANEXO_3 } from '../declaracion-jurada/anexo-3.ts'
 import { cargarPaquete } from '../test/paquete.ts'
 import { empaquetar, escribirPaquete } from './empaquetar.ts'
 
-test('el paquete para Apps Script solo deja al navegador llamar a doGet, ingresarALaApp, confirmarDatos, aceptarDeclaracion, subirDocumento y descargarDeclaracion', async () => {
+test('el paquete para Apps Script solo deja al navegador llamar a doGet, ingresarALaApp, confirmarDatos, aceptarDeclaracion, subirDocumento, descargarDeclaracion y confirmarPreinscripcion', async () => {
   const contexto = await cargarPaquete()
 
   const funcionesVisibles = Object.keys(contexto).filter(
@@ -19,6 +19,7 @@ test('el paquete para Apps Script solo deja al navegador llamar a doGet, ingresa
   assert.deepEqual(funcionesVisibles.sort(), [
     'aceptarDeclaracion',
     'confirmarDatos',
+    'confirmarPreinscripcion',
     'descargarDeclaracion',
     'doGet',
     'ingresarALaApp',

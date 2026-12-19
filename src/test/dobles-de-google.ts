@@ -57,6 +57,16 @@ export const TITULOS_DE_DECLARACIONES_JURADAS = ['ID', 'Fecha de aceptación']
 // La pestaña "Documentos subidos" de BD_Inscripciones (H6).
 export const TITULOS_DE_DOCUMENTOS_SUBIDOS = ['ID', 'Documento', 'ID del archivo', 'Fecha de subida']
 
+// La pestaña "Preinscripciones" de BD_Inscripciones (H8).
+export const TITULOS_DE_PREINSCRIPCIONES = [
+  'ID',
+  'Fecha de preinscripción',
+  'Comprobante',
+  'RUC',
+  'Razón social',
+  'Dirección fiscal',
+]
+
 // Medianoche en Lima, como entrega Sheets las fechas de una hoja en America/Lima.
 function enLima(dia: string): Date {
   return new Date(`${dia}T00:00:00-05:00`)
@@ -366,6 +376,7 @@ export function googleEnMemoria(
   const filasDeDatosActualizados: unknown[][] = [[...TITULOS_DE_DATOS_ACTUALIZADOS]]
   const filasDeDeclaraciones: unknown[][] = [[...TITULOS_DE_DECLARACIONES_JURADAS]]
   const filasDeDocumentosSubidos: unknown[][] = [[...TITULOS_DE_DOCUMENTOS_SUBIDOS]]
+  const filasDePreinscripciones: unknown[][] = [[...TITULOS_DE_PREINSCRIPCIONES]]
   const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: pestanaDeBdInscripciones('Deudas', filasDeDeudas),
@@ -380,6 +391,10 @@ export function googleEnMemoria(
     [`${ID_DE_BD_INSCRIPCIONES}/Documentos subidos`]: {
       ...pestanaDeBdInscripciones('Documentos subidos', filasDeDocumentosSubidos),
       appendRow: (fila: unknown[]) => filasDeDocumentosSubidos.push(fila),
+    },
+    [`${ID_DE_BD_INSCRIPCIONES}/Preinscripciones`]: {
+      ...pestanaDeBdInscripciones('Preinscripciones', filasDePreinscripciones),
+      appendRow: (fila: unknown[]) => filasDePreinscripciones.push(fila),
     },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',
@@ -419,6 +434,7 @@ export function googleEnMemoria(
     filasDeDatosActualizados,
     filasDeDeclaraciones,
     filasDeDocumentosSubidos,
+    filasDePreinscripciones,
     bdInscripciones,
     candado,
     usosSinCandado,

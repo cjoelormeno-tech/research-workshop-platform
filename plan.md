@@ -1311,7 +1311,7 @@ Decisiones técnicas (en lenguaje llano):
 - Los datos del egresado que van en un correo se escriben escapados, como en el PDF de la DJ.
 
 Pruebas:
-- [ ] no confirma si falta un paso y dice cuál falta
+- [x] no confirma si falta un paso y dice cuál falta
 - [ ] confirma la preinscripción con boleta cuando todos los pasos están completos y la
       anota en "Preinscripciones"
 - [ ] con factura, exige RUC de 11 dígitos, razón social y dirección fiscal, y los anota
