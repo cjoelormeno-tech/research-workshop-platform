@@ -204,6 +204,34 @@ test('marcarDeuda revisa y anota la marca con el candado puesto', async () => {
   assert.equal(candado.tomado, false, 'suelta el candado al terminar')
 })
 
+test('subirRecibo no emite el recibo a quien quedó con deuda, aunque el panel se abriera antes', async () => {
+  // Aquí otro asistente marca la deuda mientras esta subida espera el candado.
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+  const { candado, filasDeDeudas } = google
+  const { waitLock } = candado
+  candado.waitLock = (espera: number) => {
+    filasDeDeudas.push(['00000000', 'con deuda', 'id-ficticio-1', AHORA_DE_PRUEBA, 'pagos@example.com'])
+    waitLock(espera)
+  }
+  const archivosAntes = google.archivosEnDrive.length
+
+  const respuesta = contexto.subirRecibo({
+    documento: '00000000',
+    numeroDeRecibo: 'B001-0000001',
+    contenido: PDF_DEL_RECIBO,
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    subido: false,
+    mensaje: 'Ese egresado quedó con deuda. Vuelve a cargar la página: aparece en "Con deuda".',
+  })
+  assert.equal(google.correosEnviados.length, 0)
+  assert.equal(google.filasDeRecibos.length, 1)
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
+  assert.equal(candado.tomado, false, 'suelta el candado al terminar')
+})
+
 test('rechaza una captura en un formato no permitido, o que no se puede leer', async () => {
   // Como en H6 y H9, el formato se reconoce por los primeros bytes del archivo.
   const google = googleConTresPreinscritos()

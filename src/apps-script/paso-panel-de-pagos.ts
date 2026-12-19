@@ -47,6 +47,8 @@ const MENSAJE_NUMERO_DE_RECIBO_INVALIDO =
 const MENSAJE_OTRO_ASISTENTE_YA_SUBIO =
   'Otro asistente ya subió un recibo para este egresado. Vuelve a cargar la página y ' +
   'revísalo antes de subir otro.'
+const MENSAJE_QUEDO_CON_DEUDA =
+  'Ese egresado quedó con deuda. Vuelve a cargar la página: aparece en "Con deuda".'
 const MENSAJE_CORREO_SIN_ENVIAR =
   'No pudimos enviar el recibo al correo del egresado. Inténtalo de nuevo en unos minutos.'
 
@@ -124,6 +126,7 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
       ...guiaDePagos,
     ])
   const recibos = abrirRecibos(propiedades)
+  const deudas = abrirDeudas(propiedades)
   const carpeta = abrirCarpetaPrivada(propiedades)
   // Dos subidas a la vez leerían el mismo recibo vigente y enviarían dos correos: de la
   // lectura a la fila, de a una subida.
@@ -132,7 +135,7 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   try {
     const { reciboVigente } = solicitud
     const recibo = { documento, numeroDeRecibo, reciboVigente, cuenta, archivo }
-    return emitirRecibo(recibos, carpeta, recibo, enviarElCorreo)
+    return emitirRecibo(recibos, deudas, carpeta, recibo, enviarElCorreo)
   } finally {
     candado.releaseLock()
   }
@@ -149,6 +152,7 @@ type ReciboPorEmitir = {
 // Con el candado puesto: guarda el recibo, se lo envía al egresado y lo anota.
 function emitirRecibo(
   recibos: GoogleAppsScript.Spreadsheet.Sheet,
+  deudas: GoogleAppsScript.Spreadsheet.Sheet,
   carpeta: GoogleAppsScript.Drive.Folder,
   recibo: ReciboPorEmitir,
   enviarElCorreo: (reemplazaAlAnterior: boolean) => void,
@@ -158,6 +162,10 @@ function emitirRecibo(
   // otro ya lo subió.
   if ((vigente ?? '') !== recibo.reciboVigente) {
     return { subido: false, mensaje: MENSAJE_OTRO_ASISTENTE_YA_SUBIO }
+  }
+  // H9b: la preinscripción con deuda queda detenida hasta que Pagos la marque "sin deuda".
+  if (leerDocumentosConDeuda(deudas, (aviso) => console.warn(aviso)).has(recibo.documento)) {
+    return { subido: false, mensaje: MENSAJE_QUEDO_CON_DEUDA }
   }
   const archivo = carpeta.createFile(recibo.archivo)
   // "Recibo emitido" quiere decir que el egresado lo recibió: el correo sale antes de anotarlo.
