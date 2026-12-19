@@ -7,7 +7,9 @@ import {
 import type { DocumentoDeIdentidad } from '../declaracion-jurada/declaracion-con-documento.ts'
 import { declaracionParaImprimir } from '../declaracion-jurada/declaracion-para-imprimir.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
+import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
+import { abrirPreinscripciones } from './compartido.ts'
 import { guardarEnLugarDelAnterior } from './paso-subir-documentos.ts'
 
 const TIPO_PDF = 'application/pdf'
@@ -20,7 +22,7 @@ export type ArchivosVigentes = {
 
 // Arma la DJ con los datos del egresado y la firma vigente, la guarda unida con el
 // documento en lugar de la anterior y devuelve la DJ sola. null si el egresado llegó al
-// tope de archivos en 24 horas y no se guardó.
+// tope de archivos en 24 horas y no se guardó. Ya preinscrito, la devuelve sin guardarla.
 export async function guardarElPdfUnico(
   egresado: Egresado,
   { idDeLaFirma, idDelDocumentoDeIdentidad }: ArchivosVigentes,
@@ -32,6 +34,10 @@ export async function guardarElPdfUnico(
     firma: { tipo: firma.getContentType() ?? '', base64: Utilities.base64Encode(firma.getBytes()) },
   })
   const declaracion = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
+  // La carpeta guarda la DJ que se firmó al confirmar la preinscripción (H8): después ya no
+  // se reemplaza, y el egresado descarga la suya igual.
+  const propiedades = PropertiesService.getScriptProperties()
+  if (estaPreinscrito(abrirPreinscripciones(propiedades), egresado.documento)) return declaracion
   const declaracionConDocumento = await conElDocumentoSiSePuede(declaracion, idDelDocumentoDeIdentidad)
   if (!guardarEnLugarDelAnterior(egresado.documento, 'declaracionJurada', declaracionConDocumento, 'pdf')) {
     return null

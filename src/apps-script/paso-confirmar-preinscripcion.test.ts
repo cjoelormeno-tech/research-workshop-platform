@@ -488,6 +488,27 @@ test('después de confirmar la preinscripción, ya no deja reemplazar el documen
   assert.deepEqual(google.archivosEnLaPapelera, [])
 })
 
+test('ya preinscrito, descargarDeclaracion entrega la DJ sin reemplazar el PDF único guardado al confirmar', async () => {
+  // La carpeta guarda la DJ que se firmó al confirmar: después ya no cambia.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+  await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+  const archivosAlConfirmar = google.archivosEnDrive.length
+  const filasAlConfirmar = google.filasDeDocumentosSubidos.length
+
+  const respuesta = comoLoRecibeElNavegador(await contexto.descargarDeclaracion({ sesion })) as {
+    descargado: boolean
+    contenido: string
+  }
+
+  assert.equal(respuesta.descargado, true)
+  assert.ok(respuesta.contenido.length > 0, 'entrega la DJ')
+  assert.equal(google.archivosEnDrive.length, archivosAlConfirmar)
+  assert.equal(google.filasDeDocumentosSubidos.length, filasAlConfirmar)
+  assert.deepEqual(google.archivosEnLaPapelera, [])
+})
+
 test('al volver a entrar, ingresarALaApp dice que la preinscripción está confirmada', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
