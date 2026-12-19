@@ -34,21 +34,18 @@ export function revisarComprobante(solicitud: SolicitudDeComprobante): RevisionD
   if (!RUC_DE_11_DIGITOS.test(ruc)) {
     return { valido: false, mensaje: 'Escribe el RUC de la empresa: son 11 dígitos.' }
   }
-  if (razonSocial === '') return { valido: false, mensaje: 'Escribe la razón social de la empresa.' }
-  if (!EMPIEZA_CON_LETRA_O_NUMERO.test(razonSocial)) {
-    return {
-      valido: false,
-      mensaje: 'Escribe la razón social de la empresa: empieza con una letra o un número.',
-    }
-  }
-  if (direccionFiscal === '') {
-    return { valido: false, mensaje: 'Escribe la dirección fiscal de la empresa.' }
-  }
-  if (!EMPIEZA_CON_LETRA_O_NUMERO.test(direccionFiscal)) {
-    return {
-      valido: false,
-      mensaje: 'Escribe la dirección fiscal de la empresa: empieza con una letra o un número.',
-    }
-  }
+  const problema =
+    problemaDelTexto(razonSocial, 'la razón social') ??
+    problemaDelTexto(direccionFiscal, 'la dirección fiscal')
+  if (problema !== null) return { valido: false, mensaje: problema }
   return { valido: true, comprobante: { tipo: 'factura', ruc, razonSocial, direccionFiscal } }
+}
+
+// El mensaje para el egresado si falta el dato o no empieza con letra o número; si no, null.
+function problemaDelTexto(texto: string, cual: string): string | null {
+  if (texto === '') return `Escribe ${cual} de la empresa.`
+  if (!EMPIEZA_CON_LETRA_O_NUMERO.test(texto)) {
+    return `Escribe ${cual} de la empresa: empieza con una letra o un número.`
+  }
+  return null
 }
