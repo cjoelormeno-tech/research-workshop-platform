@@ -5,6 +5,7 @@ import { correoDelRecibo } from '../pagos/correo-del-recibo.ts'
 import { documentosConRecibo, filaDelRecibo } from '../pagos/recibos.ts'
 import type { Comprobante } from '../preinscripcion/comprobante.ts'
 import { estaPreinscrito, leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
+import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 import {
   abrirDatosActualizados,
@@ -19,7 +20,7 @@ import {
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
 import { enviarCorreo, sinDirecciones } from './correo.ts'
-import { abrirCarpetaPrivada, esArchivoEnBase64 } from './paso-subir-documentos.ts'
+import { abrirCarpetaPrivada, esArchivoEnBase64, TIPOS_MIME } from './paso-subir-documentos.ts'
 
 // Joel (19/12, P2): los dos asistentes entran con la cuenta de Pagos, y Joel para
 // supervisar. Las cuentas van en la propiedad, separadas por comas, no en el repositorio.
@@ -84,15 +85,19 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   const urlDeLaApp = propiedadObligatoria(propiedades, PROPIEDAD_URL_DE_LA_APP)
   const guiaDePagos = leerLaGuiaDePagos(propiedades)
   const bytes = Utilities.base64Decode(contenido)
-  const nombre = `recibo-${Utilities.getUuid()}.pdf`
+  const revision = revisarArchivo('recibo', bytes)
+  if (!revision.valido) return { subido: false, mensaje: revision.mensaje }
+  const { formato } = revision
+  // Un nombre sin el documento ni el nombre del egresado, como los archivos de H6.
+  const nombre = `recibo-${Utilities.getUuid()}.${formato}`
   const archivo = abrirCarpetaPrivada(propiedades).createFile(
-    Utilities.newBlob(bytes, 'application/pdf', nombre),
+    Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre),
   )
   // "Recibo emitido" quiere decir que el egresado lo recibió: el correo sale antes de
   // anotarlo. El egresado recibe el recibo con un nombre claro, no el interno de la carpeta.
   try {
     enviarCorreo(correoDelRecibo(egresado, fechas, urlDeLaApp), [
-      Utilities.newBlob(bytes, 'application/pdf', 'recibo-de-pago.pdf'),
+      Utilities.newBlob(bytes, TIPOS_MIME[formato], `recibo-de-pago.${formato}`),
       ...guiaDePagos,
     ])
   } catch (error) {

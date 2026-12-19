@@ -311,3 +311,27 @@ test('si el correo del recibo no sale, el panel lo dice, el egresado sigue pendi
     'No se pudo enviar el correo del recibo. Error: Invalid email: [correo]',
   ])
 })
+
+test('subirRecibo rechaza un recibo que no está en PDF, PNG o JPG, y guarda un PNG como PNG', async () => {
+  // El formato se reconoce por los primeros bytes del archivo, como en H6.
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+  const recibo = { documento: '00000000', numeroDeRecibo: 'B001-0000001' }
+  const gif = Buffer.from('GIF89a recibo ficticio').toString('base64')
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]).toString('base64')
+
+  const conGif = contexto.subirRecibo({ ...recibo, contenido: gif })
+  const conPng = contexto.subirRecibo({ ...recibo, contenido: png })
+
+  assert.deepEqual(comoLoRecibeElNavegador([conGif, conPng]), [
+    { subido: false, mensaje: 'El recibo debe estar en PDF, PNG o JPG. Elige otro archivo.' },
+    { subido: true, mensaje: 'El recibo quedó emitido.' },
+  ])
+  const guardado = google.archivosEnDrive.at(-1)
+  assert.equal(guardado?.tipo, 'image/png')
+  assert.match(guardado?.nombre ?? '', /^recibo-sesion-ficticia-\d+\.png$/)
+  assert.deepEqual(
+    comoLoRecibeElNavegador(google.correosEnviados[0]?.attachments?.[0]?.getName()),
+    'recibo-de-pago.png',
+  )
+})

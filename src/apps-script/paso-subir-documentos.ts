@@ -34,7 +34,7 @@ import {
 // DJ en PDF (H7).
 const PROPIEDAD_ID_CARPETA_DOCUMENTOS = 'ID_CARPETA_DOCUMENTOS'
 export const PESTANA_DOCUMENTOS_SUBIDOS = 'Documentos subidos'
-const TIPOS_MIME: Readonly<Record<Formato, string>> = {
+export const TIPOS_MIME: Readonly<Record<Formato, string>> = {
   pdf: 'application/pdf',
   png: 'image/png',
   jpg: 'image/jpeg',

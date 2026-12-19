@@ -1500,7 +1500,7 @@ Pruebas:
 - [x] sin la guía de pagos (falta `ID_GUIA_DE_PAGOS`), el correo sale sin ella y lo registra
 - [x] si el correo del recibo no sale, el panel lo dice y el error se registra sin datos
       personales
-- [ ] rechaza un recibo en un formato no permitido
+- [x] rechaza un recibo en un formato no permitido
 - [ ] reemplazar el recibo, sin comprobante subido, envía el nuevo con la nota "Este recibo
       reemplaza al anterior"
 - [ ] registra quién subió el recibo y cuándo
