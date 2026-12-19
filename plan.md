@@ -1327,8 +1327,10 @@ Pruebas:
 - [x] avisa a Pagos que hay un recibo por emitir, con el nombre y el comprobante, sin el
       número de documento
 - [x] confirmar dos veces no repite la fila ni los correos
-- [ ] revisa si ya está preinscrito y lo anota con el candado del script puesto, para que
+- [x] revisa si ya está preinscrito y lo anota con el candado del script puesto, para que
       dos clics a la vez no repitan la fila
+- [ ] con BD_Inscripciones fuera de la hora de Lima, no anota la preinscripción (como las
+      demás pestañas con fecha)
 - [ ] al confirmar, guarda el PDF único de H7b (DJ y documento) con los archivos vigentes,
       aunque el egresado no haya descargado su DJ (Joel, 14/12)
 - [ ] después de confirmar la preinscripción, ya no deja reemplazar el documento de

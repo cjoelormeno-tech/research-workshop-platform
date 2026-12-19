@@ -1,6 +1,6 @@
 // H8: el egresado con la documentación lista pide su recibo y queda preinscrito.
 import { revisarComprobante } from '../preinscripcion/comprobante.ts'
-import type { SolicitudDeComprobante } from '../preinscripcion/comprobante.ts'
+import type { Comprobante, SolicitudDeComprobante } from '../preinscripcion/comprobante.ts'
 import { avisoAPagos } from '../preinscripcion/aviso-a-pagos.ts'
 import { correoDeConfirmacion } from '../preinscripcion/correo-de-confirmacion.ts'
 import { estaPreinscrito, filaDeLaPreinscripcion } from '../preinscripcion/preinscripciones.ts'
@@ -10,6 +10,7 @@ import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 import {
   abrirPestana,
   egresadoAlDia,
+  ESPERA_MAXIMA_POR_EL_CANDADO_MS,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
 } from './compartido.ts'
@@ -81,11 +82,29 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
   if (!fechas) return { confirmado: false, mensaje: MENSAJE_INSCRIPCION_CERRADA }
   const correoDePagos = propiedadObligatoria(propiedades, PROPIEDAD_CORREO_PAGOS)
   const egresado = egresadoAlDia(propiedades, documento)
-  const [titulos = []] = preinscripciones.getDataRange().getValues()
-  preinscripciones.appendRow(
-    filaDeLaPreinscripcion(titulos, documento, new Date(), revision.comprobante),
-  )
-  enviarCorreo(correoDeConfirmacion(egresado, fechas.cierreDeInscripciones))
-  enviarCorreo(avisoAPagos(egresado, revision.comprobante, correoDePagos))
+  if (anotarSiEsNueva(preinscripciones, documento, revision.comprobante)) {
+    // Fuera del candado: enviar correos tarda, y los demás egresados esperarían.
+    enviarCorreo(correoDeConfirmacion(egresado, fechas.cierreDeInscripciones))
+    enviarCorreo(avisoAPagos(egresado, revision.comprobante, correoDePagos))
+  }
   return { confirmado: true, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
+}
+
+// Dos clics a la vez verían los dos que aún no hay fila: de la revisión a la fila nueva,
+// de a uno. false si otro clic ya la había anotado.
+function anotarSiEsNueva(
+  preinscripciones: GoogleAppsScript.Spreadsheet.Sheet,
+  documento: string,
+  comprobante: Comprobante,
+): boolean {
+  const candado = LockService.getScriptLock()
+  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
+  try {
+    if (estaPreinscrito(preinscripciones, documento)) return false
+    const [titulos = []] = preinscripciones.getDataRange().getValues()
+    preinscripciones.appendRow(filaDeLaPreinscripcion(titulos, documento, new Date(), comprobante))
+    return true
+  } finally {
+    candado.releaseLock()
+  }
 }

@@ -299,6 +299,47 @@ test('confirmar dos veces no repite la fila ni los correos', async () => {
   )
 })
 
+test('revisa si ya está preinscrito y lo anota con el candado del script puesto, y envía los correos después', async () => {
+  // Dos clics a la vez verían los dos que aún no hay fila, y la anotarían dos veces.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+  const pasos: string[] = []
+  const { candado, filasDePreinscripciones, correosEnviados } = google
+  const { waitLock, releaseLock } = candado
+  candado.waitLock = (espera: number) => {
+    pasos.push('tomar el candado')
+    waitLock(espera)
+  }
+  candado.releaseLock = () => {
+    pasos.push('soltar el candado')
+    releaseLock()
+  }
+  filasDePreinscripciones.push = (...filas: unknown[][]) => {
+    pasos.push('anotar la fila')
+    return Array.prototype.push.apply(filasDePreinscripciones, filas)
+  }
+  correosEnviados.push = (...correos) => {
+    pasos.push('enviar un correo')
+    return Array.prototype.push.apply(correosEnviados, correos)
+  }
+  google.lecturasDeLaHojaConCandado.length = 0
+
+  contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  assert.deepEqual(pasos, [
+    'tomar el candado',
+    'anotar la fila',
+    'soltar el candado',
+    'enviar un correo',
+    'enviar un correo',
+  ])
+  assert.ok(
+    google.lecturasDeLaHojaConCandado.includes('leer Preinscripciones'),
+    'revisa si ya está preinscrito con el candado tomado',
+  )
+})
+
 test('el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la convocatoria vigente', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
