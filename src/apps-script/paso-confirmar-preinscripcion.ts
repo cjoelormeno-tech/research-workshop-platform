@@ -5,6 +5,7 @@ import { correoDeConfirmacion } from '../preinscripcion/correo-de-confirmacion.t
 import { filaDeLaPreinscripcion } from '../preinscripcion/preinscripciones.ts'
 import { archivoVigente } from '../subir-documentos/documentos-subidos.ts'
 import type { CualDocumento } from '../subir-documentos/revisar-archivo.ts'
+import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 import { abrirPestana, egresadoAlDia, PROPIEDAD_ID_BD_INSCRIPCIONES } from './compartido.ts'
 import { PESTANA_DOCUMENTOS_SUBIDOS } from './paso-subir-documentos.ts'
 import {
@@ -64,6 +65,10 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
   preinscripciones.appendRow(
     filaDeLaPreinscripcion(titulos, documento, new Date(), revision.comprobante),
   )
-  MailApp.sendEmail(correoDeConfirmacion(egresadoAlDia(propiedades, documento)))
+  const fechas = leerFechasDeLaConvocatoriaVigente()
+  if (!fechas) throw new Error('No hay una convocatoria vigente en BD_Calendario.')
+  MailApp.sendEmail(
+    correoDeConfirmacion(egresadoAlDia(propiedades, documento), fechas.cierreDeInscripciones),
+  )
   return { confirmado: true, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
 }

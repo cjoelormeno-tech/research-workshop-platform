@@ -163,3 +163,24 @@ test('al confirmar, envía el correo T1 al correo actualizado del egresado, con 
     assert.ok(correo?.body.includes(frase), `Falta en el texto: ${frase}`)
   }
 })
+
+// El correo que recibe el egresado al confirmar su preinscripción.
+function correoT1(google: ReturnType<typeof googleEnMemoria>) {
+  const correo = google.correosEnviados.find((enviado) => enviado.to === 'egresada@example.com')
+  assert.ok(correo, 'No se envió el correo T1.')
+  return correo
+}
+
+test('el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la convocatoria vigente', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+
+  contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  // AHORA_DE_PRUEBA es el 21/12/2026: rige el piloto, que cierra el 03/02/2027.
+  const frase = 'Tienes hasta el miércoles 3 de febrero de 2027 para pagar y subir tu comprobante en la app.'
+  const correo = correoT1(google)
+  assert.ok(correo.htmlBody.includes(frase), `Falta en el HTML: ${frase}`)
+  assert.ok(correo.body.includes(frase), `Falta en el texto: ${frase}`)
+})

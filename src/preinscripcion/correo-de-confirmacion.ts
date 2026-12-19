@@ -16,13 +16,15 @@ export type Correo = {
   readonly body: string
 }
 
-export function correoDeConfirmacion({
-  nombres,
-  correoPersonal,
-}: Pick<Egresado, 'nombres' | 'correoPersonal'>): Correo {
+// cierreDeInscripciones va en palabras ("miércoles 3 de febrero de 2027"), de BD_Calendario.
+export function correoDeConfirmacion(
+  { nombres, correoPersonal }: Pick<Egresado, 'nombres' | 'correoPersonal'>,
+  cierreDeInscripciones: string,
+): Correo {
   const parrafos = [
     `Hola, ${nombres}: recibimos tu documentación y tu preinscripción está confirmada.`,
     'En un plazo máximo de 1 día hábil te enviaremos a este correo tu recibo de pago por S/ 4,600.',
+    `Tienes hasta el ${cierreDeInscripciones} para pagar y subir tu comprobante en la app.`,
   ]
   return {
     to: correoPersonal,
