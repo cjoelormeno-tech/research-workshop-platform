@@ -357,6 +357,7 @@ export function googleEnMemoria(
       ID_BD_CALENDARIO: ID_DE_BD_CALENDARIO,
       ID_CARPETA_DOCUMENTOS: ID_DE_LA_CARPETA_DE_DOCUMENTOS,
       SECRETO_INTENTOS: SECRETO_DE_PRUEBA,
+      CORREO_PAGOS: 'pagos@example.com',
     },
     (uso, clave) => {
       if (clave.startsWith('intentos_') && !candado.tomado) usosSinCandado.push(uso)

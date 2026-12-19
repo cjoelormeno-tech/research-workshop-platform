@@ -1324,7 +1324,7 @@ Pruebas:
       la inscripción está cerrada
 - [x] el correo T1 termina con "Atentamente,", el logo de USMP Virtual y el botón de WhatsApp
 - [x] sin la propiedad `ID_LOGO_CORREO`, el correo T1 sale sin logo y lo registra
-- [ ] avisa a Pagos que hay un recibo por emitir, con el nombre y el comprobante, sin el
+- [x] avisa a Pagos que hay un recibo por emitir, con el nombre y el comprobante, sin el
       número de documento
 - [ ] confirmar dos veces no repite la fila ni los correos
 - [ ] al confirmar, guarda el PDF único de H7b (DJ y documento) con los archivos vigentes,

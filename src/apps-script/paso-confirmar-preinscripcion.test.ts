@@ -250,9 +250,34 @@ test('sin la propiedad ID_LOGO_CORREO, el correo T1 sale sin logo y lo registra'
     correo.body.endsWith('Atentamente,\nTaller Trabajo de Investigación – USMP Virtual'),
     correo.body,
   )
+  // Uno por cada correo: el T1 y el aviso a Pagos.
   assert.deepEqual(google.avisos, [
     'Falta la propiedad del script ID_LOGO_CORREO: el correo salió sin el logo.',
+    'Falta la propiedad del script ID_LOGO_CORREO: el correo salió sin el logo.',
   ])
+})
+
+test('avisa a Pagos que hay un recibo por emitir, con el nombre y el comprobante, sin el número de documento', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+
+  contexto.confirmarPreinscripcion({ sesion, ...FACTURA })
+
+  const avisos = google.correosEnviados.filter((correo) => correo.to === 'pagos@example.com')
+  assert.equal(avisos.length, 1)
+  const [aviso] = avisos
+  assert.equal(aviso?.subject, 'Recibo por emitir: Egresada de Prueba Ficticia Inventada')
+  for (const frase of [
+    'Egresada de Prueba Ficticia Inventada confirmó su preinscripción al Taller Trabajo de Investigación',
+    'Comprobante: factura.',
+  ]) {
+    assert.ok(aviso?.htmlBody.includes(frase), `Falta en el HTML: ${frase}`)
+    assert.ok(aviso?.body.includes(frase), `Falta en el texto: ${frase}`)
+  }
+  for (const texto of [aviso?.subject, aviso?.htmlBody, aviso?.body]) {
+    assert.ok(!texto?.includes('00000000'), 'El aviso a Pagos lleva el número de documento.')
+  }
 })
 
 test('el correo T1 dice hasta qué día puede pagar y subir su comprobante, según la convocatoria vigente', async () => {

@@ -1,12 +1,18 @@
 // H8: el egresado con la documentación lista pide su recibo y queda preinscrito.
 import { revisarComprobante } from '../preinscripcion/comprobante.ts'
 import type { SolicitudDeComprobante } from '../preinscripcion/comprobante.ts'
+import { avisoAPagos } from '../preinscripcion/aviso-a-pagos.ts'
 import { correoDeConfirmacion } from '../preinscripcion/correo-de-confirmacion.ts'
 import { filaDeLaPreinscripcion } from '../preinscripcion/preinscripciones.ts'
 import { archivoVigente } from '../subir-documentos/documentos-subidos.ts'
 import type { CualDocumento } from '../subir-documentos/revisar-archivo.ts'
 import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
-import { abrirPestana, egresadoAlDia, PROPIEDAD_ID_BD_INSCRIPCIONES } from './compartido.ts'
+import {
+  abrirPestana,
+  egresadoAlDia,
+  PROPIEDAD_ID_BD_INSCRIPCIONES,
+  propiedadObligatoria,
+} from './compartido.ts'
 import { enviarCorreo } from './correo.ts'
 import { PESTANA_DOCUMENTOS_SUBIDOS } from './paso-subir-documentos.ts'
 import {
@@ -17,6 +23,8 @@ import {
 } from './sesion.ts'
 
 const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
+// El correo de Pagos va en las propiedades del script, no en el repositorio.
+const PROPIEDAD_CORREO_PAGOS = 'CORREO_PAGOS'
 const MENSAJE_DECLARACION_SIN_ACEPTAR = 'Primero acepta la declaración jurada para pedir tu recibo.'
 // Joel (19/12, P5): Pagos emite el recibo en un plazo máximo de 1 día hábil.
 const MENSAJE_PREINSCRIPCION_CONFIRMADA =
@@ -62,6 +70,8 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
   if (!revision.valido) return { confirmado: false, mensaje: revision.mensaje }
   const fechas = leerFechasDeLaConvocatoriaVigente()
   if (!fechas) return { confirmado: false, mensaje: MENSAJE_INSCRIPCION_CERRADA }
+  const correoDePagos = propiedadObligatoria(propiedades, PROPIEDAD_CORREO_PAGOS)
+  const egresado = egresadoAlDia(propiedades, documento)
   const preinscripciones = abrirPestana(
     propiedades,
     PROPIEDAD_ID_BD_INSCRIPCIONES,
@@ -71,8 +81,7 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
   preinscripciones.appendRow(
     filaDeLaPreinscripcion(titulos, documento, new Date(), revision.comprobante),
   )
-  enviarCorreo(
-    correoDeConfirmacion(egresadoAlDia(propiedades, documento), fechas.cierreDeInscripciones),
-  )
+  enviarCorreo(correoDeConfirmacion(egresado, fechas.cierreDeInscripciones))
+  enviarCorreo(avisoAPagos(egresado, revision.comprobante, correoDePagos))
   return { confirmado: true, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
 }
