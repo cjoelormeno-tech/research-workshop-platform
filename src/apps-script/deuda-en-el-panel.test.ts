@@ -36,3 +36,27 @@ test('no deja marcar "con deuda" sin subir la captura', async () => {
   assert.deepEqual(google.filasDeDeudas.slice(1), [])
   assert.equal(google.correosEnviados.length, 0)
 })
+
+test('rechaza una captura en un formato no permitido, o que no se puede leer', async () => {
+  // Como en H6 y H9, el formato se reconoce por los primeros bytes del archivo.
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+  const gif = Buffer.from('GIF89a captura ficticia').toString('base64')
+
+  const respuestas = [
+    contexto.marcarDeuda({ documento: '00000000', contenido: gif }),
+    contexto.marcarDeuda({ documento: '00000000', contenido: 'esto no es base64!' }),
+    contexto.marcarDeuda('datos que no son un objeto'),
+  ]
+
+  const ilegible = {
+    marcado: false,
+    mensaje: 'No pudimos leer la captura. Elige el archivo otra vez e inténtalo de nuevo.',
+  }
+  assert.deepEqual(comoLoRecibeElNavegador(respuestas), [
+    { marcado: false, mensaje: 'La captura debe estar en PDF, PNG o JPG. Elige otro archivo.' },
+    ilegible,
+    ilegible,
+  ])
+  assert.deepEqual(google.filasDeDeudas.slice(1), [])
+})
