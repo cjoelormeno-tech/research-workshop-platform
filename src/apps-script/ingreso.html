@@ -199,6 +199,22 @@
           <button type="submit">Descargar mi declaración jurada</button>
         </form>
         <p id="mensaje-de-descarga" aria-live="polite"></p>
+        <!-- H8: con los dos archivos subidos, el egresado elige su comprobante (Joel, 19/12,
+             P11) y pide su recibo. -->
+        <h3>Pide tu recibo de pago</h3>
+        <form id="formulario-de-recibo">
+          <fieldset>
+            <legend>¿Qué comprobante necesitas?</legend>
+            <label class="casilla">
+              <input name="comprobante" type="radio" value="boleta" checked /> Boleta
+            </label>
+            <label class="casilla">
+              <input name="comprobante" type="radio" value="factura" /> Factura
+            </label>
+          </fieldset>
+          <button type="submit">Documentación lista, emitir recibo</button>
+        </form>
+        <p id="mensaje-de-recibo" aria-live="polite"></p>
       </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
@@ -232,6 +248,8 @@
       const MENSAJE_ARCHIVO_PESADO =
         'El archivo pesa más de 10 MB. Elige uno más liviano, por ejemplo una foto con menos resolución.'
       const MILISEGUNDOS_PARA_SOLTAR_EL_PDF = 60 * 1000
+      const formularioDeRecibo = document.getElementById('formulario-de-recibo')
+      const mensajeDeRecibo = document.getElementById('mensaje-de-recibo')
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -443,6 +461,14 @@
         enviarPaso(boton, mensajeDeDescarga, 'descargarDeclaracion', { sesion }, (respuesta) => {
           if (respuesta.descargado) descargarPdf(respuesta.contenido)
         })
+      })
+
+      // H8: el servidor revisa los pasos, guarda la DJ con el documento y avisa a Pagos.
+      formularioDeRecibo.addEventListener('submit', (evento) => {
+        evento.preventDefault()
+        const boton = formularioDeRecibo.querySelector('button')
+        const datos = { sesion, comprobante: formularioDeRecibo.elements.comprobante.value }
+        enviarPaso(boton, mensajeDeRecibo, 'confirmarPreinscripcion', datos, () => {})
       })
     </script>
   </body>

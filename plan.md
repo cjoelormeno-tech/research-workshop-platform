@@ -1346,8 +1346,8 @@ Pruebas:
       horaria del mismo archivo; la prueba pasó a la primera y no se dejó.
 - [x] si falla el envío de un correo, la preinscripción queda confirmada y el error se
       registra sin datos personales (Pagos la ve igual en su panel, H9)
-- [ ] la página ofrece boleta o factura y el botón "Documentación lista, emitir recibo"
-      después de subir el documento y la firma
+- [x] la página ofrece boleta o factura y el botón "Documentación lista, emitir recibo"
+      en el paso de documentos, debajo de la descarga (el servidor dice si falta algo)
 - [ ] con factura, la página pide RUC, razón social y dirección fiscal
 - [ ] al confirmar, la página muestra que la preinscripción está confirmada
 - [ ] al volver a entrar ya preinscrito, la página muestra el estado y solo el cambio de
