@@ -14,24 +14,45 @@ function abrirLanding(html = LANDING): Document {
   return new JSDOM(html).window.document
 }
 
-function textoVisible(elemento: Element | null | undefined): string | undefined {
+// Todo su texto, con los espacios juntados, aunque una parte esté oculta (ver textoALaVista).
+function textoLimpio(elemento: Element | null | undefined): string | undefined {
   return elemento?.textContent?.replace(/\s+/g, ' ').trim()
+}
+
+// Se ve si ni él ni ninguno de sus contenedores está oculto (por ejemplo, con hidden).
+function estaALaVista(elemento: Element): boolean {
+  const ventana = elemento.ownerDocument.defaultView
+  for (let actual: Element | null = elemento; actual; actual = actual.parentElement) {
+    if (ventana?.getComputedStyle(actual).display === 'none') return false
+  }
+  return true
+}
+
+// Solo el texto que se ve: deja fuera lo que está dentro de una parte oculta.
+function textoALaVista(raiz: Element): string {
+  const documento = raiz.ownerDocument
+  const recorrido = documento.createTreeWalker(raiz, documento.defaultView?.NodeFilter.SHOW_TEXT)
+  const textos: string[] = []
+  for (let nodo = recorrido.nextNode(); nodo; nodo = recorrido.nextNode()) {
+    if (nodo.parentElement && estaALaVista(nodo.parentElement)) textos.push(nodo.textContent ?? '')
+  }
+  return textos.join(' ').replace(/\s+/g, ' ').trim()
 }
 
 // Los datos clave van en pares "título: valor" (por ejemplo, "Inicio: lunes 8 de...").
 function datoClave(documento: Document, titulo: string): string | undefined {
-  const termino = [...documento.querySelectorAll('dt')].find((dt) => textoVisible(dt) === titulo)
-  return textoVisible(termino?.nextElementSibling)
+  const termino = [...documento.querySelectorAll('dt')].find((dt) => textoLimpio(dt) === titulo)
+  return textoLimpio(termino?.nextElementSibling)
 }
 
 // El texto de la sección que lleva ese título.
 function seccion(documento: Document, titulo: string): string | undefined {
-  return textoVisible(elementoDeSeccion(documento, titulo))
+  return textoLimpio(elementoDeSeccion(documento, titulo))
 }
 
 function elementoDeSeccion(documento: Document, titulo: string): Element | null | undefined {
   const encabezado = [...documento.querySelectorAll('section > h2')].find(
-    (h2) => textoVisible(h2) === titulo,
+    (h2) => textoLimpio(h2) === titulo,
   )
   return encabezado?.parentElement
 }
@@ -104,7 +125,7 @@ test('al abrirse, la página pone en todos sus lugares las fechas que entrega la
     ),
   )
   // Ninguna fecha del piloto queda en la página.
-  assert.doesNotMatch(textoVisible(documento.body) ?? '', /diciembre de 2026|febrero de 2027/)
+  assert.doesNotMatch(textoLimpio(documento.body) ?? '', /diciembre de 2026|febrero de 2027/)
   // La app escribe el día en minúscula; en la portada se ve con mayúscula inicial.
   const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
   const mayusculaInicial = reglas.find(
@@ -171,14 +192,110 @@ test('si la app no responde, o falta una fecha, la página deja todas sus fechas
   }
 })
 
+// Así responde la app cuando BD_Calendario no tiene una convocatoria vigente.
+const SIN_CONVOCATORIA = { sinConvocatoria: true }
+
+const PRONTO = 'Pronto anunciaremos las nuevas fechas.'
+
+function avisosDePronto(documento: Document): Element[] {
+  return [...documento.querySelectorAll('p')].filter((parrafo) => textoLimpio(parrafo) === PRONTO)
+}
+
+test('si la app responde que no hay convocatoria, la portada y "Inscríbete en línea" dicen "Pronto anunciaremos las nuevas fechas" y no se ve ninguna fecha', async () => {
+  const conConvocatoria = await abrirLandingConLaApp(async () => ({
+    ok: true,
+    json: async () => FECHAS_DE_OTRA_CONVOCATORIA,
+  }))
+  const sinConvocatoria = await abrirLandingConLaApp(async () => ({
+    ok: true,
+    json: async () => SIN_CONVOCATORIA,
+  }))
+
+  // Joel (19/12, P42): entre convocatorias, la página no muestra fechas viejas.
+  assert.deepEqual(avisosDePronto(conConvocatoria).filter(estaALaVista), [])
+  const avisos = avisosDePronto(sinConvocatoria).filter(estaALaVista)
+  assert.equal(avisos.length, 2)
+  assert.ok(avisos[0]?.closest('header.portada'), 'el primer aviso va en la portada')
+  assert.equal(avisos[1]?.closest('section'), elementoDeSeccion(sinConvocatoria, 'Inscríbete en línea'))
+  assert.deepEqual([...sinConvocatoria.querySelectorAll('[data-fecha]')].filter(estaALaVista), [])
+  assert.doesNotMatch(textoALaVista(sinConvocatoria.body), /\d+ de [a-z]+ de \d{4}/)
+  // Los pasos de inscripción se siguen viendo: explican cómo será la próxima vez.
+  const pasos = sinConvocatoria.querySelector('.pasos')
+  assert.ok(pasos && estaALaVista(pasos))
+})
+
+test('con convocatoria, o si la app falla, se ven las fechas y los botones "Inscríbete", y no el aviso "Pronto anunciaremos las nuevas fechas"', async () => {
+  // Salió de la revisión de código: solo "no hay convocatoria" cambia la página. Un error
+  // pasajero de la app en plena convocatoria no debe esconder los botones "Inscríbete".
+  const respuestas: Record<string, () => Promise<RespuestaDeLaApp>> = {
+    'la app entrega las fechas': async () => ({
+      ok: true,
+      json: async () => FECHAS_DE_OTRA_CONVOCATORIA,
+    }),
+    'la app no responde': async () => {
+      throw new TypeError('Failed to fetch')
+    },
+    'la app responde con un error': async () => ({ ok: false, json: async () => SIN_CONVOCATORIA }),
+    'la respuesta no es JSON': async () => ({
+      ok: true,
+      json: async () => {
+        throw new SyntaxError('Unexpected token')
+      },
+    }),
+    'la respuesta es null': async () => ({ ok: true, json: async () => null }),
+    // Así responde la app cuando no puede leer BD_Calendario.
+    'la respuesta viene vacía': async () => ({ ok: true, json: async () => ({}) }),
+    'falta una fecha': async () => ({
+      ok: true,
+      json: async () => ({ ...FECHAS_DE_OTRA_CONVOCATORIA, anulacionDeRecibos: undefined }),
+    }),
+  }
+
+  for (const [caso, responder] of Object.entries(respuestas)) {
+    const documento = await abrirLandingConLaApp(responder)
+
+    const fechas = [...documento.querySelectorAll('[data-fecha]')]
+    assert.equal(fechas.filter(estaALaVista).length, fechas.length, caso)
+    const inscribete = [...documento.querySelectorAll('a')].filter(
+      (enlace) => textoLimpio(enlace) === 'Inscríbete',
+    )
+    assert.equal(inscribete.length, 2, caso)
+    assert.equal(inscribete.filter(estaALaVista).length, 2, caso)
+    assert.deepEqual(avisosDePronto(documento).filter(estaALaVista), [], caso)
+  }
+})
+
+test('sin convocatoria, no se ve ningún botón "Inscríbete" ni la nota de inscripción 24/7, y siguen a la vista el botón de "Contáctanos" y el flotante de WhatsApp', async () => {
+  const documento = await abrirLandingConLaApp(async () => ({
+    ok: true,
+    json: async () => SIN_CONVOCATORIA,
+  }))
+
+  const inscribete = [...documento.querySelectorAll('a')].filter(
+    (enlace) => textoLimpio(enlace) === 'Inscríbete',
+  )
+  assert.notEqual(inscribete.length, 0)
+  assert.deepEqual(inscribete.filter(estaALaVista), [])
+  const nota = documento.querySelector('.nota-portada')
+  assert.ok(nota && !estaALaVista(nota), 'la nota "Inscripción en línea 24/7" no se ve')
+  // Joel (19/12, P42): se mantienen el botón de "Contáctanos" y el flotante de WhatsApp.
+  const contacto = elementoDeSeccion(documento, 'Contáctanos')
+  const masInformacion = [...(contacto?.querySelectorAll('a') ?? [])].find(
+    (enlace) => textoLimpio(enlace) === 'Más información',
+  )
+  assert.ok(masInformacion && estaALaVista(masInformacion), 'se ve "Más información"')
+  const flotante = documento.querySelector('#whatsapp')
+  assert.ok(flotante && estaALaVista(flotante), 'se ve el botón flotante de WhatsApp')
+})
+
 test('el título y el subtítulo nuevos, con el cierre de inscripciones y pagos y el inicio de asesoría', () => {
   const documento = abrirLanding()
 
   const portada = documento.querySelector('header')
-  assert.match(textoVisible(portada) ?? '', /Para egresados de la Maestría en Solución de Conflictos/)
-  assert.equal(textoVisible(portada?.querySelector('h1')), 'Taller de Trabajo de Investigación')
+  assert.match(textoLimpio(portada) ?? '', /Para egresados de la Maestría en Solución de Conflictos/)
+  assert.equal(textoLimpio(portada?.querySelector('h1')), 'Taller de Trabajo de Investigación')
   assert.equal(
-    textoVisible(portada?.querySelector('.subtitulo')),
+    textoLimpio(portada?.querySelector('.subtitulo')),
     'Culmina tu Trabajo de Investigación con asesoría y avanza hacia tu grado de maestro con la USMP.',
   )
   assert.equal(
@@ -193,7 +310,7 @@ test('la nota de la portada dice "Inscripción en línea 24/7, ingresando con tu
 
   const nota = documento.querySelector('header .nota-portada')
 
-  assert.equal(textoVisible(nota), 'Inscripción en línea 24/7, ingresando con tu número de documento.')
+  assert.equal(textoLimpio(nota), 'Inscripción en línea 24/7, ingresando con tu número de documento.')
 })
 
 test('la página no menciona la fecha de nacimiento', () => {
@@ -201,7 +318,7 @@ test('la página no menciona la fecha de nacimiento', () => {
 
   // Decisión de Joel (12/12): el egresado la descubre al entrar a la app, como pregunta de
   // seguridad. La página solo habla del número de documento.
-  assert.doesNotMatch(textoVisible(documento.body) ?? '', /nacimiento/i)
+  assert.doesNotMatch(textoLimpio(documento.body) ?? '', /nacimiento/i)
 })
 
 test('muestra la inversión S/ 4,600.00 y las fechas de inscripción', () => {
@@ -283,7 +400,7 @@ test('lo que incluye la asesoría del asesor temático empieza con mayúscula', 
   const documento = abrirLanding()
 
   const incluye = elementoDeSeccion(documento, '¿Qué incluye el taller?')
-  const asesoria = [...(incluye?.querySelectorAll('ul ul li') ?? [])].map(textoVisible)
+  const asesoria = [...(incluye?.querySelectorAll('ul ul li') ?? [])].map(textoLimpio)
 
   assert.deepEqual(asesoria, [
     'Sesiones teóricas sincrónicas, según la programación.',
@@ -305,7 +422,7 @@ test('la franja de datos clave muestra la duración, la modalidad virtual, los g
 test('muestra los cinco beneficios del documento de Joel', () => {
   const documento = abrirLanding()
 
-  const beneficios = [...documento.querySelectorAll('#beneficios h3')].map(textoVisible)
+  const beneficios = [...documento.querySelectorAll('#beneficios h3')].map(textoLimpio)
 
   assert.deepEqual(beneficios, [
     'Asesoría especializada',
@@ -323,12 +440,14 @@ test('muestra los cinco beneficios del documento de Joel', () => {
 test('muestra las 4 etapas con sus semanas y las notas sobre la sustentación y el grado', () => {
   const documento = abrirLanding()
 
-  const fases = [...documento.querySelectorAll('#etapas h3')].map(textoVisible)
+  const fases = [...documento.querySelectorAll('#etapas h3')].map(textoLimpio)
   assert.deepEqual(fases, ['Taller de Investigación, con tu asesor', 'Oficina de Grados y Títulos'])
-  const etapas = [...documento.querySelectorAll('#etapas li')].map(textoVisible)
+  const etapas = [...documento.querySelectorAll('#etapas li')].map(textoLimpio)
+  // Joel (19/12, P27): las semanas de las etapas I y II son las del cronograma del documento
+  // del taller, no las de su primer texto (1 a 4 y 5 a 12).
   assert.deepEqual(etapas, [
-    'Etapa I · Semanas 1 a 4. Formulación y aprobación del Plan de Trabajo de Investigación.',
-    'Etapa II · Semanas 5 a 12. Desarrollo y aprobación del Trabajo de Investigación.',
+    'Etapa I · Semanas 1 a 6. Formulación y aprobación del Plan de Trabajo de Investigación.',
+    'Etapa II · Semanas 7 a 12. Desarrollo y aprobación del Trabajo de Investigación.',
     'Etapa III · Semana 13. Presentación del Trabajo de Investigación ante la Oficina de ' +
       'Grados y Títulos de la Unidad de Virtualización Académica, para su evaluación conforme ' +
       'a la normativa institucional vigente.',
@@ -345,7 +464,7 @@ test('muestra las 4 etapas con sus semanas y las notas sobre la sustentación y 
 test('muestra las cuatro líneas de investigación de la MSC', () => {
   const documento = abrirLanding()
 
-  const lineas = [...documento.querySelectorAll('#lineas-de-investigacion li')].map(textoVisible)
+  const lineas = [...documento.querySelectorAll('#lineas-de-investigacion li')].map(textoLimpio)
 
   // Anexo 1 del documento del taller, Maestría en Solución de Conflictos.
   assert.deepEqual(lineas, [
@@ -374,11 +493,29 @@ test('la inversión explica el desglose, que es por participante, lo que no incl
   assert.match(inversion, /declaración jurada del taller, que aceptas en línea al inscribirte/)
 })
 
+test('avisa que, si la convocatoria no llega al mínimo de 10 grupos, se extiende la fecha de inicio', () => {
+  const documento = abrirLanding()
+
+  const inversion = seccion(documento, 'Inversión') ?? ''
+
+  // Joel (19/12, P26): cuentan los grupos, no los integrantes de cada uno.
+  assert.match(
+    inversion,
+    /El taller necesita un mínimo de 10 grupos por convocatoria, sin importar cuántos integrantes tenga cada grupo\. Si no se llega a ese mínimo, se extiende la fecha de inicio\./,
+  )
+  // No es una condición de la DJ: va después de la línea que remite a ella.
+  const condiciones = [...documento.querySelectorAll('.tarjeta-inversion li')].map(textoLimpio)
+  const remiteALaDJ = condiciones.findIndex((linea) => linea?.startsWith('Estas y las demás condiciones'))
+  const minimoDeGrupos = condiciones.findIndex((linea) => linea?.includes('mínimo de 10 grupos'))
+  assert.notEqual(remiteALaDJ, -1)
+  assert.ok(minimoDeGrupos > remiteALaDJ, 'el mínimo de 10 grupos va después de la línea de la DJ')
+})
+
 test('el botón "Inscríbete" apunta a la dirección de la app', () => {
   const documento = abrirLanding(prepararLanding(LANDING, DIRECCION_DE_APP_DE_PRUEBA))
 
   const botones = [...documento.querySelectorAll('a')].filter(
-    (enlace) => textoVisible(enlace) === 'Inscríbete',
+    (enlace) => textoLimpio(enlace) === 'Inscríbete',
   )
 
   assert.notEqual(botones.length, 0, 'la landing no tiene un botón "Inscríbete"')
@@ -389,7 +526,7 @@ test('repite el botón "Inscríbete" en la sección "Inscríbete en línea", par
   const documento = abrirLanding()
 
   const inscripcion = elementoDeSeccion(documento, 'Inscríbete en línea')
-  const enlaces = [...(inscripcion?.querySelectorAll('a') ?? [])].map(textoVisible)
+  const enlaces = [...(inscripcion?.querySelectorAll('a') ?? [])].map(textoLimpio)
 
   assert.deepEqual(enlaces, ['Inscríbete'])
 })
@@ -410,9 +547,9 @@ test('la sección "Inscríbete en línea" muestra lo que hay que tener a la mano
   const documento = abrirLanding()
 
   const inscripcion = elementoDeSeccion(documento, 'Inscríbete en línea')
-  const pasos = [...(inscripcion?.querySelectorAll('ol li') ?? [])].map(textoVisible)
+  const pasos = [...(inscripcion?.querySelectorAll('ol li') ?? [])].map(textoLimpio)
 
-  assert.match(textoVisible(inscripcion) ?? '', /Ten a la mano tu DNI y una imagen de tu firma/)
+  assert.match(textoLimpio(inscripcion) ?? '', /Ten a la mano tu DNI y una imagen de tu firma/)
   assert.deepEqual(pasos, [
     'Entra con tu número de documento a la plataforma de inscripción.',
     'Revisa y confirma tus datos.',
@@ -427,7 +564,7 @@ test('las preguntas frecuentes se abren y se cierran sin programas', () => {
 
   const preguntas = elementoDeSeccion(documento, 'Preguntas frecuentes')
   // details y summary: el navegador las abre y las cierra por sí solo.
-  const titulos = [...(preguntas?.querySelectorAll('details > summary') ?? [])].map(textoVisible)
+  const titulos = [...(preguntas?.querySelectorAll('details > summary') ?? [])].map(textoLimpio)
 
   assert.deepEqual(titulos, [
     '¿Tengo que sustentar mi Trabajo de Investigación?',
@@ -436,12 +573,12 @@ test('las preguntas frecuentes se abren y se cierran sin programas', () => {
     '¿Qué pasa si no pago a tiempo?',
   ])
   assert.match(
-    textoVisible(preguntas) ?? '',
+    textoLimpio(preguntas) ?? '',
     /El informe aprobado de tu asesor te habilita para pasar a la evaluación del jurado/,
   )
   // Las mismas fechas que la sección "Inscríbete en línea", para que no se contradigan.
   assert.match(
-    textoVisible(preguntas) ?? '',
+    textoLimpio(preguntas) ?? '',
     /El pago vence el miércoles 3 de febrero de 2027\. Las preinscripciones sin pago se anulan el jueves 4 de febrero de 2027\./,
   )
 })
@@ -451,14 +588,14 @@ test('el contacto solo da el WhatsApp de Ventas, sin correo', () => {
 
   const contacto = elementoDeSeccion(documento, 'Contáctanos')
   const enlaces = [...(contacto?.querySelectorAll<HTMLAnchorElement>('a') ?? [])]
-  const masInformacion = enlaces.find((enlace) => textoVisible(enlace) === 'Más información')
+  const masInformacion = enlaces.find((enlace) => textoLimpio(enlace) === 'Más información')
 
   assert.match(masInformacion?.href ?? '', /^https:\/\/wa\.me\/51963896895\b/)
   assert.equal(masInformacion?.target, '_blank')
   assert.equal(masInformacion?.rel, 'noopener noreferrer')
-  assert.match(textoVisible(contacto) ?? '', /WhatsApp: \+51 963 896 895/)
+  assert.match(textoLimpio(contacto) ?? '', /WhatsApp: \+51 963 896 895/)
   // Decisión de Joel (12/12): el único canal de atención es WhatsApp.
-  assert.doesNotMatch(textoVisible(documento.body) ?? '', /@/)
+  assert.doesNotMatch(textoLimpio(documento.body) ?? '', /@/)
   assert.equal(documento.querySelectorAll('a[href^="mailto:"]').length, 0)
 })
 
@@ -481,7 +618,7 @@ test('el pie dice solo "© 2026 Universidad de San Martín de Porres | Todos los
   const pie = documento.querySelector('footer')
 
   assert.equal(
-    textoVisible(pie),
+    textoLimpio(pie),
     '© 2026 Universidad de San Martín de Porres | Todos los derechos reservados',
   )
 })
@@ -595,7 +732,7 @@ test('el botón flotante de WhatsApp es solo el logo y abre un chat con el núme
 
   assert.equal(`${boton?.origin}${boton?.pathname}`, 'https://wa.me/51963896895')
   // Sin texto a la vista (Joel, 12/12). Los lectores de pantalla leen el texto alternativo.
-  assert.equal(textoVisible(boton), '')
+  assert.equal(textoLimpio(boton), '')
   assert.equal(logo?.alt, 'Escríbenos por WhatsApp')
   assert.ok(existsSync(new URL(logo?.getAttribute('src') ?? '', import.meta.url)))
   assert.equal(boton?.target, '_blank')

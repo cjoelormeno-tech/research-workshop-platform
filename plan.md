@@ -456,7 +456,8 @@ Decisiones técnicas (en lenguaje llano):
   página solo las coloca como texto. Si falta alguna, la página deja todas las suyas, para no
   mezclar fechas de dos convocatorias.
 - La landing muestra la convocatoria más próxima cuyo cierre aún no pasó. Si no hay ninguna,
-  quedan las fechas de la página (pregunta abierta 19).
+  quedan las fechas de la página. Cambia con la pregunta 19: ver "Respuestas de Joel del
+  19/12", más abajo.
 - La página de ingreso (H1 y H2) todavía abre y cierra con las fechas fijas del piloto. Que
   también lea BD_Calendario es E5; con estas pruebas, E5 se achica.
 - Al pedir las fechas, Google (donde corre la app) se entera de la visita, como ya ocurre al
@@ -531,13 +532,73 @@ Salieron de la revisión de código de las imágenes:
 - [x] la foto ocupa el ancho del texto, para que en el celular no se salga de la pantalla
       (vigila una decisión: pasa desde el inicio y se comprobó que falla sin esa regla)
 
+Respuestas de Joel del 19/12 (documento "Preguntas para avanzar": P25 a P28 y P42, que son
+las preguntas 17, 18, 19 y 33 de este plan). Ajustan textos de la landing y de la DJ:
+- P25: la landing mantiene las condiciones de la DJ en lugar de "Aplica TyC" (retiro solo
+  en la primera semana y sin devolución, desaprobación con más del 30 % de inasistencias y
+  el costo del grado aparte). Ya estaban: no cambia nada.
+- P26: si una convocatoria no llega al mínimo de 10 grupos, sin importar cuántos
+  integrantes tenga cada grupo, se extiende la fecha de inicio. La landing lo dice en una
+  línea.
+- P27: las etapas siguen el cronograma del documento del taller: I = semanas 1 a 6 y
+  II = semanas 7 a 12.
+- P28: el punto 5 de la DJ dice "evaluaciones del avance del trabajo de investigación", en
+  la página y en el PDF.
+- P42: entre convocatorias, la landing dice "Pronto anunciaremos las nuevas fechas", sin
+  fechas y sin botones "Inscríbete", y mantiene el botón de "Contáctanos" y el botón
+  flotante de WhatsApp.
+
+Decisiones técnicas (en lenguaje llano):
+- La app distingue "no hay convocatoria" (BD_Calendario no tiene ninguna cuyo cierre no haya
+  pasado) de "no pude leer BD_Calendario". Solo en el primer caso la landing pasa a "Pronto
+  anunciaremos las nuevas fechas". Si la app falla, la página sigue con sus fechas, como
+  hasta ahora.
+- Las partes de la página que tienen fechas o el botón "Inscríbete" llevan una marca, y
+  entre convocatorias se ocultan juntas: las fechas y la nota "Inscripción en línea 24/7" de
+  la portada, las fechas, el plazo y el botón de "Inscríbete en línea", y la pregunta
+  frecuente sobre el plazo de pago. Los pasos de inscripción se siguen viendo.
+- Al abrirse, la página muestra sus fechas mientras llega la respuesta de la app (suele
+  tardar menos de un segundo); entre convocatorias, cambian a "Pronto anunciaremos las
+  nuevas fechas" al llegar la respuesta.
+- El pendiente de la revisión de seguridad de H5 ("si el texto de la DJ cambia, guardar qué
+  versión aceptó cada egresado") no hace falta para este cambio: la app aún no se publicó y
+  nadie aceptó la DJ anterior.
+
+Pruebas:
+- [x] el punto 5 de la DJ habla de las evaluaciones del avance del trabajo de investigación,
+      no de la tesis (también cambia el fragmento que vigila la DJ de la página de ingreso)
+- [x] las etapas I y II siguen el cronograma del documento del taller: semanas 1 a 6 y 7 a 12
+- [x] avisa que, si la convocatoria no llega al mínimo de 10 grupos, se extiende la fecha de
+      inicio (al final de "Antes de inscribirte, ten en cuenta", después de la línea que
+      remite a la DJ, porque no es una condición de la DJ)
+- [x] sin convocatoria vigente en BD_Calendario, la app responde que no hay convocatoria (si
+      no puede leer BD_Calendario, sigue respondiendo sin fechas)
+- [x] si la app responde que no hay convocatoria, la portada y "Inscríbete en línea" dicen
+      "Pronto anunciaremos las nuevas fechas" y no se ve ninguna fecha (se comprobó que
+      falla si se quita la regla que oculta de verdad lo marcado como oculto)
+- [x] sin convocatoria, no se ve ningún botón "Inscríbete" ni la nota de inscripción 24/7, y
+      siguen a la vista el botón de "Contáctanos" y el botón flotante de WhatsApp
+
+Salieron de la revisión de código:
+- [x] con convocatoria, o si la app falla (también si responde vacío, como cuando no puede
+      leer BD_Calendario), se ven las fechas y los botones "Inscríbete", y no el aviso
+      "Pronto anunciaremos las nuevas fechas" (vigila una decisión: pasa desde el inicio y
+      se comprobó que falla si un error de la app oculta los botones)
+- [x] la línea del mínimo de 10 grupos va después de la que remite a la DJ, para que no
+      parezca una condición de la DJ (se comprobó que falla si se invierten)
+
+Notas de la revisión para más adelante (con E5, cuando haya otra convocatoria):
+- Después del 03/02/2027, si la app no responde, la landing muestra las fechas escritas en
+  la página, ya vencidas, con los botones "Inscríbete" (ya era así antes de este cambio).
+  La app de ingreso igual dice "inscripciones cerradas".
+- "Esta primera edición es exclusiva para la Maestría en Solución de Conflictos" quedará
+  desactualizado después del piloto: preguntarle a Joel el texto para la siguiente.
+
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
   y la app en esa misma dirección, terminada en /inscripcion. Los registros los configura
   Sistemas más adelante. Falta decidir cómo /inscripcion abre la app de Apps Script
   (redirección o marco); entonces los botones "Inscríbete" apuntarán a /inscripcion.
-- Joel responde las preguntas 17 a 19 (condiciones de la declaración jurada, semanas de las
-  etapas y qué decir entre convocatorias) y se ajustan los textos de la landing.
 - Comprobar en la copia de prueba que la página, abierta desde GitHub Pages, recibe las
   fechas de la app (Apps Script responde desde otra dirección y el navegador debe aceptarlo).
 - [ ] antes de difundir la landing de forma masiva: la app guarda las fechas un rato (por
@@ -1827,16 +1888,15 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 15. (H2, para la universidad) ¿Cuánto tiempo se conserva la pestaña Deudas después del
     piloto? ¿Se borra después del 03/02/2027?
 16. (Respondida el 12/12: ver abajo.)
-17. (H3) La landing publica tres condiciones de la declaración jurada en lugar de "Aplica
-    TyC": retiro solo en la primera semana y sin devolución, desaprobación con más del 30 %
-    de inasistencias y el costo del grado aparte. ¿Joel lo confirma? El documento también
-    pide un mínimo de 10 grupos por programa: ¿qué pasa con el pago si no se llega?
-18. (H3) Semanas de las etapas: el texto de Joel dice I = semanas 1 a 4 y II = 5 a 12; el
-    cronograma del documento del taller dice I = 1 a 6 y II = 7 a 12. La landing usa el
-    texto de Joel.
-19. (H3) Cuando ya cerró una convocatoria y BD_Calendario aún no tiene la siguiente, ¿qué
-    dice la landing? Propuesta: "Pronto anunciaremos las nuevas fechas" y el WhatsApp de
-    Ventas, sin botón "Inscríbete".
+17. (Respondida el 19/12, P25 y P26) La landing publica las tres condiciones de la
+    declaración jurada en lugar de "Aplica TyC". Si una convocatoria no llega al mínimo de
+    10 grupos, sin importar cuántos integrantes tenga cada grupo, se extiende la fecha de
+    inicio, y la landing lo dice. Ver H3, "Respuestas de Joel del 19/12".
+18. (Respondida el 19/12, P27) Las etapas siguen el cronograma del documento del taller:
+    I = semanas 1 a 6 y II = semanas 7 a 12.
+19. (Respondida el 19/12, P42) Cuando ya cerró una convocatoria y BD_Calendario aún no tiene
+    la siguiente, la landing dice "Pronto anunciaremos las nuevas fechas", sin botón
+    "Inscríbete", y mantiene el botón de "Contáctanos" y el botón flotante de WhatsApp.
 20. (Respondida el 13/12: ver abajo.)
 21. (Respondida el 19/12: ver abajo.)
 22. (Respondida el 19/12: ver abajo.)
@@ -1853,9 +1913,9 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 30. (Respondida el 13/12: ver abajo.)
 31. (Respondida el 13/12: ver abajo.)
 32. (Respondida el 13/12: ver abajo.)
-33. (H7, sin apuro) Con el cambio de la pregunta 29, el punto 5 de la DJ dice "estaré sujeto a
-    las evaluaciones del avance de la tesis". ¿Se deja "de la tesis" o pasa a "del trabajo de
-    investigación"? (El punto 10 habla de la sustentación de una tesis y se deja igual.)
+33. (Respondida el 19/12, P28) El punto 5 de la DJ pasa a "estaré sujeto a las evaluaciones
+    del avance del trabajo de investigación", en la página y en el PDF. (El punto 10 habla
+    de la sustentación de una tesis y se deja igual.)
 34. (Respondida el 14/12: ver abajo.)
 35. (H7, para la universidad) ¿Basta el DNI y la fecha de nacimiento para descargar un
     documento con la firma y los datos completos? ¿Cuánto tiempo se conserva cada DJ firmada

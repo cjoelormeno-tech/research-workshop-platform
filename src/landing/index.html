@@ -60,6 +60,10 @@
         color: var(--texto);
         background: #ffffff;
       }
+      /* Lo oculto se oculta aunque su clase le dé otra forma de mostrarse (grid, block). */
+      [hidden] {
+        display: none !important;
+      }
       a:focus-visible {
         outline: 3px solid var(--naranja);
         outline-offset: 3px;
@@ -131,6 +135,12 @@
       .nota-portada {
         margin: 0.75rem 0 0;
         font-size: 0.875rem;
+      }
+      /* Entre convocatorias, en lugar de las fechas (Joel, 19/12). */
+      .aviso-sin-convocatoria {
+        margin: 0 0 1.5rem;
+        font-size: 1.125rem;
+        font-weight: 700;
       }
 
       /* Botones en forma de píldora, como en los recursos del diseñador */
@@ -483,7 +493,9 @@
         Culmina tu Trabajo de Investigación con asesoría y avanza hacia tu grado de maestro con
         la USMP.
       </p>
-      <dl class="fechas">
+      <!-- Entre convocatorias, el programa de la página oculta lo marcado con
+           data-con-convocatoria y muestra lo marcado con data-sin-convocatoria. -->
+      <dl class="fechas" data-con-convocatoria>
         <div>
           <dt>Cierre de inscripciones y pagos</dt>
           <dd data-fecha="cierreDeInscripciones">Miércoles 3 de febrero de 2027</dd>
@@ -493,9 +505,14 @@
           <dd data-fecha="inicioDelTaller">Lunes 8 de febrero de 2027</dd>
         </div>
       </dl>
+      <p class="aviso-sin-convocatoria" data-sin-convocatoria hidden>
+        Pronto anunciaremos las nuevas fechas.
+      </p>
       <!-- La dirección se pone al preparar la página para publicarla (preparar-landing.ts). -->
-      <a class="boton" href="{{DIRECCION_DE_LA_APP}}">Inscríbete</a>
-      <p class="nota-portada">Inscripción en línea 24/7, ingresando con tu número de documento.</p>
+      <a class="boton" href="{{DIRECCION_DE_LA_APP}}" data-con-convocatoria>Inscríbete</a>
+      <p class="nota-portada" data-con-convocatoria>
+        Inscripción en línea 24/7, ingresando con tu número de documento.
+      </p>
     </header>
     <section class="franja" aria-label="Datos clave">
       <dl>
@@ -627,11 +644,11 @@
           <h3>Taller de Investigación, con tu asesor</h3>
           <ol role="list">
             <li>
-              <strong>Etapa I · Semanas 1 a 4.</strong> Formulación y aprobación del Plan de
+              <strong>Etapa I · Semanas 1 a 6.</strong> Formulación y aprobación del Plan de
               Trabajo de Investigación.
             </li>
             <li>
-              <strong>Etapa II · Semanas 5 a 12.</strong> Desarrollo y aprobación del Trabajo de
+              <strong>Etapa II · Semanas 7 a 12.</strong> Desarrollo y aprobación del Trabajo de
               Investigación.
             </li>
           </ol>
@@ -700,18 +717,27 @@
               Estas y las demás condiciones están en la declaración jurada del taller, que aceptas
               en línea al inscribirte.
             </li>
+            <!-- No está en la DJ: por eso va después de "Estas y las demás condiciones". -->
+            <li>
+              El taller necesita un mínimo de 10 grupos por convocatoria, sin importar cuántos
+              integrantes tenga cada grupo. Si no se llega a ese mínimo, se extiende la fecha de
+              inicio.
+            </li>
           </ul>
         </div>
       </section>
       <section class="cierre">
         <h2>Inscríbete en línea</h2>
-        <dl class="inscripciones">
+        <dl class="inscripciones" data-con-convocatoria>
           <dt>Inscripciones</dt>
           <dd>
             Del <span data-fecha="inicioDeInscripciones">lunes 21 de diciembre de 2026</span> al
             <span data-fecha="cierreDeInscripciones">miércoles 3 de febrero de 2027</span>
           </dd>
         </dl>
+        <p class="aviso-sin-convocatoria" data-sin-convocatoria hidden>
+          Pronto anunciaremos las nuevas fechas.
+        </p>
         <p>
           Ten a la mano tu DNI y una imagen de tu firma (puede ser una foto de tu firma hecha a
           mano).
@@ -723,7 +749,7 @@
           <li>Sube tu DNI y la imagen de tu firma.</li>
           <li>Confirma tu preinscripción.</li>
         </ol>
-        <div class="plazo">
+        <div class="plazo" data-con-convocatoria>
           <p>
             Cuando confirmes tu preinscripción, el área de pagos te enviará tu recibo por correo.
             Paga y sube tu comprobante en la plataforma de inscripción.
@@ -736,7 +762,7 @@
             <span data-fecha="anulacionDeRecibos">jueves 4 de febrero de 2027</span>.
           </p>
         </div>
-        <a class="boton" href="{{DIRECCION_DE_LA_APP}}">Inscríbete</a>
+        <a class="boton" href="{{DIRECCION_DE_LA_APP}}" data-con-convocatoria>Inscríbete</a>
       </section>
       <section class="preguntas">
         <h2>Preguntas frecuentes</h2>
@@ -764,7 +790,7 @@
             y tu grupo. Las sesiones teóricas siguen la programación del taller.
           </p>
         </details>
-        <details>
+        <details data-con-convocatoria>
           <summary>¿Qué pasa si no pago a tiempo?</summary>
           <p>
             El pago vence el
@@ -809,6 +835,7 @@
       // Fechas de la convocatoria vigente: la app las lee de BD_Calendario (Joel, 12/12) y
       // la página las pone en cada lugar marcado con data-fecha. Si la app no responde, o
       // falta una fecha, quedan todas las de la página: así no se mezclan convocatorias.
+      // Si la app responde que no hay convocatoria, la página lo dice (Joel, 19/12).
       // Sin cookies ni la dirección de origen: el pedido lleva solo lo indispensable.
       fetch('{{DIRECCION_DE_LA_APP}}?datos=calendario', {
         credentials: 'omit',
@@ -819,6 +846,7 @@
           return respuesta.json()
         })
         .then(function (fechas) {
+          if (fechas && fechas.sinConvocatoria === true) return avisarQueNoHayConvocatoria()
           var lugares = Array.prototype.slice.call(document.querySelectorAll('[data-fecha]'))
           var estanTodas = lugares.every(function (lugar) {
             return typeof fechas[lugar.dataset.fecha] === 'string'
@@ -831,6 +859,17 @@
         .catch(function () {
           // Sin las fechas de la app, la página sigue con las suyas: no hay nada más que hacer.
         })
+
+      function avisarQueNoHayConvocatoria() {
+        mostrar('[data-con-convocatoria]', false)
+        mostrar('[data-sin-convocatoria]', true)
+      }
+
+      function mostrar(selector, seVe) {
+        Array.prototype.slice.call(document.querySelectorAll(selector)).forEach(function (parte) {
+          parte.hidden = !seVe
+        })
+      }
     </script>
   </body>
 </html>
