@@ -221,7 +221,7 @@
       function filaDelPreinscrito(preinscrito, celdasDelRecibo, textoDelBoton) {
         const fila = document.createElement('tr')
         const recibo = document.createElement('td')
-        recibo.className = 'recibo'
+        recibo.className = 'accion'
         recibo.append(
           formularioDelRecibo(preinscrito.documento, preinscrito.numeroDeRecibo || '', textoDelBoton),
         )

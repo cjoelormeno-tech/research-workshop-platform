@@ -35,11 +35,11 @@ const PANEL_CON_DOS_PENDIENTES = {
 
 const PDF_DEL_RECIBO = [...Buffer.from('%PDF-1.7\nrecibo ficticio')]
 
-// Las celdas de datos de cada fila de la tabla de esa sección, sin la del formulario.
+// Las celdas de datos de cada fila de la tabla de esa sección, sin las de los formularios.
 function filasDe(dom: JSDOM, seccion: string): string[][] {
   const filas = dom.window.document.querySelectorAll(`#${seccion} tbody tr`)
   return [...filas].map((fila) =>
-    [...fila.querySelectorAll('td:not(.recibo)')].map((celda) => celda.textContent ?? ''),
+    [...fila.querySelectorAll('td:not(.accion)')].map((celda) => celda.textContent ?? ''),
   )
 }
 
