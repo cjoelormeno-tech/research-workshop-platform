@@ -1430,6 +1430,24 @@ Pruebas que salieron de las revisiones de código y de seguridad (19/12):
       al confirmar
 - [x] subirDocumento revisa con el candado puesto que no esté preinscrito
 
+Antes de publicar (no entra en esta historia):
+- Crear la pestaña "Preinscripciones" en BD_Inscripciones (ID, Fecha de preinscripción,
+  Comprobante, RUC, Razón social, Dirección fiscal), con la columna ID en formato texto.
+- Poner las propiedades del script `CORREO_PAGOS` y `ID_LOGO_CORREO` (el logo rojo, subido
+  al Drive de la cuenta dueña).
+- En la copia de prueba, comprobar que la página recibe la respuesta de
+  confirmarPreinscripcion, que ahora espera al PDF único (como descargarDeclaracion).
+- Riesgo que queda: si el egresado cambia sus nombres en otra pestaña mientras confirma, el
+  PDF único puede quedar con los nombres anteriores. La fila de "Datos actualizados" guarda
+  los nuevos.
+- Antes de la segunda convocatoria: hoy se puede confirmar con una convocatoria "por abrir"
+  (la de BD_Calendario cuyo cierre no pasó). Con la app publicada el día de apertura no
+  pasa en el piloto, pero luego hará falta una prueba: antes del inicio de inscripciones,
+  no confirma.
+- Preguntas para la universidad: cuánto tiempo se guardan el RUC y la razón social (un
+  RUC que empieza con 10 lleva el DNI) y si el nombre del egresado puede ir en el asunto
+  del aviso a Pagos.
+
 #### H9 Emitir el recibo desde el panel de pagos
 
 Como asistente de pagos, quiero ver a los preinscritos sin recibo y subir el recibo que
