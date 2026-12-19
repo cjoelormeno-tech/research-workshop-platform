@@ -1506,7 +1506,10 @@ Pruebas:
 - [x] registra quién subió el recibo y cuándo
 - [x] la dirección de la app con `?vista=pagos` abre la página del panel
 - [x] la página del panel muestra "Sin acceso" a una cuenta no autorizada
-- [ ] la página del panel lista a los pendientes y sube el recibo con su número
+- [x] la página del panel lista a los pendientes y sube el recibo con su número
+- [ ] la página del panel muestra los datos como texto, aunque traigan etiquetas HTML
+- [ ] sin número o sin archivo, la página lo pide y no llama al servidor
+- [ ] mientras sube un recibo, su botón queda desactivado (sin dos correos por un doble clic)
 - [ ] si el servidor falla, la página del panel lo dice
 - [ ] el panel también lista a quienes ya tienen recibo y sin comprobante, para reemplazarlo
       (P13), con el número del recibo vigente

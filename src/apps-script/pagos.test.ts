@@ -2,8 +2,45 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import type { JSDOM } from 'jsdom'
+
+import { elegirArchivo, enBase64, esperarHasta } from '../test/archivos-en-la-pagina.ts'
 import { servidorEnMemoria, textoDe } from '../test/pagina-de-ingreso.ts'
 import { abrirPanelConServidor } from '../test/pagina-del-panel.ts'
+
+// Lo que responde abrirPanelDePagos a una cuenta de Pagos: dos preinscritos ficticios.
+const PANEL_CON_DOS_PENDIENTES = {
+  autorizado: true,
+  pendientes: [
+    {
+      documento: '00000001',
+      nombre: 'Egresado Uno Ficticio',
+      preinscritoEl: '21 de diciembre de 2026',
+      comprobante: { tipo: 'boleta' },
+    },
+    {
+      documento: '00000002',
+      nombre: 'Egresada Dos Ficticia',
+      preinscritoEl: '22 de diciembre de 2026',
+      comprobante: {
+        tipo: 'factura',
+        ruc: '20000000001',
+        razonSocial: 'Empresa Ficticia S.A.C.',
+        direccionFiscal: 'Av. Inventada 123, Lima',
+      },
+    },
+  ],
+}
+
+const PDF_DEL_RECIBO = [...Buffer.from('%PDF-1.7\nrecibo ficticio')]
+
+// Las celdas de datos de cada fila de la tabla de pendientes, sin la del formulario.
+function filasDePendientes(dom: JSDOM): string[][] {
+  const filas = dom.window.document.querySelectorAll('#pendientes tbody tr')
+  return [...filas].map((fila) =>
+    [...fila.querySelectorAll('td:not(.recibo)')].map((celda) => celda.textContent ?? ''),
+  )
+}
 
 test('la página del panel muestra "Sin acceso" a una cuenta no autorizada', () => {
   const dom = abrirPanelConServidor(
@@ -12,5 +49,43 @@ test('la página del panel muestra "Sin acceso" a una cuenta no autorizada', () 
 
   assert.equal(textoDe(dom, 'mensaje-del-panel'), 'Sin acceso')
   assert.equal(dom.window.document.querySelector<HTMLElement>('#pendientes')?.hidden, true)
+  dom.window.close()
+})
+
+test('la página del panel lista a los pendientes y sube el recibo con su número', async () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+      subirRecibo: (datos) => {
+        recibidos.push(datos)
+        return { subido: true, mensaje: 'El recibo quedó emitido.' }
+      },
+    }),
+  )
+  const { document } = dom.window
+
+  assert.equal(document.querySelector<HTMLElement>('#pendientes')?.hidden, false)
+  assert.deepEqual(filasDePendientes(dom), [
+    ['00000001', 'Egresado Uno Ficticio', '21 de diciembre de 2026', 'Boleta'],
+    [
+      '00000002',
+      'Egresada Dos Ficticia',
+      '22 de diciembre de 2026',
+      'Factura\nRUC: 20000000001\nRazón social: Empresa Ficticia S.A.C.\n' +
+        'Dirección fiscal: Av. Inventada 123, Lima',
+    ],
+  ])
+
+  document.querySelector<HTMLInputElement>('#numero-de-recibo-00000002')!.value = ' B001-0000001 '
+  elegirArchivo(dom, 'archivo-del-recibo-00000002', PDF_DEL_RECIBO, 'recibo.pdf', 'application/pdf')
+  document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000002')!.requestSubmit()
+  await esperarHasta(() => recibidos.length === 1)
+
+  // El número va tal cual: el servidor le quita los espacios.
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    { documento: '00000002', numeroDeRecibo: ' B001-0000001 ', contenido: enBase64(PDF_DEL_RECIBO) },
+  ])
+  assert.equal(textoDe(dom, 'mensaje-del-recibo-00000002'), 'El recibo quedó emitido.')
   dom.window.close()
 })
