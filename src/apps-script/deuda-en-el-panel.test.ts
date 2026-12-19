@@ -62,6 +62,39 @@ test('solo marca "con deuda" a un preinscrito sin recibo', async () => {
   assert.deepEqual(google.filasDeDeudas.slice(1), [])
 })
 
+test('envía al egresado un correo con la captura y el correo pagos@usmpvirtual.edu.pe', async () => {
+  // Borrador B3 (Joel, 19/12, P18), con "Atentamente," y el logo como todos los correos.
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.marcarDeuda({ documento: '00000000', contenido: CAPTURA_DE_LA_DEUDA })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    marcado: true,
+    mensaje: 'Le avisamos al egresado de su deuda.',
+  })
+  assert.equal(google.correosEnviados.length, 1)
+  const [correo] = google.correosEnviados
+  assert.equal(correo?.to, 'egresada@example.com')
+  assert.equal(correo?.subject, 'Tu preinscripción está en pausa')
+  for (const frase of [
+    'Hola, Egresada de Prueba: al revisar tu preinscripción encontramos una deuda pendiente ' +
+      'con la USMP; te adjuntamos el detalle.',
+    'Para conocer el concepto, la mora y cómo regularizarla, escribe a pagos@usmpvirtual.edu.pe.',
+    'Cuando la regularices, antes del miércoles 3 de febrero de 2027, te enviaremos tu recibo ' +
+      'para que continúes con tu inscripción.',
+    'Atentamente,',
+  ]) {
+    assert.ok(correo?.body.includes(frase), `el correo dice "${frase}":\n${correo?.body}`)
+  }
+  assert.deepEqual(
+    comoLoRecibeElNavegador(
+      correo?.attachments?.map((adjunto) => [adjunto.getName(), adjunto.getBytes()]),
+    ),
+    [['detalle-de-la-deuda.pdf', [...Buffer.from('%PDF-1.4 recibo ficticio')]]],
+  )
+})
+
 test('rechaza una captura en un formato no permitido, o que no se puede leer', async () => {
   // Como en H6 y H9, el formato se reconoce por los primeros bytes del archivo.
   const google = googleConTresPreinscritos()

@@ -1,16 +1,19 @@
 // H9b: desde el panel de pagos, el asistente marca "con deuda" a un preinscrito, con la
 // captura de SAP, y el egresado recibe el aviso. Solo las cuentas de Pagos.
+import { correoDeLaDeuda } from '../pagos/correo-de-la-deuda.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
-import { abrirPreinscripciones, esTextoCorto } from './compartido.ts'
+import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
+import { abrirPreinscripciones, egresadoAlDia, esTextoCorto } from './compartido.ts'
+import { enviarCorreo } from './correo.ts'
 import {
   abrirRecibos,
   cuentaDePagos,
   MENSAJE_SIN_PREINSCRIPCION,
   SIN_ACCESO,
 } from './paso-panel-de-pagos.ts'
-import { esArchivoEnBase64 } from './paso-subir-documentos.ts'
+import { esArchivoEnBase64, TIPOS_MIME } from './paso-subir-documentos.ts'
 
 // Joel (11/12): sin captura no se puede marcar.
 const MENSAJE_SIN_CAPTURA = 'Sube la captura de la deuda en SAP.'
@@ -27,8 +30,10 @@ export function marcarDeuda(datos: unknown): RespuestaDeLaMarca {
   const solicitud = leerSolicitudDeDeuda(datos)
   if (solicitud === null) return { marcado: false, mensaje: MENSAJE_CAPTURA_ILEGIBLE }
   if (solicitud.contenido === '') return { marcado: false, mensaje: MENSAJE_SIN_CAPTURA }
-  const revision = revisarArchivo('capturaDeDeuda', Utilities.base64Decode(solicitud.contenido))
+  const bytes = Utilities.base64Decode(solicitud.contenido)
+  const revision = revisarArchivo('capturaDeDeuda', bytes)
   if (!revision.valido) return { marcado: false, mensaje: revision.mensaje }
+  const { formato } = revision
   const { documento } = solicitud
   if (!estaPreinscrito(abrirPreinscripciones(propiedades), documento)) {
     return { marcado: false, mensaje: MENSAJE_SIN_PREINSCRIPCION }
@@ -36,7 +41,12 @@ export function marcarDeuda(datos: unknown): RespuestaDeLaMarca {
   if (recibosVigentes(abrirRecibos(propiedades)).has(documento)) {
     return { marcado: false, mensaje: MENSAJE_YA_TIENE_RECIBO }
   }
-  return { marcado: false, mensaje: '' }
+  const fechas = leerFechasDeLaConvocatoriaVigente()
+  if (!fechas) throw new Error('No hay una convocatoria vigente en BD_Calendario.')
+  // El egresado recibe la captura con un nombre claro.
+  const adjunto = Utilities.newBlob(bytes, TIPOS_MIME[formato], `detalle-de-la-deuda.${formato}`)
+  enviarCorreo(correoDeLaDeuda(egresadoAlDia(propiedades, documento), fechas), [adjunto])
+  return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
 }
 
 // Lo que llega del navegador puede venir manipulado, aun desde una cuenta autorizada. Sin

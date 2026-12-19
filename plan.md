@@ -1598,7 +1598,7 @@ Pruebas:
 - [x] no deja marcar "con deuda" sin subir la captura
 - [x] rechaza una captura en un formato no permitido (o que no se puede leer)
 - [x] solo marca "con deuda" a un preinscrito sin recibo
-- [ ] envía al egresado un correo con la captura y el correo pagos@usmpvirtual.edu.pe
+- [x] envía al egresado un correo con la captura y el correo pagos@usmpvirtual.edu.pe
 - [ ] el egresado con deuda sale de la lista de pendientes de recibo y pasa a "Con deuda"
 - [ ] al volver a entrar, el egresado ve el aviso de deuda
 - [ ] registra quién marcó la deuda y cuándo
