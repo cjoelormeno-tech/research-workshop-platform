@@ -314,6 +314,15 @@ export function driveEnMemoria(idDeLaCarpeta: string) {
   return { archivos, enLaPapelera, carpeta, DriveApp }
 }
 
+// Un correo como lo recibe MailApp.sendEmail(mensaje): solo los campos que la app usa.
+export type CorreoEnMemoria = {
+  readonly to: string
+  readonly subject: string
+  readonly htmlBody: string
+  readonly body: string
+  readonly name: string
+}
+
 // Los servicios de Google que usa ingresarALaApp, con BD_Egresados en memoria.
 // usosSinCandado anota cada uso de los intentos guardados sin el candado del script
 // tomado, y lecturasDeLaHojaConCandado, cada lectura de BD_Egresados o de la
@@ -402,6 +411,8 @@ export function googleEnMemoria(
       zonaHorariaDelCalendario,
     ),
   }
+  // Los correos que la app manda con MailApp.sendEmail(mensaje): aquí no sale ninguno.
+  const correosEnviados: CorreoEnMemoria[] = []
   const globales = {
     console: {
       error: (...partes: unknown[]) => errores.push(unirPartes(partes)),
@@ -411,6 +422,7 @@ export function googleEnMemoria(
     DriveApp: drive.DriveApp,
     HtmlService: htmlServiceQueArmaPdf(),
     LockService: { getScriptLock: () => candado },
+    MailApp: { sendEmail: (correo: CorreoEnMemoria) => correosEnviados.push(correo) },
     PropertiesService: { getScriptProperties: () => propiedades },
     SpreadsheetApp: {
       openById: (id: string) => ({
@@ -435,6 +447,7 @@ export function googleEnMemoria(
     filasDeDeclaraciones,
     filasDeDocumentosSubidos,
     filasDePreinscripciones,
+    correosEnviados,
     bdInscripciones,
     candado,
     usosSinCandado,

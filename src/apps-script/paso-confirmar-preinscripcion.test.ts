@@ -138,3 +138,28 @@ test('con factura, confirmarPreinscripcion exige RUC de 11 dígitos, razón soci
     ],
   ])
 })
+
+test('al confirmar, envía el correo T1 al correo actualizado del egresado, con el nombre del taller como remitente', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS, correoPersonal: 'correo-nuevo@example.com' })
+  contexto.aceptarDeclaracion({ sesion, acepto: true })
+  subirElDocumentoDeIdentidad(contexto, sesion)
+  subirLaFirma(contexto, sesion)
+
+  contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  const correos = google.correosEnviados.filter((correo) => correo.to === 'correo-nuevo@example.com')
+  assert.equal(correos.length, 1)
+  const [correo] = correos
+  assert.equal(correo?.name, 'Taller Trabajo de Investigación – USMP Virtual')
+  assert.equal(correo?.subject, 'Confirmamos tu preinscripción al Taller Trabajo de Investigación')
+  for (const frase of [
+    'Hola, Egresada de Prueba: recibimos tu documentación y tu preinscripción está confirmada.',
+    'En un plazo máximo de 1 día hábil te enviaremos a este correo tu recibo de pago por S/ 4,600.',
+  ]) {
+    assert.ok(correo?.htmlBody.includes(frase), `Falta en el HTML: ${frase}`)
+    assert.ok(correo?.body.includes(frase), `Falta en el texto: ${frase}`)
+  }
+})

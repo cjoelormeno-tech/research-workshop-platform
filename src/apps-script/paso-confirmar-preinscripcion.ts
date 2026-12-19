@@ -1,10 +1,16 @@
 // H8: el egresado con la documentación lista pide su recibo y queda preinscrito.
 import { revisarComprobante } from '../preinscripcion/comprobante.ts'
 import type { SolicitudDeComprobante } from '../preinscripcion/comprobante.ts'
+import { correoDeConfirmacion } from '../preinscripcion/correo-de-confirmacion.ts'
 import { filaDeLaPreinscripcion } from '../preinscripcion/preinscripciones.ts'
 import { archivoVigente } from '../subir-documentos/documentos-subidos.ts'
 import type { CualDocumento } from '../subir-documentos/revisar-archivo.ts'
-import { abrirPestana, PROPIEDAD_ID_BD_INSCRIPCIONES } from './compartido.ts'
+import {
+  abrirDatosActualizados,
+  abrirPestana,
+  leerEgresadosAlDia,
+  PROPIEDAD_ID_BD_INSCRIPCIONES,
+} from './compartido.ts'
 import { PESTANA_DOCUMENTOS_SUBIDOS } from './paso-subir-documentos.ts'
 import {
   DECLARACION_ACEPTADA,
@@ -62,5 +68,11 @@ export function confirmarPreinscripcion(datos: unknown): RespuestaDePreinscripci
   preinscripciones.appendRow(
     filaDeLaPreinscripcion(titulos, documento, new Date(), revision.comprobante),
   )
+  const propiedades = PropertiesService.getScriptProperties()
+  const egresado = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades)).find(
+    (candidato) => candidato.documento === documento,
+  )
+  if (!egresado) throw new Error('No se encontró en BD_Egresados al egresado de la sesión.')
+  MailApp.sendEmail(correoDeConfirmacion(egresado))
   return { confirmado: true, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
 }
