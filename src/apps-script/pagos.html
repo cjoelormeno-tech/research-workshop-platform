@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <base target="_top" />
+    <meta charset="utf-8" />
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-size: 1rem;
+        line-height: 1.5;
+        color: #1f2937;
+        background: #f3f4f6;
+      }
+      main {
+        max-width: 60rem;
+        margin: 2rem auto;
+        padding: 1.5rem;
+        background: #ffffff;
+        border-radius: 0.75rem;
+      }
+      h1 {
+        font-size: 1.25rem;
+        margin-top: 0;
+      }
+      #mensaje-del-panel:not(:empty) {
+        margin-top: 1.5rem;
+        padding: 0.75rem;
+        background: #eff6ff;
+        border-radius: 0.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Panel de pagos</h1>
+      <p id="mensaje-del-panel" role="status"></p>
+      <section id="pendientes" hidden></section>
+    </main>
+    <script>
+      // H9: la cuenta la revisa el servidor; la página solo muestra lo que responde.
+      const mensajeDelPanel = document.querySelector('#mensaje-del-panel')
+
+      google.script.run
+        .withSuccessHandler((respuesta) => {
+          if (!respuesta.autorizado) mensajeDelPanel.textContent = respuesta.mensaje
+        })
+        .abrirPanelDePagos()
+    </script>
+  </body>
+</html>

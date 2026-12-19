@@ -1505,8 +1505,11 @@ Pruebas:
       reemplaza al anterior"
 - [x] registra quién subió el recibo y cuándo
 - [x] la dirección de la app con `?vista=pagos` abre la página del panel
-- [ ] la página del panel muestra "Sin acceso" a una cuenta no autorizada
+- [x] la página del panel muestra "Sin acceso" a una cuenta no autorizada
 - [ ] la página del panel lista a los pendientes y sube el recibo con su número
+- [ ] si el servidor falla, la página del panel lo dice
+- [ ] el panel también lista a quienes ya tienen recibo y sin comprobante, para reemplazarlo
+      (P13), con el número del recibo vigente
 
 #### H9b Avisar al egresado de una deuda encontrada al revisar SAP
 

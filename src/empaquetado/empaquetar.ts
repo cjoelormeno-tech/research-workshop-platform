@@ -24,8 +24,8 @@ const PUNTOS_DE_ENTRADA = [
 ] as const
 // Una variable (no una función): el navegador no la puede llamar.
 const NOMBRE_DEL_PAQUETE = 'App_'
-// Se copia tal cual: el manifiesto de Apps Script.
-const ARCHIVOS_TAL_CUAL = ['appsscript.json'] as const
+// Se copian tal cual: el manifiesto de Apps Script y la página del panel de pagos (H9).
+const ARCHIVOS_TAL_CUAL = ['appsscript.json', 'pagos.html'] as const
 const PAGINA_DE_INGRESO = 'ingreso.html'
 // La marca de la página donde va el texto del Anexo 3.
 const MARCA_DEL_ANEXO_3 = '<!-- ANEXO_3 -->'
