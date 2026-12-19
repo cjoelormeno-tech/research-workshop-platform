@@ -34,9 +34,9 @@ const PANEL_CON_DOS_PENDIENTES = {
 
 const PDF_DEL_RECIBO = [...Buffer.from('%PDF-1.7\nrecibo ficticio')]
 
-// Las celdas de datos de cada fila de la tabla de pendientes, sin la del formulario.
-function filasDePendientes(dom: JSDOM): string[][] {
-  const filas = dom.window.document.querySelectorAll('#pendientes tbody tr')
+// Las celdas de datos de cada fila de la tabla de esa sección, sin la del formulario.
+function filasDe(dom: JSDOM, seccion: string): string[][] {
+  const filas = dom.window.document.querySelectorAll(`#${seccion} tbody tr`)
   return [...filas].map((fila) =>
     [...fila.querySelectorAll('td:not(.recibo)')].map((celda) => celda.textContent ?? ''),
   )
@@ -66,7 +66,7 @@ test('la página del panel lista a los pendientes y sube el recibo con su númer
   const { document } = dom.window
 
   assert.equal(document.querySelector<HTMLElement>('#pendientes')?.hidden, false)
-  assert.deepEqual(filasDePendientes(dom), [
+  assert.deepEqual(filasDe(dom, 'pendientes'), [
     ['00000001', 'Egresado Uno Ficticio', '21 de diciembre de 2026', 'Boleta'],
     [
       '00000002',
@@ -230,7 +230,7 @@ test('la página del panel muestra los datos como texto, aunque traigan etiqueta
   )
 
   assert.equal(dom.window.document.querySelectorAll('#pendientes img').length, 0)
-  assert.equal(filasDePendientes(dom)[0]?.[1], conEtiquetas)
-  assert.ok(filasDePendientes(dom)[0]?.[3]?.includes(`Razón social: ${conEtiquetas}`))
+  assert.equal(filasDe(dom, 'pendientes')[0]?.[1], conEtiquetas)
+  assert.ok(filasDe(dom, 'pendientes')[0]?.[3]?.includes(`Razón social: ${conEtiquetas}`))
   dom.window.close()
 })
