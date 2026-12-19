@@ -5,6 +5,7 @@ import type { Correo } from '../correos/correo.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 import type { Comprobante } from './comprobante.ts'
+import { COSTO_DEL_TALLER } from './costo-del-taller.ts'
 
 export function avisoAPagos(
   egresado: Egresado,
@@ -16,7 +17,7 @@ export function avisoAPagos(
     to: correoDePagos,
     subject: `Recibo por emitir: ${nombre}`,
     parrafos: [
-      `${nombre} confirmó su preinscripción al Taller Trabajo de Investigación y espera su recibo de pago por S/ 4,600.`,
+      `${nombre} confirmó su preinscripción al Taller Trabajo de Investigación y espera su recibo de pago por ${COSTO_DEL_TALLER}.`,
       `Comprobante: ${comprobante.tipo}.`,
     ],
   })
