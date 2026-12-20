@@ -1,5 +1,4 @@
 // H8: el egresado con la documentación lista pide su recibo y queda preinscrito.
-import type { Correo } from '../correos/correo.ts'
 import { revisarComprobante } from '../preinscripcion/comprobante.ts'
 import type { Comprobante, SolicitudDeComprobante } from '../preinscripcion/comprobante.ts'
 import { avisoAPagos } from '../preinscripcion/aviso-a-pagos.ts'
@@ -20,7 +19,7 @@ import {
   propiedadObligatoria,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
-import { enviarCorreo, sinDirecciones } from './correo.ts'
+import { enviarSinDetenerse } from './correo.ts'
 import { PESTANA_DOCUMENTOS_SUBIDOS, SUBIDAS_MAXIMAS_EN_24_HORAS } from './paso-subir-documentos.ts'
 import { guardarElPdfUnico } from './pdf-unico.ts'
 import type { ArchivosVigentes } from './pdf-unico.ts'
@@ -176,17 +175,6 @@ function leerArchivosVigentes(
     ...(idDeLaFirma === undefined ? [NOMBRES_DE_LOS_ARCHIVOS.firma] : []),
   ]
   return `Antes de pedir tu recibo, sube ${faltan.join(' y ')}.`
-}
-
-// La preinscripción ya está anotada: si un correo no sale (por ejemplo, sin cuota), el
-// egresado sigue preinscrito y Pagos la ve en su panel (H9). cual va al registro en lugar
-// del correo, que tiene datos personales.
-function enviarSinDetenerse(correo: Correo, cual: string): void {
-  try {
-    enviarCorreo(correo)
-  } catch (error) {
-    console.error(`No se pudo enviar ${cual}.`, sinDirecciones(String(error)))
-  }
 }
 
 // Dos clics a la vez verían los dos que aún no hay fila: de la revisión a la fila nueva,
