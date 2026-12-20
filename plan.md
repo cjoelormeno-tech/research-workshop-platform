@@ -1807,6 +1807,8 @@ Pruebas:
 - [x] si la captura no se puede ver (ya revisada, no es una imagen o sin conexión), la
       página lo dice
 - [x] la página del panel muestra la fecha de subida en "Comprobante en revisión"
+- [ ] el panel envía con cada captura en revisión su ID, para que la página lo devuelva al
+      marcarla
 - [ ] la página del panel deja marcar válido; mientras marca, el botón queda desactivado, y
       si falla lo dice
 - [ ] la página del panel deja marcar no válido con la lista de motivos (y el texto de "Otro")
