@@ -316,14 +316,17 @@
         accion.className = 'accion'
         accion.append(boton, mensaje)
         const fila = document.createElement('tr')
-        fila.append(
+        fila.append(...celdasDelPreinscrito(preinscrito), accion)
+        return fila
+      }
+
+      function celdasDelPreinscrito(preinscrito) {
+        return [
           celda(preinscrito.documento),
           celda(preinscrito.nombre),
           celda(preinscrito.preinscritoEl),
           celda(textoDelComprobante(preinscrito.comprobante)),
-          accion,
-        )
-        return fila
+        ]
       }
 
       // Con recibo, la fila suma el número del vigente antes del formulario.
@@ -334,14 +337,7 @@
         recibo.append(
           formularioDelRecibo(preinscrito.documento, preinscrito.numeroDeRecibo || '', textoDelBoton),
         )
-        fila.append(
-          celda(preinscrito.documento),
-          celda(preinscrito.nombre),
-          celda(preinscrito.preinscritoEl),
-          celda(textoDelComprobante(preinscrito.comprobante)),
-          ...celdasDelRecibo,
-          recibo,
-        )
+        fila.append(...celdasDelPreinscrito(preinscrito), ...celdasDelRecibo, recibo)
         return fila
       }
 
