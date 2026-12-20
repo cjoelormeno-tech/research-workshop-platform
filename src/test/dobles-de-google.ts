@@ -70,6 +70,9 @@ export const TITULOS_DE_PREINSCRIPCIONES = [
 // La pestaña "Recibos" de BD_Inscripciones (H9): una fila por recibo que sube Pagos.
 export const TITULOS_DE_RECIBOS = ['ID', 'Número de recibo', 'ID del archivo', 'Fecha de emisión', 'Cuenta']
 
+// La pestaña "Deudas" de BD_Inscripciones: H2 lee ID y Deuda; H9b agrega una fila por marca.
+export const TITULOS_DE_DEUDAS = ['ID', 'Deuda', 'ID de la captura', 'Fecha', 'Cuenta']
+
 // Medianoche en Lima, como entrega Sheets las fechas de una hoja en America/Lima.
 function enLima(dia: string): Date {
   return new Date(`${dia}T00:00:00-05:00`)
@@ -338,7 +341,7 @@ export type CorreoEnMemoria = {
 // console.warn (en Apps Script va al registro de ejecuciones).
 export function googleEnMemoria(
   filas: unknown[][] = FILAS_DE_PRUEBA_BD_EGRESADOS,
-  filasDeDeudas: unknown[][] = [['ID', 'Deuda']],
+  filasDeDeudas: unknown[][] = [[...TITULOS_DE_DEUDAS]],
   filasDeCalendario: unknown[][] = FILAS_DE_PRUEBA_BD_CALENDARIO,
   zonaHorariaDelCalendario = 'America/Lima',
   zonaHorariaDeBdInscripciones = 'America/Lima',
@@ -398,7 +401,10 @@ export function googleEnMemoria(
   const filasDeRecibos: unknown[][] = [[...TITULOS_DE_RECIBOS]]
   const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
-    [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: pestanaDeBdInscripciones('Deudas', filasDeDeudas),
+    [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: {
+      ...pestanaDeBdInscripciones('Deudas', filasDeDeudas),
+      appendRow: (fila: unknown[]) => filasDeDeudas.push(fila),
+    },
     [`${ID_DE_BD_INSCRIPCIONES}/Datos actualizados`]: {
       ...pestanaDeBdInscripciones('Datos actualizados', filasDeDatosActualizados),
       appendRow: (fila: unknown[]) => filasDeDatosActualizados.push(fila),
@@ -466,6 +472,7 @@ export function googleEnMemoria(
     filasDeDocumentosSubidos,
     filasDePreinscripciones,
     filasDeRecibos,
+    filasDeDeudas,
     correosEnviados,
     cuentaQueEntra,
     bdInscripciones,

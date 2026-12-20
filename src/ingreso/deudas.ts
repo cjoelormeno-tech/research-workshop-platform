@@ -1,14 +1,22 @@
-// Lee la pestaña Deudas de BD_Inscripciones, donde el asistente de pagos marca
-// por adelantado a quién encontró una deuda en SAP. Recibe la hoja de Google
-// Sheets (en las pruebas, un doble en memoria).
-import { columnaConTitulo, documentoDeLaCelda } from '../hojas/hoja.ts'
+// La pestaña Deudas de BD_Inscripciones, donde el asistente de pagos marca a quién
+// encontró una deuda en SAP: a mano (H2) o desde el panel de pagos, que agrega una fila
+// por marca (H9b). Recibe la hoja de Google Sheets (en las pruebas, un doble en memoria).
+import { columnaConTitulo, documentoDeLaCelda, filaBajoSusTitulos } from '../hojas/hoja.ts'
 import type { Hoja } from '../hojas/hoja.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Deudas'
-const TITULOS = { documento: 'ID', deuda: 'Deuda' } as const
+const TITULOS = {
+  documento: 'ID',
+  deuda: 'Deuda',
+  captura: 'ID de la captura',
+  fecha: 'Fecha',
+  cuenta: 'Cuenta',
+} as const
 // La celda "Deuda" tiene una lista desplegable: "con deuda" o "sin deuda".
 const CON_DEUDA = 'con deuda'
-const MARCAS_CONOCIDAS: readonly string[] = [CON_DEUDA, 'sin deuda', '']
+const SIN_DEUDA = 'sin deuda'
+const MARCAS_QUE_CUENTAN: readonly string[] = [CON_DEUDA, SIN_DEUDA]
+const MARCAS_CONOCIDAS: readonly string[] = [...MARCAS_QUE_CUENTAN, '']
 
 // Si falta una columna, falla: si no, nadie quedaría marcado y las deudas se
 // ignorarían sin aviso. avisar recibe un mensaje técnico, sin datos personales.
@@ -22,10 +30,48 @@ export function leerDocumentosConDeuda(
   const marcas = filas.map((fila) => marcaDeLaCelda(fila[deuda]))
   const desconocidas = marcas.filter((marca) => !MARCAS_CONOCIDAS.includes(marca)).length
   if (desconocidas > 0) avisar(avisoDeMarcasDesconocidas(desconocidas))
-  return new Set(
-    filas
-      .filter((_fila, i) => marcas[i] === CON_DEUDA)
-      .map((fila) => documentoDeLaCelda(fila[documento])),
+  // H9b: el panel agrega una fila por marca, y vale la última. Una fila sin marca (o con
+  // una desconocida) no cambia la anterior.
+  const ultimaMarca = new Map<string, string>()
+  filas.forEach((fila, i) => {
+    const marca = marcas[i] ?? ''
+    if (!MARCAS_QUE_CUENTAN.includes(marca)) return
+    ultimaMarca.set(documentoDeLaCelda(fila[documento]), marca)
+  })
+  const conDeuda = [...ultimaMarca].filter(([, marca]) => marca === CON_DEUDA)
+  return new Set(conDeuda.map(([documentoConDeuda]) => documentoConDeuda))
+}
+
+// H9b: el panel escribe todas las columnas, y la pestaña de H2 tenía solo ID y Deuda. Se
+// revisan antes de guardar la captura o enviar el aviso: un título que falte no debe dejar
+// un aviso enviado sin su marca.
+export function exigirColumnasDelPanel(hoja: Hoja): void {
+  const [titulos = []] = hoja.getDataRange().getValues()
+  Object.values(TITULOS).forEach((titulo) => columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA))
+}
+
+export type DeudaMarcada = {
+  readonly documento: string
+  readonly tieneDeuda: boolean
+  // "Sin deuda" no lleva captura: queda vacío.
+  readonly idDeLaCaptura: string
+  readonly fecha: Date
+  readonly cuenta: string
+}
+
+// H9b: la fila que agrega el panel cuando el asistente marca "con deuda" o "sin deuda":
+// también dice quién y cuándo.
+export function filaDeLaDeuda(titulos: readonly unknown[], deuda: DeudaMarcada): unknown[] {
+  return filaBajoSusTitulos(
+    titulos,
+    {
+      [TITULOS.documento]: deuda.documento,
+      [TITULOS.deuda]: deuda.tieneDeuda ? CON_DEUDA : SIN_DEUDA,
+      [TITULOS.captura]: deuda.idDeLaCaptura,
+      [TITULOS.fecha]: deuda.fecha,
+      [TITULOS.cuenta]: deuda.cuenta,
+    },
+    NOMBRE_DE_LA_HOJA,
   )
 }
 

@@ -1,0 +1,46 @@
+// Lo que comparten las pruebas del panel de pagos (H9 y H9b): tres preinscritos ficticios,
+// la cuenta de Pagos y lo que necesita el correo del recibo.
+import { FILAS_DE_PRUEBA_BD_EGRESADOS, googleEnMemoria } from './dobles-de-google.ts'
+
+export const SIN_ACCESO = { autorizado: false, mensaje: 'Sin acceso' }
+// Un archivo ficticio en PDF, como lo sube el panel: en base64.
+export const PDF_DEL_RECIBO = Buffer.from('%PDF-1.4 recibo ficticio').toString('base64')
+export const GUIA_FICTICIA = [...Buffer.from('%PDF-1.4 guia de pagos ficticia')]
+const [TITULOS_DE_BD_EGRESADOS = [], EGRESADA_DE_PRUEBA = []] = FILAS_DE_PRUEBA_BD_EGRESADOS
+
+// Otro egresado ficticio de la MSC, como la egresada de prueba con otro documento y nombre.
+function egresadoFicticio(documento: string, nombres: string): unknown[] {
+  return [documento, EGRESADA_DE_PRUEBA[1], nombres, ...EGRESADA_DE_PRUEBA.slice(3)]
+}
+
+// Tres egresados ficticios preinscritos: 00000000, 00000001 y 00000002.
+export function googleConTresPreinscritos() {
+  const google = googleEnMemoria([
+    TITULOS_DE_BD_EGRESADOS,
+    EGRESADA_DE_PRUEBA,
+    egresadoFicticio('00000001', 'Egresado Uno'),
+    egresadoFicticio('00000002', 'Egresada Dos'),
+  ])
+  google.filasDePreinscripciones.push(
+    ['00000001', new Date('2026-12-22T14:00:00Z'), 'Boleta', '', '', ''],
+    ['00000000', new Date('2026-12-21T15:00:00Z'), 'Boleta', '', '', ''],
+    ['00000002', new Date('2026-12-21T16:00:00Z'), 'Boleta', '', '', ''],
+  )
+  google.cuentaQueEntra.correo = 'pagos@example.com'
+  prepararElCorreoDelRecibo(google)
+  return google
+}
+
+// La guía de pagos en el Drive de la cuenta dueña, y la dirección de la app para el botón
+// "Subir mi comprobante".
+export function prepararElCorreoDelRecibo(google: ReturnType<typeof googleEnMemoria>): void {
+  google.archivosEnDrive.push({
+    id: 'id-de-prueba-de-la-guia',
+    carpeta: 'id-de-prueba-de-otra-carpeta',
+    nombre: 'guia-de-pagos-usmp-virtual.pdf',
+    tipo: 'application/pdf',
+    bytes: GUIA_FICTICIA,
+  })
+  google.propiedades.setProperty('ID_GUIA_DE_PAGOS', 'id-de-prueba-de-la-guia')
+  google.propiedades.setProperty('URL_DE_LA_APP', 'https://example.com/inscripcion')
+}

@@ -89,6 +89,7 @@
               <th>Preinscrito el</th>
               <th>Comprobante</th>
               <th>Recibo</th>
+              <th>Deuda en SAP</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -111,12 +112,32 @@
           <tbody></tbody>
         </table>
       </section>
+      <section id="con-deuda" hidden>
+        <h2>Con deuda</h2>
+        <p>
+          Esperan su recibo hasta regularizar la deuda. Cuando la regularicen, márcalos "sin
+          deuda" y vuelven a la lista de pendientes.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Documento</th>
+              <th>Nombre</th>
+              <th>Preinscrito el</th>
+              <th>Comprobante</th>
+              <th>Deuda</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
     </main>
     <script>
       // H9: la cuenta la revisa el servidor; la página solo muestra lo que responde.
       const mensajeDelPanel = document.querySelector('#mensaje-del-panel')
       const seccionDePendientes = document.querySelector('#pendientes')
       const seccionConRecibo = document.querySelector('#con-recibo')
+      const seccionConDeuda = document.querySelector('#con-deuda')
 
       // Los datos vienen de las hojas, y la razón social la escribió el egresado: van
       // siempre como texto (textContent), nunca como HTML.
@@ -193,12 +214,8 @@
                 mensaje.textContent = respuesta.mensaje
                 boton.disabled = false
                 if (!respuesta.subido) return
-                // Ya emitido, el egresado pasa a "Con recibo emitido"; el mensaje sigue a la
-                // vista en su nueva fila.
-                cargarPanel(() => {
-                  document.getElementById('mensaje-del-recibo-' + documento).textContent =
-                    respuesta.mensaje
-                })
+                // Ya emitido, el egresado pasa a "Con recibo emitido".
+                recargarConElMensaje('mensaje-del-recibo-' + documento, respuesta.mensaje)
               })
               .withFailureHandler(() => {
                 mensaje.textContent =
@@ -217,28 +234,133 @@
         return formulario
       }
 
-      // Con recibo, la fila suma el número del vigente antes del formulario.
-      function filaDelPreinscrito(preinscrito, celdasDelRecibo, textoDelBoton) {
-        const fila = document.createElement('tr')
-        const recibo = document.createElement('td')
-        recibo.className = 'recibo'
-        recibo.append(
-          formularioDelRecibo(preinscrito.documento, preinscrito.numeroDeRecibo || '', textoDelBoton),
+      // H9b: si el asistente encuentra una deuda en SAP, la marca con la captura y el
+      // egresado recibe el aviso.
+      function formularioDeLaDeuda(documento) {
+        const formulario = document.createElement('form')
+        formulario.id = 'formulario-de-la-deuda-' + documento
+        const [etiqueta, archivo] = campo(
+          'captura-de-la-deuda-' + documento,
+          'Captura de la deuda (PDF, PNG o JPG)',
+          'file',
         )
-        fila.append(
+        archivo.accept = '.pdf,.png,.jpg,.jpeg'
+        const boton = document.createElement('button')
+        boton.textContent = 'Marcar con deuda'
+        const mensaje = document.createElement('p')
+        mensaje.id = 'mensaje-de-la-deuda-' + documento
+        mensaje.setAttribute('role', 'status')
+        formulario.append(etiqueta, archivo, boton, mensaje)
+        formulario.addEventListener('submit', (evento) => {
+          evento.preventDefault()
+          // Un doble clic enviaría dos avisos de deuda al egresado.
+          if (boton.disabled) return
+          if (!archivo.files[0]) {
+            mensaje.textContent = 'Elige la captura de la deuda antes de marcarla.'
+            return
+          }
+          boton.disabled = true
+          const lector = new FileReader()
+          lector.addEventListener('load', () => {
+            const contenido = String(lector.result).split(',')[1] || ''
+            google.script.run
+              .withSuccessHandler((respuesta) => {
+                mensaje.textContent = respuesta.mensaje
+                boton.disabled = false
+                if (!respuesta.marcado) return
+                // Marcado, el egresado pasa a "Con deuda".
+                recargarConElMensaje('mensaje-de-la-deuda-' + documento, respuesta.mensaje)
+              })
+              .withFailureHandler(() => {
+                mensaje.textContent =
+                  'No pudimos marcar la deuda. Revisa tu conexión e inténtalo de nuevo.'
+                boton.disabled = false
+              })
+              .marcarDeuda({ documento, contenido })
+          })
+          lector.addEventListener('error', () => {
+            mensaje.textContent =
+              'No pudimos leer la captura. Elige el archivo otra vez e inténtalo de nuevo.'
+            boton.disabled = false
+          })
+          lector.readAsDataURL(archivo.files[0])
+        })
+        return formulario
+      }
+
+      function celdaDeLaDeuda(documento) {
+        const td = document.createElement('td')
+        td.className = 'accion'
+        td.append(formularioDeLaDeuda(documento))
+        return td
+      }
+
+      // H9b: quien regularizó su deuda vuelve a la lista de pendientes de recibo.
+      function filaConDeuda(preinscrito) {
+        const boton = document.createElement('button')
+        boton.id = 'marcar-sin-deuda-' + preinscrito.documento
+        boton.type = 'button'
+        boton.textContent = 'Marcar sin deuda'
+        const mensaje = document.createElement('p')
+        mensaje.id = 'mensaje-de-la-deuda-' + preinscrito.documento
+        mensaje.setAttribute('role', 'status')
+        boton.addEventListener('click', () => {
+          boton.disabled = true
+          google.script.run
+            .withSuccessHandler((respuesta) => {
+              mensaje.textContent = respuesta.mensaje
+              boton.disabled = false
+              if (!respuesta.marcado) return
+              // Vuelve a la lista de pendientes.
+              recargarConElMensaje('mensaje-de-la-deuda-' + preinscrito.documento, respuesta.mensaje)
+            })
+            .withFailureHandler(() => {
+              mensaje.textContent =
+                'No pudimos marcar al egresado sin deuda. Revisa tu conexión e inténtalo de nuevo.'
+              boton.disabled = false
+            })
+            .marcarSinDeuda({ documento: preinscrito.documento })
+        })
+        const accion = document.createElement('td')
+        accion.className = 'accion'
+        accion.append(boton, mensaje)
+        const fila = document.createElement('tr')
+        fila.append(...celdasDelPreinscrito(preinscrito), accion)
+        return fila
+      }
+
+      function celdasDelPreinscrito(preinscrito) {
+        return [
           celda(preinscrito.documento),
           celda(preinscrito.nombre),
           celda(preinscrito.preinscritoEl),
           celda(textoDelComprobante(preinscrito.comprobante)),
-          ...celdasDelRecibo,
-          recibo,
+        ]
+      }
+
+      // Con recibo, la fila suma el número del vigente antes del formulario.
+      function filaDelPreinscrito(preinscrito, celdasDelRecibo, textoDelBoton) {
+        const fila = document.createElement('tr')
+        const recibo = document.createElement('td')
+        recibo.className = 'accion'
+        recibo.append(
+          formularioDelRecibo(preinscrito.documento, preinscrito.numeroDeRecibo || '', textoDelBoton),
         )
+        fila.append(...celdasDelPreinscrito(preinscrito), ...celdasDelRecibo, recibo)
         return fila
       }
 
       function mostrarLista(seccion, filas) {
         seccion.querySelector('tbody').replaceChildren(...filas)
         seccion.hidden = false
+      }
+
+      // Tras una acción, el egresado cambia de lista: el mensaje sigue a la vista en su nueva
+      // fila.
+      function recargarConElMensaje(idDelMensaje, mensaje) {
+        cargarPanel(() => {
+          document.getElementById(idDelMensaje).textContent = mensaje
+        })
       }
 
       // Pide las listas al servidor y las muestra; alTerminar corre después de mostrarlas.
@@ -251,9 +373,11 @@
             }
             mostrarLista(
               seccionDePendientes,
-              respuesta.pendientes.map((pendiente) =>
-                filaDelPreinscrito(pendiente, [], 'Subir recibo'),
-              ),
+              respuesta.pendientes.map((pendiente) => {
+                const fila = filaDelPreinscrito(pendiente, [], 'Subir recibo')
+                fila.append(celdaDeLaDeuda(pendiente.documento))
+                return fila
+              }),
             )
             mostrarLista(
               seccionConRecibo,
@@ -261,6 +385,7 @@
                 filaDelPreinscrito(conRecibo, [celda(conRecibo.numeroDeRecibo)], 'Reemplazar recibo'),
               ),
             )
+            mostrarLista(seccionConDeuda, respuesta.conDeuda.map(filaConDeuda))
             alTerminar()
           })
           .withFailureHandler(() => {

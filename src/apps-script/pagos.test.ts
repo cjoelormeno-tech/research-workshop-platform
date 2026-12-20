@@ -31,15 +31,17 @@ const PANEL_CON_DOS_PENDIENTES = {
     },
   ],
   conRecibo: [],
+  conDeuda: [],
 }
 
 const PDF_DEL_RECIBO = [...Buffer.from('%PDF-1.7\nrecibo ficticio')]
+const CAPTURA_DE_LA_DEUDA = [...Buffer.from('%PDF-1.7\ncaptura ficticia de SAP')]
 
-// Las celdas de datos de cada fila de la tabla de esa sección, sin la del formulario.
+// Las celdas de datos de cada fila de la tabla de esa sección, sin las de los formularios.
 function filasDe(dom: JSDOM, seccion: string): string[][] {
   const filas = dom.window.document.querySelectorAll(`#${seccion} tbody tr`)
   return [...filas].map((fila) =>
-    [...fila.querySelectorAll('td:not(.recibo)')].map((celda) => celda.textContent ?? ''),
+    [...fila.querySelectorAll('td:not(.accion)')].map((celda) => celda.textContent ?? ''),
   )
 }
 
@@ -113,6 +115,7 @@ test('la página del panel muestra a quienes ya tienen recibo, con el número vi
             numeroDeRecibo: 'B001-0000001',
           },
         ],
+        conDeuda: [],
       }),
       subirRecibo: (datos) => {
         recibidos.push(datos)
@@ -155,6 +158,7 @@ test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mens
         autorizado: true,
         pendientes: emitido ? [] : [pendiente],
         conRecibo: emitido ? [{ ...pendiente, numeroDeRecibo: 'B001-0000001' }] : [],
+        conDeuda: [],
       }),
       subirRecibo: () => {
         emitido = true
@@ -174,6 +178,63 @@ test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mens
     ['00000001', 'Egresado Uno Ficticio', '21 de diciembre de 2026', 'Boleta', 'B001-0000001'],
   ])
   assert.equal(textoDe(dom, 'mensaje-del-recibo-00000001'), 'El recibo quedó emitido.')
+  dom.window.close()
+})
+
+test('la página del panel deja marcar "con deuda" con la captura desde la lista de pendientes', async () => {
+  // H9b: el asistente revisa la deuda en SAP antes de emitir el recibo.
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+      marcarDeuda: (datos) => {
+        recibidos.push(datos)
+        return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
+      },
+    }),
+  )
+  const { document } = dom.window
+  const formulario = document.querySelector<HTMLFormElement>('#formulario-de-la-deuda-00000001')!
+  assert.equal(formulario.querySelector('button')?.textContent, 'Marcar con deuda')
+
+  elegirArchivo(dom, 'captura-de-la-deuda-00000001', CAPTURA_DE_LA_DEUDA, 'deuda.pdf', 'application/pdf')
+  formulario.requestSubmit()
+  await esperarHasta(() => recibidos.length === 1)
+
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    { documento: '00000001', contenido: enBase64(CAPTURA_DE_LA_DEUDA) },
+  ])
+  assert.equal(textoDe(dom, 'mensaje-de-la-deuda-00000001'), 'Le avisamos al egresado de su deuda.')
+  dom.window.close()
+})
+
+test('sin captura, la página la pide; mientras marca la deuda, el botón queda desactivado', async () => {
+  // Un doble clic enviaría dos avisos de deuda al egresado.
+  const servidor = servidorQueTarda('marcarDeuda', {
+    abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const { document } = dom.window
+  const formulario = document.querySelector<HTMLFormElement>('#formulario-de-la-deuda-00000001')!
+  const boton = formulario.querySelector('button')!
+
+  formulario.requestSubmit()
+  assert.equal(
+    textoDe(dom, 'mensaje-de-la-deuda-00000001'),
+    'Elige la captura de la deuda antes de marcarla.',
+  )
+  assert.equal(servidor.llamadas.length, 0)
+
+  elegirArchivo(dom, 'captura-de-la-deuda-00000001', CAPTURA_DE_LA_DEUDA, 'deuda.pdf', 'application/pdf')
+  formulario.requestSubmit()
+  await esperarHasta(() => servidor.llamadas.length === 1)
+  formulario.requestSubmit()
+  await new Promise((resolver) => setTimeout(resolver, 20))
+
+  assert.equal(boton.disabled, true)
+  assert.equal(servidor.llamadas.length, 1)
+  servidor.llamadas[0]?.responder({ marcado: false, mensaje: 'Sube la captura de la deuda en SAP.' })
+  assert.equal(boton.disabled, false)
   dom.window.close()
 })
 
@@ -292,6 +353,153 @@ test('si no puede leer el archivo del recibo, la página lo dice y el botón vue
   dom.window.close()
 })
 
+test('si el servidor o la lectura de la captura fallan al marcar la deuda, la página lo dice y el botón vuelve a funcionar', async () => {
+  const servidor = servidorQueTarda('marcarDeuda', {
+    abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+  })
+  const conServidorCaido = abrirPanelConServidor(servidor.run)
+  const formulario = conServidorCaido.window.document.querySelector<HTMLFormElement>(
+    '#formulario-de-la-deuda-00000001',
+  )!
+  elegirArchivo(conServidorCaido, 'captura-de-la-deuda-00000001', CAPTURA_DE_LA_DEUDA, 'deuda.pdf', 'application/pdf')
+  formulario.requestSubmit()
+  await esperarHasta(() => servidor.llamadas.length === 1)
+
+  servidor.llamadas[0]?.fallar(new Error('Sin conexión'))
+
+  assert.equal(
+    textoDe(conServidorCaido, 'mensaje-de-la-deuda-00000001'),
+    'No pudimos marcar la deuda. Revisa tu conexión e inténtalo de nuevo.',
+  )
+  assert.equal(formulario.querySelector('button')?.disabled, false)
+  conServidorCaido.window.close()
+
+  const dom = abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES }))
+  const { window } = dom
+  class LectorQueFalla extends window.EventTarget {
+    readAsDataURL(): void {
+      setTimeout(() => this.dispatchEvent(new window.Event('error')))
+    }
+  }
+  Object.defineProperty(window, 'FileReader', { value: LectorQueFalla, configurable: true })
+  const otroFormulario = window.document.querySelector<HTMLFormElement>('#formulario-de-la-deuda-00000001')!
+  elegirArchivo(dom, 'captura-de-la-deuda-00000001', CAPTURA_DE_LA_DEUDA, 'deuda.pdf', 'application/pdf')
+
+  otroFormulario.requestSubmit()
+
+  const pideOtra = 'No pudimos leer la captura. Elige el archivo otra vez e inténtalo de nuevo.'
+  await esperarHasta(() => textoDe(dom, 'mensaje-de-la-deuda-00000001') === pideOtra)
+  assert.equal(otroFormulario.querySelector('button')?.disabled, false)
+  dom.window.close()
+})
+
+test('la página del panel lista a los egresados con deuda y deja marcarlos "sin deuda"', async () => {
+  // Joel (19/12, P16): si regulariza, el asistente lo devuelve a pendientes de recibo.
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => ({
+        autorizado: true,
+        pendientes: [],
+        conRecibo: [],
+        conDeuda: [
+          {
+            documento: '00000004',
+            nombre: 'Egresado Cuatro Ficticio',
+            preinscritoEl: '21 de diciembre de 2026',
+            comprobante: { tipo: 'boleta' },
+          },
+        ],
+      }),
+      marcarSinDeuda: (datos) => {
+        recibidos.push(datos)
+        return { marcado: true, mensaje: 'El egresado volvió a la lista de pendientes de recibo.' }
+      },
+    }),
+  )
+  const { document } = dom.window
+
+  assert.equal(document.querySelector<HTMLElement>('#con-deuda')?.hidden, false)
+  assert.deepEqual(filasDe(dom, 'con-deuda'), [
+    ['00000004', 'Egresado Cuatro Ficticio', '21 de diciembre de 2026', 'Boleta'],
+  ])
+  const boton = document.querySelector<HTMLButtonElement>('#marcar-sin-deuda-00000004')!
+  assert.equal(boton.textContent, 'Marcar sin deuda')
+
+  boton.click()
+  await esperarHasta(() => recibidos.length === 1)
+
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [{ documento: '00000004' }])
+  assert.equal(
+    textoDe(dom, 'mensaje-de-la-deuda-00000004'),
+    'El egresado volvió a la lista de pendientes de recibo.',
+  )
+  dom.window.close()
+})
+
+test('tras marcar "con deuda" o "sin deuda", el egresado cambia de lista con el mensaje a la vista', async () => {
+  let conDeuda = false
+  const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => ({
+        autorizado: true,
+        pendientes: conDeuda ? [] : [pendiente],
+        conRecibo: [],
+        conDeuda: conDeuda ? [pendiente] : [],
+      }),
+      marcarDeuda: () => {
+        conDeuda = true
+        return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
+      },
+      marcarSinDeuda: () => {
+        conDeuda = false
+        return { marcado: true, mensaje: 'El egresado volvió a la lista de pendientes de recibo.' }
+      },
+    }),
+  )
+  const { document } = dom.window
+  elegirArchivo(dom, 'captura-de-la-deuda-00000001', CAPTURA_DE_LA_DEUDA, 'deuda.pdf', 'application/pdf')
+
+  document.querySelector<HTMLFormElement>('#formulario-de-la-deuda-00000001')!.requestSubmit()
+  await esperarHasta(() => filasDe(dom, 'con-deuda').length === 1)
+
+  assert.deepEqual(filasDe(dom, 'pendientes'), [])
+  assert.equal(textoDe(dom, 'mensaje-de-la-deuda-00000001'), 'Le avisamos al egresado de su deuda.')
+
+  document.querySelector<HTMLButtonElement>('#marcar-sin-deuda-00000001')!.click()
+
+  assert.deepEqual(filasDe(dom, 'con-deuda'), [])
+  assert.equal(filasDe(dom, 'pendientes').length, 1)
+  assert.equal(
+    textoDe(dom, 'mensaje-de-la-deuda-00000001'),
+    'El egresado volvió a la lista de pendientes de recibo.',
+  )
+  dom.window.close()
+})
+
+test('mientras marca "sin deuda", el botón queda desactivado, y si el servidor falla la página lo dice', async () => {
+  const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
+  const servidor = servidorQueTarda('marcarSinDeuda', {
+    abrirPanelDePagos: () => ({ autorizado: true, pendientes: [], conRecibo: [], conDeuda: [pendiente] }),
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const boton = dom.window.document.querySelector<HTMLButtonElement>('#marcar-sin-deuda-00000001')!
+
+  boton.click()
+  boton.click()
+
+  assert.equal(boton.disabled, true)
+  assert.equal(servidor.llamadas.length, 1)
+  servidor.llamadas[0]?.fallar(new Error('Sin conexión'))
+  assert.equal(
+    textoDe(dom, 'mensaje-de-la-deuda-00000001'),
+    'No pudimos marcar al egresado sin deuda. Revisa tu conexión e inténtalo de nuevo.',
+  )
+  assert.equal(boton.disabled, false)
+  dom.window.close()
+})
+
 test('la página del panel muestra los datos como texto, aunque traigan etiquetas HTML', () => {
   // La razón social la escribe el egresado, y los nombres vienen de las hojas.
   const conEtiquetas = '<img src="x" onerror="window.atacado = true">'
@@ -313,6 +521,7 @@ test('la página del panel muestra los datos como texto, aunque traigan etiqueta
           },
         ],
         conRecibo: [],
+        conDeuda: [],
       }),
     }),
   )

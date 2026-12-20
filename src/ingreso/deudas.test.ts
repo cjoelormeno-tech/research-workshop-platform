@@ -25,6 +25,21 @@ test('una fila marcada "sin deuda" o sin marca no cuenta como deuda', () => {
   assert.deepEqual(leerDocumentosConDeuda(hoja), new Set(['00000003']))
 })
 
+test('en la pestaña Deudas, la última marca de cada egresado es la que vale', () => {
+  // H9b: el panel agrega una fila por marca. Una fila sin marca no borra la anterior.
+  const hoja = hojaEnMemoria([
+    TITULOS,
+    ['00000001', 'con deuda'],
+    ['00000002', 'sin deuda'],
+    ['00000003', 'con deuda'],
+    ['00000001', 'sin deuda'],
+    ['00000002', 'con deuda'],
+    ['00000003', ''],
+  ])
+
+  assert.deepEqual(leerDocumentosConDeuda(hoja), new Set(['00000002', '00000003']))
+})
+
 test('reconoce la marca aunque el documento en Deudas tenga espacios o minúsculas, o haya perdido los ceros iniciales', () => {
   // Si la columna tiene formato de número, Google Sheets guarda 00000007 como 7.
   const hoja = hojaEnMemoria([TITULOS, [' xx000000 ', 'con deuda'], [7, 'con deuda']])

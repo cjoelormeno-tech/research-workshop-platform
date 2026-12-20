@@ -1448,7 +1448,7 @@ Antes de publicar (no entra en esta historia):
   RUC que empieza con 10 lleva el DNI) y si el nombre del egresado puede ir en el asunto
   del aviso a Pagos.
 
-#### H9 Emitir el recibo desde el panel de pagos (historia actual)
+#### H9 Emitir el recibo desde el panel de pagos (historia terminada, PR #20)
 
 Como asistente de pagos, quiero ver a los preinscritos sin recibo y subir el recibo que
 emití en SAP, para que le llegue al egresado sin escribir correos a mano.
@@ -1559,7 +1559,7 @@ Antes de publicar (no entra en esta historia):
   se borran) y la columna Cuenta de Recibos; si puede exigir verificación en dos pasos en
   pagos@ (quien entre con esa cuenta ve a todos los preinscritos y envía recibos).
 
-#### H9b Avisar al egresado de una deuda encontrada al revisar SAP
+#### H9b Avisar al egresado de una deuda encontrada al revisar SAP (historia actual)
 
 Como asistente de pagos, quiero marcar que un preinscrito tiene deuda y subir la captura de
 SAP, para que el egresado sepa qué debe y a quién consultar, sin escribir el correo a mano.
@@ -1578,14 +1578,70 @@ Criterios de aceptación (Joel, 11/12):
   asistente lo marca "sin deuda" y vuelve a la lista de pendientes de recibo. El correo es
   el borrador B3 (P18). Ventas lo ve en el resumen de H13, sin monto ni captura (P17).
 
+Decisiones técnicas (en lenguaje llano, 19/12):
+- El panel escribe en la misma pestaña Deudas de H2, que suma las columnas ID de la
+  captura, Fecha y Cuenta: una fila por cada marca ("con deuda" o "sin deuda"). Vale la
+  última marca de cada egresado, y las filas son el registro de quién marcó y cuándo.
+- Se marca "con deuda" solo a un preinscrito sin recibo (los criterios dicen "antes de
+  emitir el recibo"). La captura va a la carpeta privada con un nombre sin datos
+  personales (deuda-<código>), y no cuenta para el tope de 10 archivos del egresado.
+- Como el recibo: "deuda avisada" quiere decir que el correo salió. Si no sale, la captura
+  va a la papelera y no se anota la marca. Con el candado del script, para que no se
+  crucen una marca de deuda y un recibo del mismo egresado.
+- El correo es el borrador B3 (asunto "Tu preinscripción está en pausa"), con la captura
+  adjunta, "Atentamente," y el logo. Al marcar "sin deuda" no sale correo: el siguiente es
+  el del recibo.
+
 Pruebas:
-- [ ] no deja marcar "con deuda" sin subir la captura
-- [ ] rechaza una captura en un formato no permitido
-- [ ] envía al egresado un correo con la captura y el correo pagos@usmpvirtual.edu.pe
-- [ ] el egresado con deuda sale de la lista de pendientes de recibo
-- [ ] al volver a entrar, el egresado ve el aviso de deuda
-- [ ] registra quién marcó la deuda y cuándo
-- [ ] marcar "sin deuda" a quien regularizó lo devuelve a la lista de pendientes de recibo
+- [x] en la pestaña Deudas, la última marca de cada egresado es la que vale
+- [x] marcarDeuda no deja a una cuenta no autorizada
+- [x] no deja marcar "con deuda" sin subir la captura
+- [x] rechaza una captura en un formato no permitido (o que no se puede leer)
+- [x] solo marca "con deuda" a un preinscrito sin recibo
+- [x] envía al egresado un correo con la captura y el correo pagos@usmpvirtual.edu.pe
+- [x] el egresado con deuda sale de la lista de pendientes de recibo y pasa a "Con deuda"
+- [x] al volver a entrar, el egresado ve el aviso de deuda
+- [x] registra quién marcó la deuda y cuándo
+- [x] si el correo de la deuda no sale, el panel lo dice y no anota la marca
+- [x] marca la deuda con el candado puesto (no se cruza con un recibo del mismo egresado)
+- [x] subirRecibo no emite el recibo a quien quedó con deuda (aunque el panel se abriera
+      antes de la marca)
+- [x] marcar "sin deuda" a quien regularizó lo devuelve a la lista de pendientes de recibo
+- [x] marcarSinDeuda no deja a una cuenta no autorizada
+- [x] solo marca "sin deuda" a quien tiene la deuda marcada (y rechaza datos manipulados)
+- [x] la página del panel deja marcar "con deuda" con la captura desde la lista de pendientes
+- [x] sin captura, la página la pide y no llama al servidor; mientras marca, el botón queda
+      desactivado
+- [x] si el servidor o la lectura del archivo fallan al marcar, la página lo dice y el botón
+      vuelve a funcionar
+- [x] la página del panel lista a los egresados con deuda y deja marcarlos "sin deuda"
+- [x] tras marcar "con deuda" o "sin deuda", el egresado cambia de lista con el mensaje a la vista
+- [x] mientras marca "sin deuda", el botón queda desactivado, y si el servidor falla la página
+      lo dice
+- [x] (revisión) si a la pestaña Deudas le faltan las columnas de H9b, no envía el aviso ni
+      guarda la captura
+- [x] (revisión) no vuelve a avisar a quien ya tiene la deuda marcada (otro asistente la
+      marcó mientras tanto)
+- [x] (revisión) marcarSinDeuda revisa y anota la marca con el candado puesto
+
+Antes de publicar (no entra en esta historia):
+- Agregar a la pestaña Deudas de BD_Inscripciones las columnas "ID de la captura", "Fecha"
+  y "Cuenta" (hoy tiene solo ID y Deuda), sin quitar la lista desplegable de "Deuda". Poner
+  la columna ID en formato "Texto sin formato", como en Recibos y Preinscripciones. Sin
+  esas columnas el panel no marca deudas (avisa el error y no envía el correo).
+- Proteger la pestaña Deudas para que solo la editen Pagos y la cuenta dueña, y pedir a
+  Pagos que no la ordene ni cambie filas viejas (para revisarla, vistas de filtro): vale la
+  última marca de cada egresado según el orden de las filas. Lo mismo para Recibos.
+- En la copia de prueba: marcar "con deuda" a un preinscrito ficticio, ver el correo B3 con
+  la captura, entrar como ese egresado y ver el aviso de H2, marcarlo "sin deuda" y emitirle
+  el recibo.
+- Pedir a los asistentes que recorten la captura de SAP para que muestre solo la deuda de
+  ese egresado: se envía tal cual a su correo personal.
+- Pendiente técnico (bajo, revisión del 20/12): si alguien marca a mano "con deuda" en la
+  hoja a quien ya tiene recibo, el panel lo sigue mostrando en "Con recibo emitido" y al
+  reemplazar el recibo responde que "aparece en 'Con deuda'", donde no está. Desde el panel
+  no se llega a ese caso.
+- Preguntas para la universidad: ver la 43.
 
 #### H10 Subir mi comprobante de pago
 
@@ -1961,6 +2017,17 @@ Pruebas:
   PDF: si cambia otra vez, dejarla en un solo lugar, como el Anexo 3.
 - (H7) `guardarEnLugarDelAnterior` sirve a H6 y a H7 y vive en `paso-subir-documentos.ts`:
   pasarla a un archivo propio si la usa un tercer paso.
+- (H9b, revisión) El candado del script (`getScriptLock`, `waitLock`, `try/finally`) ya se
+  repite en seis lugares: extraer `conElCandado(accion)` a `compartido.ts`. Y
+  `leerDocumentosConDeuda(..., (aviso) => console.warn(aviso))` se repite en cinco.
+- (H9b, revisión) `avisarDeLaDeuda` y `emitirRecibo` siguen los mismos pasos (guardar el
+  archivo, enviar el correo, papelera si falla, anotar la fila): juntarlos si H10 los
+  repite con el comprobante.
+- (H9b, revisión) En `pagos.html`, `formularioDeLaDeuda` copia de `formularioDelRecibo` la
+  lectura del archivo, el botón que se desactiva y los errores: extraer una función común
+  antes de que H11 agregue otro formulario.
+- (H9b, revisión) `pagos@usmpvirtual.edu.pe` está escrito en el correo B3 y en el aviso de
+  H2: dejarlo en una constante si aparece una tercera vez.
 
 ## Preguntas abiertas para el cliente
 
@@ -2035,6 +2102,11 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 42. (H9, sin apuro) ¿Cómo se reparten los dos asistentes a los pendientes? Si los dos
     suben un recibo para el mismo egresado, el segundo ve "Otro asistente ya subió un
     recibo" y debe recargar la página.
+43. (H9b, para la universidad) ¿Cuánto tiempo se guardan las capturas de deuda en la
+    carpeta privada? ¿Van a la papelera cuando el egresado queda "sin deuda"? (Hoy se
+    quedan.) Se suma a la 15: la pestaña Deudas ahora guarda el historial de marcas, con
+    fecha y cuenta. La captura llega al correo que el egresado escribió en la app, que se
+    protege solo con documento y fecha de nacimiento (como en la 35).
 
 ### Respondidas
 

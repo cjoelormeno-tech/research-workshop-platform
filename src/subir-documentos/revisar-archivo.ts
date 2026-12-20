@@ -2,8 +2,8 @@
 // contenido, y su tamaño.
 
 export type CualDocumento = 'documentoDeIdentidad' | 'firma'
-// Además de los del egresado, el recibo que sube Pagos (H9).
-export type ArchivoQueSeRevisa = CualDocumento | 'recibo'
+// Además de los del egresado, el recibo (H9) y la captura de una deuda (H9b) que sube Pagos.
+export type ArchivoQueSeRevisa = CualDocumento | 'recibo' | 'capturaDeDeuda'
 
 export type Formato = 'pdf' | 'png' | 'jpg'
 
@@ -24,12 +24,14 @@ const FORMATOS_PERMITIDOS: Readonly<Record<ArchivoQueSeRevisa, readonly Formato[
   documentoDeIdentidad: ['pdf', 'png', 'jpg'],
   firma: ['png', 'jpg'],
   recibo: ['pdf', 'png', 'jpg'],
+  capturaDeDeuda: ['pdf', 'png', 'jpg'],
 }
 
 const MENSAJES_DE_FORMATO: Readonly<Record<ArchivoQueSeRevisa, string>> = {
   documentoDeIdentidad: 'Tu documento de identidad debe estar en PDF, PNG o JPG. Elige otro archivo.',
   firma: 'Tu firma debe ser una imagen PNG o JPG. Elige otro archivo.',
   recibo: 'El recibo debe estar en PDF, PNG o JPG. Elige otro archivo.',
+  capturaDeDeuda: 'La captura debe estar en PDF, PNG o JPG. Elige otro archivo.',
 }
 
 // 10 MB como los muestran la mayoría de las computadoras: 10 × 1024 × 1024 bytes.

@@ -1,6 +1,7 @@
 // H9: el panel de pagos. Solo entran las cuentas de la propiedad CUENTAS_DE_PAGOS.
 import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
+import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { correoDelRecibo } from '../pagos/correo-del-recibo.ts'
 import { filaDelRecibo, recibosVigentes } from '../pagos/recibos.ts'
 import { EMPIEZA_CON_LETRA_O_NUMERO } from '../preinscripcion/comprobante.ts'
@@ -10,6 +11,7 @@ import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 import {
   abrirDatosActualizados,
+  abrirDeudas,
   abrirPestana,
   abrirPreinscripciones,
   egresadoAlDia,
@@ -33,18 +35,20 @@ const PROPIEDAD_URL_DE_LA_APP = 'URL_DE_LA_APP'
 // La guía de pagos de USMP Virtual (Joel, 19/12, P10): un PDF en el Drive de la cuenta dueña.
 const PROPIEDAD_ID_GUIA_DE_PAGOS = 'ID_GUIA_DE_PAGOS'
 
-const SIN_ACCESO = { autorizado: false, mensaje: 'Sin acceso' } as const
+export const SIN_ACCESO = { autorizado: false, mensaje: 'Sin acceso' } as const
 // Decisión técnica (19/12): el número del recibo de SAP, hasta 30 caracteres.
 const LONGITUD_MAXIMA_DEL_NUMERO_DE_RECIBO = 30
 const MENSAJE_RECIBO_ILEGIBLE =
   'No pudimos leer el recibo. Elige el archivo otra vez e inténtalo de nuevo.'
-const MENSAJE_SIN_PREINSCRIPCION = 'Ese documento no tiene una preinscripción.'
+export const MENSAJE_SIN_PREINSCRIPCION = 'Ese documento no tiene una preinscripción.'
 const MENSAJE_SIN_NUMERO_DE_RECIBO = 'Escribe el número del recibo de SAP.'
 const MENSAJE_NUMERO_DE_RECIBO_INVALIDO =
   'El número del recibo debe empezar con una letra o un número.'
 const MENSAJE_OTRO_ASISTENTE_YA_SUBIO =
   'Otro asistente ya subió un recibo para este egresado. Vuelve a cargar la página y ' +
   'revísalo antes de subir otro.'
+const MENSAJE_QUEDO_CON_DEUDA =
+  'Ese egresado quedó con deuda. Vuelve a cargar la página: aparece en "Con deuda".'
 const MENSAJE_CORREO_SIN_ENVIAR =
   'No pudimos enviar el recibo al correo del egresado. Inténtalo de nuevo en unos minutos.'
 
@@ -63,6 +67,7 @@ type Panel =
       readonly autorizado: true
       readonly pendientes: Preinscrito[]
       readonly conRecibo: ConRecibo[]
+      readonly conDeuda: Preinscrito[]
     }
 
 export function abrirPanelDePagos(): Panel {
@@ -121,6 +126,7 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
       ...guiaDePagos,
     ])
   const recibos = abrirRecibos(propiedades)
+  const deudas = abrirDeudas(propiedades)
   const carpeta = abrirCarpetaPrivada(propiedades)
   // Dos subidas a la vez leerían el mismo recibo vigente y enviarían dos correos: de la
   // lectura a la fila, de a una subida.
@@ -129,7 +135,7 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   try {
     const { reciboVigente } = solicitud
     const recibo = { documento, numeroDeRecibo, reciboVigente, cuenta, archivo }
-    return emitirRecibo(recibos, carpeta, recibo, enviarElCorreo)
+    return emitirRecibo(recibos, deudas, carpeta, recibo, enviarElCorreo)
   } finally {
     candado.releaseLock()
   }
@@ -146,6 +152,7 @@ type ReciboPorEmitir = {
 // Con el candado puesto: guarda el recibo, se lo envía al egresado y lo anota.
 function emitirRecibo(
   recibos: GoogleAppsScript.Spreadsheet.Sheet,
+  deudas: GoogleAppsScript.Spreadsheet.Sheet,
   carpeta: GoogleAppsScript.Drive.Folder,
   recibo: ReciboPorEmitir,
   enviarElCorreo: (reemplazaAlAnterior: boolean) => void,
@@ -155,6 +162,10 @@ function emitirRecibo(
   // otro ya lo subió.
   if ((vigente ?? '') !== recibo.reciboVigente) {
     return { subido: false, mensaje: MENSAJE_OTRO_ASISTENTE_YA_SUBIO }
+  }
+  // H9b: la preinscripción con deuda queda detenida hasta que Pagos la marque "sin deuda".
+  if (leerDocumentosConDeuda(deudas, (aviso) => console.warn(aviso)).has(recibo.documento)) {
+    return { subido: false, mensaje: MENSAJE_QUEDO_CON_DEUDA }
   }
   const archivo = carpeta.createFile(recibo.archivo)
   // "Recibo emitido" quiere decir que el egresado lo recibió: el correo sale antes de anotarlo.
@@ -178,7 +189,7 @@ function emitirRecibo(
   return { subido: true, mensaje: 'El recibo quedó emitido.' }
 }
 
-function abrirRecibos(propiedades: Propiedades) {
+export function abrirRecibos(propiedades: Propiedades) {
   return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS)
 }
 
@@ -218,7 +229,7 @@ function leerSolicitudDeRecibo(datos: unknown): SolicitudDeRecibo | null {
 // La cuenta de Google con que entró la persona, o null si no está autorizada. Apps Script
 // la entrega vacía si no es del mismo dominio que la cuenta dueña: vacía nunca entra,
 // aunque la propiedad falte.
-function cuentaDePagos(propiedades: Propiedades): string | null {
+export function cuentaDePagos(propiedades: Propiedades): string | null {
   const cuenta = Session.getActiveUser().getEmail().trim().toLowerCase()
   if (cuenta === '') return null
   const autorizadas = (propiedades.getProperty(PROPIEDAD_CUENTAS_DE_PAGOS) ?? '')
@@ -227,10 +238,16 @@ function cuentaDePagos(propiedades: Propiedades): string | null {
   return autorizadas.includes(cuenta) ? cuenta : null
 }
 
-// Los preinscritos, del más antiguo al más reciente: los que esperan su recibo y los que ya
-// lo tienen, con el número del vigente (Joel, 19/12, P13: se puede reemplazar).
+// Los preinscritos, del más antiguo al más reciente: los que esperan su recibo, los que ya
+// lo tienen, con el número del vigente (Joel, 19/12, P13: se puede reemplazar), y los que
+// quedaron con deuda antes del recibo (H9b).
 function preinscritosDelPanel(propiedades: Propiedades) {
   const vigentes = recibosVigentes(abrirRecibos(propiedades))
+  // H9b: quien quedó con deuda no espera su recibo hasta que Pagos lo marque "sin deuda".
+  const conDeuda = leerDocumentosConDeuda(
+    abrirDeudas(propiedades),
+    (aviso) => console.warn(aviso),
+  )
   const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
   const preinscritos: Preinscrito[] = leerPreinscripciones(abrirPreinscripciones(propiedades))
     .sort((una, otra) => una.fecha.getTime() - otra.fecha.getTime())
@@ -243,11 +260,13 @@ function preinscritosDelPanel(propiedades: Propiedades) {
         comprobante: preinscripcion.comprobante,
       }
     })
+  const sinRecibo = preinscritos.filter((preinscrito) => !vigentes.has(preinscrito.documento))
   return {
-    pendientes: preinscritos.filter((preinscrito) => !vigentes.has(preinscrito.documento)),
+    pendientes: sinRecibo.filter((preinscrito) => !conDeuda.has(preinscrito.documento)),
     conRecibo: preinscritos.flatMap((preinscrito): ConRecibo[] => {
       const numeroDeRecibo = vigentes.get(preinscrito.documento)
       return numeroDeRecibo === undefined ? [] : [{ ...preinscrito, numeroDeRecibo }]
     }),
+    conDeuda: sinRecibo.filter((preinscrito) => conDeuda.has(preinscrito.documento)),
   }
 }
