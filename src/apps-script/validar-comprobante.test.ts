@@ -202,6 +202,32 @@ test('marcar válido envía el correo T3 con los próximos pasos', async () => {
   }
 })
 
+test('si el correo T3 no sale, no lo anota, el panel lo dice y el error se registra sin datos personales', async () => {
+  // "Inscrito" quiere decir que el egresado recibió el T3: si no, Pagos lo vuelve a marcar.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const direccionRechazada = {
+    sendEmail(correo: { to: string }) {
+      throw new Error(`Invalid email: ${correo.to}`)
+    },
+  }
+  const contexto = await cargarPaquete({ ...google.globales, MailApp: direccionRechazada })
+
+  const respuesta = contexto.marcarComprobanteValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    marcado: false,
+    mensaje: 'No pudimos enviar el correo al egresado. Inténtalo de nuevo en unos minutos.',
+  })
+  assert.deepEqual(google.filasDeValidacionesDePago.slice(1), [])
+  assert.deepEqual(google.errores, [
+    'No se pudo enviar el correo de la inscripción. Error: Invalid email: [correo]',
+  ])
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()
