@@ -11,10 +11,15 @@ const PESTANA_BD_CALENDARIO = 'BD_Calendario'
 
 // undefined si ninguna convocatoria tiene la inscripción abierta o por abrir.
 export function leerFechasDeLaConvocatoriaVigente(): FechasEnPalabras | undefined {
+  return leerFechasDeLaConvocatoriaVigenteEl(new Date())
+}
+
+// H11: la convocatoria en que se preinscribió el egresado, aunque ya haya cerrado (P38).
+export function leerFechasDeLaConvocatoriaVigenteEl(dia: Date): FechasEnPalabras | undefined {
   const propiedades = PropertiesService.getScriptProperties()
   const hoja = abrirPestana(propiedades, PROPIEDAD_ID_BD_CALENDARIO, PESTANA_BD_CALENDARIO)
   const zonaHoraria = hoja.getParent().getSpreadsheetTimeZone()
   const convocatorias = leerConvocatorias(hoja, (aviso) => console.warn(aviso))
-  const convocatoria = convocatoriaVigente(convocatorias, new Date())
+  const convocatoria = convocatoriaVigente(convocatorias, dia)
   return convocatoria ? convocatoriaEnPalabras(convocatoria, zonaHoraria) : undefined
 }

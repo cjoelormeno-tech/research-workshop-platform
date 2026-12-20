@@ -12,10 +12,15 @@ import {
   abrirRecibos,
   egresadoAlDia,
   conElCandado,
-  esTextoCorto,
 } from './compartido.ts'
 import { enviarCorreo, sinDirecciones } from './correo.ts'
-import { cuentaDePagos, MENSAJE_SIN_PREINSCRIPCION, SIN_ACCESO } from './paso-panel-de-pagos.ts'
+import {
+  cuentaDePagos,
+  leerDocumentoDeLaSolicitud,
+  MENSAJE_SIN_PREINSCRIPCION,
+  MENSAJE_SOLICITUD_ILEGIBLE,
+  SIN_ACCESO,
+} from './paso-panel-de-pagos.ts'
 import { abrirCarpetaPrivada, esArchivoEnBase64, TIPOS_MIME } from './paso-subir-documentos.ts'
 
 // Joel (11/12): sin captura no se puede marcar.
@@ -28,7 +33,6 @@ const MENSAJE_YA_TIENE_RECIBO =
 const MENSAJE_OTRO_ASISTENTE_YA_MARCO =
   'Otro asistente ya marcó la deuda de este egresado. Vuelve a cargar la página: aparece ' +
   'en "Con deuda".'
-const MENSAJE_SOLICITUD_ILEGIBLE = 'No pudimos leer la solicitud. Vuelve a cargar la página.'
 const MENSAJE_SIN_DEUDA_MARCADA =
   'Ese egresado no tiene una deuda marcada. Vuelve a cargar la página.'
 const MENSAJE_CORREO_SIN_ENVIAR =
@@ -134,12 +138,6 @@ function avisarDeLaDeuda(
   }
   deudas.appendRow(filaDeLaDeuda(titulos, marca))
   return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
-}
-
-function leerDocumentoDeLaSolicitud(datos: unknown): string | null {
-  if (typeof datos !== 'object' || datos === null) return null
-  const { documento } = datos as Record<string, unknown>
-  return esTextoCorto(documento) ? documento : null
 }
 
 // Lo que llega del navegador puede venir manipulado, aun desde una cuenta autorizada. Sin

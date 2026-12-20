@@ -1730,7 +1730,7 @@ Antes de publicar (no entra en esta historia):
   vista previa de Drive), nunca como página ni descarga directa (revisión de seguridad).
 - Preguntas para la universidad: ver la 45.
 
-#### H11 Validar el comprobante
+#### H11 Validar el comprobante (historia actual: falta solo Canvas en el T3, pregunta 38)
 
 Como asistente de pagos, quiero marcar un comprobante como válido o no válido, para que el
 egresado quede inscrito o sepa qué corregir.
@@ -1751,18 +1751,101 @@ Decisiones de Joel (19/12):
   egresados (P23; columnas en la pregunta 38). También dice: "Recibirás tu comprobante de
   pago como máximo en 1 día hábil, desde el correo pagos@usmpvirtual.edu.pe" (P11).
 - Registros Académicos no recibe un aviso por cada inscrito: le basta el reporte de E2 (P24).
+- El correo T3 dice cómo se forman los grupos: los arma la coordinación o el docente en la
+  primera semana (P43).
+
+Decisiones técnicas (en lenguaje llano, 20/12):
+- Cada revisión se anota en una pestaña nueva de BD_Inscripciones, "Validaciones de pago",
+  como registro: ID, ID del archivo (la captura revisada, el mismo de "Comprobantes de
+  pago"), Resultado ("válido" o "no válido"), Motivo, Fecha y Cuenta. Nada se borra ni se
+  sobrescribe. "Inscrito" = su captura revisada como "válido". "En revisión" = su última
+  captura todavía no tiene revisión.
+- El asistente ve la captura con el botón "Ver captura": el servidor la lee y la página la
+  muestra como imagen. Así Pagos no necesita acceso a la carpeta privada, que también
+  guarda los DNI y las firmas.
+- Como el recibo y la deuda: el correo sale antes de anotar la revisión. Si no sale, no se
+  anota y el panel pide intentarlo de nuevo. La página envía el ID de la captura que el
+  asistente vio: si otro asistente ya la revisó, o el egresado subió otra, no se marca.
+- Con el candado del script, como las demás acciones del panel.
 
 Pruebas:
-- [ ] lista los comprobantes en revisión, del más antiguo al más reciente
-- [ ] marcar válido deja al egresado inscrito
-- [ ] marcar válido envía el correo T3 con los próximos pasos
+- [x] el panel lista los comprobantes en revisión del más antiguo al más reciente, con la
+      fecha de subida
+- [x] verComprobanteDePago devuelve la captura en revisión, solo a una cuenta de Pagos
+- [x] verComprobanteDePago rechaza datos manipulados y, si la captura ya no está en revisión,
+      lo dice
+- [x] verComprobanteDePago solo entrega imágenes PNG o JPG (si la hoja apunta a otro
+      archivo, no lo entrega)
+- [x] verComprobanteDePago no entrega una captura que Pagos ya revisó
+- [x] marcar válido no deja a una cuenta no autorizada, ni con datos manipulados
+- [x] marcar válido acepta un ID de Drive del largo real (44 caracteres; el doble usa
+      ID más cortos)
+- [x] marcar válido deja al egresado inscrito: anota quién, cuándo y el resultado
+- [x] el inscrito sale de "en revisión" y el panel lo lista en "Inscritos"
+- [x] marcar válido envía el correo T3 con los próximos pasos (inicio del taller, grupos y
+      el comprobante boleta o factura en 1 día hábil desde Pagos)
+- [x] si el correo T3 no sale, no lo anota y el panel lo dice
+- [x] marcar válido después del cierre (el 04/02 o más tarde, P38) envía el T3 con el inicio
+      del taller de la convocatoria del egresado (hoy falla: después del cierre no hay
+      convocatoria vigente)
+- [x] si otro asistente ya revisó esa captura, o el egresado subió otra, no la marca y pide
+      recargar (candado)
+- [x] si a la pestaña "Validaciones de pago" le falta una columna, no envía el correo
+- [x] subirRecibo no reemplaza el recibo de un inscrito
+- [x] al volver a entrar, el inscrito ve que su inscripción está completa y no puede subir
+      otro comprobante
+- [x] marcar no válido exige un motivo de la lista, y texto si es "Otro" (no deja a una
+      cuenta no autorizada)
+- [x] marcar no válido avisa al egresado con el motivo y el botón para subir otro comprobante
+- [x] después de uno no válido, el egresado ve el motivo al entrar y puede subir otro, que
+      vuelve a "en revisión"
+- [x] subirComprobanteDePago no acepta otra captura de un inscrito (aunque la página lo
+      intente)
+- [x] después de uno no válido, Pagos puede reemplazar el recibo desde "Con recibo emitido"
+      (por ejemplo, si no correspondía; pregunta 46)
+- [x] la página del panel muestra "Ver captura" y la captura como imagen
+- [x] si la captura no se puede ver (ya revisada, no es una imagen o sin conexión), la
+      página lo dice
+- [x] la página del panel muestra la fecha de subida en "Comprobante en revisión"
+- [x] el panel envía con cada captura en revisión su ID, para que la página lo devuelva al
+      marcarla
+- [x] la página del panel deja marcar válida la captura que vio el asistente
+- [x] mientras marca válido, el botón queda desactivado, y si el servidor falla la página lo
+      dice
+- [x] si no pudo marcarla (por ejemplo, el correo no salió), el botón vuelve a funcionar
+- [x] la página del panel deja marcar no válido con la lista de motivos (y el texto de "Otro")
+- [x] mientras marca no válido, el botón queda desactivado; si no pudo o el servidor falla,
+      la página lo dice y el botón vuelve a funcionar
+- [x] la página del panel lista a los inscritos, sin formulario
+- [x] tras marcar válido o no válido, el egresado cambia de lista con el mensaje a la vista
 - [ ] el correo T3 lleva el enlace, el usuario y la contraseña de Canvas del egresado
-- [ ] el correo T3 dice que el comprobante de pago llega en 1 día hábil desde Pagos
-- [ ] marcar no válido exige un motivo de la lista, y texto si es "Otro"
-- [ ] marcar no válido avisa al egresado con el motivo y el botón para subir otro comprobante
-- [ ] el egresado puede subir otro comprobante después de uno no válido
-- [ ] registra quién validó, cuándo y con qué resultado
-- [ ] no deja validar a una cuenta no autorizada
+      (espera la pregunta 38)
+
+Pruebas que pidieron las revisiones de código y de seguridad (20/12):
+- [x] verComprobanteDePago solo entrega archivos que guardó la subida (nombre
+      "comprobante-"): no un DNI ni una firma de la carpeta privada
+- [x] verComprobanteDePago solo entrega archivos de la carpeta privada
+- [x] subirComprobanteDePago vuelve a revisar, con el candado puesto, que el egresado no
+      quedó inscrito mientras tanto
+- [x] si al marcar falta un dato de configuración (propiedad, preinscripción o
+      convocatoria), responde un mensaje amable y registra el error sin datos personales
+- [x] al ver la captura después de un fallo, la página quita el aviso de error
+
+Antes de publicar (no entra en esta historia):
+- Crear en BD_Inscripciones la pestaña "Validaciones de pago" con las columnas ID, ID del
+  archivo, Resultado, Motivo, Fecha y Cuenta, ANTES de subir esta versión: sin ella nadie
+  entra a la app y el panel no abre. ID e ID del archivo en "Texto sin formato".
+- Protegerla, y también "Comprobantes de pago", para que solo las edite la cuenta dueña: la
+  app escribe con esa cuenta y Pagos no necesita editarlas. Nadie las ordena ni las corrige
+  a mano: el registro vale por el orden de sus filas, y una fila "válido" escrita a mano
+  inscribiría a alguien sin el correo T3 (revisión de seguridad).
+- Pedirle a Pagos que en el texto de "Otro" no escriba datos personales ni bancarios: el
+  egresado lo lee y queda en la hoja.
+- En la copia de prueba: con un egresado ficticio y su captura en revisión, ver la captura,
+  marcarla no válida (llega el correo B4, al entrar ve el motivo y sube otra), y marcar la
+  nueva válida (llega el T3, pasa a "Inscritos" y al entrar ve que está inscrito).
+- Antes de unir a main: la respuesta de Joel a la pregunta 46.
+- Preguntas abiertas de esta historia: 38, 40, 45, 46, 47 y 48.
 
 ### Después del 21/12 (cada una antes de la fecha en que hace falta)
 
@@ -2106,7 +2189,18 @@ Pruebas:
   lectura del archivo, el botón que se desactiva y los errores: extraer una función común
   antes de que H11 agregue otro formulario.
 - (H9b, revisión) `pagos@usmpvirtual.edu.pe` está escrito en el correo B3 y en el aviso de
-  H2: dejarlo en una constante si aparece una tercera vez.
+  H2: dejarlo en una constante si aparece una tercera vez. (H11: ya aparece en el T3.)
+- (H11, revisión) El botón rojo ya está en tres correos (recibo, aviso a Pagos y B4):
+  extraer `botonDelCorreo(url, texto)`.
+- (H11, revisión) `pagos.html` copia la lista de motivos de `motivo-no-valido.ts` (y el
+  largo de 200): que `abrirPanelDePagos` se los entregue a la página.
+- (H11, revisión) `marcarComprobanteValido` y `marcarComprobanteNoValido` repiten el
+  arranque (cuenta, permiso y solicitud): extraerlo.
+- (H11, revisión) `subirComprobanteDePago` lee "Validaciones de pago" dos veces antes del
+  candado: leerla una vez.
+- (H11, revisión, comentario ya corregido) La regla "empieza con letra o número" del texto
+  de "Otro" no evita fórmulas (la hoja guarda `otro: ...`) y rechaza textos como "¿Monto…?":
+  preguntar a Joel si se quita.
 
 ## Preguntas abiertas para el cliente
 
@@ -2193,6 +2287,16 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     carpeta privada? Pueden mostrar datos bancarios o el nombre de otra persona (si pagó un
     familiar). Hoy se guardan tal como llegan, con los datos internos de la foto (fecha,
     modelo del teléfono y, a veces, ubicación): ¿hay que quitarlos?
+46. (H11, para Joel, sin apuro) Después de una captura "no válida", ¿Pagos puede reemplazar
+    el recibo (por ejemplo, si la captura no correspondía porque el recibo salió mal)? P13
+    dice que el recibo no se reemplaza una vez subido el comprobante. Lectura del equipo
+    técnico: sí se puede, porque el egresado ya no tiene una captura en revisión.
+47. (H11, para Joel) Si Pagos marca "no válida" una captura el 04/02 o después (P38), ¿qué
+    pasa con ese egresado? Hoy el correo B4 le dice "Sube un nuevo comprobante hasta el 3 de
+    febrero" y la app ya no lo deja entrar. ¿Se le da un plazo extra, o Pagos lo atiende por
+    WhatsApp? (Revisión de código.)
+48. (H11, para Joel, sin apuro) ¿"Marcar válido" se activa solo después de abrir "Ver
+    captura"? Así nadie valida un pago sin mirar la captura (revisión de seguridad).
 
 ### Respondidas
 

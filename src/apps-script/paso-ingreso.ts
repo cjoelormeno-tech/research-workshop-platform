@@ -8,6 +8,7 @@ import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconoce
 import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
 import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
+import { leerValidaciones } from '../pagos/validaciones-de-pago.ts'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import {
   abrirComprobantesDePago,
@@ -15,6 +16,7 @@ import {
   abrirDeudas,
   abrirPreinscripciones,
   abrirRecibos,
+  abrirValidacionesDePago,
   conElCandado,
   esTextoCorto,
   leerEgresadosAlDia,
@@ -44,6 +46,11 @@ const MENSAJE_YA_TIENE_RECIBO =
 const MENSAJE_COMPROBANTE_EN_REVISION =
   'Tu comprobante de pago está en revisión: Pagos lo valida en un plazo máximo de 1 día ' +
   'hábil y te avisamos por correo.'
+const MENSAJE_INSCRIPCION_COMPLETA =
+  'Tu inscripción está completa: te enviamos a tu correo los próximos pasos.'
+function mensajeDeCapturaNoValida(motivo: string): string {
+  return `Pagos no pudo validar la captura de tu pago por este motivo: ${motivo}. Sube otra captura aquí.`
+}
 const MENSAJE_ERROR_INESPERADO =
   'Tuvimos un problema al revisar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 
@@ -66,20 +73,37 @@ function conLaPreinscripcion(resultado: ResultadoDeIngreso, documento: string): 
   const propiedades = PropertiesService.getScriptProperties()
   const preinscripciones = abrirPreinscripciones(propiedades)
   if (!estaPreinscrito(preinscripciones, documento)) return resultado
-  if (comprobantesEnRevision(abrirComprobantesDePago(propiedades)).has(documento)) {
+  const { revisadas, inscritos, motivosNoValidos } = leerValidaciones(
+    abrirValidacionesDePago(propiedades),
+  )
+  // H11: Pagos validó su pago.
+  if (inscritos.has(documento)) {
+    return {
+      ...resultado,
+      preinscrito: true,
+      mensaje: `${resultado.mensaje}. ${MENSAJE_INSCRIPCION_COMPLETA}`,
+    }
+  }
+  const enRevision = comprobantesEnRevision(abrirComprobantesDePago(propiedades), revisadas)
+  if (enRevision.has(documento)) {
     return {
       ...resultado,
       preinscrito: true,
       mensaje: `${resultado.mensaje}. ${MENSAJE_COMPROBANTE_EN_REVISION}`,
     }
   }
-  // H10: con el recibo, el siguiente paso es subir la captura del pago.
+  // H10: con el recibo, el siguiente paso es subir la captura del pago. H11: si Pagos no
+  // pudo validar la anterior, sube otra y ve por qué.
   if (recibosVigentes(abrirRecibos(propiedades)).has(documento)) {
+    const motivo = motivosNoValidos.get(documento)
     return {
       ...resultado,
       preinscrito: true,
       puedeSubirComprobanteDePago: true,
-      mensaje: `${resultado.mensaje}. ${MENSAJE_YA_TIENE_RECIBO}`,
+      mensaje:
+        motivo === undefined
+          ? `${resultado.mensaje}. ${MENSAJE_YA_TIENE_RECIBO}`
+          : `${resultado.mensaje}. ${mensajeDeCapturaNoValida(motivo)}`,
     }
   }
   return {

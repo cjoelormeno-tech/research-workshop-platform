@@ -8,9 +8,23 @@ import { elegirArchivo, enBase64, esperarHasta } from '../test/archivos-en-la-pa
 import { servidorEnMemoria, servidorQueTarda, textoDe } from '../test/pagina-de-ingreso.ts'
 import { abrirPanelConServidor } from '../test/pagina-del-panel.ts'
 
-// Lo que responde abrirPanelDePagos a una cuenta de Pagos: dos preinscritos ficticios.
-const PANEL_CON_DOS_PENDIENTES = {
-  autorizado: true,
+// Lo que responde abrirPanelDePagos a una cuenta de Pagos: las listas dadas, y vacías las
+// demás.
+function panelCon<Listas extends Record<string, unknown[]>>(listas: Listas) {
+  const vacia: unknown[] = []
+  return {
+    autorizado: true,
+    pendientes: vacia,
+    conRecibo: vacia,
+    enRevision: vacia,
+    conDeuda: vacia,
+    inscritos: vacia,
+    ...listas,
+  }
+}
+
+// Dos preinscritos ficticios que esperan su recibo.
+const PANEL_CON_DOS_PENDIENTES = panelCon({
   pendientes: [
     {
       documento: '00000001',
@@ -30,13 +44,29 @@ const PANEL_CON_DOS_PENDIENTES = {
       },
     },
   ],
-  conRecibo: [],
-  enRevision: [],
-  conDeuda: [],
-}
+})
+
+// H11: un egresado ficticio con la captura de su pago en revisión.
+const PANEL_CON_UNA_CAPTURA_EN_REVISION = panelCon({
+  enRevision: [
+    {
+      documento: '00000005',
+      nombre: 'Egresada Cinco Ficticia',
+      preinscritoEl: '21 de diciembre de 2026',
+      comprobante: { tipo: 'boleta' },
+      numeroDeRecibo: 'B001-0000005',
+      subidoEl: '22 de diciembre de 2026',
+      idDelArchivo: 'id-de-la-captura-ficticia',
+    },
+  ],
+})
+
+const VALIDADO = 'El pago quedó validado: el egresado ya está inscrito.'
+const AVISADO_PARA_OTRA_CAPTURA = 'Le avisamos al egresado para que suba otra captura.'
 
 const PDF_DEL_RECIBO = [...Buffer.from('%PDF-1.7\nrecibo ficticio')]
 const CAPTURA_DE_LA_DEUDA = [...Buffer.from('%PDF-1.7\ncaptura ficticia de SAP')]
+const CAPTURA_DEL_PAGO = [...Buffer.from('\x89PNG\r\n\x1a\npago ficticio', 'latin1')]
 
 // Las celdas de datos de cada fila de la tabla de esa sección, sin las de los formularios.
 function filasDe(dom: JSDOM, seccion: string): string[][] {
@@ -104,21 +134,18 @@ test('la página del panel muestra a quienes ya tienen recibo, con el número vi
   const recibidos: unknown[] = []
   const dom = abrirPanelConServidor(
     servidorEnMemoria({
-      abrirPanelDePagos: () => ({
-        autorizado: true,
-        pendientes: [],
-        conRecibo: [
-          {
-            documento: '00000003',
-            nombre: 'Egresada Tres Ficticia',
-            preinscritoEl: '21 de diciembre de 2026',
-            comprobante: { tipo: 'boleta' },
-            numeroDeRecibo: 'B001-0000001',
-          },
-        ],
-        enRevision: [],
-        conDeuda: [],
-      }),
+      abrirPanelDePagos: () =>
+        panelCon({
+          conRecibo: [
+            {
+              documento: '00000003',
+              nombre: 'Egresada Tres Ficticia',
+              preinscritoEl: '21 de diciembre de 2026',
+              comprobante: { tipo: 'boleta' },
+              numeroDeRecibo: 'B001-0000001',
+            },
+          ],
+        }),
       subirRecibo: (datos) => {
         recibidos.push(datos)
         return { subido: true, mensaje: 'El recibo quedó emitido.' }
@@ -155,21 +182,19 @@ test('la página del panel muestra la lista "Comprobante en revisión", con el n
   // H10 (Joel, 19/12, P13): con el comprobante subido, el recibo ya no se reemplaza.
   const dom = abrirPanelConServidor(
     servidorEnMemoria({
-      abrirPanelDePagos: () => ({
-        autorizado: true,
-        pendientes: [],
-        conRecibo: [],
-        enRevision: [
-          {
-            documento: '00000005',
-            nombre: 'Egresada Cinco Ficticia',
-            preinscritoEl: '21 de diciembre de 2026',
-            comprobante: { tipo: 'boleta' },
-            numeroDeRecibo: 'B001-0000005',
-          },
-        ],
-        conDeuda: [],
-      }),
+      abrirPanelDePagos: () =>
+        panelCon({
+          enRevision: [
+            {
+              documento: '00000005',
+              nombre: 'Egresada Cinco Ficticia',
+              preinscritoEl: '21 de diciembre de 2026',
+              comprobante: { tipo: 'boleta' },
+              numeroDeRecibo: 'B001-0000005',
+              subidoEl: '22 de diciembre de 2026',
+            },
+          ],
+        }),
     }),
   )
   const { document } = dom.window
@@ -177,10 +202,341 @@ test('la página del panel muestra la lista "Comprobante en revisión", con el n
   assert.equal(document.querySelector<HTMLElement>('#en-revision')?.hidden, false)
   assert.equal(document.querySelector('#en-revision h2')?.textContent, 'Comprobante en revisión')
   assert.deepEqual(filasDe(dom, 'en-revision'), [
-    ['00000005', 'Egresada Cinco Ficticia', '21 de diciembre de 2026', 'Boleta', 'B001-0000005'],
+    [
+      '00000005',
+      'Egresada Cinco Ficticia',
+      '21 de diciembre de 2026',
+      'Boleta',
+      'B001-0000005',
+      '22 de diciembre de 2026',
+    ],
   ])
-  assert.equal(document.querySelector('#en-revision form'), null)
+  // H11 agrega el formulario de "no válido"; el del recibo sigue sin aparecer.
+  assert.equal(document.querySelector('#formulario-del-recibo-00000005'), null)
+  assert.equal(document.querySelector('#en-revision input[type="file"]'), null)
   dom.window.close()
+})
+
+test('la página del panel muestra la fecha de subida en "Comprobante en revisión"', () => {
+  // H11: la lista va de la captura más antigua a la más reciente.
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION }),
+  )
+
+  assert.deepEqual(filasDe(dom, 'en-revision'), [
+    [
+      '00000005',
+      'Egresada Cinco Ficticia',
+      '21 de diciembre de 2026',
+      'Boleta',
+      'B001-0000005',
+      '22 de diciembre de 2026',
+    ],
+  ])
+  dom.window.close()
+})
+
+test('la página del panel muestra "Ver captura" y la captura como imagen', async () => {
+  // H11: el servidor lee la captura, así Pagos no necesita acceso a la carpeta privada.
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      verComprobanteDePago: (datos) => {
+        recibidos.push(datos)
+        return { visto: true, tipo: 'image/png', contenido: enBase64(CAPTURA_DEL_PAGO) }
+      },
+    }),
+  )
+  const { document } = dom.window
+  const boton = document.querySelector<HTMLButtonElement>('#ver-captura-00000005')!
+  assert.equal(boton.textContent, 'Ver captura')
+
+  boton.click()
+  await esperarHasta(() => recibidos.length === 1)
+
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [{ documento: '00000005' }])
+  const imagen = document.querySelector<HTMLImageElement>('#en-revision img')
+  assert.equal(imagen?.getAttribute('src'), `data:image/png;base64,${enBase64(CAPTURA_DEL_PAGO)}`)
+  assert.equal(imagen?.alt, 'Captura del pago')
+  dom.window.close()
+})
+
+test('si la captura no se puede ver (ya revisada, no es una imagen o sin conexión), la página lo dice', async () => {
+  const yaRevisada = 'Ese egresado ya no tiene una captura en revisión. Vuelve a cargar la página.'
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      verComprobanteDePago: () => ({ visto: false, mensaje: yaRevisada }),
+    }),
+  )
+  dom.window.document.querySelector<HTMLButtonElement>('#ver-captura-00000005')!.click()
+  await esperarHasta(() => textoDe(dom, 'mensaje-de-la-captura-00000005') !== '')
+
+  assert.equal(textoDe(dom, 'mensaje-de-la-captura-00000005'), yaRevisada)
+  assert.equal(dom.window.document.querySelector('#en-revision img'), null)
+  dom.window.close()
+
+  const servidor = servidorQueTarda('verComprobanteDePago', {
+    abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+  })
+  const sinConexion = abrirPanelConServidor(servidor.run)
+  sinConexion.window.document.querySelector<HTMLButtonElement>('#ver-captura-00000005')!.click()
+  await esperarHasta(() => servidor.llamadas.length === 1)
+
+  servidor.llamadas[0]?.fallar(new Error('Sin conexión'))
+
+  assert.equal(
+    textoDe(sinConexion, 'mensaje-de-la-captura-00000005'),
+    'No pudimos traer la captura. Revisa tu conexión e inténtalo de nuevo.',
+  )
+  sinConexion.window.close()
+})
+
+test('al ver la captura después de un fallo, la página quita el aviso de error', () => {
+  const servidor = servidorQueTarda('verComprobanteDePago', {
+    abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const boton = dom.window.document.querySelector<HTMLButtonElement>('#ver-captura-00000005')!
+  boton.click()
+  servidor.llamadas[0]?.fallar(new Error('Sin conexión'))
+
+  boton.click()
+  servidor.llamadas[1]?.responder({
+    visto: true,
+    tipo: 'image/png',
+    contenido: enBase64(CAPTURA_DEL_PAGO),
+  })
+
+  assert.equal(textoDe(dom, 'mensaje-de-la-captura-00000005'), '')
+  assert.notEqual(dom.window.document.querySelector('#en-revision img'), null)
+  dom.window.close()
+})
+
+test('la página del panel deja marcar válida la captura que vio el asistente', async () => {
+  // H11: con el ID de la captura, el servidor no marca otra que haya llegado mientras tanto.
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      marcarComprobanteValido: (datos) => {
+        recibidos.push(datos)
+        return { marcado: true, mensaje: VALIDADO }
+      },
+    }),
+  )
+  const boton = dom.window.document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!
+  assert.equal(boton.textContent, 'Marcar válido')
+
+  boton.click()
+  await esperarHasta(() => recibidos.length === 1)
+
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    { documento: '00000005', idDelArchivo: 'id-de-la-captura-ficticia' },
+  ])
+  assert.equal(textoDe(dom, 'mensaje-de-la-revision-00000005'), VALIDADO)
+  dom.window.close()
+})
+
+test('mientras marca válido, el botón queda desactivado, y si el servidor falla la página lo dice', () => {
+  // Un doble clic enviaría dos correos T3 al egresado.
+  const servidor = servidorQueTarda('marcarComprobanteValido', {
+    abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const boton = dom.window.document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!
+
+  boton.click()
+  boton.click()
+
+  assert.equal(boton.disabled, true)
+  assert.equal(servidor.llamadas.length, 1)
+  servidor.llamadas[0]?.fallar(new Error('Sin conexión'))
+  assert.equal(
+    textoDe(dom, 'mensaje-de-la-revision-00000005'),
+    'No pudimos marcar la captura. Revisa tu conexión e inténtalo de nuevo.',
+  )
+  assert.equal(boton.disabled, false)
+  dom.window.close()
+})
+
+test('si no pudo marcarla (por ejemplo, el correo no salió), el botón vuelve a funcionar', () => {
+  // El asistente lo intenta de nuevo en unos minutos, sin recargar la página.
+  const servidor = servidorQueTarda('marcarComprobanteValido', {
+    abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const boton = dom.window.document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!
+  const sinCorreo = 'No pudimos enviar el correo al egresado. Inténtalo de nuevo en unos minutos.'
+
+  boton.click()
+  servidor.llamadas[0]?.responder({ marcado: false, mensaje: sinCorreo })
+
+  assert.equal(textoDe(dom, 'mensaje-de-la-revision-00000005'), sinCorreo)
+  assert.equal(boton.disabled, false)
+  dom.window.close()
+})
+
+test('la página del panel deja marcar no válida la captura con la lista de motivos (y el texto de "Otro")', async () => {
+  // Joel (19/12, P21): los motivos de la lista, y "Otro" con texto libre.
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      // Marcada no válida, vuelve a "Con recibo emitido".
+      abrirPanelDePagos: () =>
+        recibidos.length === 0
+          ? PANEL_CON_UNA_CAPTURA_EN_REVISION
+          : panelCon({ conRecibo: PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision }),
+      marcarComprobanteNoValido: (datos) => {
+        recibidos.push(datos)
+        return { marcado: true, mensaje: AVISADO_PARA_OTRA_CAPTURA }
+      },
+    }),
+  )
+  const { document } = dom.window
+  const motivo = document.querySelector<HTMLSelectElement>('#motivo-00000005')!
+  assert.deepEqual(
+    [...motivo.options].map((opcion) => [opcion.value, opcion.textContent]),
+    [
+      ['', 'Elige el motivo'],
+      ['monto incompleto', 'Monto incompleto'],
+      ['pago no encontrado en SAP', 'Pago no encontrado en SAP'],
+      ['archivo ilegible', 'Archivo ilegible'],
+      ['no corresponde al recibo', 'No corresponde al recibo'],
+      ['otro', 'Otro'],
+    ],
+  )
+  const detalle = document.querySelector<HTMLInputElement>('#detalle-del-motivo-00000005')!
+  assert.equal(detalle.maxLength, 200)
+  const formulario = document.querySelector<HTMLFormElement>('#formulario-no-valido-00000005')!
+  assert.equal(formulario.querySelector('button')?.textContent, 'Marcar no válido')
+
+  motivo.value = 'otro'
+  detalle.value = 'El depósito es de otra persona'
+  formulario.requestSubmit()
+  await esperarHasta(() => recibidos.length === 1)
+
+  // El servidor revisa el motivo y le quita los espacios al texto.
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    {
+      documento: '00000005',
+      idDelArchivo: 'id-de-la-captura-ficticia',
+      motivo: 'otro',
+      detalle: 'El depósito es de otra persona',
+    },
+  ])
+  assert.equal(textoDe(dom, 'mensaje-del-recibo-00000005'), AVISADO_PARA_OTRA_CAPTURA)
+  dom.window.close()
+})
+
+test('mientras marca no válido, el botón queda desactivado; si no pudo o el servidor falla, la página lo dice y el botón vuelve a funcionar', () => {
+  // Un doble clic enviaría dos correos al egresado.
+  const servidor = servidorQueTarda('marcarComprobanteNoValido', {
+    abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const { document } = dom.window
+  const formulario = document.querySelector<HTMLFormElement>('#formulario-no-valido-00000005')!
+  const boton = formulario.querySelector('button')!
+  document.querySelector<HTMLSelectElement>('#motivo-00000005')!.value = 'archivo ilegible'
+
+  formulario.requestSubmit()
+  formulario.requestSubmit()
+
+  assert.equal(boton.disabled, true)
+  assert.equal(servidor.llamadas.length, 1)
+  const sinCorreo = 'No pudimos enviar el correo al egresado. Inténtalo de nuevo en unos minutos.'
+  servidor.llamadas[0]?.responder({ marcado: false, mensaje: sinCorreo })
+  assert.equal(textoDe(dom, 'mensaje-de-la-revision-00000005'), sinCorreo)
+  assert.equal(boton.disabled, false)
+
+  formulario.requestSubmit()
+  servidor.llamadas[1]?.fallar(new Error('Sin conexión'))
+  assert.equal(
+    textoDe(dom, 'mensaje-de-la-revision-00000005'),
+    'No pudimos marcar la captura. Revisa tu conexión e inténtalo de nuevo.',
+  )
+  assert.equal(boton.disabled, false)
+  dom.window.close()
+})
+
+test('la página del panel lista a los inscritos, sin formulario', () => {
+  // H11: Pagos validó su pago; ya no hay nada que hacer con ellos en el panel.
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () =>
+        panelCon({
+          inscritos: [
+            {
+              documento: '00000006',
+              nombre: 'Egresado Seis Ficticio',
+              preinscritoEl: '21 de diciembre de 2026',
+              comprobante: { tipo: 'boleta' },
+              numeroDeRecibo: 'B001-0000006',
+            },
+          ],
+        }),
+    }),
+  )
+  const { document } = dom.window
+
+  assert.equal(document.querySelector<HTMLElement>('#inscritos')?.hidden, false)
+  assert.equal(document.querySelector('#inscritos h2')?.textContent, 'Inscritos')
+  assert.deepEqual(filasDe(dom, 'inscritos'), [
+    ['00000006', 'Egresado Seis Ficticio', '21 de diciembre de 2026', 'Boleta', 'B001-0000006'],
+  ])
+  assert.equal(document.querySelector('#inscritos form'), null)
+  assert.equal(document.querySelector('#inscritos button'), null)
+  dom.window.close()
+})
+
+test('tras marcar válido o no válido, el egresado cambia de lista con el mensaje a la vista', () => {
+  // Válido: pasa a "Inscritos". No válido: vuelve a "Con recibo emitido" hasta que suba otra.
+  const conRecibo = {
+    documento: '00000005',
+    nombre: 'Egresada Cinco Ficticia',
+    preinscritoEl: '21 de diciembre de 2026',
+    comprobante: { tipo: 'boleta' },
+    numeroDeRecibo: 'B001-0000005',
+  }
+  let resultado = 'en revisión'
+  const servidor = servidorEnMemoria({
+    abrirPanelDePagos: () =>
+      panelCon({
+        enRevision: resultado === 'en revisión' ? PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision : [],
+        inscritos: resultado === 'válido' ? [conRecibo] : [],
+        conRecibo: resultado === 'no válido' ? [conRecibo] : [],
+      }),
+    marcarComprobanteValido: () => {
+      resultado = 'válido'
+      return { marcado: true, mensaje: VALIDADO }
+    },
+    marcarComprobanteNoValido: () => {
+      resultado = 'no válido'
+      return { marcado: true, mensaje: AVISADO_PARA_OTRA_CAPTURA }
+    },
+  })
+  const alValidar = abrirPanelConServidor(servidor)
+
+  alValidar.window.document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!.click()
+
+  assert.deepEqual(filasDe(alValidar, 'en-revision'), [])
+  assert.equal(filasDe(alValidar, 'inscritos').length, 1)
+  assert.equal(textoDe(alValidar, 'mensaje-de-la-revision-00000005'), VALIDADO)
+  alValidar.window.close()
+
+  resultado = 'en revisión'
+  const alRechazar = abrirPanelConServidor(servidor)
+  const { document } = alRechazar.window
+  document.querySelector<HTMLSelectElement>('#motivo-00000005')!.value = 'archivo ilegible'
+
+  document.querySelector<HTMLFormElement>('#formulario-no-valido-00000005')!.requestSubmit()
+
+  assert.deepEqual(filasDe(alRechazar, 'en-revision'), [])
+  assert.equal(filasDe(alRechazar, 'con-recibo').length, 1)
+  assert.equal(textoDe(alRechazar, 'mensaje-del-recibo-00000005'), AVISADO_PARA_OTRA_CAPTURA)
+  alRechazar.window.close()
 })
 
 test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mensaje a la vista', async () => {
@@ -188,13 +544,11 @@ test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mens
   const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
   const dom = abrirPanelConServidor(
     servidorEnMemoria({
-      abrirPanelDePagos: () => ({
-        autorizado: true,
-        pendientes: emitido ? [] : [pendiente],
-        conRecibo: emitido ? [{ ...pendiente, numeroDeRecibo: 'B001-0000001' }] : [],
-        enRevision: [],
-        conDeuda: [],
-      }),
+      abrirPanelDePagos: () =>
+        panelCon({
+          pendientes: emitido ? [] : [pendiente],
+          conRecibo: emitido ? [{ ...pendiente, numeroDeRecibo: 'B001-0000001' }] : [],
+        }),
       subirRecibo: () => {
         emitido = true
         return { subido: true, mensaje: 'El recibo quedó emitido.' }
@@ -433,20 +787,17 @@ test('la página del panel lista a los egresados con deuda y deja marcarlos "sin
   const recibidos: unknown[] = []
   const dom = abrirPanelConServidor(
     servidorEnMemoria({
-      abrirPanelDePagos: () => ({
-        autorizado: true,
-        pendientes: [],
-        conRecibo: [],
-        enRevision: [],
-        conDeuda: [
-          {
-            documento: '00000004',
-            nombre: 'Egresado Cuatro Ficticio',
-            preinscritoEl: '21 de diciembre de 2026',
-            comprobante: { tipo: 'boleta' },
-          },
-        ],
-      }),
+      abrirPanelDePagos: () =>
+        panelCon({
+          conDeuda: [
+            {
+              documento: '00000004',
+              nombre: 'Egresado Cuatro Ficticio',
+              preinscritoEl: '21 de diciembre de 2026',
+              comprobante: { tipo: 'boleta' },
+            },
+          ],
+        }),
       marcarSinDeuda: (datos) => {
         recibidos.push(datos)
         return { marcado: true, mensaje: 'El egresado volvió a la lista de pendientes de recibo.' }
@@ -478,13 +829,11 @@ test('tras marcar "con deuda" o "sin deuda", el egresado cambia de lista con el 
   const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
   const dom = abrirPanelConServidor(
     servidorEnMemoria({
-      abrirPanelDePagos: () => ({
-        autorizado: true,
-        pendientes: conDeuda ? [] : [pendiente],
-        conRecibo: [],
-        enRevision: [],
-        conDeuda: conDeuda ? [pendiente] : [],
-      }),
+      abrirPanelDePagos: () =>
+        panelCon({
+          pendientes: conDeuda ? [] : [pendiente],
+          conDeuda: conDeuda ? [pendiente] : [],
+        }),
       marcarDeuda: () => {
         conDeuda = true
         return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
@@ -518,13 +867,7 @@ test('tras marcar "con deuda" o "sin deuda", el egresado cambia de lista con el 
 test('mientras marca "sin deuda", el botón queda desactivado, y si el servidor falla la página lo dice', async () => {
   const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
   const servidor = servidorQueTarda('marcarSinDeuda', {
-    abrirPanelDePagos: () => ({
-      autorizado: true,
-      pendientes: [],
-      conRecibo: [],
-      enRevision: [],
-      conDeuda: [pendiente],
-    }),
+    abrirPanelDePagos: () => panelCon({ conDeuda: [pendiente] }),
   })
   const dom = abrirPanelConServidor(servidor.run)
   const boton = dom.window.document.querySelector<HTMLButtonElement>('#marcar-sin-deuda-00000001')!
@@ -548,25 +891,22 @@ test('la página del panel muestra los datos como texto, aunque traigan etiqueta
   const conEtiquetas = '<img src="x" onerror="window.atacado = true">'
   const dom = abrirPanelConServidor(
     servidorEnMemoria({
-      abrirPanelDePagos: () => ({
-        autorizado: true,
-        pendientes: [
-          {
-            documento: '00000003',
-            nombre: conEtiquetas,
-            preinscritoEl: '23 de diciembre de 2026',
-            comprobante: {
-              tipo: 'factura',
-              ruc: '20000000001',
-              razonSocial: conEtiquetas,
-              direccionFiscal: 'Av. Inventada 123, Lima',
+      abrirPanelDePagos: () =>
+        panelCon({
+          pendientes: [
+            {
+              documento: '00000003',
+              nombre: conEtiquetas,
+              preinscritoEl: '23 de diciembre de 2026',
+              comprobante: {
+                tipo: 'factura',
+                ruc: '20000000001',
+                razonSocial: conEtiquetas,
+                direccionFiscal: 'Av. Inventada 123, Lima',
+              },
             },
-          },
-        ],
-        conRecibo: [],
-        enRevision: [],
-        conDeuda: [],
-      }),
+          ],
+        }),
     }),
   )
 

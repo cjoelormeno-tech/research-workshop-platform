@@ -3,6 +3,8 @@ import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
+import type { ComprobanteEnRevision } from '../pagos/comprobantes-de-pago.ts'
+import { leerValidaciones } from '../pagos/validaciones-de-pago.ts'
 import { correoDelRecibo } from '../pagos/correo-del-recibo.ts'
 import { filaDelRecibo, recibosVigentes } from '../pagos/recibos.ts'
 import { EMPIEZA_CON_LETRA_O_NUMERO } from '../preinscripcion/comprobante.ts'
@@ -16,6 +18,7 @@ import {
   abrirDeudas,
   abrirPreinscripciones,
   abrirRecibos,
+  abrirValidacionesDePago,
   egresadoAlDia,
   conElCandado,
   esTextoCorto,
@@ -31,7 +34,7 @@ import { abrirCarpetaPrivada, esArchivoEnBase64, TIPOS_MIME } from './paso-subir
 // supervisar. Las cuentas van en la propiedad, separadas por comas, no en el repositorio.
 const PROPIEDAD_CUENTAS_DE_PAGOS = 'CUENTAS_DE_PAGOS'
 // La dirección de la app, para el botón "Subir mi comprobante" del correo del recibo.
-const PROPIEDAD_URL_DE_LA_APP = 'URL_DE_LA_APP'
+export const PROPIEDAD_URL_DE_LA_APP = 'URL_DE_LA_APP'
 // La guía de pagos de USMP Virtual (Joel, 19/12, P10): un PDF en el Drive de la cuenta dueña.
 const PROPIEDAD_ID_GUIA_DE_PAGOS = 'ID_GUIA_DE_PAGOS'
 
@@ -54,6 +57,9 @@ const MENSAJE_CORREO_SIN_ENVIAR =
 const MENSAJE_YA_SUBIO_SU_COMPROBANTE =
   'Ese egresado ya subió su comprobante de pago: su recibo ya no se reemplaza. Vuelve a ' +
   'cargar la página: aparece en "Comprobante en revisión".'
+const MENSAJE_YA_ESTA_INSCRITO =
+  'Ese egresado ya está inscrito: su recibo ya no se reemplaza. Vuelve a cargar la página: ' +
+  'aparece en "Inscritos".'
 
 type Preinscrito = {
   readonly documento: string
@@ -64,6 +70,9 @@ type Preinscrito = {
 
 type ConRecibo = Preinscrito & { readonly numeroDeRecibo: string }
 
+// idDelArchivo: la página lo devuelve al marcar la captura, y el servidor no marca otra.
+type EnRevision = ConRecibo & { readonly subidoEl: string; readonly idDelArchivo: string }
+
 type Panel =
   | typeof SIN_ACCESO
   | {
@@ -71,8 +80,10 @@ type Panel =
       readonly pendientes: Preinscrito[]
       readonly conRecibo: ConRecibo[]
       // H10: los que subieron su comprobante y esperan que Pagos lo valide.
-      readonly enRevision: ConRecibo[]
+      readonly enRevision: EnRevision[]
       readonly conDeuda: Preinscrito[]
+      // H11: Pagos validó su pago.
+      readonly inscritos: ConRecibo[]
     }
 
 export function abrirPanelDePagos(): Panel {
@@ -133,13 +144,14 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   const recibos = abrirRecibos(propiedades)
   const deudas = abrirDeudas(propiedades)
   const comprobantes = abrirComprobantesDePago(propiedades)
+  const validaciones = abrirValidacionesDePago(propiedades)
   const carpeta = abrirCarpetaPrivada(propiedades)
   // Dos subidas a la vez leerían el mismo recibo vigente y enviarían dos correos: de la
   // lectura a la fila, de a una subida.
   const { reciboVigente } = solicitud
   const recibo = { documento, numeroDeRecibo, reciboVigente, cuenta, archivo }
   return conElCandado(() =>
-    emitirRecibo(recibos, deudas, comprobantes, carpeta, recibo, enviarElCorreo),
+    emitirRecibo(recibos, deudas, comprobantes, validaciones, carpeta, recibo, enviarElCorreo),
   )
 }
 
@@ -156,6 +168,7 @@ function emitirRecibo(
   recibos: GoogleAppsScript.Spreadsheet.Sheet,
   deudas: GoogleAppsScript.Spreadsheet.Sheet,
   comprobantes: GoogleAppsScript.Spreadsheet.Sheet,
+  validaciones: GoogleAppsScript.Spreadsheet.Sheet,
   carpeta: GoogleAppsScript.Drive.Folder,
   recibo: ReciboPorEmitir,
   enviarElCorreo: (reemplazaAlAnterior: boolean) => void,
@@ -170,8 +183,14 @@ function emitirRecibo(
   if (leerDocumentosConDeuda(deudas, (aviso) => console.warn(aviso)).has(recibo.documento)) {
     return { subido: false, mensaje: MENSAJE_QUEDO_CON_DEUDA }
   }
-  // H10: con el comprobante subido, el recibo ya no se reemplaza (Joel, 19/12, P13).
-  if (comprobantesEnRevision(comprobantes).has(recibo.documento)) {
+  // H11: con el pago validado, tampoco.
+  const { revisadas, inscritos } = leerValidaciones(validaciones)
+  if (inscritos.has(recibo.documento)) {
+    return { subido: false, mensaje: MENSAJE_YA_ESTA_INSCRITO }
+  }
+  // H10: con el comprobante subido, el recibo ya no se reemplaza (Joel, 19/12, P13). H11:
+  // tras una captura "no válida", sí (pregunta 46).
+  if (comprobantesEnRevision(comprobantes, revisadas).has(recibo.documento)) {
     return { subido: false, mensaje: MENSAJE_YA_SUBIO_SU_COMPROBANTE }
   }
   const archivo = carpeta.createFile(recibo.archivo)
@@ -229,6 +248,16 @@ function leerSolicitudDeRecibo(datos: unknown): SolicitudDeRecibo | null {
   return { documento, numeroDeRecibo, contenido, reciboVigente }
 }
 
+export const MENSAJE_SOLICITUD_ILEGIBLE = 'No pudimos leer la solicitud. Vuelve a cargar la página.'
+
+// El documento del egresado sobre el que actúa el panel: lo que llega del navegador puede
+// venir manipulado, aun desde una cuenta autorizada.
+export function leerDocumentoDeLaSolicitud(datos: unknown): string | null {
+  if (typeof datos !== 'object' || datos === null) return null
+  const { documento } = datos as Record<string, unknown>
+  return esTextoCorto(documento) ? documento : null
+}
+
 // La cuenta de Google con que entró la persona, o null si no está autorizada. Apps Script
 // la entrega vacía si no es del mismo dominio que la cuenta dueña: vacía nunca entra,
 // aunque la propiedad falte.
@@ -268,12 +297,34 @@ function preinscritosDelPanel(propiedades: Propiedades) {
     const numeroDeRecibo = vigentes.get(preinscrito.documento)
     return numeroDeRecibo === undefined ? [] : [{ ...preinscrito, numeroDeRecibo }]
   })
+  // H11: lo que Pagos ya revisó sale de "en revisión"; con "válido", el egresado queda inscrito.
+  const { revisadas, inscritos } = leerValidaciones(abrirValidacionesDePago(propiedades))
   // H10: con el comprobante subido, el recibo ya no se reemplaza (Joel, 19/12, P13).
-  const enRevision = comprobantesEnRevision(abrirComprobantesDePago(propiedades))
+  const enRevision = comprobantesEnRevision(abrirComprobantesDePago(propiedades), revisadas)
+  const sinRevision = todosConRecibo.filter((preinscrito) => !enRevision.has(preinscrito.documento))
   return {
     pendientes: sinRecibo.filter((preinscrito) => !conDeuda.has(preinscrito.documento)),
-    conRecibo: todosConRecibo.filter((preinscrito) => !enRevision.has(preinscrito.documento)),
-    enRevision: todosConRecibo.filter((preinscrito) => enRevision.has(preinscrito.documento)),
+    conRecibo: sinRevision.filter((preinscrito) => !inscritos.has(preinscrito.documento)),
+    enRevision: porFechaDeSubida(todosConRecibo, enRevision),
     conDeuda: sinRecibo.filter((preinscrito) => conDeuda.has(preinscrito.documento)),
+    inscritos: sinRevision.filter((preinscrito) => inscritos.has(preinscrito.documento)),
   }
+}
+
+// H11: Pagos revisa las capturas en el orden en que llegaron, la más antigua primero.
+function porFechaDeSubida(
+  conRecibo: readonly ConRecibo[],
+  comprobantes: ReadonlyMap<string, ComprobanteEnRevision>,
+): EnRevision[] {
+  return conRecibo
+    .flatMap((preinscrito) => {
+      const comprobante = comprobantes.get(preinscrito.documento)
+      return comprobante === undefined ? [] : [{ preinscrito, comprobante }]
+    })
+    .sort((una, otra) => una.comprobante.fecha.getTime() - otra.comprobante.fecha.getTime())
+    .map(({ preinscrito, comprobante }) => ({
+      ...preinscrito,
+      subidoEl: diaMesYAnio(comprobante.fecha, ZONA_HORARIA_DE_LIMA),
+      idDelArchivo: comprobante.idDelArchivo,
+    }))
 }

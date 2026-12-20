@@ -35,16 +35,35 @@ export function filaDelComprobanteDePago(
   )
 }
 
-// Los documentos de los egresados con un comprobante subido, que Pagos aún no valida (H11).
+export type ComprobanteEnRevision = {
+  // El ID de la captura en Drive.
+  readonly idDelArchivo: string
+  readonly fecha: Date
+}
+
+// Por documento del egresado, la última captura que subió, si Pagos aún no la revisa (H11:
+// revisadas son los ID de las capturas ya revisadas).
 // La pestaña se crea a mano: exige todas las columnas, para que un título mal escrito se
 // note antes de guardar la captura.
-export function comprobantesEnRevision(hoja: Hoja): Set<string> {
+export function comprobantesEnRevision(
+  hoja: Hoja,
+  revisadas: ReadonlySet<string>,
+): Map<string, ComprobanteEnRevision> {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
-  const [columnaDelDocumento = 0] = [
+  const [columnaDelDocumento = 0, , columnaDelArchivo = 0, columnaDeLaFecha = 0] = [
     TITULO_DEL_DOCUMENTO,
     TITULO_DEL_NUMERO,
     TITULO_DEL_ARCHIVO,
     TITULO_DE_LA_FECHA,
   ].map((titulo) => columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA))
-  return new Set(filas.map((fila) => documentoDeLaCelda(fila[columnaDelDocumento])))
+  const ultimas = new Map<string, ComprobanteEnRevision>(
+    filas.map((fila) => [
+      documentoDeLaCelda(fila[columnaDelDocumento]),
+      {
+        idDelArchivo: String(fila[columnaDelArchivo]),
+        fecha: new Date(fila[columnaDeLaFecha] as Date),
+      },
+    ]),
+  )
+  return new Map([...ultimas].filter(([, ultima]) => !revisadas.has(ultima.idDelArchivo)))
 }

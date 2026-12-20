@@ -74,6 +74,10 @@ export const TITULOS_DE_RECIBOS = ['ID', 'Número de recibo', 'ID del archivo', 
 // que sube el egresado.
 export const TITULOS_DE_COMPROBANTES_DE_PAGO = ['ID', 'Número de recibo', 'ID del archivo', 'Fecha de subida']
 
+// La pestaña "Validaciones de pago" de BD_Inscripciones (H11): una fila por captura que
+// revisa Pagos.
+export const TITULOS_DE_VALIDACIONES_DE_PAGO = ['ID', 'ID del archivo', 'Resultado', 'Motivo', 'Fecha', 'Cuenta']
+
 // La pestaña "Deudas" de BD_Inscripciones: H2 lee ID y Deuda; H9b agrega una fila por marca.
 export const TITULOS_DE_DEUDAS = ['ID', 'Deuda', 'ID de la captura', 'Fecha', 'Cuenta']
 
@@ -282,6 +286,14 @@ export function driveEnMemoria(idDeLaCarpeta: string) {
   // Como un File de Drive: solo lo que la app usa.
   const archivoDeDrive = (id: string) => ({
     getId: () => id,
+    getName: () => archivos.find((guardado) => guardado.id === id)?.nombre ?? '',
+    // Como un FolderIterator: en el doble, cada archivo está en una sola carpeta.
+    getParents() {
+      const carpetas = archivos
+        .filter((guardado) => guardado.id === id)
+        .map((guardado) => ({ getId: () => guardado.carpeta }))
+      return { hasNext: () => carpetas.length > 0, next: () => carpetas.shift() }
+    },
     getBlob() {
       const archivo = archivos.find((guardado) => guardado.id === id)
       if (!archivo) throw new Error('No se encontró el archivo.')
@@ -306,6 +318,7 @@ export function driveEnMemoria(idDeLaCarpeta: string) {
     getFolderById(id: string) {
       if (id !== idDeLaCarpeta) throw new Error('No se encontró la carpeta.')
       return {
+        getId: () => id,
         getSharingAccess: () => carpeta.acceso,
         createFile(blob: BlobEnMemoria) {
           const archivo = {
@@ -404,6 +417,7 @@ export function googleEnMemoria(
   const filasDePreinscripciones: unknown[][] = [[...TITULOS_DE_PREINSCRIPCIONES]]
   const filasDeRecibos: unknown[][] = [[...TITULOS_DE_RECIBOS]]
   const filasDeComprobantesDePago: unknown[][] = [[...TITULOS_DE_COMPROBANTES_DE_PAGO]]
+  const filasDeValidacionesDePago: unknown[][] = [[...TITULOS_DE_VALIDACIONES_DE_PAGO]]
   // Como en Apps Script, una fila agregada puede quedar sin aplicar a la hoja hasta un
   // SpreadsheetApp.flush. Al soltar el candado se anota cuántas quedaban sin aplicar.
   const hojaAlDia = { filasSinAplicar: 0 }
@@ -446,6 +460,10 @@ export function googleEnMemoria(
     [`${ID_DE_BD_INSCRIPCIONES}/Comprobantes de pago`]: {
       ...pestanaDeBdInscripciones('Comprobantes de pago', filasDeComprobantesDePago),
       appendRow: agregarA(filasDeComprobantesDePago),
+    },
+    [`${ID_DE_BD_INSCRIPCIONES}/Validaciones de pago`]: {
+      ...pestanaDeBdInscripciones('Validaciones de pago', filasDeValidacionesDePago),
+      appendRow: agregarA(filasDeValidacionesDePago),
     },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',
@@ -498,6 +516,7 @@ export function googleEnMemoria(
     filasDePreinscripciones,
     filasDeRecibos,
     filasDeComprobantesDePago,
+    filasDeValidacionesDePago,
     filasDeDeudas,
     correosEnviados,
     cuentaQueEntra,
