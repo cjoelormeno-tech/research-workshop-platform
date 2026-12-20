@@ -316,6 +316,31 @@ test('si a la pestaña Deudas le faltan las columnas de H9b, no envía el aviso 
   assert.deepEqual(google.filasDeDeudas.slice(1), [])
 })
 
+test('no vuelve a avisar a quien ya tiene la deuda marcada (otro asistente la marcó mientras tanto)', async () => {
+  // Dos asistentes con el mismo pendiente a la vista: el egresado recibiría dos avisos.
+  const google = googleConTresPreinscritos()
+  const contexto = await cargarPaquete(google.globales)
+  const { candado, filasDeDeudas } = google
+  const { waitLock } = candado
+  candado.waitLock = (espera: number) => {
+    filasDeDeudas.push(['00000000', 'con deuda', 'id-ficticio-1', AHORA_DE_PRUEBA, 'pagos@example.com'])
+    waitLock(espera)
+  }
+  const archivosAntes = google.archivosEnDrive.length
+
+  const respuesta = contexto.marcarDeuda({ documento: '00000000', contenido: CAPTURA_DE_LA_DEUDA })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    marcado: false,
+    mensaje:
+      'Otro asistente ya marcó la deuda de este egresado. Vuelve a cargar la página: aparece ' +
+      'en "Con deuda".',
+  })
+  assert.equal(google.correosEnviados.length, 0)
+  assert.equal(google.filasDeDeudas.length, 2)
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
+})
+
 test('rechaza una captura en un formato no permitido, o que no se puede leer', async () => {
   // Como en H6 y H9, el formato se reconoce por los primeros bytes del archivo.
   const google = googleConTresPreinscritos()

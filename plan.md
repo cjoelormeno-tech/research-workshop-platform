@@ -1620,7 +1620,7 @@ Pruebas:
       lo dice
 - [x] (revisión) si a la pestaña Deudas le faltan las columnas de H9b, no envía el aviso ni
       guarda la captura
-- [ ] (revisión) no vuelve a avisar a quien ya tiene la deuda marcada (otro asistente la
+- [x] (revisión) no vuelve a avisar a quien ya tiene la deuda marcada (otro asistente la
       marcó mientras tanto)
 - [ ] (revisión) marcarSinDeuda revisa y anota la marca con el candado puesto
 

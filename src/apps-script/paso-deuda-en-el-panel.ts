@@ -29,6 +29,9 @@ const MENSAJE_CAPTURA_ILEGIBLE =
 // Joel (11/12): la deuda se revisa en SAP antes de emitir el recibo.
 const MENSAJE_YA_TIENE_RECIBO =
   'Ese egresado ya tiene su recibo: la deuda se marca antes de emitirlo.'
+const MENSAJE_OTRO_ASISTENTE_YA_MARCO =
+  'Otro asistente ya marcó la deuda de este egresado. Vuelve a cargar la página: aparece ' +
+  'en "Con deuda".'
 const MENSAJE_SOLICITUD_ILEGIBLE = 'No pudimos leer la solicitud. Vuelve a cargar la página.'
 const MENSAJE_SIN_DEUDA_MARCADA =
   'Ese egresado no tiene una deuda marcada. Vuelve a cargar la página.'
@@ -112,6 +115,9 @@ function avisarDeLaDeuda(
     return { marcado: false, mensaje: MENSAJE_YA_TIENE_RECIBO }
   }
   exigirColumnasDelPanel(deudas)
+  if (leerDocumentosConDeuda(deudas, (aviso) => console.warn(aviso)).has(deuda.documento)) {
+    return { marcado: false, mensaje: MENSAJE_OTRO_ASISTENTE_YA_MARCO }
+  }
   const captura = carpeta.createFile(deuda.captura)
   // "Deuda avisada" quiere decir que el egresado recibió el aviso: el correo sale antes de
   // anotar la marca.
