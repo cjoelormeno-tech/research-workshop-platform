@@ -16,7 +16,7 @@ export const PROPIEDAD_ID_BD_INSCRIPCIONES = 'ID_BD_INSCRIPCIONES'
 const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
-const ZONA_HORARIA_DE_LIMA = 'America/Lima'
+export const ZONA_HORARIA_DE_LIMA = 'America/Lima'
 export const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
 const LONGITUD_MAXIMA_DE_UN_DATO = 30
 // Alcanza para nombres compuestos y correos largos; el código de sesión mide 36.

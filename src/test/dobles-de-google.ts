@@ -67,6 +67,9 @@ export const TITULOS_DE_PREINSCRIPCIONES = [
   'Dirección fiscal',
 ]
 
+// La pestaña "Recibos" de BD_Inscripciones (H9): una fila por recibo que sube Pagos.
+export const TITULOS_DE_RECIBOS = ['ID', 'Número de recibo', 'ID del archivo', 'Fecha de emisión', 'Cuenta']
+
 // Medianoche en Lima, como entrega Sheets las fechas de una hoja en America/Lima.
 function enLima(dia: string): Date {
   return new Date(`${dia}T00:00:00-05:00`)
@@ -323,6 +326,8 @@ export type CorreoEnMemoria = {
   readonly name: string
   // Las imágenes que van dentro del correo: la clave es la del src="cid:clave" del HTML.
   readonly inlineImages?: Readonly<Record<string, { getBytes(): number[] }>>
+  // Los archivos adjuntos (H9: el recibo y la guía de pagos).
+  readonly attachments?: readonly { getBytes(): number[]; getName(): string }[]
 }
 
 // Los servicios de Google que usa ingresarALaApp, con BD_Egresados en memoria.
@@ -358,6 +363,7 @@ export function googleEnMemoria(
       ID_CARPETA_DOCUMENTOS: ID_DE_LA_CARPETA_DE_DOCUMENTOS,
       SECRETO_INTENTOS: SECRETO_DE_PRUEBA,
       CORREO_PAGOS: 'pagos@example.com',
+      CUENTAS_DE_PAGOS: 'pagos@example.com,supervision@example.com',
     },
     (uso, clave) => {
       if (clave.startsWith('intentos_') && !candado.tomado) usosSinCandado.push(uso)
@@ -389,6 +395,7 @@ export function googleEnMemoria(
   const filasDeDeclaraciones: unknown[][] = [[...TITULOS_DE_DECLARACIONES_JURADAS]]
   const filasDeDocumentosSubidos: unknown[][] = [[...TITULOS_DE_DOCUMENTOS_SUBIDOS]]
   const filasDePreinscripciones: unknown[][] = [[...TITULOS_DE_PREINSCRIPCIONES]]
+  const filasDeRecibos: unknown[][] = [[...TITULOS_DE_RECIBOS]]
   const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: pestanaDeBdInscripciones('Deudas', filasDeDeudas),
@@ -408,6 +415,10 @@ export function googleEnMemoria(
       ...pestanaDeBdInscripciones('Preinscripciones', filasDePreinscripciones),
       appendRow: (fila: unknown[]) => filasDePreinscripciones.push(fila),
     },
+    [`${ID_DE_BD_INSCRIPCIONES}/Recibos`]: {
+      ...pestanaDeBdInscripciones('Recibos', filasDeRecibos),
+      appendRow: (fila: unknown[]) => filasDeRecibos.push(fila),
+    },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',
       filasDeCalendario,
@@ -416,6 +427,9 @@ export function googleEnMemoria(
   }
   // Los correos que la app manda con MailApp.sendEmail(mensaje): aquí no sale ninguno.
   const correosEnviados: CorreoEnMemoria[] = []
+  // La cuenta de Google con que entra la persona (Session.getActiveUser). Un egresado entra
+  // sin cuenta del dominio: Apps Script la entrega vacía.
+  const cuentaQueEntra = { correo: '' }
   const globales = {
     console: {
       error: (...partes: unknown[]) => errores.push(unirPartes(partes)),
@@ -427,6 +441,7 @@ export function googleEnMemoria(
     LockService: { getScriptLock: () => candado },
     MailApp: { sendEmail: (correo: CorreoEnMemoria) => correosEnviados.push(correo) },
     PropertiesService: { getScriptProperties: () => propiedades },
+    Session: { getActiveUser: () => ({ getEmail: () => cuentaQueEntra.correo }) },
     SpreadsheetApp: {
       openById: (id: string) => ({
         getSheetByName: (nombre: string) => hojas[`${id}/${nombre}`] ?? null,
@@ -450,7 +465,9 @@ export function googleEnMemoria(
     filasDeDeclaraciones,
     filasDeDocumentosSubidos,
     filasDePreinscripciones,
+    filasDeRecibos,
     correosEnviados,
+    cuentaQueEntra,
     bdInscripciones,
     candado,
     usosSinCandado,
