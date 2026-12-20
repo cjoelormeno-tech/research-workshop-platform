@@ -592,7 +592,7 @@ test('subirComprobanteDePago vuelve a revisar, con el candado puesto, que el egr
 })
 
 test('después de uno no válido, Pagos puede reemplazar el recibo desde "Con recibo emitido"', async () => {
-  // Pregunta 46, lectura por confirmar: el egresado ya no tiene una captura en revisión.
+  // Joel (20/12, pregunta 46): el egresado ya no tiene una captura en revisión.
   const google = googleConDosRecibos()
   conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
   google.filasDeValidacionesDePago.push([
