@@ -1711,7 +1711,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (20/12):
       registra el error sin datos personales
 - [x] si no se puede anotar la fila, la captura va a la papelera
 - [x] con el comprobante ya en revisión, responde sin leer el archivo ni tomar el candado
-- [ ] aplica los cambios de la hoja antes de soltar el candado (SpreadsheetApp.flush), en
+- [x] aplica los cambios de la hoja antes de soltar el candado (SpreadsheetApp.flush), en
       todos los pasos con candado
 - [ ] sin la dirección del panel de pagos, no guarda la captura
 

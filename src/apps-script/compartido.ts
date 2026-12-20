@@ -83,6 +83,9 @@ export function conElCandado<T>(accion: () => T): T {
   try {
     return accion()
   } finally {
+    // Apps Script puede dejar sin aplicar las filas agregadas: se aplican antes de soltar el
+    // candado, para que la siguiente acción las vea (documentación de Lock.releaseLock).
+    SpreadsheetApp.flush()
     candado.releaseLock()
   }
 }

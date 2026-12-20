@@ -379,6 +379,7 @@ test('si no se puede anotar la fila, la captura va a la papelera y no se avisa a
   const google = googleConUnRecibo()
   const { SpreadsheetApp } = google.globales
   const sinPoderAnotar = {
+    ...SpreadsheetApp,
     openById(id: string) {
       const libro = SpreadsheetApp.openById(id)
       return {
@@ -440,6 +441,26 @@ test('con el comprobante ya en revisión, responde sin leer el archivo ni tomar 
       'escríbenos por WhatsApp.',
   })
   assert.deepEqual({ decodificaciones, candadosTomados }, { decodificaciones: 0, candadosTomados: 0 })
+})
+
+test('aplica los cambios de la hoja antes de soltar el candado', async () => {
+  // Apps Script puede dejar la fila sin aplicar hasta el final: quien tome el candado
+  // después no la vería (documentación de Lock.releaseLock).
+  const google = googleConUnRecibo()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: FECHA_DE_NACIMIENTO })
+
+  contexto.subirComprobanteDePago({ sesion, contenido: CAPTURA_DEL_PAGO })
+  contexto.subirRecibo({
+    documento: '00000002',
+    numeroDeRecibo: 'B001-0000002',
+    contenido: PDF_DEL_RECIBO,
+    reciboVigente: '',
+  })
+
+  assert.equal(google.filasDeComprobantesDePago.length, 2)
+  assert.equal(google.filasDeRecibos.length, 3)
+  assert.deepEqual(google.filasSinAplicarAlSoltarElCandado, [0, 0, 0])
 })
 
 test('subirComprobanteDePago rechaza datos manipulados', async () => {
