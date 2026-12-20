@@ -1,5 +1,6 @@
 // H11: desde el panel de pagos, el asistente revisa la captura del pago que subió el
 // egresado y la marca válida o no válida. Solo las cuentas de Pagos.
+import type { Correo } from '../correos/correo.ts'
 import { comprobantesEnRevision, sinRevisar } from '../pagos/comprobantes-de-pago.ts'
 import { correoDeLaInscripcion } from '../pagos/correo-de-la-inscripcion.ts'
 import { filaDeLaValidacion, leerValidaciones } from '../pagos/validaciones-de-pago.ts'
@@ -14,6 +15,7 @@ import {
   egresadoAlDia,
   esTextoCorto,
 } from './compartido.ts'
+import type { Propiedades } from './compartido.ts'
 import { enviarCorreo, sinDirecciones } from './correo.ts'
 import {
   cuentaDePagos,
@@ -41,30 +43,34 @@ type VistaDelComprobante =
 
 type RespuestaDeLaMarca = { readonly marcado: boolean; readonly mensaje: string }
 
-// Válido: el egresado queda inscrito.
+// Válido: el egresado queda inscrito y recibe el T3.
 export function marcarComprobanteValido(datos: unknown): RespuestaDeLaMarca {
   const propiedades = PropertiesService.getScriptProperties()
   const cuenta = cuentaDePagos(propiedades)
   if (cuenta === null) return { marcado: false, mensaje: SIN_ACCESO.mensaje }
   const solicitud = leerSolicitudDeRevision(datos)
   if (solicitud === null) return { marcado: false, mensaje: MENSAJE_SOLICITUD_ILEGIBLE }
-  const { documento, idDelArchivo } = solicitud
+  const { egresado, fechas } = datosDelCorreo(propiedades, solicitud.documento)
+  return revisarConElCandado(propiedades, {
+    ...solicitud,
+    cuenta,
+    correo: correoDeLaInscripcion(egresado, fechas),
+    cualCorreo: 'el correo de la inscripción',
+    mensaje: 'El pago quedó validado: el egresado ya está inscrito.',
+  })
+}
+
+// Joel (19/12, P38): Pagos puede revisar el 04/02 o después, cuando la convocatoria ya
+// cerró: los correos llevan las fechas de la convocatoria en que se preinscribió.
+function datosDelCorreo(propiedades: Propiedades, documento: string) {
   const egresado = egresadoAlDia(propiedades, documento)
-  // Joel (19/12, P38): Pagos puede validar el 04/02 o después, cuando la convocatoria ya
-  // cerró: el T3 lleva las fechas de la convocatoria en que se preinscribió.
   const preinscripcion = leerPreinscripciones(abrirPreinscripciones(propiedades)).find(
     (candidata) => candidata.documento === documento,
   )
   if (!preinscripcion) throw new Error('El egresado de la captura no tiene una preinscripción.')
   const fechas = leerFechasDeLaConvocatoriaVigenteEl(preinscripcion.fecha)
   if (!fechas) throw new Error('No hay una convocatoria en BD_Calendario para esa preinscripción.')
-  const enviarElCorreo = () => enviarCorreo(correoDeLaInscripcion(egresado, fechas))
-  const comprobantes = abrirComprobantesDePago(propiedades)
-  const validaciones = abrirValidacionesDePago(propiedades)
-  // Los dos asistentes ven la misma lista: de la lectura a la fila, de a una revisión.
-  return conElCandado(() =>
-    anotarLaRevision(comprobantes, validaciones, { documento, idDelArchivo, cuenta }, enviarElCorreo),
-  )
+  return { egresado, fechas }
 }
 
 type Revision = {
@@ -72,6 +78,18 @@ type Revision = {
   // La captura que vio el asistente.
   readonly idDelArchivo: string
   readonly cuenta: string
+  // El correo al egresado, y cuál es, para el registro (sin datos personales).
+  readonly correo: Correo
+  readonly cualCorreo: string
+  // La respuesta al asistente cuando queda anotada.
+  readonly mensaje: string
+}
+
+// Los dos asistentes ven la misma lista: de la lectura a la fila, de a una revisión.
+function revisarConElCandado(propiedades: Propiedades, revision: Revision): RespuestaDeLaMarca {
+  const comprobantes = abrirComprobantesDePago(propiedades)
+  const validaciones = abrirValidacionesDePago(propiedades)
+  return conElCandado(() => anotarLaRevision(comprobantes, validaciones, revision))
 }
 
 // Con el candado puesto: revisa que la captura siga en revisión, avisa al egresado y anota
@@ -80,7 +98,6 @@ function anotarLaRevision(
   comprobantes: GoogleAppsScript.Spreadsheet.Sheet,
   validaciones: GoogleAppsScript.Spreadsheet.Sheet,
   revision: Revision,
-  enviarElCorreo: () => void,
 ): RespuestaDeLaMarca {
   const { revisadas } = leerValidaciones(validaciones)
   const enRevision = sinRevisar(comprobantesEnRevision(comprobantes), revisadas).get(
@@ -90,16 +107,19 @@ function anotarLaRevision(
   if (enRevision?.idDelArchivo !== revision.idDelArchivo) {
     return { marcado: false, mensaje: MENSAJE_YA_REVISADA }
   }
-  // "Inscrito" quiere decir que el egresado recibió el T3: el correo sale antes de anotarlo.
+  // "Revisada" quiere decir que el egresado recibió el correo: sale antes de anotarla.
   try {
-    enviarElCorreo()
+    enviarCorreo(revision.correo)
   } catch (error) {
-    console.error('No se pudo enviar el correo de la inscripción.', sinDirecciones(String(error)))
+    console.error(`No se pudo enviar ${revision.cualCorreo}.`, sinDirecciones(String(error)))
     return { marcado: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
   }
   const [titulos = []] = validaciones.getDataRange().getValues()
-  validaciones.appendRow(filaDeLaValidacion(titulos, { ...revision, fecha: new Date() }))
-  return { marcado: true, mensaje: 'El pago quedó validado: el egresado ya está inscrito.' }
+  const { documento, idDelArchivo, cuenta } = revision
+  validaciones.appendRow(
+    filaDeLaValidacion(titulos, { documento, idDelArchivo, fecha: new Date(), cuenta }),
+  )
+  return { marcado: true, mensaje: revision.mensaje }
 }
 
 // La página envía el documento y el ID de la captura que vio el asistente. Lo que llega del
