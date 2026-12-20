@@ -362,7 +362,11 @@ test('la página del panel deja marcar no válida la captura con la lista de mot
   const recibidos: unknown[] = []
   const dom = abrirPanelConServidor(
     servidorEnMemoria({
-      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      // Marcada no válida, vuelve a "Con recibo emitido".
+      abrirPanelDePagos: () =>
+        recibidos.length === 0
+          ? PANEL_CON_UNA_CAPTURA_EN_REVISION
+          : panelCon({ conRecibo: PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision }),
       marcarComprobanteNoValido: (datos) => {
         recibidos.push(datos)
         return { marcado: true, mensaje: AVISADO_PARA_OTRA_CAPTURA }
@@ -401,7 +405,7 @@ test('la página del panel deja marcar no válida la captura con la lista de mot
       detalle: 'El depósito es de otra persona',
     },
   ])
-  assert.equal(textoDe(dom, 'mensaje-de-la-revision-00000005'), AVISADO_PARA_OTRA_CAPTURA)
+  assert.equal(textoDe(dom, 'mensaje-del-recibo-00000005'), AVISADO_PARA_OTRA_CAPTURA)
   dom.window.close()
 })
 
@@ -464,6 +468,54 @@ test('la página del panel lista a los inscritos, sin formulario', () => {
   assert.equal(document.querySelector('#inscritos form'), null)
   assert.equal(document.querySelector('#inscritos button'), null)
   dom.window.close()
+})
+
+test('tras marcar válido o no válido, el egresado cambia de lista con el mensaje a la vista', () => {
+  // Válido: pasa a "Inscritos". No válido: vuelve a "Con recibo emitido" hasta que suba otra.
+  const conRecibo = {
+    documento: '00000005',
+    nombre: 'Egresada Cinco Ficticia',
+    preinscritoEl: '21 de diciembre de 2026',
+    comprobante: { tipo: 'boleta' },
+    numeroDeRecibo: 'B001-0000005',
+  }
+  let resultado = 'en revisión'
+  const servidor = servidorEnMemoria({
+    abrirPanelDePagos: () =>
+      panelCon({
+        enRevision: resultado === 'en revisión' ? PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision : [],
+        inscritos: resultado === 'válido' ? [conRecibo] : [],
+        conRecibo: resultado === 'no válido' ? [conRecibo] : [],
+      }),
+    marcarComprobanteValido: () => {
+      resultado = 'válido'
+      return { marcado: true, mensaje: VALIDADO }
+    },
+    marcarComprobanteNoValido: () => {
+      resultado = 'no válido'
+      return { marcado: true, mensaje: AVISADO_PARA_OTRA_CAPTURA }
+    },
+  })
+  const alValidar = abrirPanelConServidor(servidor)
+
+  alValidar.window.document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!.click()
+
+  assert.deepEqual(filasDe(alValidar, 'en-revision'), [])
+  assert.equal(filasDe(alValidar, 'inscritos').length, 1)
+  assert.equal(textoDe(alValidar, 'mensaje-de-la-revision-00000005'), VALIDADO)
+  alValidar.window.close()
+
+  resultado = 'en revisión'
+  const alRechazar = abrirPanelConServidor(servidor)
+  const { document } = alRechazar.window
+  document.querySelector<HTMLSelectElement>('#motivo-00000005')!.value = 'archivo ilegible'
+
+  document.querySelector<HTMLFormElement>('#formulario-no-valido-00000005')!.requestSubmit()
+
+  assert.deepEqual(filasDe(alRechazar, 'en-revision'), [])
+  assert.equal(filasDe(alRechazar, 'con-recibo').length, 1)
+  assert.equal(textoDe(alRechazar, 'mensaje-del-recibo-00000005'), AVISADO_PARA_OTRA_CAPTURA)
+  alRechazar.window.close()
 })
 
 test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mensaje a la vista', async () => {

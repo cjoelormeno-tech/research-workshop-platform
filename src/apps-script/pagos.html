@@ -167,6 +167,7 @@
               <th>Preinscrito el</th>
               <th>Comprobante</th>
               <th>Recibo</th>
+              <th>Aviso</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -424,6 +425,9 @@
             .withSuccessHandler((respuesta) => {
               mensaje.textContent = respuesta.mensaje
               boton.disabled = false
+              if (!respuesta.marcado) return
+              // Validado, el egresado pasa a "Inscritos".
+              recargarConElMensaje(mensaje.id, respuesta.mensaje)
             })
             .withFailureHandler(() => {
               mensaje.textContent =
@@ -485,6 +489,9 @@
             .withSuccessHandler((respuesta) => {
               mensaje.textContent = respuesta.mensaje
               boton.disabled = false
+              if (!respuesta.marcado) return
+              // Vuelve a "Con recibo emitido" hasta que suba otra captura.
+              recargarConElMensaje('mensaje-del-recibo-' + enRevision.documento, respuesta.mensaje)
             })
             .withFailureHandler(() => {
               mensaje.textContent =
@@ -577,8 +584,15 @@
             mostrarLista(
               seccionDeInscritos,
               respuesta.inscritos.map((inscrito) => {
+                // Recién validado, aquí sigue a la vista el mensaje de "Marcar válido".
+                const mensaje = document.createElement('p')
+                mensaje.id = 'mensaje-de-la-revision-' + inscrito.documento
+                mensaje.setAttribute('role', 'status')
+                const aviso = document.createElement('td')
+                aviso.className = 'accion'
+                aviso.append(mensaje)
                 const fila = document.createElement('tr')
-                fila.append(...celdasDelPreinscrito(inscrito), celda(inscrito.numeroDeRecibo))
+                fila.append(...celdasDelPreinscrito(inscrito), celda(inscrito.numeroDeRecibo), aviso)
                 return fila
               }),
             )
