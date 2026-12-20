@@ -378,6 +378,29 @@ test('si a la pestaña "Validaciones de pago" le falta una columna, no envía el
   assert.deepEqual(google.filasDeValidacionesDePago.slice(1), [])
 })
 
+test('si a la pestaña "Accesos" le falta una columna, no envía el correo, no anota la revisión y responde un mensaje amable', async () => {
+  // Joel crea la pestaña a mano: sin "Contraseña", el T3 saldría incompleto.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  google.filasDeAccesos[0] = ['ID', 'Apellido Paterno', 'Apellido Materno', 'Nombres', 'Mes', 'Año', 'Usuario']
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.marcarComprobanteValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    marcado: false,
+    mensaje:
+      'Algo falló en el sistema y no marcamos la captura. Inténtalo de nuevo en unos minutos y, ' +
+      'si se repite, avisa al equipo técnico.',
+  })
+  assert.match(google.errores.join('\n'), /A la pestaña Accesos le falta la columna "Contraseña"/)
+  assert.equal(google.correosEnviados.length, 0)
+  assert.deepEqual(google.filasDeValidacionesDePago.slice(1), [])
+})
+
 test('si al marcar falta un dato de configuración, responde un mensaje amable y registra el error sin datos personales', async () => {
   // Revisión de código: antes, el error llegaba a la página como "revisa tu conexión".
   const sinPreinscripcion = googleConDosRecibos()
