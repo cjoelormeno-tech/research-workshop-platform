@@ -247,6 +247,40 @@ test('si a la pestaña "Comprobantes de pago" le falta una columna, no guarda la
   assert.equal(google.correosEnviados.length, 0)
 })
 
+test('el panel lista aparte a quien tiene su comprobante en revisión, sin ofrecer reemplazar su recibo', async () => {
+  // Joel (19/12, P13): con el comprobante subido, el recibo ya no se reemplaza.
+  const google = googleConUnRecibo()
+  google.filasDeRecibos.push([
+    '00000002',
+    'B001-0000002',
+    'id-de-otro-recibo-ficticio',
+    new Date('2026-12-21T18:00:00Z'),
+    'pagos@example.com',
+  ])
+  google.filasDeComprobantesDePago.push([
+    '00000000',
+    'B001-0000001',
+    'id-de-un-comprobante-ficticio',
+    new Date('2026-12-21T19:00:00Z'),
+  ])
+  const contexto = await cargarPaquete(google.globales)
+
+  const { conRecibo, enRevision } = contexto.abrirPanelDePagos()
+
+  const documentos = (lista: unknown) =>
+    (comoLoRecibeElNavegador(lista) as { documento: string }[]).map(({ documento }) => documento)
+  assert.deepEqual(documentos(conRecibo), ['00000002'])
+  assert.deepEqual(comoLoRecibeElNavegador(enRevision), [
+    {
+      documento: '00000000',
+      nombre: 'Egresada de Prueba Ficticia Inventada',
+      preinscritoEl: '21 de diciembre de 2026',
+      comprobante: { tipo: 'boleta' },
+      numeroDeRecibo: 'B001-0000001',
+    },
+  ])
+})
+
 test('subirComprobanteDePago rechaza datos manipulados', async () => {
   // Lo que llega del navegador puede venir manipulado.
   const google = googleConUnRecibo()

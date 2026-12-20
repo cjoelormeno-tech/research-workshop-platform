@@ -2,6 +2,7 @@
 import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
+import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { correoDelRecibo } from '../pagos/correo-del-recibo.ts'
 import { filaDelRecibo, recibosVigentes } from '../pagos/recibos.ts'
 import { EMPIEZA_CON_LETRA_O_NUMERO } from '../preinscripcion/comprobante.ts'
@@ -10,6 +11,7 @@ import { estaPreinscrito, leerPreinscripciones } from '../preinscripcion/preinsc
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 import {
+  abrirComprobantesDePago,
   abrirDatosActualizados,
   abrirDeudas,
   abrirPreinscripciones,
@@ -65,6 +67,8 @@ type Panel =
       readonly autorizado: true
       readonly pendientes: Preinscrito[]
       readonly conRecibo: ConRecibo[]
+      // H10: los que subieron su comprobante y esperan que Pagos lo valide.
+      readonly enRevision: ConRecibo[]
       readonly conDeuda: Preinscrito[]
     }
 
@@ -255,12 +259,16 @@ function preinscritosDelPanel(propiedades: Propiedades) {
       }
     })
   const sinRecibo = preinscritos.filter((preinscrito) => !vigentes.has(preinscrito.documento))
+  const todosConRecibo = preinscritos.flatMap((preinscrito): ConRecibo[] => {
+    const numeroDeRecibo = vigentes.get(preinscrito.documento)
+    return numeroDeRecibo === undefined ? [] : [{ ...preinscrito, numeroDeRecibo }]
+  })
+  // H10: con el comprobante subido, el recibo ya no se reemplaza (Joel, 19/12, P13).
+  const enRevision = comprobantesEnRevision(abrirComprobantesDePago(propiedades))
   return {
     pendientes: sinRecibo.filter((preinscrito) => !conDeuda.has(preinscrito.documento)),
-    conRecibo: preinscritos.flatMap((preinscrito): ConRecibo[] => {
-      const numeroDeRecibo = vigentes.get(preinscrito.documento)
-      return numeroDeRecibo === undefined ? [] : [{ ...preinscrito, numeroDeRecibo }]
-    }),
+    conRecibo: todosConRecibo.filter((preinscrito) => !enRevision.has(preinscrito.documento)),
+    enRevision: todosConRecibo.filter((preinscrito) => enRevision.has(preinscrito.documento)),
     conDeuda: sinRecibo.filter((preinscrito) => conDeuda.has(preinscrito.documento)),
   }
 }

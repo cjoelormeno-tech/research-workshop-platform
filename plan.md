@@ -1690,7 +1690,8 @@ Pruebas:
       a la vez (candado)
 - [x] si a la pestaña "Comprobantes de pago" le falta una columna, no guarda la captura ni
       avisa a Pagos
-- [ ] el panel muestra "Comprobante en revisión" en lugar de "Reemplazar recibo" (P13)
+- [x] el panel lista aparte a quien tiene su comprobante en revisión, sin ofrecer reemplazar
+      su recibo (P13)
 - [ ] subirRecibo no reemplaza el recibo de quien ya subió su comprobante
 - [ ] la página muestra "Sube tu comprobante de pago" solo a quien tiene recibo
 - [ ] la página sube la captura y muestra el mensaje; sin archivo o con más de 10 MB lo
