@@ -1798,6 +1798,8 @@ Pruebas:
 - [ ] marcar no válido avisa al egresado con el motivo y el botón para subir otro comprobante
 - [ ] después de uno no válido, el egresado ve el motivo al entrar y puede subir otro, que
       vuelve a "en revisión"
+- [ ] después de uno no válido, Pagos puede reemplazar el recibo desde "Con recibo emitido"
+      (por ejemplo, si no correspondía; pregunta 46)
 - [ ] la página del panel muestra "Ver captura" y la captura como imagen
 - [ ] la página del panel deja marcar válido; mientras marca, el botón queda desactivado, y
       si falla lo dice
@@ -2235,6 +2237,10 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     carpeta privada? Pueden mostrar datos bancarios o el nombre de otra persona (si pagó un
     familiar). Hoy se guardan tal como llegan, con los datos internos de la foto (fecha,
     modelo del teléfono y, a veces, ubicación): ¿hay que quitarlos?
+46. (H11, para Joel, sin apuro) Después de una captura "no válida", ¿Pagos puede reemplazar
+    el recibo (por ejemplo, si la captura no correspondía porque el recibo salió mal)? P13
+    dice que el recibo no se reemplaza una vez subido el comprobante. Lectura del equipo
+    técnico: sí se puede, porque el egresado ya no tiene una captura en revisión.
 
 ### Respondidas
 
