@@ -1778,7 +1778,7 @@ Decisiones técnicas (en lenguaje llano, 20/12):
   anota y el panel pide intentarlo de nuevo. La página envía el ID de la captura que el
   asistente vio: si otro asistente ya la revisó, o el egresado subió otra, no se marca.
 - Con el candado del script, como las demás acciones del panel.
-- La app lee "Accesos" con la propiedad ID_BD_EGRESADOS (el mismo archivo) y busca la fila
+- La app lee "Accesos" del archivo de la propiedad ID_ACCESOS_A_CANVAS y busca la fila
   por el ID. Usa solo ID, Usuario y Contraseña; las demás columnas son para quien la llena.
   Si el egresado tiene varias filas, vale la última, como en los demás registros. Para las
   convocatorias siguientes (E5), buscar además por el mes y el año del inicio.
@@ -1789,7 +1789,10 @@ Decisiones técnicas (en lenguaje llano, 20/12):
   número en "Accesos" es un error de configuración: pierde los ceros y podría coincidir con
   otro documento, y le llegaría a alguien la contraseña de otra persona. Un Usuario o una
   Contraseña que no es texto (un número o una fecha) también: Sheets lo deformaría.
-- Dónde va "Accesos" (Sheets comparte el archivo entero, no una pestaña): pregunta 50.
+- Dónde va "Accesos" (Sheets comparte el archivo entero, no una pestaña): pregunta 50. La
+  app la lee de un archivo propio, el de la propiedad ID_ACCESOS_A_CANVAS (recomendación).
+  Si Joel prefiere dejarla en Egresados | USMP Virtual, basta con poner en esa propiedad el
+  ID de ese archivo: no cambia el código.
 
 Pruebas:
 - [x] el panel lista los comprobantes en revisión del más antiguo al más reciente, con la
@@ -1884,10 +1887,11 @@ Antes de publicar (no entra en esta historia):
   inscribiría a alguien sin el correo T3 (revisión de seguridad).
 - Pedirle a Pagos que en el texto de "Otro" no escriba datos personales ni bancarios: el
   egresado lo lee y queda en la hoja.
-- Joel crea en Egresados | USMP Virtual la pestaña "Accesos" con las columnas ID, Apellido
-  Paterno, Apellido Materno, Nombres, Mes, Año, Usuario y Contraseña, ANTES de subir esta
-  versión. ID, Usuario y Contraseña en "Texto sin formato". La cuenta dueña de la app debe
-  poder leerla. Una fila de corrección se llena completa.
+- Joel crea un Google Sheet propio para los accesos (o usa Egresados | USMP Virtual, según
+  la pregunta 50) con la pestaña "Accesos" y las columnas ID, Apellido Paterno, Apellido
+  Materno, Nombres, Mes, Año, Usuario y Contraseña, ANTES de subir esta versión, y pone su
+  ID en la propiedad ID_ACCESOS_A_CANVAS. ID, Usuario y Contraseña en "Texto sin formato".
+  La cuenta dueña de la app debe poder leerlo. Una fila de corrección se llena completa.
 - Sheets comparte el archivo entero: quien pueda abrir el archivo de "Accesos" ve todas las
   contraseñas, aunque la pestaña esté protegida u oculta, y el historial de versiones las
   guarda aunque se borren (pregunta 50). Revisar con quién está compartido, quitar el acceso
