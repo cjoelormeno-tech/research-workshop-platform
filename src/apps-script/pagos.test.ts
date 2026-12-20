@@ -31,6 +31,7 @@ const PANEL_CON_DOS_PENDIENTES = {
     },
   ],
   conRecibo: [],
+  enRevision: [],
   conDeuda: [],
 }
 
@@ -115,6 +116,7 @@ test('la página del panel muestra a quienes ya tienen recibo, con el número vi
             numeroDeRecibo: 'B001-0000001',
           },
         ],
+        enRevision: [],
         conDeuda: [],
       }),
       subirRecibo: (datos) => {
@@ -158,6 +160,7 @@ test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mens
         autorizado: true,
         pendientes: emitido ? [] : [pendiente],
         conRecibo: emitido ? [{ ...pendiente, numeroDeRecibo: 'B001-0000001' }] : [],
+        enRevision: [],
         conDeuda: [],
       }),
       subirRecibo: () => {
@@ -402,6 +405,7 @@ test('la página del panel lista a los egresados con deuda y deja marcarlos "sin
         autorizado: true,
         pendientes: [],
         conRecibo: [],
+        enRevision: [],
         conDeuda: [
           {
             documento: '00000004',
@@ -446,6 +450,7 @@ test('tras marcar "con deuda" o "sin deuda", el egresado cambia de lista con el 
         autorizado: true,
         pendientes: conDeuda ? [] : [pendiente],
         conRecibo: [],
+        enRevision: [],
         conDeuda: conDeuda ? [pendiente] : [],
       }),
       marcarDeuda: () => {
@@ -481,7 +486,13 @@ test('tras marcar "con deuda" o "sin deuda", el egresado cambia de lista con el 
 test('mientras marca "sin deuda", el botón queda desactivado, y si el servidor falla la página lo dice', async () => {
   const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
   const servidor = servidorQueTarda('marcarSinDeuda', {
-    abrirPanelDePagos: () => ({ autorizado: true, pendientes: [], conRecibo: [], conDeuda: [pendiente] }),
+    abrirPanelDePagos: () => ({
+      autorizado: true,
+      pendientes: [],
+      conRecibo: [],
+      enRevision: [],
+      conDeuda: [pendiente],
+    }),
   })
   const dom = abrirPanelConServidor(servidor.run)
   const boton = dom.window.document.querySelector<HTMLButtonElement>('#marcar-sin-deuda-00000001')!
@@ -521,6 +532,7 @@ test('la página del panel muestra los datos como texto, aunque traigan etiqueta
           },
         ],
         conRecibo: [],
+        enRevision: [],
         conDeuda: [],
       }),
     }),
