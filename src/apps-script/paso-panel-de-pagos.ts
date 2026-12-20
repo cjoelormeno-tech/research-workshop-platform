@@ -51,6 +51,9 @@ const MENSAJE_QUEDO_CON_DEUDA =
   'Ese egresado quedó con deuda. Vuelve a cargar la página: aparece en "Con deuda".'
 const MENSAJE_CORREO_SIN_ENVIAR =
   'No pudimos enviar el recibo al correo del egresado. Inténtalo de nuevo en unos minutos.'
+const MENSAJE_YA_SUBIO_SU_COMPROBANTE =
+  'Ese egresado ya subió su comprobante de pago: su recibo ya no se reemplaza. Vuelve a ' +
+  'cargar la página: aparece en "Comprobante en revisión".'
 
 type Preinscrito = {
   readonly documento: string
@@ -129,6 +132,7 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
     ])
   const recibos = abrirRecibos(propiedades)
   const deudas = abrirDeudas(propiedades)
+  const comprobantes = abrirComprobantesDePago(propiedades)
   const carpeta = abrirCarpetaPrivada(propiedades)
   // Dos subidas a la vez leerían el mismo recibo vigente y enviarían dos correos: de la
   // lectura a la fila, de a una subida.
@@ -137,7 +141,7 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   try {
     const { reciboVigente } = solicitud
     const recibo = { documento, numeroDeRecibo, reciboVigente, cuenta, archivo }
-    return emitirRecibo(recibos, deudas, carpeta, recibo, enviarElCorreo)
+    return emitirRecibo(recibos, deudas, comprobantes, carpeta, recibo, enviarElCorreo)
   } finally {
     candado.releaseLock()
   }
@@ -155,6 +159,7 @@ type ReciboPorEmitir = {
 function emitirRecibo(
   recibos: GoogleAppsScript.Spreadsheet.Sheet,
   deudas: GoogleAppsScript.Spreadsheet.Sheet,
+  comprobantes: GoogleAppsScript.Spreadsheet.Sheet,
   carpeta: GoogleAppsScript.Drive.Folder,
   recibo: ReciboPorEmitir,
   enviarElCorreo: (reemplazaAlAnterior: boolean) => void,
@@ -168,6 +173,10 @@ function emitirRecibo(
   // H9b: la preinscripción con deuda queda detenida hasta que Pagos la marque "sin deuda".
   if (leerDocumentosConDeuda(deudas, (aviso) => console.warn(aviso)).has(recibo.documento)) {
     return { subido: false, mensaje: MENSAJE_QUEDO_CON_DEUDA }
+  }
+  // H10: con el comprobante subido, el recibo ya no se reemplaza (Joel, 19/12, P13).
+  if (comprobantesEnRevision(comprobantes).has(recibo.documento)) {
+    return { subido: false, mensaje: MENSAJE_YA_SUBIO_SU_COMPROBANTE }
   }
   const archivo = carpeta.createFile(recibo.archivo)
   // "Recibo emitido" quiere decir que el egresado lo recibió: el correo sale antes de anotarlo.

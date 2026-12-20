@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { comoLoRecibeElNavegador } from '../test/dobles-de-google.ts'
-import { googleConTresPreinscritos } from '../test/panel-de-pagos.ts'
+import { googleConTresPreinscritos, PDF_DEL_RECIBO } from '../test/panel-de-pagos.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
 // La dirección del panel de pagos, para el botón del aviso a Pagos.
@@ -279,6 +279,37 @@ test('el panel lista aparte a quien tiene su comprobante en revisión, sin ofrec
       numeroDeRecibo: 'B001-0000001',
     },
   ])
+})
+
+test('subirRecibo no reemplaza el recibo de quien ya subió su comprobante', async () => {
+  // El panel ya no lo ofrece, pero otro asistente pudo tenerlo abierto desde antes. Aquí el
+  // egresado sube su comprobante mientras el asistente espera el candado.
+  const google = googleConUnRecibo()
+  const contexto = await cargarPaquete(google.globales)
+  const { candado, filasDeComprobantesDePago } = google
+  const { waitLock } = candado
+  candado.waitLock = (espera: number) => {
+    filasDeComprobantesDePago.push(['00000000', 'B001-0000001', 'id-ficticio-1', AHORA_DE_PRUEBA])
+    waitLock(espera)
+  }
+  const archivosAntes = google.archivosEnDrive.length
+
+  const respuesta = contexto.subirRecibo({
+    documento: '00000000',
+    numeroDeRecibo: 'B001-0000002',
+    contenido: PDF_DEL_RECIBO,
+    reciboVigente: 'B001-0000001',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    subido: false,
+    mensaje:
+      'Ese egresado ya subió su comprobante de pago: su recibo ya no se reemplaza. Vuelve a ' +
+      'cargar la página: aparece en "Comprobante en revisión".',
+  })
+  assert.equal(google.filasDeRecibos.length, 2)
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
+  assert.equal(google.correosEnviados.length, 0)
 })
 
 test('subirComprobanteDePago rechaza datos manipulados', async () => {

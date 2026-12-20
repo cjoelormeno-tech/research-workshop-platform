@@ -1692,7 +1692,7 @@ Pruebas:
       avisa a Pagos
 - [x] el panel lista aparte a quien tiene su comprobante en revisión, sin ofrecer reemplazar
       su recibo (P13)
-- [ ] subirRecibo no reemplaza el recibo de quien ya subió su comprobante
+- [x] subirRecibo no reemplaza el recibo de quien ya subió su comprobante
 - [ ] la página muestra "Sube tu comprobante de pago" solo a quien tiene recibo
 - [ ] la página sube la captura y muestra el mensaje; sin archivo o con más de 10 MB lo
       dice sin llamar al servidor
