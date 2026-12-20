@@ -374,6 +374,39 @@ test('si algo falla en el servidor, responde un mensaje amable y registra el err
   ])
 })
 
+test('si no se puede anotar la fila, la captura va a la papelera y no se avisa a Pagos', async () => {
+  // Sin su fila, nadie sabría de quién es la captura (como en H6).
+  const google = googleConUnRecibo()
+  const { SpreadsheetApp } = google.globales
+  const sinPoderAnotar = {
+    openById(id: string) {
+      const libro = SpreadsheetApp.openById(id)
+      return {
+        getSheetByName(nombre: string) {
+          const hoja = libro.getSheetByName(nombre)
+          if (nombre !== 'Comprobantes de pago' || hoja === null) return hoja
+          return {
+            ...hoja,
+            appendRow() {
+              throw new Error('Service Spreadsheets failed while accessing document.')
+            },
+          }
+        },
+      }
+    },
+  }
+  const contexto = await cargarPaquete({ ...google.globales, SpreadsheetApp: sinPoderAnotar })
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: FECHA_DE_NACIMIENTO })
+
+  const respuesta = contexto.subirComprobanteDePago({ sesion, contenido: CAPTURA_DEL_PAGO })
+
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { subido: boolean }).subido, false)
+  const captura = google.archivosEnDrive.at(-1)
+  assert.match(captura?.nombre ?? '', /^comprobante-/)
+  assert.deepEqual(google.archivosEnLaPapelera, [captura?.id])
+  assert.equal(google.correosEnviados.length, 0)
+})
+
 test('subirComprobanteDePago rechaza datos manipulados', async () => {
   // Lo que llega del navegador puede venir manipulado.
   const google = googleConUnRecibo()

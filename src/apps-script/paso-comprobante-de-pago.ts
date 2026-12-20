@@ -110,14 +110,20 @@ function guardarSiNoHayOtro(
   if (numeroDeRecibo === undefined) throw new Error('El egresado de la sesión perdió su recibo.')
   const archivo = carpeta.createFile(comprobante.captura)
   const [titulos = []] = comprobantes.getDataRange().getValues()
-  comprobantes.appendRow(
-    filaDelComprobanteDePago(titulos, {
-      documento: comprobante.documento,
-      numeroDeRecibo,
-      idDelArchivo: archivo.getId(),
-      fecha: new Date(),
-    }),
-  )
+  try {
+    comprobantes.appendRow(
+      filaDelComprobanteDePago(titulos, {
+        documento: comprobante.documento,
+        numeroDeRecibo,
+        idDelArchivo: archivo.getId(),
+        fecha: new Date(),
+      }),
+    )
+  } catch (error) {
+    // Sin su fila, nadie sabría de quién es la captura: no se deja en la carpeta.
+    archivo.setTrashed(true)
+    throw error
+  }
   return numeroDeRecibo
 }
 

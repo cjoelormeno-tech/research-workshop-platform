@@ -1709,7 +1709,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (20/12):
       Utilities.getUuid)
 - [x] si algo falla en el servidor, responde un mensaje amable (no "revisa tu conexión") y
       registra el error sin datos personales
-- [ ] si no se puede anotar la fila, la captura va a la papelera
+- [x] si no se puede anotar la fila, la captura va a la papelera
 - [ ] con el comprobante ya en revisión, responde sin leer el archivo ni tomar el candado
 - [ ] aplica los cambios de la hoja antes de soltar el candado (SpreadsheetApp.flush), en
       todos los pasos con candado
