@@ -4,9 +4,11 @@ import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { correoDeLaInscripcion } from '../pagos/correo-de-la-inscripcion.ts'
 import { filaDeLaValidacion } from '../pagos/validaciones-de-pago.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
-import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
+import { leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
+import { leerFechasDeLaConvocatoriaVigenteEl } from './calendario.ts'
 import {
   abrirComprobantesDePago,
+  abrirPreinscripciones,
   abrirValidacionesDePago,
   egresadoAlDia,
   esTextoCorto,
@@ -45,8 +47,14 @@ export function marcarComprobanteValido(datos: unknown): RespuestaDeLaMarca {
   if (solicitud === null) return { marcado: false, mensaje: MENSAJE_SOLICITUD_ILEGIBLE }
   const { documento, idDelArchivo } = solicitud
   const egresado = egresadoAlDia(propiedades, documento)
-  const fechas = leerFechasDeLaConvocatoriaVigente()
-  if (!fechas) throw new Error('No hay una convocatoria vigente en BD_Calendario.')
+  // Joel (19/12, P38): Pagos puede validar el 04/02 o después, cuando la convocatoria ya
+  // cerró: el T3 lleva las fechas de la convocatoria en que se preinscribió.
+  const preinscripcion = leerPreinscripciones(abrirPreinscripciones(propiedades)).find(
+    (candidata) => candidata.documento === documento,
+  )
+  if (!preinscripcion) throw new Error('El egresado de la captura no tiene una preinscripción.')
+  const fechas = leerFechasDeLaConvocatoriaVigenteEl(preinscripcion.fecha)
+  if (!fechas) throw new Error('No hay una convocatoria en BD_Calendario para esa preinscripción.')
   // "Inscrito" quiere decir que el egresado recibió el T3: el correo sale antes de anotarlo.
   try {
     enviarCorreo(correoDeLaInscripcion(egresado, fechas))

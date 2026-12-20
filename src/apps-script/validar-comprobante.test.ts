@@ -228,6 +228,23 @@ test('si el correo T3 no sale, no lo anota, el panel lo dice y el error se regis
   ])
 })
 
+test('marcar válido después del cierre envía el T3 con el inicio del taller de la convocatoria del egresado', async () => {
+  // Joel (19/12, P38): se validan las capturas subidas hasta el 03/02, aunque Pagos las
+  // revise el 04/02 o después, cuando ya no hay convocatoria vigente.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales, new Date('2027-02-04T15:00:00Z'))
+
+  const respuesta = contexto.marcarComprobanteValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+  })
+
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { marcado: boolean }).marcado, true)
+  const [correo] = google.correosEnviados
+  assert.ok(correo?.body.includes('El taller empieza el lunes 8 de febrero de 2027.'), correo?.body)
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()
