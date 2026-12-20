@@ -1730,7 +1730,7 @@ Antes de publicar (no entra en esta historia):
   vista previa de Drive), nunca como página ni descarga directa (revisión de seguridad).
 - Preguntas para la universidad: ver la 45.
 
-#### H11 Validar el comprobante
+#### H11 Validar el comprobante (historia actual)
 
 Como asistente de pagos, quiero marcar un comprobante como válido o no válido, para que el
 egresado quede inscrito o sepa qué corregir.
@@ -1751,18 +1751,51 @@ Decisiones de Joel (19/12):
   egresados (P23; columnas en la pregunta 38). También dice: "Recibirás tu comprobante de
   pago como máximo en 1 día hábil, desde el correo pagos@usmpvirtual.edu.pe" (P11).
 - Registros Académicos no recibe un aviso por cada inscrito: le basta el reporte de E2 (P24).
+- El correo T3 dice cómo se forman los grupos: los arma la coordinación o el docente en la
+  primera semana (P43).
+
+Decisiones técnicas (en lenguaje llano, 20/12):
+- Cada revisión se anota en una pestaña nueva de BD_Inscripciones, "Validaciones de pago",
+  como registro: ID, ID del archivo (la captura revisada, el mismo de "Comprobantes de
+  pago"), Resultado ("válido" o "no válido"), Motivo, Fecha y Cuenta. Nada se borra ni se
+  sobrescribe. "Inscrito" = su captura revisada como "válido". "En revisión" = su última
+  captura todavía no tiene revisión.
+- El asistente ve la captura con el botón "Ver captura": el servidor la lee y la página la
+  muestra como imagen. Así Pagos no necesita acceso a la carpeta privada, que también
+  guarda los DNI y las firmas.
+- Como el recibo y la deuda: el correo sale antes de anotar la revisión. Si no sale, no se
+  anota y el panel pide intentarlo de nuevo. La página envía el ID de la captura que el
+  asistente vio: si otro asistente ya la revisó, o el egresado subió otra, no se marca.
+- Con el candado del script, como las demás acciones del panel.
 
 Pruebas:
-- [ ] lista los comprobantes en revisión, del más antiguo al más reciente
-- [ ] marcar válido deja al egresado inscrito
-- [ ] marcar válido envía el correo T3 con los próximos pasos
-- [ ] el correo T3 lleva el enlace, el usuario y la contraseña de Canvas del egresado
-- [ ] el correo T3 dice que el comprobante de pago llega en 1 día hábil desde Pagos
-- [ ] marcar no válido exige un motivo de la lista, y texto si es "Otro"
+- [ ] el panel lista los comprobantes en revisión del más antiguo al más reciente, con la
+      fecha de subida
+- [ ] verComprobanteDePago devuelve la captura en revisión, solo a una cuenta de Pagos
+- [ ] marcar válido no deja a una cuenta no autorizada, ni con datos manipulados
+- [ ] marcar válido deja al egresado inscrito: anota quién, cuándo y el resultado
+- [ ] el inscrito sale de "en revisión" y el panel lo lista en "Inscritos", sin formulario
+- [ ] marcar válido envía el correo T3 con los próximos pasos (inicio del taller, grupos y
+      el comprobante boleta o factura en 1 día hábil desde Pagos)
+- [ ] si el correo T3 no sale, no lo anota y el panel lo dice
+- [ ] si otro asistente ya revisó esa captura, o el egresado subió otra, no la marca y pide
+      recargar (candado)
+- [ ] si a la pestaña "Validaciones de pago" le falta una columna, no envía el correo
+- [ ] subirRecibo no reemplaza el recibo de un inscrito
+- [ ] al volver a entrar, el inscrito ve que su inscripción está completa y no puede subir
+      otro comprobante
+- [ ] marcar no válido exige un motivo de la lista, y texto si es "Otro" (no deja a una
+      cuenta no autorizada)
 - [ ] marcar no válido avisa al egresado con el motivo y el botón para subir otro comprobante
-- [ ] el egresado puede subir otro comprobante después de uno no válido
-- [ ] registra quién validó, cuándo y con qué resultado
-- [ ] no deja validar a una cuenta no autorizada
+- [ ] después de uno no válido, el egresado ve el motivo al entrar y puede subir otro, que
+      vuelve a "en revisión"
+- [ ] la página del panel muestra "Ver captura" y la captura como imagen
+- [ ] la página del panel deja marcar válido; mientras marca, el botón queda desactivado, y
+      si falla lo dice
+- [ ] la página del panel deja marcar no válido con la lista de motivos (y el texto de "Otro")
+- [ ] la página del panel lista a los inscritos
+- [ ] el correo T3 lleva el enlace, el usuario y la contraseña de Canvas del egresado
+      (espera la pregunta 38)
 
 ### Después del 21/12 (cada una antes de la fecha en que hace falta)
 
