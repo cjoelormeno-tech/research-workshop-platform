@@ -368,6 +368,42 @@ test('al volver a entrar, el inscrito ve que su inscripción está completa y no
   )
 })
 
+test('marcar no válido avisa al egresado con el motivo y el botón para subir otro comprobante', async () => {
+  // Borrador B4 (Joel, 19/12, P22) y motivos de P21.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.marcarComprobanteNoValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+    motivo: 'monto incompleto',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    marcado: true,
+    mensaje: 'Le avisamos al egresado para que suba otra captura.',
+  })
+  assert.deepEqual(google.filasDeValidacionesDePago.slice(1), [
+    ['00000000', 'id-de-una-captura-ficticia', 'no válido', 'monto incompleto', AHORA_DE_PRUEBA, 'pagos@example.com'],
+  ])
+  assert.equal(google.correosEnviados.length, 1)
+  const [correo] = google.correosEnviados
+  assert.equal(correo?.to, 'egresada@example.com')
+  assert.equal(correo?.subject, 'Necesitamos que vuelvas a subir tu comprobante')
+  for (const frase of [
+    'Hola, Egresada de Prueba: revisamos tu comprobante y no pudimos validarlo por este ' +
+      'motivo: monto incompleto.',
+    'Sube un nuevo comprobante hasta el miércoles 3 de febrero de 2027 con este botón:',
+    'Subir otro comprobante: https://example.com/inscripcion',
+    'Si tienes dudas, escríbenos por WhatsApp.',
+    'Atentamente,',
+  ]) {
+    assert.ok(correo?.body.includes(frase), `el correo dice "${frase}":\n${correo?.body}`)
+  }
+  assert.ok(correo?.htmlBody.includes('>Subir otro comprobante</a>'), correo?.htmlBody)
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()

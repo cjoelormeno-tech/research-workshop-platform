@@ -1795,7 +1795,7 @@ Pruebas:
       otro comprobante
 - [ ] marcar no válido exige un motivo de la lista, y texto si es "Otro" (no deja a una
       cuenta no autorizada)
-- [ ] marcar no válido avisa al egresado con el motivo y el botón para subir otro comprobante
+- [x] marcar no válido avisa al egresado con el motivo y el botón para subir otro comprobante
 - [ ] después de uno no válido, el egresado ve el motivo al entrar y puede subir otro, que
       vuelve a "en revisión"
 - [ ] subirComprobanteDePago no acepta otra captura de un inscrito (aunque la página lo

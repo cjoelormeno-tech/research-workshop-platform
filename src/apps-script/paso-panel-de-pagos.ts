@@ -34,7 +34,7 @@ import { abrirCarpetaPrivada, esArchivoEnBase64, TIPOS_MIME } from './paso-subir
 // supervisar. Las cuentas van en la propiedad, separadas por comas, no en el repositorio.
 const PROPIEDAD_CUENTAS_DE_PAGOS = 'CUENTAS_DE_PAGOS'
 // La dirección de la app, para el botón "Subir mi comprobante" del correo del recibo.
-const PROPIEDAD_URL_DE_LA_APP = 'URL_DE_LA_APP'
+export const PROPIEDAD_URL_DE_LA_APP = 'URL_DE_LA_APP'
 // La guía de pagos de USMP Virtual (Joel, 19/12, P10): un PDF en el Drive de la cuenta dueña.
 const PROPIEDAD_ID_GUIA_DE_PAGOS = 'ID_GUIA_DE_PAGOS'
 

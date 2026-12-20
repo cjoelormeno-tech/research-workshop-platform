@@ -13,12 +13,16 @@ const TITULOS = {
   cuenta: 'Cuenta',
 } as const
 const VALIDO = 'válido'
+const NO_VALIDO = 'no válido'
 
 export type ValidacionDePago = {
   // El número de documento del egresado.
   readonly documento: string
   // El ID de la captura revisada, el mismo de "Comprobantes de pago".
   readonly idDelArchivo: string
+  readonly esValido: boolean
+  // Por qué no es válido (P21); vacío si es válido.
+  readonly motivo: string
   readonly fecha: Date
   // La cuenta de Pagos que la revisó.
   readonly cuenta: string
@@ -51,8 +55,8 @@ export function filaDeLaValidacion(titulos: readonly unknown[], validacion: Vali
     {
       [TITULOS.documento]: validacion.documento,
       [TITULOS.archivo]: validacion.idDelArchivo,
-      [TITULOS.resultado]: VALIDO,
-      [TITULOS.motivo]: '',
+      [TITULOS.resultado]: validacion.esValido ? VALIDO : NO_VALIDO,
+      [TITULOS.motivo]: validacion.motivo,
       [TITULOS.fecha]: validacion.fecha,
       [TITULOS.cuenta]: validacion.cuenta,
     },

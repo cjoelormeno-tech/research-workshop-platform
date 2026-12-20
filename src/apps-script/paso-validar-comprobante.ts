@@ -2,6 +2,7 @@
 // egresado y la marca válida o no válida. Solo las cuentas de Pagos.
 import type { Correo } from '../correos/correo.ts'
 import { comprobantesEnRevision, sinRevisar } from '../pagos/comprobantes-de-pago.ts'
+import { correoDeCapturaNoValida } from '../pagos/correo-de-captura-no-valida.ts'
 import { correoDeLaInscripcion } from '../pagos/correo-de-la-inscripcion.ts'
 import { filaDeLaValidacion, leerValidaciones } from '../pagos/validaciones-de-pago.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
@@ -14,6 +15,7 @@ import {
   conElCandado,
   egresadoAlDia,
   esTextoCorto,
+  propiedadObligatoria,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
 import { enviarCorreo, sinDirecciones } from './correo.ts'
@@ -21,6 +23,7 @@ import {
   cuentaDePagos,
   leerDocumentoDeLaSolicitud,
   MENSAJE_SOLICITUD_ILEGIBLE,
+  PROPIEDAD_URL_DE_LA_APP,
   SIN_ACCESO,
 } from './paso-panel-de-pagos.ts'
 import { TIPOS_MIME } from './paso-subir-documentos.ts'
@@ -54,9 +57,32 @@ export function marcarComprobanteValido(datos: unknown): RespuestaDeLaMarca {
   return revisarConElCandado(propiedades, {
     ...solicitud,
     cuenta,
+    esValido: true,
+    motivo: '',
     correo: correoDeLaInscripcion(egresado, fechas),
     cualCorreo: 'el correo de la inscripción',
     mensaje: 'El pago quedó validado: el egresado ya está inscrito.',
+  })
+}
+
+// No válido: el egresado recibe el motivo y sube otra captura (B4).
+export function marcarComprobanteNoValido(datos: unknown): RespuestaDeLaMarca {
+  const propiedades = PropertiesService.getScriptProperties()
+  const cuenta = cuentaDePagos(propiedades)
+  if (cuenta === null) return { marcado: false, mensaje: SIN_ACCESO.mensaje }
+  const solicitud = leerSolicitudDeRevision(datos)
+  if (solicitud === null) return { marcado: false, mensaje: MENSAJE_SOLICITUD_ILEGIBLE }
+  const motivo = String((datos as Record<string, unknown>).motivo)
+  const { egresado, fechas } = datosDelCorreo(propiedades, solicitud.documento)
+  const urlDeLaApp = propiedadObligatoria(propiedades, PROPIEDAD_URL_DE_LA_APP)
+  return revisarConElCandado(propiedades, {
+    ...solicitud,
+    cuenta,
+    esValido: false,
+    motivo,
+    correo: correoDeCapturaNoValida(egresado, fechas, motivo, urlDeLaApp),
+    cualCorreo: 'el correo de captura no válida',
+    mensaje: 'Le avisamos al egresado para que suba otra captura.',
   })
 }
 
@@ -78,6 +104,8 @@ type Revision = {
   // La captura que vio el asistente.
   readonly idDelArchivo: string
   readonly cuenta: string
+  readonly esValido: boolean
+  readonly motivo: string
   // El correo al egresado, y cuál es, para el registro (sin datos personales).
   readonly correo: Correo
   readonly cualCorreo: string
@@ -115,9 +143,9 @@ function anotarLaRevision(
     return { marcado: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
   }
   const [titulos = []] = validaciones.getDataRange().getValues()
-  const { documento, idDelArchivo, cuenta } = revision
+  const { documento, idDelArchivo, esValido, motivo, cuenta } = revision
   validaciones.appendRow(
-    filaDeLaValidacion(titulos, { documento, idDelArchivo, fecha: new Date(), cuenta }),
+    filaDeLaValidacion(titulos, { documento, idDelArchivo, esValido, motivo, fecha: new Date(), cuenta }),
   )
   return { marcado: true, mensaje: revision.mensaje }
 }
