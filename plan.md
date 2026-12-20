@@ -1761,7 +1761,9 @@ Decisiones de Joel (20/12, pregunta 38):
   egresado inscrito, con las columnas ID (DNI, carné de extranjería o pasaporte), Apellido
   Paterno, Apellido Materno, Nombres, Mes y Año (los dos del inicio del taller), Usuario y
   Contraseña. El T3 lleva el usuario y la contraseña de su fila.
-- Qué pasa si Pagos valida a alguien que aún no tiene su fila en "Accesos": pregunta 49.
+- Si el egresado aún no tiene su fila en "Accesos", el panel no deja validarlo y avisa que
+  faltan sus accesos a Canvas: Pagos lo valida cuando Joel los sube. Así todo T3 lleva
+  usuario y contraseña (pregunta 49).
 
 Decisiones técnicas (en lenguaje llano, 20/12):
 - Cada revisión se anota en una pestaña nueva de BD_Inscripciones, "Validaciones de pago",
@@ -1841,8 +1843,7 @@ Pruebas:
 - [ ] si a "Accesos" le falta una columna, no envía el correo, no anota la revisión y el
       panel responde el mensaje amable
 - [ ] si el egresado no tiene fila en "Accesos", no lo marca válido y el panel dice que
-      faltan sus accesos a Canvas (recomendación de la pregunta 49; cambia si Joel elige
-      otra cosa)
+      faltan sus accesos a Canvas (Joel, 20/12, pregunta 49)
 
 Pruebas que pidieron las revisiones de código y de seguridad (20/12):
 - [x] verComprobanteDePago solo entrega archivos que guardó la subida (nombre
@@ -1873,7 +1874,7 @@ Antes de publicar (no entra en esta historia):
 - En la copia de prueba: con un egresado ficticio y su captura en revisión, ver la captura,
   marcarla no válida (llega el correo B4, al entrar ve el motivo y sube otra), y marcar la
   nueva válida (llega el T3, pasa a "Inscritos" y al entrar ve que está inscrito).
-- Preguntas abiertas de esta historia: 40, 45, 47, 48 y 49 (la 38 y la 46 las respondió
+- Preguntas abiertas de esta historia: 40, 45, 47 y 48 (la 38, la 46 y la 49 las respondió
   Joel el 20/12).
 
 ### Después del 21/12 (cada una antes de la fecha en que hace falta)
@@ -2320,13 +2321,12 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     WhatsApp? (Revisión de código.)
 48. (H11, para Joel, sin apuro) ¿"Marcar válido" se activa solo después de abrir "Ver
     captura"? Así nadie valida un pago sin mirar la captura (revisión de seguridad).
-49. (H11, para Joel, tarjeta del 20/12) Si Pagos valida a alguien que aún no tiene su fila
-    en "Accesos", ¿el panel no deja validarlo hasta que esté, o lo valida y el T3 dice que
-    los accesos llegarán antes del inicio? Recomendación: que no deje validar, así todo T3
-    lleva usuario y contraseña.
 
 ### Respondidas
 
+- (Pregunta 49, Joel, 20/12.) Si Pagos valida a alguien que aún no tiene su fila en
+  "Accesos", el panel no lo deja validar hasta que esté: así todo T3 lleva usuario y
+  contraseña.
 - (Pregunta 38, Joel, 20/12.) El enlace de Canvas es el mismo para todo el piloto:
   https://usmp.instructure.com, y no hay pestaña "LMS". Joel crea la pestaña "Accesos" en
   Egresados | USMP Virtual con ID, Apellido Paterno, Apellido Materno, Nombres, Mes y Año
