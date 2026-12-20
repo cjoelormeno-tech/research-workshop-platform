@@ -8,6 +8,7 @@ import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconoce
 import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
 import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
+import { leerValidaciones } from '../pagos/validaciones-de-pago.ts'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import {
   abrirComprobantesDePago,
@@ -15,6 +16,7 @@ import {
   abrirDeudas,
   abrirPreinscripciones,
   abrirRecibos,
+  abrirValidacionesDePago,
   conElCandado,
   esTextoCorto,
   leerEgresadosAlDia,
@@ -44,6 +46,8 @@ const MENSAJE_YA_TIENE_RECIBO =
 const MENSAJE_COMPROBANTE_EN_REVISION =
   'Tu comprobante de pago está en revisión: Pagos lo valida en un plazo máximo de 1 día ' +
   'hábil y te avisamos por correo.'
+const MENSAJE_INSCRIPCION_COMPLETA =
+  'Tu inscripción está completa: te enviamos a tu correo los próximos pasos.'
 const MENSAJE_ERROR_INESPERADO =
   'Tuvimos un problema al revisar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 
@@ -66,6 +70,14 @@ function conLaPreinscripcion(resultado: ResultadoDeIngreso, documento: string): 
   const propiedades = PropertiesService.getScriptProperties()
   const preinscripciones = abrirPreinscripciones(propiedades)
   if (!estaPreinscrito(preinscripciones, documento)) return resultado
+  // H11: Pagos validó su pago.
+  if (leerValidaciones(abrirValidacionesDePago(propiedades)).inscritos.has(documento)) {
+    return {
+      ...resultado,
+      preinscrito: true,
+      mensaje: `${resultado.mensaje}. ${MENSAJE_INSCRIPCION_COMPLETA}`,
+    }
+  }
   if (comprobantesEnRevision(abrirComprobantesDePago(propiedades)).has(documento)) {
     return {
       ...resultado,

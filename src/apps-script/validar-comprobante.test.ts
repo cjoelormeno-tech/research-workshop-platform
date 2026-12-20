@@ -350,6 +350,24 @@ test('subirRecibo no reemplaza el recibo de un inscrito', async () => {
   assert.equal(google.correosEnviados.length, 0)
 })
 
+test('al volver a entrar, el inscrito ve que su inscripción está completa y no puede subir otro comprobante', async () => {
+  const google = googleConDosRecibos()
+  conElPagoValidado(google)
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = comoLoRecibeElNavegador(
+    contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: '15/03/1990' }),
+  ) as Record<string, unknown>
+
+  assert.equal(respuesta.puedeSubirComprobanteDePago, undefined)
+  assert.equal(respuesta.preinscrito, true)
+  assert.equal(
+    respuesta.mensaje,
+    'Bienvenido(a), Egresada de Prueba. Tu inscripción está completa: te enviamos a tu correo ' +
+      'los próximos pasos.',
+  )
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()

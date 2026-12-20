@@ -1791,7 +1791,7 @@ Pruebas:
       recargar (candado)
 - [x] si a la pestaña "Validaciones de pago" le falta una columna, no envía el correo
 - [x] subirRecibo no reemplaza el recibo de un inscrito
-- [ ] al volver a entrar, el inscrito ve que su inscripción está completa y no puede subir
+- [x] al volver a entrar, el inscrito ve que su inscripción está completa y no puede subir
       otro comprobante
 - [ ] marcar no válido exige un motivo de la lista, y texto si es "Otro" (no deja a una
       cuenta no autorizada)
