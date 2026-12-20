@@ -67,3 +67,28 @@ test('subirComprobanteDePago pide una sesión vigente', async () => {
   })
   assert.equal(google.archivosEnDrive.length, archivosAntes)
 })
+
+test('subirComprobanteDePago rechaza datos manipulados', async () => {
+  // Lo que llega del navegador puede venir manipulado.
+  const google = googleConUnRecibo()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: FECHA_DE_NACIMIENTO })
+  const archivosAntes = google.archivosEnDrive.length
+
+  const respuestas = [
+    null,
+    'sesion-ficticia-1',
+    { sesion: 1, contenido: CAPTURA_DEL_PAGO },
+    { sesion: 'x'.repeat(101), contenido: CAPTURA_DEL_PAGO },
+    { sesion },
+    { sesion, contenido: 5 },
+    { sesion, contenido: 'esto no es base64' },
+  ].map((datos) => contexto.subirComprobanteDePago(datos))
+
+  const ilegible = {
+    subido: false,
+    mensaje: 'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.',
+  }
+  assert.deepEqual(comoLoRecibeElNavegador(respuestas), Array(7).fill(ilegible))
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
+})

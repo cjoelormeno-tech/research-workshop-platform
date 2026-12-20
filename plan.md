@@ -1676,7 +1676,7 @@ Pruebas:
 - [x] al entrar, quien ya tiene recibo recibe la opción de subir su comprobante, y quien no
       tiene recibo no
 - [x] subirComprobanteDePago pide una sesión vigente
-- [ ] subirComprobanteDePago rechaza datos manipulados (sesión o contenido que no son texto
+- [x] subirComprobanteDePago rechaza datos manipulados (sesión o contenido que no son texto
       corto o base64)
 - [ ] sin recibo no deja subir el comprobante
 - [ ] acepta el comprobante en PNG o JPG y rechaza otros formatos, también PDF
