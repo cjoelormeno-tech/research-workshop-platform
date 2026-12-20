@@ -1769,7 +1769,7 @@ Decisiones técnicas (en lenguaje llano, 20/12):
 - Con el candado del script, como las demás acciones del panel.
 
 Pruebas:
-- [ ] el panel lista los comprobantes en revisión del más antiguo al más reciente, con la
+- [x] el panel lista los comprobantes en revisión del más antiguo al más reciente, con la
       fecha de subida
 - [ ] verComprobanteDePago devuelve la captura en revisión, solo a una cuenta de Pagos
 - [ ] marcar válido no deja a una cuenta no autorizada, ni con datos manipulados

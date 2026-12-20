@@ -280,6 +280,8 @@ test('el panel lista aparte a quien tiene su comprobante en revisión, sin ofrec
       preinscritoEl: '21 de diciembre de 2026',
       comprobante: { tipo: 'boleta' },
       numeroDeRecibo: 'B001-0000001',
+      // H11: Pagos revisa las capturas en el orden en que llegaron.
+      subidoEl: '21 de diciembre de 2026',
     },
   ])
 })

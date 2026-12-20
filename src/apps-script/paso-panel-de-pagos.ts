@@ -64,6 +64,8 @@ type Preinscrito = {
 
 type ConRecibo = Preinscrito & { readonly numeroDeRecibo: string }
 
+type EnRevision = ConRecibo & { readonly subidoEl: string }
+
 type Panel =
   | typeof SIN_ACCESO
   | {
@@ -71,7 +73,7 @@ type Panel =
       readonly pendientes: Preinscrito[]
       readonly conRecibo: ConRecibo[]
       // H10: los que subieron su comprobante y esperan que Pagos lo valide.
-      readonly enRevision: ConRecibo[]
+      readonly enRevision: EnRevision[]
       readonly conDeuda: Preinscrito[]
     }
 
@@ -273,7 +275,24 @@ function preinscritosDelPanel(propiedades: Propiedades) {
   return {
     pendientes: sinRecibo.filter((preinscrito) => !conDeuda.has(preinscrito.documento)),
     conRecibo: todosConRecibo.filter((preinscrito) => !enRevision.has(preinscrito.documento)),
-    enRevision: todosConRecibo.filter((preinscrito) => enRevision.has(preinscrito.documento)),
+    enRevision: porFechaDeSubida(todosConRecibo, enRevision),
     conDeuda: sinRecibo.filter((preinscrito) => conDeuda.has(preinscrito.documento)),
   }
+}
+
+// H11: Pagos revisa las capturas en el orden en que llegaron, la más antigua primero.
+function porFechaDeSubida(
+  conRecibo: readonly ConRecibo[],
+  subidas: ReadonlyMap<string, Date>,
+): EnRevision[] {
+  return conRecibo
+    .flatMap((preinscrito) => {
+      const subida = subidas.get(preinscrito.documento)
+      return subida === undefined ? [] : [{ preinscrito, subida }]
+    })
+    .sort((una, otra) => una.subida.getTime() - otra.subida.getTime())
+    .map(({ preinscrito, subida }) => ({
+      ...preinscrito,
+      subidoEl: diaMesYAnio(subida, ZONA_HORARIA_DE_LIMA),
+    }))
 }
