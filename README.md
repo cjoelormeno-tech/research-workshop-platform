@@ -43,8 +43,8 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
 - `ID_BD_EGRESADOS`: el ID del Google Sheet que tiene la pestaña BD_Egresados.
 - `ID_ACCESOS_A_CANVAS`: el ID del Google Sheet con la pestaña `Accesos`, que llena Joel a
   mano con el usuario y la contraseña de Canvas de cada egresado, antes de que Pagos valide
-  su pago. Va en un archivo propio, compartido solo con Joel y la cuenta dueña, con las
-  columnas `ID`,
+  su pago. La pestaña va en el mismo Sheet de BD_Egresados, así que esta propiedad lleva el
+  mismo ID que `ID_BD_EGRESADOS`. Tiene las columnas `ID`,
   `Apellido Paterno`, `Apellido Materno`, `Nombres`, `Mes`, `Año`, `Usuario` y `Contraseña`
   (la app usa `ID`, `Usuario` y `Contraseña`; si un egresado tiene varias filas, vale la
   última, así que una fila de corrección se llena completa). Da formato de texto sin formato

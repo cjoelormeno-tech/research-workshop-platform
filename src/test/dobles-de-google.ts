@@ -78,8 +78,8 @@ export const TITULOS_DE_COMPROBANTES_DE_PAGO = ['ID', 'Número de recibo', 'ID d
 // revisa Pagos.
 export const TITULOS_DE_VALIDACIONES_DE_PAGO = ['ID', 'ID del archivo', 'Resultado', 'Motivo', 'Fecha', 'Cuenta']
 
-// La pestaña "Accesos", que llena Joel en un archivo propio (H11, 20/12, preguntas 38 y
-// 50): el usuario y la contraseña de Canvas de cada egresado.
+// La pestaña "Accesos", que llena Joel (H11, 20/12, preguntas 38 y 50): el usuario y la
+// contraseña de Canvas de cada egresado.
 export const TITULOS_DE_ACCESOS = [
   'ID',
   'Apellido Paterno',
@@ -379,7 +379,7 @@ export function googleEnMemoria(
   const ID_DE_BD_EGRESADOS = 'id-de-prueba-de-bd-egresados'
   const ID_DE_BD_INSCRIPCIONES = 'id-de-prueba-de-bd-inscripciones'
   const ID_DE_BD_CALENDARIO = 'id-de-prueba-de-bd-calendario'
-  // Las contraseñas de Canvas van en un archivo propio (H11, pregunta 50).
+  // Un ID distinto del de BD_Egresados, para probar que "Accesos" se lee de su propiedad.
   const ID_DE_ACCESOS_A_CANVAS = 'id-de-prueba-de-accesos-a-canvas'
   const ID_DE_LA_CARPETA_DE_DOCUMENTOS = 'id-de-prueba-de-la-carpeta-de-documentos'
   const drive = driveEnMemoria(ID_DE_LA_CARPETA_DE_DOCUMENTOS)

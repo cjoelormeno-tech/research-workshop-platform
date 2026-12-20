@@ -57,8 +57,8 @@ export function egresadoAlDia(propiedades: Propiedades, documento: string): Egre
   return egresado
 }
 
-// Los accesos a Canvas que sube Joel (H11): en un archivo propio, porque Sheets comparte el
-// archivo entero y no una pestaña (pregunta 50).
+// Los accesos a Canvas que sube Joel (H11). Con la pregunta 50 van en Egresados | USMP
+// Virtual, y la propiedad lleva ese ID; si se mueven a otro archivo, solo cambia la propiedad.
 export function abrirAccesos(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
   return abrirPestana(propiedades, PROPIEDAD_ID_ACCESOS_A_CANVAS, PESTANA_ACCESOS)
 }

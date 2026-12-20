@@ -1789,10 +1789,10 @@ Decisiones técnicas (en lenguaje llano, 20/12):
   número en "Accesos" es un error de configuración: pierde los ceros y podría coincidir con
   otro documento, y le llegaría a alguien la contraseña de otra persona. Un Usuario o una
   Contraseña que no es texto (un número o una fecha) también: Sheets lo deformaría.
-- Dónde va "Accesos" (Sheets comparte el archivo entero, no una pestaña): pregunta 50. La
-  app la lee de un archivo propio, el de la propiedad ID_ACCESOS_A_CANVAS (recomendación).
-  Si Joel prefiere dejarla en Egresados | USMP Virtual, basta con poner en esa propiedad el
-  ID de ese archivo: no cambia el código.
+- Dónde va "Accesos": en Egresados | USMP Virtual (Joel, 20/12, pregunta 50). La app la
+  lee del archivo de la propiedad ID_ACCESOS_A_CANVAS, que lleva el mismo ID que
+  ID_BD_EGRESADOS. Se deja como propiedad aparte porque ya está probada y permite moverla a
+  otro archivo sin tocar el código.
 
 Pruebas:
 - [x] el panel lista los comprobantes en revisión del más antiguo al más reciente, con la
@@ -1874,8 +1874,8 @@ Pruebas que pidieron las revisiones de los accesos a Canvas (20/12):
       marca válido y registra que esas columnas van en texto sin formato
 - [x] el registro de ejecuciones nunca lleva el usuario ni la contraseña, ni cuando el T3
       sale ni cuando falla
-- [x] "Accesos" se lee de su propio archivo, el de la propiedad ID_ACCESOS_A_CANVAS, que se
-      comparte solo con Joel y la cuenta dueña (recomendación de la pregunta 50)
+- [x] "Accesos" se lee del archivo de la propiedad ID_ACCESOS_A_CANVAS, no del ID de
+      BD_Egresados (con la pregunta 50, las dos propiedades llevan el mismo ID)
 
 Antes de publicar (no entra en esta historia):
 - Crear en BD_Inscripciones la pestaña "Validaciones de pago" con las columnas ID, ID del
@@ -1887,15 +1887,16 @@ Antes de publicar (no entra en esta historia):
   inscribiría a alguien sin el correo T3 (revisión de seguridad).
 - Pedirle a Pagos que en el texto de "Otro" no escriba datos personales ni bancarios: el
   egresado lo lee y queda en la hoja.
-- Joel crea un Google Sheet propio para los accesos (o usa Egresados | USMP Virtual, según
-  la pregunta 50) con la pestaña "Accesos" y las columnas ID, Apellido Paterno, Apellido
-  Materno, Nombres, Mes, Año, Usuario y Contraseña, ANTES de subir esta versión, y pone su
-  ID en la propiedad ID_ACCESOS_A_CANVAS. ID, Usuario y Contraseña en "Texto sin formato".
-  La cuenta dueña de la app debe poder leerlo. Una fila de corrección se llena completa.
-- Sheets comparte el archivo entero: quien pueda abrir el archivo de "Accesos" ve todas las
-  contraseñas, aunque la pestaña esté protegida u oculta, y el historial de versiones las
-  guarda aunque se borren (pregunta 50). Revisar con quién está compartido, quitar el acceso
-  por enlace y desactivar la descarga y la copia para lectores.
+- Joel crea en Egresados | USMP Virtual (pregunta 50) la pestaña "Accesos" con las columnas
+  ID, Apellido Paterno, Apellido Materno, Nombres, Mes, Año, Usuario y Contraseña, ANTES de
+  subir esta versión, y se pone el ID de ese archivo (el mismo de ID_BD_EGRESADOS) en la
+  propiedad ID_ACCESOS_A_CANVAS. ID, Usuario y Contraseña en "Texto sin formato". Una fila
+  de corrección se llena completa.
+- Sheets comparte el archivo entero: quien pueda abrir Egresados | USMP Virtual ve todas las
+  contraseñas, aunque la pestaña esté protegida u oculta, y los editores las ven en el
+  historial de versiones aunque se borren. El 20/12 ese archivo lo podía abrir como lector
+  todo el dominio usmpvirtual.edu.pe (pregunta 27): se le avisó a Joel al anotar la
+  pregunta 50. Quitar el acceso por enlace y desactivar la descarga y la copia para lectores.
 - Para la universidad (pregunta 40): que Canvas pida cambiar la contraseña en el primer
   ingreso, y cuánto tiempo se guardan las contraseñas en la hoja. La contraseña queda en el
   buzón del egresado y en "Enviados" de la cuenta dueña (comprobarlo en la copia).
@@ -1906,8 +1907,8 @@ Antes de publicar (no entra en esta historia):
 - En la copia de prueba: con un egresado ficticio y su captura en revisión, ver la captura,
   marcarla no válida (llega el correo B4, al entrar ve el motivo y sube otra), y marcar la
   nueva válida (llega el T3, pasa a "Inscritos" y al entrar ve que está inscrito).
-- Preguntas abiertas de esta historia: 40, 45, 47, 48, 50, 51 y 52 (la 38, la 46 y la 49
-  las respondió Joel el 20/12).
+- Preguntas abiertas de esta historia: 40, 45, 47, 48, 51 y 52 (la 38, la 46, la 49 y la
+  50 las respondió Joel el 20/12).
 
 ### Después del 21/12 (cada una antes de la fecha en que hace falta)
 
@@ -2353,10 +2354,7 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     WhatsApp? (Revisión de código.)
 48. (H11, para Joel, sin apuro) ¿"Marcar válido" se activa solo después de abrir "Ver
     captura"? Así nadie valida un pago sin mirar la captura (revisión de seguridad).
-50. (H11, para Joel, tarjeta del 20/12) ¿La pestaña "Accesos" va en un archivo aparte,
-    compartido solo con Joel y la cuenta dueña, o en Egresados | USMP Virtual, donde la ve
-    cualquiera que abra ese archivo? Recomendación: archivo aparte (revisiones de código y
-    de seguridad).
+50. (Respondida el 20/12: ver abajo.)
 51. (H11, para Joel, sin apuro) Cuando un preinscrito cambia su correo, ¿se avisa también al
     correo anterior? Así, si alguien lo cambió sin permiso, el egresado se entera antes de
     que el T3 lleve sus accesos a otro buzón (revisión de seguridad).
@@ -2366,6 +2364,9 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 
 ### Respondidas
 
+- (Pregunta 50, Joel, 20/12.) La pestaña "Accesos" va en Egresados | USMP Virtual, no en un
+  archivo aparte. La propiedad ID_ACCESOS_A_CANVAS lleva el ID de ese archivo. Ver H11,
+  "Antes de publicar".
 - (Pregunta 49, Joel, 20/12.) Si Pagos valida a alguien que aún no tiene su fila en
   "Accesos", el panel no lo deja validar hasta que esté: así todo T3 lleva usuario y
   contraseña.

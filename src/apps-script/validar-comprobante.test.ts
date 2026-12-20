@@ -529,9 +529,9 @@ test('el registro de ejecuciones nunca lleva el usuario ni la contraseña de Can
   }
 })
 
-test('"Accesos" se lee de su propio archivo, el de la propiedad ID_ACCESOS_A_CANVAS', async () => {
-  // Revisiones (20/12, pregunta 50): Sheets comparte el archivo entero, no una pestaña. En
-  // el archivo de BD_Egresados, quien pueda abrirlo vería las contraseñas.
+test('"Accesos" se lee del archivo de la propiedad ID_ACCESOS_A_CANVAS', async () => {
+  // Pregunta 50 (20/12): "Accesos" va en Egresados | USMP Virtual y las dos propiedades
+  // llevan el mismo ID, pero la app lee la suya: así se puede mover sin tocar el código.
   const google = googleConDosRecibos()
   conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
   const contexto = await cargarPaquete(google.globales)
