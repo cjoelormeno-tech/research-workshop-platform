@@ -1616,7 +1616,7 @@ Pruebas:
       vuelve a funcionar
 - [x] la página del panel lista a los egresados con deuda y deja marcarlos "sin deuda"
 - [x] tras marcar "con deuda" o "sin deuda", el egresado cambia de lista con el mensaje a la vista
-- [ ] mientras marca "sin deuda", el botón queda desactivado, y si el servidor falla la página
+- [x] mientras marca "sin deuda", el botón queda desactivado, y si el servidor falla la página
       lo dice
 
 #### H10 Subir mi comprobante de pago

@@ -478,6 +478,28 @@ test('tras marcar "con deuda" o "sin deuda", el egresado cambia de lista con el 
   dom.window.close()
 })
 
+test('mientras marca "sin deuda", el botón queda desactivado, y si el servidor falla la página lo dice', async () => {
+  const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
+  const servidor = servidorQueTarda('marcarSinDeuda', {
+    abrirPanelDePagos: () => ({ autorizado: true, pendientes: [], conRecibo: [], conDeuda: [pendiente] }),
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const boton = dom.window.document.querySelector<HTMLButtonElement>('#marcar-sin-deuda-00000001')!
+
+  boton.click()
+  boton.click()
+
+  assert.equal(boton.disabled, true)
+  assert.equal(servidor.llamadas.length, 1)
+  servidor.llamadas[0]?.fallar(new Error('Sin conexión'))
+  assert.equal(
+    textoDe(dom, 'mensaje-de-la-deuda-00000001'),
+    'No pudimos marcar al egresado sin deuda. Revisa tu conexión e inténtalo de nuevo.',
+  )
+  assert.equal(boton.disabled, false)
+  dom.window.close()
+})
+
 test('la página del panel muestra los datos como texto, aunque traigan etiquetas HTML', () => {
   // La razón social la escribe el egresado, y los nombres vienen de las hojas.
   const conEtiquetas = '<img src="x" onerror="window.atacado = true">'

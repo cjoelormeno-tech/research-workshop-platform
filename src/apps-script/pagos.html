@@ -305,12 +305,19 @@
         mensaje.id = 'mensaje-de-la-deuda-' + preinscrito.documento
         mensaje.setAttribute('role', 'status')
         boton.addEventListener('click', () => {
+          boton.disabled = true
           google.script.run
             .withSuccessHandler((respuesta) => {
               mensaje.textContent = respuesta.mensaje
+              boton.disabled = false
               if (!respuesta.marcado) return
               // Vuelve a la lista de pendientes.
               recargarConElMensaje('mensaje-de-la-deuda-' + preinscrito.documento, respuesta.mensaje)
+            })
+            .withFailureHandler(() => {
+              mensaje.textContent =
+                'No pudimos marcar al egresado sin deuda. Revisa tu conexión e inténtalo de nuevo.'
+              boton.disabled = false
             })
             .marcarSinDeuda({ documento: preinscrito.documento })
         })
