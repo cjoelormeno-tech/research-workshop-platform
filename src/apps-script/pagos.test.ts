@@ -8,9 +8,22 @@ import { elegirArchivo, enBase64, esperarHasta } from '../test/archivos-en-la-pa
 import { servidorEnMemoria, servidorQueTarda, textoDe } from '../test/pagina-de-ingreso.ts'
 import { abrirPanelConServidor } from '../test/pagina-del-panel.ts'
 
-// Lo que responde abrirPanelDePagos a una cuenta de Pagos: dos preinscritos ficticios.
-const PANEL_CON_DOS_PENDIENTES = {
-  autorizado: true,
+// Lo que responde abrirPanelDePagos a una cuenta de Pagos: las listas dadas, y vacías las
+// demás.
+function panelCon<Listas extends Record<string, unknown[]>>(listas: Listas) {
+  const vacia: unknown[] = []
+  return {
+    autorizado: true,
+    pendientes: vacia,
+    conRecibo: vacia,
+    enRevision: vacia,
+    conDeuda: vacia,
+    ...listas,
+  }
+}
+
+// Dos preinscritos ficticios que esperan su recibo.
+const PANEL_CON_DOS_PENDIENTES = panelCon({
   pendientes: [
     {
       documento: '00000001',
@@ -30,16 +43,10 @@ const PANEL_CON_DOS_PENDIENTES = {
       },
     },
   ],
-  conRecibo: [],
-  enRevision: [],
-  conDeuda: [],
-}
+})
 
 // H11: un egresado ficticio con la captura de su pago en revisión.
-const PANEL_CON_UNA_CAPTURA_EN_REVISION = {
-  autorizado: true,
-  pendientes: [],
-  conRecibo: [],
+const PANEL_CON_UNA_CAPTURA_EN_REVISION = panelCon({
   enRevision: [
     {
       documento: '00000005',
@@ -51,8 +58,7 @@ const PANEL_CON_UNA_CAPTURA_EN_REVISION = {
       idDelArchivo: 'id-de-la-captura-ficticia',
     },
   ],
-  conDeuda: [],
-}
+})
 
 const VALIDADO = 'El pago quedó validado: el egresado ya está inscrito.'
 const AVISADO_PARA_OTRA_CAPTURA = 'Le avisamos al egresado para que suba otra captura.'
@@ -127,21 +133,18 @@ test('la página del panel muestra a quienes ya tienen recibo, con el número vi
   const recibidos: unknown[] = []
   const dom = abrirPanelConServidor(
     servidorEnMemoria({
-      abrirPanelDePagos: () => ({
-        autorizado: true,
-        pendientes: [],
-        conRecibo: [
-          {
-            documento: '00000003',
-            nombre: 'Egresada Tres Ficticia',
-            preinscritoEl: '21 de diciembre de 2026',
-            comprobante: { tipo: 'boleta' },
-            numeroDeRecibo: 'B001-0000001',
-          },
-        ],
-        enRevision: [],
-        conDeuda: [],
-      }),
+      abrirPanelDePagos: () =>
+        panelCon({
+          conRecibo: [
+            {
+              documento: '00000003',
+              nombre: 'Egresada Tres Ficticia',
+              preinscritoEl: '21 de diciembre de 2026',
+              comprobante: { tipo: 'boleta' },
+              numeroDeRecibo: 'B001-0000001',
+            },
+          ],
+        }),
       subirRecibo: (datos) => {
         recibidos.push(datos)
         return { subido: true, mensaje: 'El recibo quedó emitido.' }
@@ -178,22 +181,19 @@ test('la página del panel muestra la lista "Comprobante en revisión", con el n
   // H10 (Joel, 19/12, P13): con el comprobante subido, el recibo ya no se reemplaza.
   const dom = abrirPanelConServidor(
     servidorEnMemoria({
-      abrirPanelDePagos: () => ({
-        autorizado: true,
-        pendientes: [],
-        conRecibo: [],
-        enRevision: [
-          {
-            documento: '00000005',
-            nombre: 'Egresada Cinco Ficticia',
-            preinscritoEl: '21 de diciembre de 2026',
-            comprobante: { tipo: 'boleta' },
-            numeroDeRecibo: 'B001-0000005',
-            subidoEl: '22 de diciembre de 2026',
-          },
-        ],
-        conDeuda: [],
-      }),
+      abrirPanelDePagos: () =>
+        panelCon({
+          enRevision: [
+            {
+              documento: '00000005',
+              nombre: 'Egresada Cinco Ficticia',
+              preinscritoEl: '21 de diciembre de 2026',
+              comprobante: { tipo: 'boleta' },
+              numeroDeRecibo: 'B001-0000005',
+              subidoEl: '22 de diciembre de 2026',
+            },
+          ],
+        }),
     }),
   )
   const { document } = dom.window
@@ -440,13 +440,11 @@ test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mens
   const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
   const dom = abrirPanelConServidor(
     servidorEnMemoria({
-      abrirPanelDePagos: () => ({
-        autorizado: true,
-        pendientes: emitido ? [] : [pendiente],
-        conRecibo: emitido ? [{ ...pendiente, numeroDeRecibo: 'B001-0000001' }] : [],
-        enRevision: [],
-        conDeuda: [],
-      }),
+      abrirPanelDePagos: () =>
+        panelCon({
+          pendientes: emitido ? [] : [pendiente],
+          conRecibo: emitido ? [{ ...pendiente, numeroDeRecibo: 'B001-0000001' }] : [],
+        }),
       subirRecibo: () => {
         emitido = true
         return { subido: true, mensaje: 'El recibo quedó emitido.' }
@@ -685,20 +683,17 @@ test('la página del panel lista a los egresados con deuda y deja marcarlos "sin
   const recibidos: unknown[] = []
   const dom = abrirPanelConServidor(
     servidorEnMemoria({
-      abrirPanelDePagos: () => ({
-        autorizado: true,
-        pendientes: [],
-        conRecibo: [],
-        enRevision: [],
-        conDeuda: [
-          {
-            documento: '00000004',
-            nombre: 'Egresado Cuatro Ficticio',
-            preinscritoEl: '21 de diciembre de 2026',
-            comprobante: { tipo: 'boleta' },
-          },
-        ],
-      }),
+      abrirPanelDePagos: () =>
+        panelCon({
+          conDeuda: [
+            {
+              documento: '00000004',
+              nombre: 'Egresado Cuatro Ficticio',
+              preinscritoEl: '21 de diciembre de 2026',
+              comprobante: { tipo: 'boleta' },
+            },
+          ],
+        }),
       marcarSinDeuda: (datos) => {
         recibidos.push(datos)
         return { marcado: true, mensaje: 'El egresado volvió a la lista de pendientes de recibo.' }
@@ -730,13 +725,11 @@ test('tras marcar "con deuda" o "sin deuda", el egresado cambia de lista con el 
   const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
   const dom = abrirPanelConServidor(
     servidorEnMemoria({
-      abrirPanelDePagos: () => ({
-        autorizado: true,
-        pendientes: conDeuda ? [] : [pendiente],
-        conRecibo: [],
-        enRevision: [],
-        conDeuda: conDeuda ? [pendiente] : [],
-      }),
+      abrirPanelDePagos: () =>
+        panelCon({
+          pendientes: conDeuda ? [] : [pendiente],
+          conDeuda: conDeuda ? [pendiente] : [],
+        }),
       marcarDeuda: () => {
         conDeuda = true
         return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
@@ -770,13 +763,7 @@ test('tras marcar "con deuda" o "sin deuda", el egresado cambia de lista con el 
 test('mientras marca "sin deuda", el botón queda desactivado, y si el servidor falla la página lo dice', async () => {
   const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
   const servidor = servidorQueTarda('marcarSinDeuda', {
-    abrirPanelDePagos: () => ({
-      autorizado: true,
-      pendientes: [],
-      conRecibo: [],
-      enRevision: [],
-      conDeuda: [pendiente],
-    }),
+    abrirPanelDePagos: () => panelCon({ conDeuda: [pendiente] }),
   })
   const dom = abrirPanelConServidor(servidor.run)
   const boton = dom.window.document.querySelector<HTMLButtonElement>('#marcar-sin-deuda-00000001')!
@@ -800,25 +787,22 @@ test('la página del panel muestra los datos como texto, aunque traigan etiqueta
   const conEtiquetas = '<img src="x" onerror="window.atacado = true">'
   const dom = abrirPanelConServidor(
     servidorEnMemoria({
-      abrirPanelDePagos: () => ({
-        autorizado: true,
-        pendientes: [
-          {
-            documento: '00000003',
-            nombre: conEtiquetas,
-            preinscritoEl: '23 de diciembre de 2026',
-            comprobante: {
-              tipo: 'factura',
-              ruc: '20000000001',
-              razonSocial: conEtiquetas,
-              direccionFiscal: 'Av. Inventada 123, Lima',
+      abrirPanelDePagos: () =>
+        panelCon({
+          pendientes: [
+            {
+              documento: '00000003',
+              nombre: conEtiquetas,
+              preinscritoEl: '23 de diciembre de 2026',
+              comprobante: {
+                tipo: 'factura',
+                ruc: '20000000001',
+                razonSocial: conEtiquetas,
+                direccionFiscal: 'Av. Inventada 123, Lima',
+              },
             },
-          },
-        ],
-        conRecibo: [],
-        enRevision: [],
-        conDeuda: [],
-      }),
+          ],
+        }),
     }),
   )
 
