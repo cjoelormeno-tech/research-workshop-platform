@@ -1,8 +1,13 @@
 // La pestaña "Comprobantes de pago" de BD_Inscripciones (H10): una fila por captura del pago
 // que sube el egresado, con el número del recibo que pagó.
-import { filaBajoSusTitulos } from '../hojas/hoja.ts'
+import { columnaConTitulo, documentoDeLaCelda, filaBajoSusTitulos } from '../hojas/hoja.ts'
+import type { Hoja } from '../hojas/hoja.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Comprobantes de pago'
+const TITULO_DEL_DOCUMENTO = 'ID'
+const TITULO_DEL_NUMERO = 'Número de recibo'
+const TITULO_DEL_ARCHIVO = 'ID del archivo'
+const TITULO_DE_LA_FECHA = 'Fecha de subida'
 
 export type ComprobanteDePagoSubido = {
   // El número de documento del egresado.
@@ -21,11 +26,18 @@ export function filaDelComprobanteDePago(
   return filaBajoSusTitulos(
     titulos,
     {
-      ID: comprobante.documento,
-      'Número de recibo': comprobante.numeroDeRecibo,
-      'ID del archivo': comprobante.idDelArchivo,
-      'Fecha de subida': comprobante.fecha,
+      [TITULO_DEL_DOCUMENTO]: comprobante.documento,
+      [TITULO_DEL_NUMERO]: comprobante.numeroDeRecibo,
+      [TITULO_DEL_ARCHIVO]: comprobante.idDelArchivo,
+      [TITULO_DE_LA_FECHA]: comprobante.fecha,
     },
     NOMBRE_DE_LA_HOJA,
   )
+}
+
+// Los documentos de los egresados con un comprobante subido, que Pagos aún no valida (H11).
+export function comprobantesEnRevision(hoja: Hoja): Set<string> {
+  const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  const columnaDelDocumento = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)
+  return new Set(filas.map((fila) => documentoDeLaCelda(fila[columnaDelDocumento])))
 }

@@ -1685,7 +1685,7 @@ Pruebas:
 - [x] avisa a Pagos con el nombre, el número de recibo y el botón al panel
 - [x] si el aviso a Pagos no sale, el comprobante queda subido y el error se registra sin
       datos personales
-- [ ] al volver a entrar con el comprobante en revisión, lo dice y no ofrece subir otro
+- [x] al volver a entrar con el comprobante en revisión, lo dice y no ofrece subir otro
 - [ ] no acepta un segundo comprobante mientras el primero está en revisión, aunque lleguen
       a la vez (candado)
 - [ ] el panel muestra "Comprobante en revisión" en lugar de "Reemplazar recibo" (P13)

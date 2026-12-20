@@ -178,6 +178,29 @@ test('si el aviso a Pagos no sale, el comprobante queda subido y el error se reg
   ])
 })
 
+test('al volver a entrar con el comprobante en revisión, lo dice y no ofrece subir otro', async () => {
+  const google = googleConUnRecibo()
+  google.filasDeComprobantesDePago.push([
+    '00000000',
+    'B001-0000001',
+    'id-de-un-comprobante-ficticio',
+    new Date('2026-12-21T18:00:00Z'),
+  ])
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = comoLoRecibeElNavegador(
+    contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: FECHA_DE_NACIMIENTO }),
+  ) as Record<string, unknown>
+
+  assert.equal(respuesta.puedeSubirComprobanteDePago, undefined)
+  assert.equal(respuesta.preinscrito, true)
+  assert.equal(
+    respuesta.mensaje,
+    'Bienvenido(a), Egresada de Prueba. Tu comprobante de pago está en revisión: Pagos lo ' +
+      'valida en un plazo máximo de 1 día hábil y te avisamos por correo.',
+  )
+})
+
 test('subirComprobanteDePago rechaza datos manipulados', async () => {
   // Lo que llega del navegador puede venir manipulado.
   const google = googleConUnRecibo()
