@@ -68,6 +68,21 @@ test('subirComprobanteDePago pide una sesión vigente', async () => {
   assert.equal(google.archivosEnDrive.length, archivosAntes)
 })
 
+test('sin recibo no deja subir el comprobante', async () => {
+  const google = googleConUnRecibo()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000001', fechaNacimiento: FECHA_DE_NACIMIENTO })
+  const archivosAntes = google.archivosEnDrive.length
+
+  const respuesta = contexto.subirComprobanteDePago({ sesion, contenido: CAPTURA_DEL_PAGO })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    subido: false,
+    mensaje: 'Todavía no tienes tu recibo de pago: cuando te llegue, paga y sube aquí la captura.',
+  })
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
+})
+
 test('subirComprobanteDePago rechaza datos manipulados', async () => {
   // Lo que llega del navegador puede venir manipulado.
   const google = googleConUnRecibo()

@@ -1678,7 +1678,7 @@ Pruebas:
 - [x] subirComprobanteDePago pide una sesión vigente
 - [x] subirComprobanteDePago rechaza datos manipulados (sesión o contenido que no son texto
       corto o base64)
-- [ ] sin recibo no deja subir el comprobante
+- [x] sin recibo no deja subir el comprobante
 - [ ] acepta el comprobante en PNG o JPG y rechaza otros formatos, también PDF
 - [ ] guarda el comprobante en la carpeta privada, lo anota con el número de recibo y
       responde que Pagos lo valida en un plazo máximo de 1 día hábil
