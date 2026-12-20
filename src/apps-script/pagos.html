@@ -252,7 +252,17 @@
                 mensaje.textContent = respuesta.mensaje
                 boton.disabled = false
               })
+              .withFailureHandler(() => {
+                mensaje.textContent =
+                  'No pudimos marcar la deuda. Revisa tu conexión e inténtalo de nuevo.'
+                boton.disabled = false
+              })
               .marcarDeuda({ documento, contenido })
+          })
+          lector.addEventListener('error', () => {
+            mensaje.textContent =
+              'No pudimos leer la captura. Elige el archivo otra vez e inténtalo de nuevo.'
+            boton.disabled = false
           })
           lector.readAsDataURL(archivo.files[0])
         })

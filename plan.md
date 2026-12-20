@@ -1612,7 +1612,7 @@ Pruebas:
 - [x] la página del panel deja marcar "con deuda" con la captura desde la lista de pendientes
 - [x] sin captura, la página la pide y no llama al servidor; mientras marca, el botón queda
       desactivado
-- [ ] si el servidor o la lectura del archivo fallan al marcar, la página lo dice y el botón
+- [x] si el servidor o la lectura del archivo fallan al marcar, la página lo dice y el botón
       vuelve a funcionar
 - [ ] la página del panel lista a los egresados con deuda y deja marcarlos "sin deuda"
 

@@ -350,6 +350,46 @@ test('si no puede leer el archivo del recibo, la página lo dice y el botón vue
   dom.window.close()
 })
 
+test('si el servidor o la lectura de la captura fallan al marcar la deuda, la página lo dice y el botón vuelve a funcionar', async () => {
+  const servidor = servidorQueTarda('marcarDeuda', {
+    abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+  })
+  const conServidorCaido = abrirPanelConServidor(servidor.run)
+  const formulario = conServidorCaido.window.document.querySelector<HTMLFormElement>(
+    '#formulario-de-la-deuda-00000001',
+  )!
+  elegirArchivo(conServidorCaido, 'captura-de-la-deuda-00000001', CAPTURA_DE_LA_DEUDA, 'deuda.pdf', 'application/pdf')
+  formulario.requestSubmit()
+  await esperarHasta(() => servidor.llamadas.length === 1)
+
+  servidor.llamadas[0]?.fallar(new Error('Sin conexión'))
+
+  assert.equal(
+    textoDe(conServidorCaido, 'mensaje-de-la-deuda-00000001'),
+    'No pudimos marcar la deuda. Revisa tu conexión e inténtalo de nuevo.',
+  )
+  assert.equal(formulario.querySelector('button')?.disabled, false)
+  conServidorCaido.window.close()
+
+  const dom = abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES }))
+  const { window } = dom
+  class LectorQueFalla extends window.EventTarget {
+    readAsDataURL(): void {
+      setTimeout(() => this.dispatchEvent(new window.Event('error')))
+    }
+  }
+  Object.defineProperty(window, 'FileReader', { value: LectorQueFalla, configurable: true })
+  const otroFormulario = window.document.querySelector<HTMLFormElement>('#formulario-de-la-deuda-00000001')!
+  elegirArchivo(dom, 'captura-de-la-deuda-00000001', CAPTURA_DE_LA_DEUDA, 'deuda.pdf', 'application/pdf')
+
+  otroFormulario.requestSubmit()
+
+  const pideOtra = 'No pudimos leer la captura. Elige el archivo otra vez e inténtalo de nuevo.'
+  await esperarHasta(() => textoDe(dom, 'mensaje-de-la-deuda-00000001') === pideOtra)
+  assert.equal(otroFormulario.querySelector('button')?.disabled, false)
+  dom.window.close()
+})
+
 test('la página del panel muestra los datos como texto, aunque traigan etiquetas HTML', () => {
   // La razón social la escribe el egresado, y los nombres vienen de las hojas.
   const conEtiquetas = '<img src="x" onerror="window.atacado = true">'
