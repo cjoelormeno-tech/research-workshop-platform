@@ -1798,6 +1798,8 @@ Pruebas:
 - [ ] marcar no válido avisa al egresado con el motivo y el botón para subir otro comprobante
 - [ ] después de uno no válido, el egresado ve el motivo al entrar y puede subir otro, que
       vuelve a "en revisión"
+- [ ] subirComprobanteDePago no acepta otra captura de un inscrito (aunque la página lo
+      intente)
 - [ ] después de uno no válido, Pagos puede reemplazar el recibo desde "Con recibo emitido"
       (por ejemplo, si no correspondía; pregunta 46)
 - [ ] la página del panel muestra "Ver captura" y la captura como imagen
