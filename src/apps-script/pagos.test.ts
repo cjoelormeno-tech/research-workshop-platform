@@ -314,6 +314,28 @@ test('la página del panel deja marcar válida la captura que vio el asistente',
   dom.window.close()
 })
 
+test('mientras marca válido, el botón queda desactivado, y si el servidor falla la página lo dice', () => {
+  // Un doble clic enviaría dos correos T3 al egresado.
+  const servidor = servidorQueTarda('marcarComprobanteValido', {
+    abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const boton = dom.window.document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!
+
+  boton.click()
+  boton.click()
+
+  assert.equal(boton.disabled, true)
+  assert.equal(servidor.llamadas.length, 1)
+  servidor.llamadas[0]?.fallar(new Error('Sin conexión'))
+  assert.equal(
+    textoDe(dom, 'mensaje-de-la-revision-00000005'),
+    'No pudimos marcar la captura. Revisa tu conexión e inténtalo de nuevo.',
+  )
+  assert.equal(boton.disabled, false)
+  dom.window.close()
+})
+
 test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mensaje a la vista', async () => {
   let emitido = false
   const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
