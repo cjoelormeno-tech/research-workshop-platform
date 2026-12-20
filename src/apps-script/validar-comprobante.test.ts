@@ -547,6 +547,19 @@ test('después de uno no válido, Pagos puede reemplazar el recibo desde "Con re
   assert.deepEqual(comoLoRecibeElNavegador(respuesta), { subido: true, mensaje: 'El recibo quedó emitido.' })
 })
 
+test('verComprobanteDePago no entrega una captura que Pagos ya revisó', async () => {
+  const google = googleConDosRecibos()
+  conElPagoValidado(google)
+  const contexto = await cargarPaquete(google.globales)
+
+  const vista = contexto.verComprobanteDePago({ documento: '00000000' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(vista), {
+    visto: false,
+    mensaje: 'Ese egresado ya no tiene una captura en revisión. Vuelve a cargar la página.',
+  })
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()

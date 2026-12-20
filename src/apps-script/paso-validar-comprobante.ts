@@ -171,7 +171,11 @@ export function verComprobanteDePago(datos: unknown): VistaDelComprobante {
   if (cuentaDePagos(propiedades) === null) return { visto: false, mensaje: SIN_ACCESO.mensaje }
   const documento = leerDocumentoDeLaSolicitud(datos)
   if (documento === null) return { visto: false, mensaje: MENSAJE_SOLICITUD_ILEGIBLE }
-  const comprobante = comprobantesEnRevision(abrirComprobantesDePago(propiedades)).get(documento)
+  const { revisadas } = leerValidaciones(abrirValidacionesDePago(propiedades))
+  const comprobante = sinRevisar(
+    comprobantesEnRevision(abrirComprobantesDePago(propiedades)),
+    revisadas,
+  ).get(documento)
   // Otro asistente pudo revisarla mientras tanto.
   if (comprobante === undefined) return { visto: false, mensaje: MENSAJE_SIN_CAPTURA_EN_REVISION }
   const bytes = DriveApp.getFileById(comprobante.idDelArchivo).getBlob().getBytes()
