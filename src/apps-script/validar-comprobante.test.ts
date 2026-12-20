@@ -313,17 +313,53 @@ test('si a la pestaña "Validaciones de pago" le falta una columna, no envía el
   google.filasDeValidacionesDePago[0] = ['ID', 'ID del archivo', 'Resultado', 'Motivo', 'Fecha']
   const contexto = await cargarPaquete(google.globales)
 
-  assert.throws(
-    () =>
-      contexto.marcarComprobanteValido({
-        documento: '00000000',
-        idDelArchivo: 'id-de-una-captura-ficticia',
-      }),
-    /A la pestaña Validaciones de pago le falta la columna "Cuenta"/,
-  )
+  const respuesta = contexto.marcarComprobanteValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+  })
 
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { marcado: boolean }).marcado, false)
+  assert.match(google.errores.join('\n'), /A la pestaña Validaciones de pago le falta la columna "Cuenta"/)
   assert.equal(google.correosEnviados.length, 0)
   assert.deepEqual(google.filasDeValidacionesDePago.slice(1), [])
+})
+
+test('si al marcar falta un dato de configuración, responde un mensaje amable y registra el error sin datos personales', async () => {
+  // Revisión de código: antes, el error llegaba a la página como "revisa tu conexión".
+  const sinPreinscripcion = googleConDosRecibos()
+  conLaCapturaDe(sinPreinscripcion, '00000000', 'id-de-una-captura-ficticia')
+  const filas = sinPreinscripcion.filasDePreinscripciones
+  filas.splice(filas.findIndex((fila) => fila[0] === '00000000'), 1)
+  const alValidar = await cargarPaquete(sinPreinscripcion.globales)
+  const sinUrlDeLaApp = googleConDosRecibos()
+  conLaCapturaDe(sinUrlDeLaApp, '00000000', 'id-de-una-captura-ficticia')
+  sinUrlDeLaApp.propiedades.deleteProperty('URL_DE_LA_APP')
+  const alRechazar = await cargarPaquete(sinUrlDeLaApp.globales)
+
+  const validada = alValidar.marcarComprobanteValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+  })
+  const rechazada = alRechazar.marcarComprobanteNoValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+    motivo: 'archivo ilegible',
+    detalle: '',
+  })
+
+  const fallo = {
+    marcado: false,
+    mensaje:
+      'Algo falló en el sistema y no marcamos la captura. Inténtalo de nuevo en unos minutos y, ' +
+      'si se repite, avisa al equipo técnico.',
+  }
+  assert.deepEqual(comoLoRecibeElNavegador(validada), fallo)
+  assert.deepEqual(comoLoRecibeElNavegador(rechazada), fallo)
+  assert.deepEqual(sinPreinscripcion.errores, [
+    'No se pudo marcar una captura de pago. Error: El egresado de la captura no tiene una preinscripción.',
+  ])
+  assert.equal(sinUrlDeLaApp.errores.length, 1)
+  assert.equal(sinPreinscripcion.correosEnviados.length + sinUrlDeLaApp.correosEnviados.length, 0)
 })
 
 // La captura de 00000000, ya revisada como "válido" por Pagos.

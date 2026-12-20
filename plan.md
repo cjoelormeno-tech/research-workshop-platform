@@ -1827,7 +1827,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (20/12):
 - [x] verComprobanteDePago solo entrega archivos de la carpeta privada
 - [x] subirComprobanteDePago vuelve a revisar, con el candado puesto, que el egresado no
       quedó inscrito mientras tanto
-- [ ] si al marcar falta un dato de configuración (propiedad, preinscripción o
+- [x] si al marcar falta un dato de configuración (propiedad, preinscripción o
       convocatoria), responde un mensaje amable y registra el error sin datos personales
 - [ ] al ver la captura después de un fallo, la página quita el aviso de error
 

@@ -40,6 +40,9 @@ const MENSAJE_CORREO_SIN_ENVIAR =
   'No pudimos enviar el correo al egresado. Inténtalo de nuevo en unos minutos.'
 const MENSAJE_NO_ES_UNA_IMAGEN =
   'Ese archivo no es una imagen PNG o JPG y no se puede mostrar. Avisa al equipo técnico.'
+const MENSAJE_FALLO_AL_MARCAR =
+  'Algo falló en el sistema y no marcamos la captura. Inténtalo de nuevo en unos minutos y, ' +
+  'si se repite, avisa al equipo técnico.'
 const MENSAJE_NO_ES_UNA_CAPTURA =
   'Ese archivo no es una captura de pago y no se puede mostrar. Avisa al equipo técnico.'
 
@@ -52,6 +55,27 @@ type RespuestaDeLaMarca = { readonly marcado: boolean; readonly mensaje: string 
 
 // Válido: el egresado queda inscrito y recibe el T3.
 export function marcarComprobanteValido(datos: unknown): RespuestaDeLaMarca {
+  return sinErroresAlMarcar(() => marcarValido(datos))
+}
+
+// No válido: el egresado recibe el motivo y sube otra captura (B4).
+export function marcarComprobanteNoValido(datos: unknown): RespuestaDeLaMarca {
+  return sinErroresAlMarcar(() => marcarNoValido(datos))
+}
+
+// Si falta configurar algo (una propiedad, una pestaña, la convocatoria) o Google falla, el
+// asistente recibe un mensaje claro en lugar de "revisa tu conexión".
+function sinErroresAlMarcar(marcar: () => RespuestaDeLaMarca): RespuestaDeLaMarca {
+  try {
+    return marcar()
+  } catch (error) {
+    // Al registro va solo el error técnico, nunca el documento ni el egresado.
+    console.error('No se pudo marcar una captura de pago.', String(error))
+    return { marcado: false, mensaje: MENSAJE_FALLO_AL_MARCAR }
+  }
+}
+
+function marcarValido(datos: unknown): RespuestaDeLaMarca {
   const propiedades = PropertiesService.getScriptProperties()
   const cuenta = cuentaDePagos(propiedades)
   if (cuenta === null) return { marcado: false, mensaje: SIN_ACCESO.mensaje }
@@ -69,8 +93,7 @@ export function marcarComprobanteValido(datos: unknown): RespuestaDeLaMarca {
   })
 }
 
-// No válido: el egresado recibe el motivo y sube otra captura (B4).
-export function marcarComprobanteNoValido(datos: unknown): RespuestaDeLaMarca {
+function marcarNoValido(datos: unknown): RespuestaDeLaMarca {
   const propiedades = PropertiesService.getScriptProperties()
   const cuenta = cuentaDePagos(propiedades)
   if (cuenta === null) return { marcado: false, mensaje: SIN_ACCESO.mensaje }
