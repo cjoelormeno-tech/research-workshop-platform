@@ -157,6 +157,27 @@ test('avisa a Pagos con el nombre, el número de recibo y el botón al panel, si
   }
 })
 
+test('si el aviso a Pagos no sale, el comprobante queda subido y el error se registra sin datos personales', async () => {
+  // Pagos igual lo ve en el panel (H11): el egresado no tiene que volver a subirlo.
+  const google = googleConUnRecibo()
+  const direccionRechazada = {
+    sendEmail(correo: { to: string }) {
+      throw new Error(`Invalid email: ${correo.to}`)
+    },
+  }
+  const contexto = await cargarPaquete({ ...google.globales, MailApp: direccionRechazada })
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: FECHA_DE_NACIMIENTO })
+
+  const respuesta = contexto.subirComprobanteDePago({ sesion, contenido: CAPTURA_DEL_PAGO })
+
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { subido: boolean }).subido, true)
+  assert.equal(google.filasDeComprobantesDePago.length, 2)
+  assert.deepEqual(google.archivosEnLaPapelera, [])
+  assert.deepEqual(google.errores, [
+    'No se pudo enviar el aviso a Pagos del comprobante. Error: Invalid email: [correo]',
+  ])
+})
+
 test('subirComprobanteDePago rechaza datos manipulados', async () => {
   // Lo que llega del navegador puede venir manipulado.
   const google = googleConUnRecibo()

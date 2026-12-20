@@ -12,7 +12,7 @@ import {
   PROPIEDAD_CORREO_PAGOS,
   propiedadObligatoria,
 } from './compartido.ts'
-import { enviarCorreo } from './correo.ts'
+import { enviarCorreo, sinDirecciones } from './correo.ts'
 import { abrirCarpetaPrivada, esArchivoEnBase64, TIPOS_MIME } from './paso-subir-documentos.ts'
 import { documentoDeLaSesion, MENSAJE_SESION_VENCIDA } from './sesion.ts'
 
@@ -69,7 +69,12 @@ export function subirComprobanteDePago(datos: unknown): RespuestaDeSubida {
       fecha: new Date(),
     }),
   )
-  enviarCorreo(aviso)
+  // Si el aviso no sale, el comprobante igual queda: Pagos lo ve en el panel.
+  try {
+    enviarCorreo(aviso)
+  } catch (error) {
+    console.error('No se pudo enviar el aviso a Pagos del comprobante.', sinDirecciones(String(error)))
+  }
   return { subido: true, mensaje: MENSAJE_COMPROBANTE_SUBIDO }
 }
 

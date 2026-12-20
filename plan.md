@@ -1683,7 +1683,7 @@ Pruebas:
 - [x] guarda el comprobante en la carpeta privada, lo anota con el número de recibo y
       responde que Pagos lo valida en un plazo máximo de 1 día hábil
 - [x] avisa a Pagos con el nombre, el número de recibo y el botón al panel
-- [ ] si el aviso a Pagos no sale, el comprobante queda subido y el error se registra sin
+- [x] si el aviso a Pagos no sale, el comprobante queda subido y el error se registra sin
       datos personales
 - [ ] al volver a entrar con el comprobante en revisión, lo dice y no ofrece subir otro
 - [ ] no acepta un segundo comprobante mientras el primero está en revisión, aunque lleguen
