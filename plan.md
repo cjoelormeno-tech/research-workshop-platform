@@ -1643,7 +1643,7 @@ Antes de publicar (no entra en esta historia):
   no se llega a ese caso.
 - Preguntas para la universidad: ver la 43.
 
-#### H10 Subir mi comprobante de pago (historia actual)
+#### H10 Subir mi comprobante de pago (historia terminada)
 
 Como egresado con recibo, quiero subir mi comprobante de pago desde la app, para que
 validen mi pago sin mandar correos.
@@ -1714,6 +1714,21 @@ Pruebas que pidieron las revisiones de código y de seguridad (20/12):
 - [x] aplica los cambios de la hoja antes de soltar el candado (SpreadsheetApp.flush), en
       todos los pasos con candado
 - [x] sin la dirección del panel de pagos, no guarda la captura
+
+Antes de publicar (no entra en esta historia):
+- Crear en BD_Inscripciones la pestaña "Comprobantes de pago" con las columnas ID, Número
+  de recibo, ID del archivo y Fecha de subida, ANTES de subir esta versión: sin ella, los
+  preinscritos no pueden entrar y el panel no abre. Poner ID y Número de recibo en formato
+  "Texto sin formato", como en Recibos.
+- Protegerla como Recibos y Deudas: solo la editan Pagos y la cuenta dueña, sin ordenarla.
+- Poner la propiedad del script URL_DEL_PANEL_DE_PAGOS con la dirección del panel (la de
+  la app con `?vista=pagos`). Sin ella la app no guarda la captura y lo registra.
+- En la copia de prueba: emitir un recibo a un preinscrito ficticio, entrar como ese
+  egresado, subir una captura ficticia, ver el aviso en el correo de Pagos con el botón al
+  panel y ver al egresado en la lista "Comprobante en revisión".
+- Cuando H11 muestre las capturas en el panel, abrirlas solo como imagen (`<img>` o la
+  vista previa de Drive), nunca como página ni descarga directa (revisión de seguridad).
+- Preguntas para la universidad: ver la 45.
 
 #### H11 Validar el comprobante
 
@@ -2068,12 +2083,25 @@ Pruebas:
   PDF: si cambia otra vez, dejarla en un solo lugar, como el Anexo 3.
 - (H7) `guardarEnLugarDelAnterior` sirve a H6 y a H7 y vive en `paso-subir-documentos.ts`:
   pasarla a un archivo propio si la usa un tercer paso.
-- (H9b, revisión) El candado del script (`getScriptLock`, `waitLock`, `try/finally`) ya se
-  repite en seis lugares: extraer `conElCandado(accion)` a `compartido.ts`. Y
-  `leerDocumentosConDeuda(..., (aviso) => console.warn(aviso))` se repite en cinco.
+- (Hecho en H10) El candado del script se repetía en siete lugares: ahora todos usan
+  `conElCandado(accion)` de `compartido.ts`, que además aplica los cambios de la hoja antes
+  de soltarlo. Sigue pendiente: `leerDocumentosConDeuda(..., (aviso) => console.warn(aviso))`
+  se repite en cinco lugares.
 - (H9b, revisión) `avisarDeLaDeuda` y `emitirRecibo` siguen los mismos pasos (guardar el
-  archivo, enviar el correo, papelera si falla, anotar la fila): juntarlos si H10 los
-  repite con el comprobante.
+  archivo, enviar el correo, papelera si falla, anotar la fila). H10 no los repite (avisa
+  a Pagos después de anotar): juntarlos si H11 los repite.
+- (H10, revisión) El botón rojo de los correos está copiado en `aviso-del-comprobante.ts`
+  y `correo-del-recibo.ts`: extraer `botonDelCorreo(url, texto)` si aparece un tercero.
+- (H10, revisión) En `paso-panel-de-pagos.ts`, el conjunto `enRevision` se llama igual que
+  la lista que devuelve el panel: renombrarlo `documentosEnRevision` y poner al día el
+  comentario de `preinscritosDelPanel`.
+- (H10, revisión) `conLaPreinscripcion` (`paso-ingreso.ts`) repite la forma de la
+  respuesta en sus tres casos: armarla una vez.
+- (H10, revisión) El doble de Google da códigos de sesión de 17 caracteres y los reales
+  tienen 36: hacer que dé el largo real para que una prueba no vuelva a esconder ese
+  límite.
+- (H10, preguntar a Joel con H11) En el panel, la columna "Comprobante" dice boleta o
+  factura (H8) y ahora convive con la captura de pago: ¿llamarla "Boleta o factura"?
 - (H9b, revisión) En `pagos.html`, `formularioDeLaDeuda` copia de `formularioDelRecibo` la
   lectura del archivo, el botón que se desactiva y los errores: extraer una función común
   antes de que H11 agregue otro formulario.
@@ -2161,6 +2189,10 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 44. (H10, para Joel, sin apuro) Si el egresado sube una captura equivocada, ¿puede subir
     otra mientras Pagos no la revisa? Hoy no: escribe por WhatsApp y Pagos la marca "no
     válido" (H11), y ahí sube la correcta.
+45. (H10, para la universidad) ¿Cuánto tiempo se guardan las capturas de pago en la
+    carpeta privada? Pueden mostrar datos bancarios o el nombre de otra persona (si pagó un
+    familiar). Hoy se guardan tal como llegan, con los datos internos de la foto (fecha,
+    modelo del teléfono y, a veces, ubicación): ¿hay que quitarlos?
 
 ### Respondidas
 
