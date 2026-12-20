@@ -1756,10 +1756,12 @@ Decisiones de Joel (19/12):
 Decisiones de Joel (20/12, pregunta 38):
 - El enlace de Canvas es el mismo para todo el piloto (Maestría en Solución de Conflictos):
   https://usmp.instructure.com.
-- Los accesos a Canvas se arman con una lista de los inscritos con solo estas columnas: ID
-  (DNI, carné de extranjería o pasaporte), Apellido Paterno, Apellido Materno, Nombres, Mes
-  y Año, los dos del inicio del taller. No hay columnas de usuario ni de contraseña.
-- Qué dice el T3 sobre el usuario y la contraseña: pregunta 49.
+- No hay pestaña "LMS". Joel crea la pestaña "Accesos" en Egresados | USMP Virtual (el
+  mismo archivo de BD_Egresados) y sube ahí el usuario y la contraseña de Canvas de cada
+  egresado inscrito, con las columnas ID (DNI, carné de extranjería o pasaporte), Apellido
+  Paterno, Apellido Materno, Nombres, Mes y Año (los dos del inicio del taller), Usuario y
+  Contraseña. El T3 lleva el usuario y la contraseña de su fila.
+- Qué pasa si Pagos valida a alguien que aún no tiene su fila en "Accesos": pregunta 49.
 
 Decisiones técnicas (en lenguaje llano, 20/12):
 - Cada revisión se anota en una pestaña nueva de BD_Inscripciones, "Validaciones de pago",
@@ -1774,11 +1776,12 @@ Decisiones técnicas (en lenguaje llano, 20/12):
   anota y el panel pide intentarlo de nuevo. La página envía el ID de la captura que el
   asistente vio: si otro asistente ya la revisó, o el egresado subió otra, no se marca.
 - Con el candado del script, como las demás acciones del panel.
-- Lectura del equipo técnico de la respuesta 38: la lista para Canvas la llena la app.
-  Cuando Pagos marca "válido", la app agrega al egresado a la pestaña nueva "Accesos a
-  Canvas" de BD_Inscripciones, con las seis columnas de Joel. Los nombres son los que el
-  egresado dejó al día, y el mes (en palabras, como "febrero") y el año salen del inicio del
-  taller de su convocatoria. Cómo le llega la lista a Registros Académicos se decide en E2.
+- La app lee "Accesos" con la propiedad ID_BD_EGRESADOS (el mismo archivo) y busca la fila
+  por el ID. Usa solo ID, Usuario y Contraseña; las demás columnas son para quien la llena.
+  Si el egresado tiene varias filas, vale la última, como en los demás registros. Para las
+  convocatorias siguientes (E5), buscar además por el mes y el año del inicio.
+- La contraseña nunca va al registro de ejecuciones ni a la respuesta del panel: solo al
+  correo del egresado.
 
 Pruebas:
 - [x] el panel lista los comprobantes en revisión del más antiguo al más reciente, con la
@@ -1831,12 +1834,15 @@ Pruebas:
 - [x] la página del panel lista a los inscritos, sin formulario
 - [x] tras marcar válido o no válido, el egresado cambia de lista con el mensaje a la vista
 - [x] el correo T3 lleva el enlace de Canvas, https://usmp.instructure.com (pregunta 38)
-- [ ] marcar válido agrega al egresado a "Accesos a Canvas" con su ID, apellidos, nombres, y
-      el mes (en palabras) y el año del inicio del taller
-- [ ] en "Accesos a Canvas" van los nombres y apellidos que el egresado dejó al día
-- [ ] si a "Accesos a Canvas" le falta una columna, no envía el correo ni anota la revisión
-- [ ] el correo T3 dice cómo recibe el egresado su usuario y su contraseña de Canvas
-      (espera la pregunta 49)
+- [ ] el correo T3 lleva el usuario y la contraseña de Canvas de la fila del egresado en
+      "Accesos"
+- [ ] si el egresado tiene varias filas en "Accesos", el T3 lleva la última
+- [ ] la contraseña va escapada en el HTML del correo (puede traer < o &)
+- [ ] si a "Accesos" le falta una columna, no envía el correo, no anota la revisión y el
+      panel responde el mensaje amable
+- [ ] si el egresado no tiene fila en "Accesos", no lo marca válido y el panel dice que
+      faltan sus accesos a Canvas (recomendación de la pregunta 49; cambia si Joel elige
+      otra cosa)
 
 Pruebas que pidieron las revisiones de código y de seguridad (20/12):
 - [x] verComprobanteDePago solo entrega archivos que guardó la subida (nombre
@@ -1858,9 +1864,12 @@ Antes de publicar (no entra en esta historia):
   inscribiría a alguien sin el correo T3 (revisión de seguridad).
 - Pedirle a Pagos que en el texto de "Otro" no escriba datos personales ni bancarios: el
   egresado lo lee y queda en la hoja.
-- Crear en BD_Inscripciones la pestaña "Accesos a Canvas" con las columnas ID, Apellido
-  Paterno, Apellido Materno, Nombres, Mes y Año, ANTES de subir esta versión. ID en "Texto
-  sin formato". Protegerla para que solo la edite la cuenta dueña.
+- Joel crea en Egresados | USMP Virtual la pestaña "Accesos" con las columnas ID, Apellido
+  Paterno, Apellido Materno, Nombres, Mes, Año, Usuario y Contraseña, ANTES de subir esta
+  versión. ID en "Texto sin formato". La cuenta dueña de la app debe poder leerla.
+- Las contraseñas de Canvas quedan en un Sheet que otras personas pueden ver: protegerla,
+  compartirla solo con quien la llena y, si se puede, que Canvas pida cambiar la contraseña
+  en el primer ingreso (pregunta 40, para la universidad).
 - En la copia de prueba: con un egresado ficticio y su captura en revisión, ver la captura,
   marcarla no válida (llega el correo B4, al entrar ve el motivo y sube otra), y marcar la
   nueva válida (llega el T3, pasa a "Inscritos" y al entrar ve que está inscrito).
@@ -1980,9 +1989,7 @@ Respuestas de Joel (19/12): el orden es E1, E2, E3 y E4, después IA1 e IA2 (P45
 envíos (07/01, 18/01 y 27/01); las piezas las aprueba el encargado de Marketing y las
 gestiona el asistente de Marketing en el módulo (P46), con un enlace para dejar de recibir
 correos mientras Legal revisa la Ley 28493 (P47). E2: solo las columnas ID, Mes (en
-palabras, por ejemplo "febrero") y Año del inicio del taller (P48); el 20/12 (pregunta 38)
-Joel sumó Apellido Paterno, Apellido Materno y Nombres, y H11 llena esa lista en la
-pestaña "Accesos a Canvas". E3 empieza con
+palabras, por ejemplo "febrero") y Año del inicio del taller (P48). E3 empieza con
 preinscritos, inscritos, conversión y abandonos por paso (P49). Los destinatarios de E4 e
 IA2 los dio Joel y van en las propiedades del script (P50). El 21/12, la apertura se
 anuncia con un correo masivo fuera del sistema y en redes (P29).
@@ -2286,9 +2293,9 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 39. (H9, sin apuro) Con una cuenta de Pagos compartida, el registro no sabe cuál de los dos
     asistentes emitió un recibo o validó un pago. ¿Basta así, o el panel les pide elegir
     su nombre en cada acción?
-40. (H11, para la universidad, solo si la pregunta 49 lleva la contraseña al T3) El correo
-    T3 lleva la contraseña de Canvas. ¿La USMP la envía así hoy, y se pide cambiarla en el
-    primer ingreso?
+40. (H11, para la universidad) El correo T3 lleva la contraseña de Canvas, que Joel sube a
+    la pestaña "Accesos". ¿La USMP la envía así hoy, y se pide cambiarla en el primer
+    ingreso?
 41. (H9, para Joel) ¿El número del recibo de SAP siempre tiene la forma serie y
     correlativo (como B001-0000001)? Con eso el panel puede revisar el número. Y tu
     cuenta de supervisión, ¿solo mira el panel o también puede emitir recibos? (Hoy puede.)
@@ -2313,17 +2320,17 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     WhatsApp? (Revisión de código.)
 48. (H11, para Joel, sin apuro) ¿"Marcar válido" se activa solo después de abrir "Ver
     captura"? Así nadie valida un pago sin mirar la captura (revisión de seguridad).
-49. (H11, para Joel, tarjeta del 20/12) ¿Qué dice el correo T3 sobre el usuario y la
-    contraseña de Canvas: que llegan antes del inicio del taller, que entra con su correo
-    institucional, o nada (solo el enlace)? Recomendación: que llegan antes del inicio,
-    porque la lista para Canvas no trae usuario ni contraseña.
+49. (H11, para Joel, tarjeta del 20/12) Si Pagos valida a alguien que aún no tiene su fila
+    en "Accesos", ¿el panel no deja validarlo hasta que esté, o lo valida y el T3 dice que
+    los accesos llegarán antes del inicio? Recomendación: que no deje validar, así todo T3
+    lleva usuario y contraseña.
 
 ### Respondidas
 
 - (Pregunta 38, Joel, 20/12.) El enlace de Canvas es el mismo para todo el piloto:
-  https://usmp.instructure.com. La lista para los accesos a Canvas tiene solo ID, Apellido
-  Paterno, Apellido Materno, Nombres, Mes y Año (los dos del inicio del taller) de los
-  inscritos. Ver H11.
+  https://usmp.instructure.com, y no hay pestaña "LMS". Joel crea la pestaña "Accesos" en
+  Egresados | USMP Virtual con ID, Apellido Paterno, Apellido Materno, Nombres, Mes y Año
+  (los dos del inicio del taller), Usuario y Contraseña de los inscritos. Ver H11.
 - (Pregunta 46, Joel, 20/12.) Después de una captura "no válida", Pagos sí puede
   reemplazar el recibo (por ejemplo, si la captura no correspondía porque el recibo salió
   mal). Así quedó en H11.
