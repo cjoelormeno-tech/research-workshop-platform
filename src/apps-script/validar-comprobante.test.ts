@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 import { comoLoRecibeElNavegador } from '../test/dobles-de-google.ts'
 import { googleConTresPreinscritos } from '../test/panel-de-pagos.ts'
-import { cargarPaquete } from '../test/paquete.ts'
+import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
 // 00000000 y 00000002 ya tienen su recibo; 00000001, no.
 function googleConDosRecibos() {
@@ -88,6 +88,25 @@ test('verComprobanteDePago solo entrega imágenes PNG o JPG', async () => {
   })
   assert.deepEqual(google.errores, [
     'La fila de "Comprobantes de pago" apunta a un archivo que no es una imagen PNG o JPG.',
+  ])
+})
+
+test('marcar válido deja al egresado inscrito: anota quién, cuándo y el resultado', async () => {
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.marcarComprobanteValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    marcado: true,
+    mensaje: 'El pago quedó validado: el egresado ya está inscrito.',
+  })
+  assert.deepEqual(google.filasDeValidacionesDePago.slice(1), [
+    ['00000000', 'id-de-una-captura-ficticia', 'válido', '', AHORA_DE_PRUEBA, 'pagos@example.com'],
   ])
 })
 

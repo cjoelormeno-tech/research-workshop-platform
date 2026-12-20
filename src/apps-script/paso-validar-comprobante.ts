@@ -1,8 +1,9 @@
 // H11: desde el panel de pagos, el asistente revisa la captura del pago que subió el
 // egresado y la marca válida o no válida. Solo las cuentas de Pagos.
 import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
+import { filaDeLaValidacion } from '../pagos/validaciones-de-pago.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
-import { abrirComprobantesDePago } from './compartido.ts'
+import { abrirComprobantesDePago, abrirValidacionesDePago } from './compartido.ts'
 import {
   cuentaDePagos,
   leerDocumentoDeLaSolicitud,
@@ -20,6 +21,22 @@ type VistaDelComprobante =
   | { readonly visto: false; readonly mensaje: string }
   // La captura en base64, con su tipo: la página la muestra como imagen.
   | { readonly visto: true; readonly tipo: string; readonly contenido: string }
+
+type RespuestaDeLaMarca = { readonly marcado: boolean; readonly mensaje: string }
+
+// Válido: el egresado queda inscrito.
+export function marcarComprobanteValido(datos: unknown): RespuestaDeLaMarca {
+  const propiedades = PropertiesService.getScriptProperties()
+  const cuenta = cuentaDePagos(propiedades)
+  if (cuenta === null) return { marcado: false, mensaje: SIN_ACCESO.mensaje }
+  const { documento, idDelArchivo } = datos as { documento: string; idDelArchivo: string }
+  const validaciones = abrirValidacionesDePago(propiedades)
+  const [titulos = []] = validaciones.getDataRange().getValues()
+  validaciones.appendRow(
+    filaDeLaValidacion(titulos, { documento, idDelArchivo, fecha: new Date(), cuenta }),
+  )
+  return { marcado: true, mensaje: 'El pago quedó validado: el egresado ya está inscrito.' }
+}
 
 // La captura la lee el servidor, con la cuenta dueña: así Pagos no necesita acceso a la
 // carpeta privada, que también guarda los DNI y las firmas.

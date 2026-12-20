@@ -1777,7 +1777,7 @@ Pruebas:
 - [x] verComprobanteDePago solo entrega imágenes PNG o JPG (si la hoja apunta a otro
       archivo, no lo entrega)
 - [ ] marcar válido no deja a una cuenta no autorizada, ni con datos manipulados
-- [ ] marcar válido deja al egresado inscrito: anota quién, cuándo y el resultado
+- [x] marcar válido deja al egresado inscrito: anota quién, cuándo y el resultado
 - [ ] el inscrito sale de "en revisión" y el panel lo lista en "Inscritos", sin formulario
 - [ ] marcar válido envía el correo T3 con los próximos pasos (inicio del taller, grupos y
       el comprobante boleta o factura en 1 día hábil desde Pagos)

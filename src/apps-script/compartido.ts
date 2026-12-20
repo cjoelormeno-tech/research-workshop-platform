@@ -23,6 +23,8 @@ const PESTANA_DEUDAS = 'Deudas'
 const PESTANA_RECIBOS = 'Recibos'
 // Una fila por captura del pago que sube el egresado (H10).
 const PESTANA_COMPROBANTES_DE_PAGO = 'Comprobantes de pago'
+// Una fila por captura que revisa Pagos (H11).
+const PESTANA_VALIDACIONES_DE_PAGO = 'Validaciones de pago'
 export const ZONA_HORARIA_DE_LIMA = 'America/Lima'
 const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
 const LONGITUD_MAXIMA_DE_UN_DATO = 30
@@ -73,6 +75,12 @@ export function abrirComprobantesDePago(
   propiedades: Propiedades,
 ): GoogleAppsScript.Spreadsheet.Sheet {
   return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_COMPROBANTES_DE_PAGO)
+}
+
+export function abrirValidacionesDePago(
+  propiedades: Propiedades,
+): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_VALIDACIONES_DE_PAGO)
 }
 
 // De a una acción a la vez en toda la app (el candado del script): lo que una acción lee y

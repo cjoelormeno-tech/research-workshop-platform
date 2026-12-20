@@ -25,6 +25,7 @@ const PUNTOS_DE_ENTRADA = [
   'marcarSinDeuda',
   'subirComprobanteDePago',
   'verComprobanteDePago',
+  'marcarComprobanteValido',
 ] as const
 // Una variable (no una función): el navegador no la puede llamar.
 const NOMBRE_DEL_PAQUETE = 'App_'
