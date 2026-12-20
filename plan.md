@@ -1871,6 +1871,8 @@ Pruebas que pidieron las revisiones de los accesos a Canvas (20/12):
       marca válido y registra que esas columnas van en texto sin formato
 - [x] el registro de ejecuciones nunca lleva el usuario ni la contraseña, ni cuando el T3
       sale ni cuando falla
+- [ ] "Accesos" se lee de su propio archivo, el de la propiedad ID_ACCESOS_A_CANVAS, que se
+      comparte solo con Joel y la cuenta dueña (recomendación de la pregunta 50)
 
 Antes de publicar (no entra en esta historia):
 - Crear en BD_Inscripciones la pestaña "Validaciones de pago" con las columnas ID, ID del
