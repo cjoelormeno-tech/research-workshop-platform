@@ -1624,6 +1624,25 @@ Pruebas:
       marcó mientras tanto)
 - [x] (revisión) marcarSinDeuda revisa y anota la marca con el candado puesto
 
+Antes de publicar (no entra en esta historia):
+- Agregar a la pestaña Deudas de BD_Inscripciones las columnas "ID de la captura", "Fecha"
+  y "Cuenta" (hoy tiene solo ID y Deuda), sin quitar la lista desplegable de "Deuda". Poner
+  la columna ID en formato "Texto sin formato", como en Recibos y Preinscripciones. Sin
+  esas columnas el panel no marca deudas (avisa el error y no envía el correo).
+- Proteger la pestaña Deudas para que solo la editen Pagos y la cuenta dueña, y pedir a
+  Pagos que no la ordene ni cambie filas viejas (para revisarla, vistas de filtro): vale la
+  última marca de cada egresado según el orden de las filas. Lo mismo para Recibos.
+- En la copia de prueba: marcar "con deuda" a un preinscrito ficticio, ver el correo B3 con
+  la captura, entrar como ese egresado y ver el aviso de H2, marcarlo "sin deuda" y emitirle
+  el recibo.
+- Pedir a los asistentes que recorten la captura de SAP para que muestre solo la deuda de
+  ese egresado: se envía tal cual a su correo personal.
+- Pendiente técnico (bajo, revisión del 20/12): si alguien marca a mano "con deuda" en la
+  hoja a quien ya tiene recibo, el panel lo sigue mostrando en "Con recibo emitido" y al
+  reemplazar el recibo responde que "aparece en 'Con deuda'", donde no está. Desde el panel
+  no se llega a ese caso.
+- Preguntas para la universidad: ver la 43.
+
 #### H10 Subir mi comprobante de pago
 
 Como egresado con recibo, quiero subir mi comprobante de pago desde la app, para que
@@ -1998,6 +2017,17 @@ Pruebas:
   PDF: si cambia otra vez, dejarla en un solo lugar, como el Anexo 3.
 - (H7) `guardarEnLugarDelAnterior` sirve a H6 y a H7 y vive en `paso-subir-documentos.ts`:
   pasarla a un archivo propio si la usa un tercer paso.
+- (H9b, revisión) El candado del script (`getScriptLock`, `waitLock`, `try/finally`) ya se
+  repite en seis lugares: extraer `conElCandado(accion)` a `compartido.ts`. Y
+  `leerDocumentosConDeuda(..., (aviso) => console.warn(aviso))` se repite en cinco.
+- (H9b, revisión) `avisarDeLaDeuda` y `emitirRecibo` siguen los mismos pasos (guardar el
+  archivo, enviar el correo, papelera si falla, anotar la fila): juntarlos si H10 los
+  repite con el comprobante.
+- (H9b, revisión) En `pagos.html`, `formularioDeLaDeuda` copia de `formularioDelRecibo` la
+  lectura del archivo, el botón que se desactiva y los errores: extraer una función común
+  antes de que H11 agregue otro formulario.
+- (H9b, revisión) `pagos@usmpvirtual.edu.pe` está escrito en el correo B3 y en el aviso de
+  H2: dejarlo en una constante si aparece una tercera vez.
 
 ## Preguntas abiertas para el cliente
 
@@ -2072,6 +2102,11 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 42. (H9, sin apuro) ¿Cómo se reparten los dos asistentes a los pendientes? Si los dos
     suben un recibo para el mismo egresado, el segundo ve "Otro asistente ya subió un
     recibo" y debe recargar la página.
+43. (H9b, para la universidad) ¿Cuánto tiempo se guardan las capturas de deuda en la
+    carpeta privada? ¿Van a la papelera cuando el egresado queda "sin deuda"? (Hoy se
+    quedan.) Se suma a la 15: la pestaña Deudas ahora guarda el historial de marcas, con
+    fecha y cuenta. La captura llega al correo que el egresado escribió en la app, que se
+    protege solo con documento y fecha de nacimiento (como en la 35).
 
 ### Respondidas
 
