@@ -1,12 +1,24 @@
 // H10: el egresado con recibo sube la captura de su pago (el "comprobante de pago"), para
 // que Pagos la valide (H11).
+import { avisoDelComprobanteDePago } from '../pagos/aviso-del-comprobante.ts'
 import { filaDelComprobanteDePago } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
-import { abrirComprobantesDePago, abrirRecibos, esTextoCorto } from './compartido.ts'
+import {
+  abrirComprobantesDePago,
+  abrirRecibos,
+  egresadoAlDia,
+  esTextoCorto,
+  propiedadObligatoria,
+} from './compartido.ts'
+import { enviarCorreo } from './correo.ts'
 import { abrirCarpetaPrivada, esArchivoEnBase64, TIPOS_MIME } from './paso-subir-documentos.ts'
 import { documentoDeLaSesion, MENSAJE_SESION_VENCIDA } from './sesion.ts'
 
+const PROPIEDAD_CORREO_PAGOS = 'CORREO_PAGOS'
+// La dirección del panel de pagos (la de la app con ?vista=pagos, o la de su implementación
+// solo para el dominio, si hace falta el plan B de H9).
+const PROPIEDAD_URL_DEL_PANEL_DE_PAGOS = 'URL_DEL_PANEL_DE_PAGOS'
 const MENSAJE_ARCHIVO_ILEGIBLE =
   'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.'
 const MENSAJE_SIN_RECIBO =
@@ -34,6 +46,14 @@ export function subirComprobanteDePago(datos: unknown): RespuestaDeSubida {
   const revision = revisarArchivo('comprobanteDePago', bytes)
   if (!revision.valido) return { subido: false, mensaje: revision.mensaje }
   const { formato } = revision
+  // Lo que necesita el aviso a Pagos se lee antes de guardar: si falta algo, no queda un
+  // comprobante subido del que Pagos no se entera.
+  const aviso = avisoDelComprobanteDePago(
+    egresadoAlDia(propiedades, documento),
+    numeroDeRecibo,
+    propiedadObligatoria(propiedades, PROPIEDAD_CORREO_PAGOS),
+    propiedadObligatoria(propiedades, PROPIEDAD_URL_DEL_PANEL_DE_PAGOS),
+  )
   // Un nombre sin el documento ni el nombre del egresado, como el recibo.
   const nombre = `comprobante-${Utilities.getUuid()}.${formato}`
   const archivo = abrirCarpetaPrivada(propiedades).createFile(
@@ -49,6 +69,7 @@ export function subirComprobanteDePago(datos: unknown): RespuestaDeSubida {
       fecha: new Date(),
     }),
   )
+  enviarCorreo(aviso)
   return { subido: true, mensaje: MENSAJE_COMPROBANTE_SUBIDO }
 }
 

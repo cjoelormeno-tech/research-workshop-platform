@@ -6,9 +6,13 @@ import { comoLoRecibeElNavegador } from '../test/dobles-de-google.ts'
 import { googleConTresPreinscritos } from '../test/panel-de-pagos.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
+// La dirección del panel de pagos, para el botón del aviso a Pagos.
+const URL_DEL_PANEL = 'https://example.com/exec?vista=pagos'
+
 // La egresada de prueba (00000000) ya tiene su recibo; 00000001 y 00000002, no.
 function googleConUnRecibo() {
   const google = googleConTresPreinscritos()
+  google.propiedades.setProperty('URL_DEL_PANEL_DE_PAGOS', URL_DEL_PANEL)
   google.filasDeRecibos.push([
     '00000000',
     'B001-0000001',
@@ -126,6 +130,31 @@ test('guarda el comprobante en la carpeta privada, lo anota con el número de re
   assert.deepEqual(google.filasDeComprobantesDePago.slice(1), [
     ['00000000', 'B001-0000001', comprobante?.id, AHORA_DE_PRUEBA],
   ])
+})
+
+test('avisa a Pagos con el nombre, el número de recibo y el botón al panel, sin el número de documento', async () => {
+  // Joel (19/12, P3): el asistente de pagos recibe un aviso al momento.
+  const google = googleConUnRecibo()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: FECHA_DE_NACIMIENTO })
+
+  contexto.subirComprobanteDePago({ sesion, contenido: CAPTURA_DEL_PAGO })
+
+  assert.equal(google.correosEnviados.length, 1)
+  const [aviso] = google.correosEnviados
+  assert.equal(aviso?.to, 'pagos@example.com')
+  assert.equal(aviso?.subject, 'Comprobante por validar: Egresada de Prueba Ficticia Inventada')
+  const frase =
+    'Egresada de Prueba Ficticia Inventada subió la captura del pago de su recibo B001-0000001. ' +
+    'Valídala en el panel de pagos en un plazo máximo de 1 día hábil.'
+  assert.ok(aviso?.htmlBody.includes(frase), aviso?.htmlBody)
+  assert.ok(aviso?.body.includes(frase), aviso?.body)
+  assert.ok(aviso?.htmlBody.includes(`href="${URL_DEL_PANEL}"`), aviso?.htmlBody)
+  assert.ok(aviso?.htmlBody.includes('Abrir el panel de pagos'), aviso?.htmlBody)
+  assert.ok(aviso?.body.includes(`Abrir el panel de pagos: ${URL_DEL_PANEL}`), aviso?.body)
+  for (const texto of [aviso?.subject, aviso?.htmlBody, aviso?.body]) {
+    assert.ok(!texto?.includes('00000000'), 'El aviso a Pagos lleva el número de documento.')
+  }
 })
 
 test('subirComprobanteDePago rechaza datos manipulados', async () => {
