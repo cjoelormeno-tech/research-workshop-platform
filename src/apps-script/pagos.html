@@ -405,6 +405,7 @@
           google.script.run
             .withSuccessHandler((respuesta) => {
               mensaje.textContent = respuesta.mensaje
+              boton.disabled = false
             })
             .withFailureHandler(() => {
               mensaje.textContent =

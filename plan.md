@@ -1812,7 +1812,7 @@ Pruebas:
 - [x] la página del panel deja marcar válida la captura que vio el asistente
 - [x] mientras marca válido, el botón queda desactivado, y si el servidor falla la página lo
       dice
-- [ ] si no pudo marcarla (por ejemplo, el correo no salió), el botón vuelve a funcionar
+- [x] si no pudo marcarla (por ejemplo, el correo no salió), el botón vuelve a funcionar
 - [ ] la página del panel deja marcar no válido con la lista de motivos (y el texto de "Otro")
 - [ ] la página del panel lista a los inscritos, sin formulario
 - [ ] tras marcar válido o no válido, el egresado cambia de lista con el mensaje a la vista

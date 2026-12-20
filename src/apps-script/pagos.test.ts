@@ -336,6 +336,23 @@ test('mientras marca válido, el botón queda desactivado, y si el servidor fall
   dom.window.close()
 })
 
+test('si no pudo marcarla (por ejemplo, el correo no salió), el botón vuelve a funcionar', () => {
+  // El asistente lo intenta de nuevo en unos minutos, sin recargar la página.
+  const servidor = servidorQueTarda('marcarComprobanteValido', {
+    abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const boton = dom.window.document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!
+  const sinCorreo = 'No pudimos enviar el correo al egresado. Inténtalo de nuevo en unos minutos.'
+
+  boton.click()
+  servidor.llamadas[0]?.responder({ marcado: false, mensaje: sinCorreo })
+
+  assert.equal(textoDe(dom, 'mensaje-de-la-revision-00000005'), sinCorreo)
+  assert.equal(boton.disabled, false)
+  dom.window.close()
+})
+
 test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mensaje a la vista', async () => {
   let emitido = false
   const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
