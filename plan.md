@@ -1842,7 +1842,7 @@ Pruebas:
 - [x] la contraseña va escapada en el HTML del correo (puede traer < o &)
 - [x] si a "Accesos" le falta una columna, no envía el correo, no anota la revisión y el
       panel responde el mensaje amable
-- [ ] si el egresado no tiene fila en "Accesos", no lo marca válido y el panel dice que
+- [x] si el egresado no tiene fila en "Accesos", no lo marca válido y el panel dice que
       faltan sus accesos a Canvas (Joel, 20/12, pregunta 49)
 
 Pruebas que pidieron las revisiones de código y de seguridad (20/12):

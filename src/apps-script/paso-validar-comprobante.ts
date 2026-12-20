@@ -45,6 +45,10 @@ const MENSAJE_NO_ES_UNA_IMAGEN =
 const MENSAJE_FALLO_AL_MARCAR =
   'Algo falló en el sistema y no marcamos la captura. Inténtalo de nuevo en unos minutos y, ' +
   'si se repite, avisa al equipo técnico.'
+// Joel (20/12, pregunta 49): todo T3 lleva el usuario y la contraseña de Canvas.
+const MENSAJE_SIN_ACCESOS_A_CANVAS =
+  'Todavía no están sus accesos a Canvas en la pestaña "Accesos". Márcalo válido cuando ' +
+  'estén: así su correo los lleva.'
 const MENSAJE_NO_ES_UNA_CAPTURA =
   'Ese archivo no es una captura de pago y no se puede mostrar. Avisa al equipo técnico.'
 
@@ -85,7 +89,7 @@ function marcarValido(datos: unknown): RespuestaDeLaMarca {
   if (solicitud === null) return { marcado: false, mensaje: MENSAJE_SOLICITUD_ILEGIBLE }
   const { egresado, fechas } = datosDelCorreo(propiedades, solicitud.documento)
   const accesos = accesosDelEgresado(abrirAccesos(propiedades), solicitud.documento)
-  if (!accesos) throw new Error('El egresado de la captura no tiene su fila en la pestaña Accesos.')
+  if (!accesos) return { marcado: false, mensaje: MENSAJE_SIN_ACCESOS_A_CANVAS }
   return revisarConElCandado(propiedades, {
     ...solicitud,
     cuenta,

@@ -401,6 +401,29 @@ test('si a la pestaña "Accesos" le falta una columna, no envía el correo, no a
   assert.deepEqual(google.filasDeValidacionesDePago.slice(1), [])
 })
 
+test('si el egresado no tiene fila en "Accesos", no lo marca válido y el panel dice que faltan sus accesos a Canvas', async () => {
+  // Joel (20/12, pregunta 49): Pagos lo valida cuando Joel suba sus accesos.
+  const google = googleConDosRecibos()
+  google.filasDeAccesos.splice(1)
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.marcarComprobanteValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    marcado: false,
+    mensaje:
+      'Todavía no están sus accesos a Canvas en la pestaña "Accesos". Márcalo válido cuando ' +
+      'estén: así su correo los lleva.',
+  })
+  assert.equal(google.correosEnviados.length, 0)
+  assert.deepEqual(google.filasDeValidacionesDePago.slice(1), [])
+  assert.deepEqual(google.errores, [])
+})
+
 test('si al marcar falta un dato de configuración, responde un mensaje amable y registra el error sin datos personales', async () => {
   // Revisión de código: antes, el error llegaba a la página como "revisa tu conexión".
   const sinPreinscripcion = googleConDosRecibos()
