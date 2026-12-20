@@ -232,6 +232,16 @@ function leerSolicitudDeRecibo(datos: unknown): SolicitudDeRecibo | null {
   return { documento, numeroDeRecibo, contenido, reciboVigente }
 }
 
+export const MENSAJE_SOLICITUD_ILEGIBLE = 'No pudimos leer la solicitud. Vuelve a cargar la página.'
+
+// El documento del egresado sobre el que actúa el panel: lo que llega del navegador puede
+// venir manipulado, aun desde una cuenta autorizada.
+export function leerDocumentoDeLaSolicitud(datos: unknown): string | null {
+  if (typeof datos !== 'object' || datos === null) return null
+  const { documento } = datos as Record<string, unknown>
+  return esTextoCorto(documento) ? documento : null
+}
+
 // La cuenta de Google con que entró la persona, o null si no está autorizada. Apps Script
 // la entrega vacía si no es del mismo dominio que la cuenta dueña: vacía nunca entra,
 // aunque la propiedad falte.
