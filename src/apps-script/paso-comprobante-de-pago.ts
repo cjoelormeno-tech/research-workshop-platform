@@ -16,16 +16,16 @@ import { enviarSinDetenerse } from './correo.ts'
 import {
   abrirCarpetaPrivada,
   esArchivoEnBase64,
+  MENSAJE_ARCHIVO_ILEGIBLE,
   MENSAJE_ERROR_AL_SUBIR,
   TIPOS_MIME,
 } from './paso-subir-documentos.ts'
+import type { RespuestaDeSubida } from './paso-subir-documentos.ts'
 import { documentoDeLaSesion, esCodigoDeSesion, MENSAJE_SESION_VENCIDA } from './sesion.ts'
 
 // La dirección del panel de pagos (la de la app con ?vista=pagos, o la de su implementación
 // solo para el dominio, si hace falta el plan B de H9).
 const PROPIEDAD_URL_DEL_PANEL_DE_PAGOS = 'URL_DEL_PANEL_DE_PAGOS'
-const MENSAJE_ARCHIVO_ILEGIBLE =
-  'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.'
 const MENSAJE_SIN_RECIBO =
   'Todavía no tienes tu recibo de pago: cuando te llegue, paga y sube aquí la captura.'
 // Joel (19/12, P20).
@@ -36,10 +36,6 @@ const MENSAJE_COMPROBANTE_SUBIDO =
 const MENSAJE_YA_EN_REVISION =
   'Ya recibimos la captura de tu pago y está en revisión. Si te equivocaste de captura, ' +
   'escríbenos por WhatsApp.'
-
-type RespuestaDeSubida =
-  | { readonly subido: true; readonly mensaje: string }
-  | { readonly subido: false; readonly mensaje: string; readonly sesionVencida?: true }
 
 export function subirComprobanteDePago(datos: unknown): RespuestaDeSubida {
   const solicitud = leerSolicitud(datos)
