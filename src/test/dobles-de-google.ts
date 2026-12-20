@@ -78,8 +78,8 @@ export const TITULOS_DE_COMPROBANTES_DE_PAGO = ['ID', 'Número de recibo', 'ID d
 // revisa Pagos.
 export const TITULOS_DE_VALIDACIONES_DE_PAGO = ['ID', 'ID del archivo', 'Resultado', 'Motivo', 'Fecha', 'Cuenta']
 
-// La pestaña "Accesos" de Egresados | USMP Virtual, que llena Joel (H11, 20/12, pregunta
-// 38): el usuario y la contraseña de Canvas de cada inscrito.
+// La pestaña "Accesos", que llena Joel en un archivo propio (H11, 20/12, preguntas 38 y
+// 50): el usuario y la contraseña de Canvas de cada egresado.
 export const TITULOS_DE_ACCESOS = [
   'ID',
   'Apellido Paterno',
@@ -379,6 +379,8 @@ export function googleEnMemoria(
   const ID_DE_BD_EGRESADOS = 'id-de-prueba-de-bd-egresados'
   const ID_DE_BD_INSCRIPCIONES = 'id-de-prueba-de-bd-inscripciones'
   const ID_DE_BD_CALENDARIO = 'id-de-prueba-de-bd-calendario'
+  // Las contraseñas de Canvas van en un archivo propio (H11, pregunta 50).
+  const ID_DE_ACCESOS_A_CANVAS = 'id-de-prueba-de-accesos-a-canvas'
   const ID_DE_LA_CARPETA_DE_DOCUMENTOS = 'id-de-prueba-de-la-carpeta-de-documentos'
   const drive = driveEnMemoria(ID_DE_LA_CARPETA_DE_DOCUMENTOS)
   const candado = candadoEnMemoria()
@@ -397,6 +399,7 @@ export function googleEnMemoria(
       SECRETO_INTENTOS: SECRETO_DE_PRUEBA,
       CORREO_PAGOS: 'pagos@example.com',
       CUENTAS_DE_PAGOS: 'pagos@example.com,supervision@example.com',
+      ID_ACCESOS_A_CANVAS: ID_DE_ACCESOS_A_CANVAS,
     },
     (uso, clave) => {
       if (clave.startsWith('intentos_') && !candado.tomado) usosSinCandado.push(uso)
@@ -448,7 +451,7 @@ export function googleEnMemoria(
   }
   const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
-    [`${ID_DE_BD_EGRESADOS}/Accesos`]: hojaVigilada('Accesos', filasDeAccesos),
+    [`${ID_DE_ACCESOS_A_CANVAS}/Accesos`]: hojaVigilada('Accesos', filasDeAccesos),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: {
       ...pestanaDeBdInscripciones('Deudas', filasDeDeudas),
       appendRow: agregarA(filasDeDeudas),

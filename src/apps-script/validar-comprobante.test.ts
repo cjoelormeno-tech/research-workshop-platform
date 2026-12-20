@@ -529,6 +529,29 @@ test('el registro de ejecuciones nunca lleva el usuario ni la contraseña de Can
   }
 })
 
+test('"Accesos" se lee de su propio archivo, el de la propiedad ID_ACCESOS_A_CANVAS', async () => {
+  // Revisiones (20/12, pregunta 50): Sheets comparte el archivo entero, no una pestaña. En
+  // el archivo de BD_Egresados, quien pueda abrirlo vería las contraseñas.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  const validada = contexto.marcarComprobanteValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+  })
+  google.propiedades.deleteProperty('ID_ACCESOS_A_CANVAS')
+  conLaCapturaDe(google, '00000002', 'id-de-otra-captura-ficticia')
+  const sinLaPropiedad = contexto.marcarComprobanteValido({
+    documento: '00000002',
+    idDelArchivo: 'id-de-otra-captura-ficticia',
+  })
+
+  assert.equal((comoLoRecibeElNavegador(validada) as { marcado: boolean }).marcado, true)
+  assert.equal((comoLoRecibeElNavegador(sinLaPropiedad) as { marcado: boolean }).marcado, false)
+  assert.match(google.errores.join('\n'), /Falta la propiedad del script ID_ACCESOS_A_CANVAS/)
+})
+
 test('si al marcar falta un dato de configuración, responde un mensaje amable y registra el error sin datos personales', async () => {
   // Revisión de código: antes, el error llegaba a la página como "revisa tu conexión".
   const sinPreinscripcion = googleConDosRecibos()

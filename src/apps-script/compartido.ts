@@ -11,6 +11,7 @@ import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 export type Propiedades = GoogleAppsScript.Properties.Properties
 
 const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
+const PROPIEDAD_ID_ACCESOS_A_CANVAS = 'ID_ACCESOS_A_CANVAS'
 export const PROPIEDAD_ID_BD_INSCRIPCIONES = 'ID_BD_INSCRIPCIONES'
 // El correo de Pagos, para sus avisos (H8 y H10): va en las propiedades del script, no en el
 // repositorio.
@@ -56,9 +57,10 @@ export function egresadoAlDia(propiedades: Propiedades, documento: string): Egre
   return egresado
 }
 
-// Los accesos a Canvas que sube Joel (H11): en el mismo archivo que BD_Egresados.
+// Los accesos a Canvas que sube Joel (H11): en un archivo propio, porque Sheets comparte el
+// archivo entero y no una pestaña (pregunta 50).
 export function abrirAccesos(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
-  return abrirPestana(propiedades, PROPIEDAD_ID_BD_EGRESADOS, PESTANA_ACCESOS)
+  return abrirPestana(propiedades, PROPIEDAD_ID_ACCESOS_A_CANVAS, PESTANA_ACCESOS)
 }
 
 export function abrirPreinscripciones(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
