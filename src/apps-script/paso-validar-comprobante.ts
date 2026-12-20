@@ -28,7 +28,7 @@ import {
   SIN_ACCESO,
 } from './paso-panel-de-pagos.ts'
 import { PREFIJO_DE_LA_CAPTURA } from './paso-comprobante-de-pago.ts'
-import { TIPOS_MIME } from './paso-subir-documentos.ts'
+import { abrirCarpetaPrivada, TIPOS_MIME } from './paso-subir-documentos.ts'
 
 // Los ID de Drive miden hoy entre 33 y 44 caracteres: con margen.
 const LONGITUD_MAXIMA_DEL_ID_DE_DRIVE = 100
@@ -180,8 +180,11 @@ export function verComprobanteDePago(datos: unknown): VistaDelComprobante {
   if (comprobante === undefined) return { visto: false, mensaje: MENSAJE_SIN_CAPTURA_EN_REVISION }
   const archivo = DriveApp.getFileById(comprobante.idDelArchivo)
   // La carpeta privada también guarda los DNI y las firmas (revisión de seguridad): solo se
-  // entrega lo que guardó la subida de capturas.
-  if (!archivo.getName().startsWith(PREFIJO_DE_LA_CAPTURA)) {
+  // entrega lo que guardó la subida de capturas, en esa carpeta.
+  const esCaptura =
+    archivo.getName().startsWith(PREFIJO_DE_LA_CAPTURA) &&
+    estaEnLaCarpeta(archivo, abrirCarpetaPrivada(propiedades).getId())
+  if (!esCaptura) {
     console.error('La fila de "Comprobantes de pago" apunta a un archivo que no es una captura de pago.')
     return { visto: false, mensaje: MENSAJE_NO_ES_UNA_CAPTURA }
   }
@@ -200,4 +203,12 @@ export function verComprobanteDePago(datos: unknown): VistaDelComprobante {
     tipo: TIPOS_MIME[revision.formato],
     contenido: Utilities.base64Encode(bytes),
   }
+}
+
+function estaEnLaCarpeta(archivo: GoogleAppsScript.Drive.File, idDeLaCarpeta: string): boolean {
+  const carpetas = archivo.getParents()
+  while (carpetas.hasNext()) {
+    if (carpetas.next().getId() === idDeLaCarpeta) return true
+  }
+  return false
 }

@@ -577,6 +577,24 @@ test('verComprobanteDePago solo entrega archivos que guardó la subida: no un DN
   ])
 })
 
+test('verComprobanteDePago solo entrega archivos de la carpeta privada', async () => {
+  // Un archivo con nombre de captura fuera de la carpeta no lo guardó la subida.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-otra-imagen-ficticia')
+  google.archivosEnDrive.push({ ...google.archivosEnDrive.pop()!, carpeta: 'id-de-otra-carpeta-ficticia' })
+  const contexto = await cargarPaquete(google.globales)
+
+  const vista = contexto.verComprobanteDePago({ documento: '00000000' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(vista), {
+    visto: false,
+    mensaje: 'Ese archivo no es una captura de pago y no se puede mostrar. Avisa al equipo técnico.',
+  })
+  assert.deepEqual(google.errores, [
+    'La fila de "Comprobantes de pago" apunta a un archivo que no es una captura de pago.',
+  ])
+})
+
 test('verComprobanteDePago no entrega una captura que Pagos ya revisó', async () => {
   const google = googleConDosRecibos()
   conElPagoValidado(google)

@@ -287,6 +287,13 @@ export function driveEnMemoria(idDeLaCarpeta: string) {
   const archivoDeDrive = (id: string) => ({
     getId: () => id,
     getName: () => archivos.find((guardado) => guardado.id === id)?.nombre ?? '',
+    // Como un FolderIterator: en el doble, cada archivo está en una sola carpeta.
+    getParents() {
+      const carpetas = archivos
+        .filter((guardado) => guardado.id === id)
+        .map((guardado) => ({ getId: () => guardado.carpeta }))
+      return { hasNext: () => carpetas.length > 0, next: () => carpetas.shift() }
+    },
     getBlob() {
       const archivo = archivos.find((guardado) => guardado.id === id)
       if (!archivo) throw new Error('No se encontró el archivo.')
@@ -311,6 +318,7 @@ export function driveEnMemoria(idDeLaCarpeta: string) {
     getFolderById(id: string) {
       if (id !== idDeLaCarpeta) throw new Error('No se encontró la carpeta.')
       return {
+        getId: () => id,
         getSharingAccess: () => carpeta.acceso,
         createFile(blob: BlobEnMemoria) {
           const archivo = {
