@@ -1821,6 +1821,32 @@ Pruebas:
 - [ ] el correo T3 lleva el enlace, el usuario y la contraseña de Canvas del egresado
       (espera la pregunta 38)
 
+Pruebas que pidieron las revisiones de código y de seguridad (20/12):
+- [ ] verComprobanteDePago solo entrega archivos que guardó la subida (nombre
+      "comprobante-"): no un DNI ni una firma de la carpeta privada
+- [ ] verComprobanteDePago solo entrega archivos de la carpeta privada
+- [ ] subirComprobanteDePago vuelve a revisar, con el candado puesto, que el egresado no
+      quedó inscrito mientras tanto
+- [ ] si al marcar falta un dato de configuración (propiedad, preinscripción o
+      convocatoria), responde un mensaje amable y registra el error sin datos personales
+- [ ] al ver la captura después de un fallo, la página quita el aviso de error
+
+Antes de publicar (no entra en esta historia):
+- Crear en BD_Inscripciones la pestaña "Validaciones de pago" con las columnas ID, ID del
+  archivo, Resultado, Motivo, Fecha y Cuenta, ANTES de subir esta versión: sin ella nadie
+  entra a la app y el panel no abre. ID e ID del archivo en "Texto sin formato".
+- Protegerla, y también "Comprobantes de pago", para que solo las edite la cuenta dueña: la
+  app escribe con esa cuenta y Pagos no necesita editarlas. Nadie las ordena ni las corrige
+  a mano: el registro vale por el orden de sus filas, y una fila "válido" escrita a mano
+  inscribiría a alguien sin el correo T3 (revisión de seguridad).
+- Pedirle a Pagos que en el texto de "Otro" no escriba datos personales ni bancarios: el
+  egresado lo lee y queda en la hoja.
+- En la copia de prueba: con un egresado ficticio y su captura en revisión, ver la captura,
+  marcarla no válida (llega el correo B4, al entrar ve el motivo y sube otra), y marcar la
+  nueva válida (llega el T3, pasa a "Inscritos" y al entrar ve que está inscrito).
+- Antes de unir a main: la respuesta de Joel a la pregunta 46.
+- Preguntas abiertas de esta historia: 38, 40, 45, 46, 47 y 48.
+
 ### Después del 21/12 (cada una antes de la fecha en que hace falta)
 
 #### H12 Recordatorio T2.1 a los 3 días (lista antes del 24/12)
@@ -2163,7 +2189,18 @@ Pruebas:
   lectura del archivo, el botón que se desactiva y los errores: extraer una función común
   antes de que H11 agregue otro formulario.
 - (H9b, revisión) `pagos@usmpvirtual.edu.pe` está escrito en el correo B3 y en el aviso de
-  H2: dejarlo en una constante si aparece una tercera vez.
+  H2: dejarlo en una constante si aparece una tercera vez. (H11: ya aparece en el T3.)
+- (H11, revisión) El botón rojo ya está en tres correos (recibo, aviso a Pagos y B4):
+  extraer `botonDelCorreo(url, texto)`.
+- (H11, revisión) `pagos.html` copia la lista de motivos de `motivo-no-valido.ts` (y el
+  largo de 200): que `abrirPanelDePagos` se los entregue a la página.
+- (H11, revisión) `marcarComprobanteValido` y `marcarComprobanteNoValido` repiten el
+  arranque (cuenta, permiso y solicitud): extraerlo.
+- (H11, revisión) `subirComprobanteDePago` lee "Validaciones de pago" dos veces antes del
+  candado: leerla una vez.
+- (H11, revisión) El comentario de `leerMotivo` dice que la regla "empieza con letra o
+  número" evita fórmulas, pero la hoja guarda `otro: ...`, que nunca empieza con "=":
+  corregir el comentario (quitar la regla es decisión de Joel).
 
 ## Preguntas abiertas para el cliente
 
@@ -2254,6 +2291,12 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     el recibo (por ejemplo, si la captura no correspondía porque el recibo salió mal)? P13
     dice que el recibo no se reemplaza una vez subido el comprobante. Lectura del equipo
     técnico: sí se puede, porque el egresado ya no tiene una captura en revisión.
+47. (H11, para Joel) Si Pagos marca "no válida" una captura el 04/02 o después (P38), ¿qué
+    pasa con ese egresado? Hoy el correo B4 le dice "Sube un nuevo comprobante hasta el 3 de
+    febrero" y la app ya no lo deja entrar. ¿Se le da un plazo extra, o Pagos lo atiende por
+    WhatsApp? (Revisión de código.)
+48. (H11, para Joel, sin apuro) ¿"Marcar válido" se activa solo después de abrir "Ver
+    captura"? Así nadie valida un pago sin mirar la captura (revisión de seguridad).
 
 ### Respondidas
 
