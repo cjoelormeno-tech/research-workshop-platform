@@ -28,6 +28,8 @@ import { documentoDeLaSesion, esCodigoDeSesion, MENSAJE_SESION_VENCIDA } from '.
 // La dirección del panel de pagos (la de la app con ?vista=pagos, o la de su implementación
 // solo para el dominio, si hace falta el plan B de H9).
 const PROPIEDAD_URL_DEL_PANEL_DE_PAGOS = 'URL_DEL_PANEL_DE_PAGOS'
+// Así empieza el nombre de cada captura de pago en la carpeta privada.
+export const PREFIJO_DE_LA_CAPTURA = 'comprobante-'
 const MENSAJE_SIN_RECIBO =
   'Todavía no tienes tu recibo de pago: cuando te llegue, paga y sube aquí la captura.'
 // Joel (19/12, P20).
@@ -82,7 +84,7 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   const correoDePagos = propiedadObligatoria(propiedades, PROPIEDAD_CORREO_PAGOS)
   const urlDelPanel = propiedadObligatoria(propiedades, PROPIEDAD_URL_DEL_PANEL_DE_PAGOS)
   // Un nombre sin el documento ni el nombre del egresado, como el recibo.
-  const nombre = `comprobante-${Utilities.getUuid()}.${formato}`
+  const nombre = `${PREFIJO_DE_LA_CAPTURA}${Utilities.getUuid()}.${formato}`
   const captura = Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre)
   const carpeta = abrirCarpetaPrivada(propiedades)
   // Dos pestañas a la vez leerían las dos "sin comprobante", y un recibo nuevo de Pagos
