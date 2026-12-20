@@ -463,7 +463,8 @@
 
       // H6: cada archivo se sube por separado, así se puede reemplazar uno sin tocar el otro.
       // datos es lo que va con el archivo, además de la sesión y el contenido.
-      function subirArchivo(formularioDelArchivo, mensajeDelArchivo, funcionDelServidor, datos) {
+      // alSubir corre cuando el servidor lo guardó.
+      function subirArchivo(formularioDelArchivo, mensajeDelArchivo, funcionDelServidor, datos, alSubir) {
         const archivo = formularioDelArchivo.elements.archivo.files[0]
         if (!archivo) {
           mensajeDelArchivo.textContent = 'Elige un archivo antes de subirlo.'
@@ -485,8 +486,10 @@
           const contenido = String(lector.result).split(',')[1] || ''
           const boton = formularioDelArchivo.querySelector('button')
           enviarPaso(boton, mensajeDelArchivo, funcionDelServidor, { sesion, ...datos, contenido }, (respuesta) => {
+            if (!respuesta.subido) return
             // Ya subido, no queda a la vista el nombre del archivo (computadora compartida).
-            if (respuesta.subido) formularioDelArchivo.elements.archivo.value = ''
+            formularioDelArchivo.elements.archivo.value = ''
+            alSubir()
           })
         })
         // Por ejemplo, un archivo de la nube que el celular no llegó a descargar.
@@ -499,20 +502,23 @@
 
       formularioDeIdentidad.addEventListener('submit', (evento) => {
         evento.preventDefault()
-        subirArchivo(formularioDeIdentidad, mensajeDeIdentidad, 'subirDocumento', {
-          cual: 'documentoDeIdentidad',
-        })
+        // Se puede reemplazar: el formulario sigue a la vista.
+        const datos = { cual: 'documentoDeIdentidad' }
+        subirArchivo(formularioDeIdentidad, mensajeDeIdentidad, 'subirDocumento', datos, () => {})
       })
 
       formularioDeFirma.addEventListener('submit', (evento) => {
         evento.preventDefault()
-        subirArchivo(formularioDeFirma, mensajeDeFirma, 'subirDocumento', { cual: 'firma' })
+        subirArchivo(formularioDeFirma, mensajeDeFirma, 'subirDocumento', { cual: 'firma' }, () => {})
       })
 
-      // H10: la captura del pago, para que Pagos la valide.
+      // H10: la captura del pago, para que Pagos la valide. Mientras está en revisión no se
+      // sube otra (pregunta 44): queda solo el mensaje.
       formularioDelComprobante.addEventListener('submit', (evento) => {
         evento.preventDefault()
-        subirArchivo(formularioDelComprobante, mensajeDelComprobante, 'subirComprobanteDePago', {})
+        subirArchivo(formularioDelComprobante, mensajeDelComprobante, 'subirComprobanteDePago', {}, () => {
+          formularioDelComprobante.hidden = true
+        })
       })
 
       // El PDF llega en base64: se arma el archivo en el navegador y se descarga sin

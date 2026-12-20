@@ -1700,7 +1700,7 @@ Pruebas:
 - [x] la página muestra "Sube tu comprobante de pago" solo a quien tiene recibo
 - [x] la página sube la captura y muestra el mensaje; sin archivo o con más de 10 MB lo
       dice sin llamar al servidor
-- [ ] ya subido, la página oculta el formulario y deja el mensaje
+- [x] ya subido, la página oculta el formulario y deja el mensaje
 - [ ] al entrar, la sección del comprobante no muestra el archivo, el mensaje ni el
       formulario oculto de quien usó la página antes (computadora compartida)
 

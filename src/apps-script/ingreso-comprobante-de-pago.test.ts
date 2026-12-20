@@ -120,3 +120,31 @@ test('la página sube la captura del pago y muestra el mensaje; sin archivo o co
   assert.equal(textoDe(dom, 'mensaje-de-comprobante-de-pago'), COMPROBANTE_SUBIDO.mensaje)
   dom.window.close()
 })
+
+test('ya subido el comprobante, la página oculta el formulario y deja el mensaje; si no se subió, el formulario sigue', async () => {
+  // Mientras está en revisión no se sube otro (pregunta 44).
+  let respuesta: unknown = {
+    subido: false,
+    mensaje: 'La captura de tu pago debe ser una imagen PNG o JPG. Elige otro archivo.',
+  }
+  const dom = abrirPaginaConServidor(
+    servidorQueResponde(() => BIENVENIDA_CON_RECIBO, { subirComprobanteDePago: () => respuesta }),
+  )
+  const formulario = () =>
+    dom.window.document.querySelector<HTMLFormElement>('#formulario-de-comprobante-de-pago')
+  ingresar(dom, '00000000', '15/03/1990')
+
+  elegirArchivo(dom, 'archivo-de-comprobante-de-pago', CAPTURA_DEL_PAGO, 'pago.png', 'image/png')
+  subirComprobante(dom)
+  await esperarHasta(() => textoDe(dom, 'mensaje-de-comprobante-de-pago') === (respuesta as { mensaje: string }).mensaje)
+  const trasElRechazo = formulario()?.hidden
+  respuesta = COMPROBANTE_SUBIDO
+  elegirArchivo(dom, 'archivo-de-comprobante-de-pago', CAPTURA_DEL_PAGO, 'pago.png', 'image/png')
+  subirComprobante(dom)
+  await esperarHasta(() => textoDe(dom, 'mensaje-de-comprobante-de-pago') === COMPROBANTE_SUBIDO.mensaje)
+
+  assert.equal(trasElRechazo, false)
+  assert.equal(formulario()?.hidden, true)
+  assert.equal(dom.window.document.querySelector<HTMLElement>('#subir-comprobante-de-pago')?.hidden, false)
+  dom.window.close()
+})
