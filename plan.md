@@ -1730,7 +1730,7 @@ Antes de publicar (no entra en esta historia):
   vista previa de Drive), nunca como página ni descarga directa (revisión de seguridad).
 - Preguntas para la universidad: ver la 45.
 
-#### H11 Validar el comprobante (historia actual)
+#### H11 Validar el comprobante (historia actual: falta solo Canvas en el T3, pregunta 38)
 
 Como asistente de pagos, quiero marcar un comprobante como válido o no válido, para que el
 egresado quede inscrito o sepa qué corregir.
