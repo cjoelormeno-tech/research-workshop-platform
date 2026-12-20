@@ -130,6 +130,7 @@
               <th>Recibo</th>
               <th>Subido el</th>
               <th>Captura del pago</th>
+              <th>Revisión</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -388,6 +389,32 @@
         return td
       }
 
+      // H11: el asistente marca la captura que vio (idDelArchivo): si otro asistente ya la
+      // revisó o el egresado subió otra, el servidor no la marca.
+      function celdaDeLaRevision(enRevision) {
+        const boton = document.createElement('button')
+        boton.id = 'marcar-valido-' + enRevision.documento
+        boton.type = 'button'
+        boton.textContent = 'Marcar válido'
+        const mensaje = document.createElement('p')
+        mensaje.id = 'mensaje-de-la-revision-' + enRevision.documento
+        mensaje.setAttribute('role', 'status')
+        boton.addEventListener('click', () => {
+          google.script.run
+            .withSuccessHandler((respuesta) => {
+              mensaje.textContent = respuesta.mensaje
+            })
+            .marcarComprobanteValido({
+              documento: enRevision.documento,
+              idDelArchivo: enRevision.idDelArchivo,
+            })
+        })
+        const td = document.createElement('td')
+        td.className = 'accion'
+        td.append(boton, mensaje)
+        return td
+      }
+
       function celdasDelPreinscrito(preinscrito) {
         return [
           celda(preinscrito.documento),
@@ -454,6 +481,7 @@
                   celda(enRevision.numeroDeRecibo),
                   celda(enRevision.subidoEl),
                   celdaDeLaCaptura(enRevision.documento),
+                  celdaDeLaRevision(enRevision),
                 )
                 return fila
               }),

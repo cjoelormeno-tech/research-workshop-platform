@@ -48,10 +48,13 @@ const PANEL_CON_UNA_CAPTURA_EN_REVISION = {
       comprobante: { tipo: 'boleta' },
       numeroDeRecibo: 'B001-0000005',
       subidoEl: '22 de diciembre de 2026',
+      idDelArchivo: 'id-de-la-captura-ficticia',
     },
   ],
   conDeuda: [],
 }
+
+const VALIDADO = 'El pago quedó validado: el egresado ya está inscrito.'
 
 const PDF_DEL_RECIBO = [...Buffer.from('%PDF-1.7\nrecibo ficticio')]
 const CAPTURA_DE_LA_DEUDA = [...Buffer.from('%PDF-1.7\ncaptura ficticia de SAP')]
@@ -284,6 +287,31 @@ test('si la captura no se puede ver (ya revisada, no es una imagen o sin conexi�
     'No pudimos traer la captura. Revisa tu conexión e inténtalo de nuevo.',
   )
   sinConexion.window.close()
+})
+
+test('la página del panel deja marcar válida la captura que vio el asistente', async () => {
+  // H11: con el ID de la captura, el servidor no marca otra que haya llegado mientras tanto.
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      marcarComprobanteValido: (datos) => {
+        recibidos.push(datos)
+        return { marcado: true, mensaje: VALIDADO }
+      },
+    }),
+  )
+  const boton = dom.window.document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!
+  assert.equal(boton.textContent, 'Marcar válido')
+
+  boton.click()
+  await esperarHasta(() => recibidos.length === 1)
+
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    { documento: '00000005', idDelArchivo: 'id-de-la-captura-ficticia' },
+  ])
+  assert.equal(textoDe(dom, 'mensaje-de-la-revision-00000005'), VALIDADO)
+  dom.window.close()
 })
 
 test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mensaje a la vista', async () => {

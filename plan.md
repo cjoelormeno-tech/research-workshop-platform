@@ -1809,7 +1809,7 @@ Pruebas:
 - [x] la página del panel muestra la fecha de subida en "Comprobante en revisión"
 - [x] el panel envía con cada captura en revisión su ID, para que la página lo devuelva al
       marcarla
-- [ ] la página del panel deja marcar válida la captura que vio el asistente
+- [x] la página del panel deja marcar válida la captura que vio el asistente
 - [ ] mientras marca válido, el botón queda desactivado, y si el servidor falla la página lo
       dice
 - [ ] la página del panel deja marcar no válido con la lista de motivos (y el texto de "Otro")
