@@ -446,7 +446,8 @@
       })
 
       // H6: cada archivo se sube por separado, así se puede reemplazar uno sin tocar el otro.
-      function subirArchivo(formularioDelArchivo, mensajeDelArchivo, cual) {
+      // datos es lo que va con el archivo, además de la sesión y el contenido.
+      function subirArchivo(formularioDelArchivo, mensajeDelArchivo, funcionDelServidor, datos) {
         const archivo = formularioDelArchivo.elements.archivo.files[0]
         if (!archivo) {
           mensajeDelArchivo.textContent = 'Elige un archivo antes de subirlo.'
@@ -467,7 +468,7 @@
           // reconoce el servidor.
           const contenido = String(lector.result).split(',')[1] || ''
           const boton = formularioDelArchivo.querySelector('button')
-          enviarPaso(boton, mensajeDelArchivo, 'subirDocumento', { sesion, cual, contenido }, (respuesta) => {
+          enviarPaso(boton, mensajeDelArchivo, funcionDelServidor, { sesion, ...datos, contenido }, (respuesta) => {
             // Ya subido, no queda a la vista el nombre del archivo (computadora compartida).
             if (respuesta.subido) formularioDelArchivo.elements.archivo.value = ''
           })
@@ -482,12 +483,14 @@
 
       formularioDeIdentidad.addEventListener('submit', (evento) => {
         evento.preventDefault()
-        subirArchivo(formularioDeIdentidad, mensajeDeIdentidad, 'documentoDeIdentidad')
+        subirArchivo(formularioDeIdentidad, mensajeDeIdentidad, 'subirDocumento', {
+          cual: 'documentoDeIdentidad',
+        })
       })
 
       formularioDeFirma.addEventListener('submit', (evento) => {
         evento.preventDefault()
-        subirArchivo(formularioDeFirma, mensajeDeFirma, 'firma')
+        subirArchivo(formularioDeFirma, mensajeDeFirma, 'subirDocumento', { cual: 'firma' })
       })
 
       // El PDF llega en base64: se arma el archivo en el navegador y se descarga sin
