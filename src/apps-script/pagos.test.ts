@@ -228,6 +228,37 @@ test('la página del panel muestra "Ver captura" y la captura como imagen', asyn
   dom.window.close()
 })
 
+test('si la captura no se puede ver (ya revisada, no es una imagen o sin conexión), la página lo dice', async () => {
+  const yaRevisada = 'Ese egresado ya no tiene una captura en revisión. Vuelve a cargar la página.'
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      verComprobanteDePago: () => ({ visto: false, mensaje: yaRevisada }),
+    }),
+  )
+  dom.window.document.querySelector<HTMLButtonElement>('#ver-captura-00000005')!.click()
+  await esperarHasta(() => textoDe(dom, 'mensaje-de-la-captura-00000005') !== '')
+
+  assert.equal(textoDe(dom, 'mensaje-de-la-captura-00000005'), yaRevisada)
+  assert.equal(dom.window.document.querySelector('#en-revision img'), null)
+  dom.window.close()
+
+  const servidor = servidorQueTarda('verComprobanteDePago', {
+    abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+  })
+  const sinConexion = abrirPanelConServidor(servidor.run)
+  sinConexion.window.document.querySelector<HTMLButtonElement>('#ver-captura-00000005')!.click()
+  await esperarHasta(() => servidor.llamadas.length === 1)
+
+  servidor.llamadas[0]?.fallar(new Error('Sin conexión'))
+
+  assert.equal(
+    textoDe(sinConexion, 'mensaje-de-la-captura-00000005'),
+    'No pudimos traer la captura. Revisa tu conexión e inténtalo de nuevo.',
+  )
+  sinConexion.window.close()
+})
+
 test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mensaje a la vista', async () => {
   let emitido = false
   const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes

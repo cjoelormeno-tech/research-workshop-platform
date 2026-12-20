@@ -360,19 +360,30 @@
         boton.type = 'button'
         boton.textContent = 'Ver captura'
         const captura = document.createElement('div')
+        const mensaje = document.createElement('p')
+        mensaje.id = 'mensaje-de-la-captura-' + documento
+        mensaje.setAttribute('role', 'status')
         boton.addEventListener('click', () => {
           google.script.run
             .withSuccessHandler((respuesta) => {
+              if (!respuesta.visto) {
+                mensaje.textContent = respuesta.mensaje
+                return
+              }
               const imagen = document.createElement('img')
               imagen.alt = 'Captura del pago'
               imagen.src = 'data:' + respuesta.tipo + ';base64,' + respuesta.contenido
               captura.replaceChildren(imagen)
             })
+            .withFailureHandler(() => {
+              mensaje.textContent =
+                'No pudimos traer la captura. Revisa tu conexión e inténtalo de nuevo.'
+            })
             .verComprobanteDePago({ documento })
         })
         const td = document.createElement('td')
         td.className = 'accion'
-        td.append(boton, captura)
+        td.append(boton, mensaje, captura)
         return td
       }
 
