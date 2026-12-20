@@ -312,6 +312,25 @@ test('subirRecibo no reemplaza el recibo de quien ya subió su comprobante', asy
   assert.equal(google.correosEnviados.length, 0)
 })
 
+test('anota el comprobante con el número del recibo vigente al tomar el candado', async () => {
+  // Pagos reemplaza el recibo mientras el egresado sube su captura: la fila y el aviso llevan
+  // el nuevo, el mismo que ve el panel.
+  const google = googleConUnRecibo()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: FECHA_DE_NACIMIENTO })
+  const { candado, filasDeRecibos } = google
+  const { waitLock } = candado
+  candado.waitLock = (espera: number) => {
+    filasDeRecibos.push(['00000000', 'B001-0000002', 'id-ficticio-2', AHORA_DE_PRUEBA, 'pagos@example.com'])
+    waitLock(espera)
+  }
+
+  contexto.subirComprobanteDePago({ sesion, contenido: CAPTURA_DEL_PAGO })
+
+  assert.equal(google.filasDeComprobantesDePago[1]?.[1], 'B001-0000002')
+  assert.ok(google.correosEnviados[0]?.body.includes('recibo B001-0000002'), google.correosEnviados[0]?.body)
+})
+
 test('subirComprobanteDePago rechaza datos manipulados', async () => {
   // Lo que llega del navegador puede venir manipulado.
   const google = googleConUnRecibo()

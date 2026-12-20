@@ -45,66 +45,70 @@ export function subirComprobanteDePago(datos: unknown): RespuestaDeSubida {
     return { subido: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
   }
   const propiedades = PropertiesService.getScriptProperties()
-  const numeroDeRecibo = recibosVigentes(abrirRecibos(propiedades)).get(documento)
-  if (numeroDeRecibo === undefined) return { subido: false, mensaje: MENSAJE_SIN_RECIBO }
+  const recibos = abrirRecibos(propiedades)
+  if (!recibosVigentes(recibos).has(documento)) return { subido: false, mensaje: MENSAJE_SIN_RECIBO }
   const bytes = Utilities.base64Decode(solicitud.contenido)
   const revision = revisarArchivo('comprobanteDePago', bytes)
   if (!revision.valido) return { subido: false, mensaje: revision.mensaje }
   const { formato } = revision
   // Lo que necesita el aviso a Pagos se lee antes de guardar: si falta algo, no queda un
   // comprobante subido del que Pagos no se entera.
-  const aviso = avisoDelComprobanteDePago(
-    egresadoAlDia(propiedades, documento),
-    numeroDeRecibo,
-    propiedadObligatoria(propiedades, PROPIEDAD_CORREO_PAGOS),
-    propiedadObligatoria(propiedades, PROPIEDAD_URL_DEL_PANEL_DE_PAGOS),
-  )
+  const egresado = egresadoAlDia(propiedades, documento)
+  const correoDePagos = propiedadObligatoria(propiedades, PROPIEDAD_CORREO_PAGOS)
+  const urlDelPanel = propiedadObligatoria(propiedades, PROPIEDAD_URL_DEL_PANEL_DE_PAGOS)
   // Un nombre sin el documento ni el nombre del egresado, como el recibo.
   const nombre = `comprobante-${Utilities.getUuid()}.${formato}`
   const captura = Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre)
   const comprobantes = abrirComprobantesDePago(propiedades)
   const carpeta = abrirCarpetaPrivada(propiedades)
-  // Dos pestañas a la vez leerían las dos "sin comprobante": de la lectura a la fila, de a
-  // una subida.
+  // Dos pestañas a la vez leerían las dos "sin comprobante", y un recibo nuevo de Pagos
+  // podría cruzarse con la captura: de la lectura a la fila, de a una acción.
   const candado = LockService.getScriptLock()
   candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
-  let guardado: boolean
+  let numeroDeRecibo: string | null
   try {
-    guardado = guardarSiNoHayOtro(comprobantes, carpeta, { documento, numeroDeRecibo, captura })
+    numeroDeRecibo = guardarSiNoHayOtro(recibos, comprobantes, carpeta, { documento, captura })
   } finally {
     candado.releaseLock()
   }
-  if (!guardado) return { subido: false, mensaje: MENSAJE_YA_EN_REVISION }
+  if (numeroDeRecibo === null) return { subido: false, mensaje: MENSAJE_YA_EN_REVISION }
   // Fuera del candado: enviar correos tarda. Si el aviso no sale, el comprobante igual
   // queda: Pagos lo ve en el panel.
-  enviarSinDetenerse(aviso, 'el aviso a Pagos del comprobante')
+  enviarSinDetenerse(
+    avisoDelComprobanteDePago(egresado, numeroDeRecibo, correoDePagos, urlDelPanel),
+    'el aviso a Pagos del comprobante',
+  )
   return { subido: true, mensaje: MENSAJE_COMPROBANTE_SUBIDO }
 }
 
 type ComprobantePorGuardar = {
   readonly documento: string
-  readonly numeroDeRecibo: string
   readonly captura: GoogleAppsScript.Base.Blob
 }
 
-// Con el candado puesto: guarda la captura y la anota, salvo que ya haya una en revisión.
+// Con el candado puesto: guarda la captura y la anota con el número del recibo vigente, que
+// devuelve. Si ya hay una en revisión, no guarda nada y devuelve null.
 function guardarSiNoHayOtro(
+  recibos: GoogleAppsScript.Spreadsheet.Sheet,
   comprobantes: GoogleAppsScript.Spreadsheet.Sheet,
   carpeta: GoogleAppsScript.Drive.Folder,
   comprobante: ComprobantePorGuardar,
-): boolean {
-  if (comprobantesEnRevision(comprobantes).has(comprobante.documento)) return false
+): string | null {
+  if (comprobantesEnRevision(comprobantes).has(comprobante.documento)) return null
+  const numeroDeRecibo = recibosVigentes(recibos).get(comprobante.documento)
+  // Las filas de Recibos solo se agregan: quien tenía recibo al llegar lo sigue teniendo.
+  if (numeroDeRecibo === undefined) throw new Error('El egresado de la sesión perdió su recibo.')
   const archivo = carpeta.createFile(comprobante.captura)
   const [titulos = []] = comprobantes.getDataRange().getValues()
   comprobantes.appendRow(
     filaDelComprobanteDePago(titulos, {
       documento: comprobante.documento,
-      numeroDeRecibo: comprobante.numeroDeRecibo,
+      numeroDeRecibo,
       idDelArchivo: archivo.getId(),
       fecha: new Date(),
     }),
   )
-  return true
+  return numeroDeRecibo
 }
 
 // Lo que llega del navegador puede venir manipulado: el código de sesión y el archivo en
