@@ -1776,6 +1776,7 @@ Pruebas:
       lo dice
 - [x] verComprobanteDePago solo entrega imágenes PNG o JPG (si la hoja apunta a otro
       archivo, no lo entrega)
+- [ ] verComprobanteDePago no entrega una captura que Pagos ya revisó
 - [x] marcar válido no deja a una cuenta no autorizada, ni con datos manipulados
 - [x] marcar válido acepta un ID de Drive del largo real (44 caracteres; el doble usa
       ID más cortos)
