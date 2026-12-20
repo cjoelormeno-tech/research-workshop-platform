@@ -110,6 +110,31 @@ test('marcar válido deja al egresado inscrito: anota quién, cuándo y el resul
   ])
 })
 
+test('marcar válido no deja a una cuenta no autorizada, ni con datos manipulados', async () => {
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  const manipulados = [
+    null,
+    'texto',
+    { documento: 42, idDelArchivo: 'id-de-una-captura-ficticia' },
+    { documento: '00000000' },
+    { documento: '00000000', idDelArchivo: 'x'.repeat(200) },
+  ].map((datos) => comoLoRecibeElNavegador(contexto.marcarComprobanteValido(datos)))
+  google.cuentaQueEntra.correo = 'otra-cuenta@example.com'
+  const sinAcceso = contexto.marcarComprobanteValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+  })
+
+  const ilegible = { marcado: false, mensaje: 'No pudimos leer la solicitud. Vuelve a cargar la página.' }
+  assert.deepEqual(manipulados, [ilegible, ilegible, ilegible, ilegible, ilegible])
+  assert.deepEqual(comoLoRecibeElNavegador(sinAcceso), { marcado: false, mensaje: 'Sin acceso' })
+  assert.equal(google.filasDeValidacionesDePago.length, 1)
+  assert.equal(google.correosEnviados.length, 0)
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()

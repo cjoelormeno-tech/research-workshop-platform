@@ -3,7 +3,7 @@
 import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { filaDeLaValidacion } from '../pagos/validaciones-de-pago.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
-import { abrirComprobantesDePago, abrirValidacionesDePago } from './compartido.ts'
+import { abrirComprobantesDePago, abrirValidacionesDePago, esTextoCorto } from './compartido.ts'
 import {
   cuentaDePagos,
   leerDocumentoDeLaSolicitud,
@@ -12,6 +12,8 @@ import {
 } from './paso-panel-de-pagos.ts'
 import { TIPOS_MIME } from './paso-subir-documentos.ts'
 
+// Los ID de Drive miden hoy entre 33 y 44 caracteres: con margen.
+const LONGITUD_MAXIMA_DEL_ID_DE_DRIVE = 100
 const MENSAJE_SIN_CAPTURA_EN_REVISION =
   'Ese egresado ya no tiene una captura en revisión. Vuelve a cargar la página.'
 const MENSAJE_NO_ES_UNA_IMAGEN =
@@ -29,13 +31,25 @@ export function marcarComprobanteValido(datos: unknown): RespuestaDeLaMarca {
   const propiedades = PropertiesService.getScriptProperties()
   const cuenta = cuentaDePagos(propiedades)
   if (cuenta === null) return { marcado: false, mensaje: SIN_ACCESO.mensaje }
-  const { documento, idDelArchivo } = datos as { documento: string; idDelArchivo: string }
+  const solicitud = leerSolicitudDeRevision(datos)
+  if (solicitud === null) return { marcado: false, mensaje: MENSAJE_SOLICITUD_ILEGIBLE }
+  const { documento, idDelArchivo } = solicitud
   const validaciones = abrirValidacionesDePago(propiedades)
   const [titulos = []] = validaciones.getDataRange().getValues()
   validaciones.appendRow(
     filaDeLaValidacion(titulos, { documento, idDelArchivo, fecha: new Date(), cuenta }),
   )
   return { marcado: true, mensaje: 'El pago quedó validado: el egresado ya está inscrito.' }
+}
+
+// La página envía el documento y el ID de la captura que vio el asistente. Lo que llega del
+// navegador puede venir manipulado, aun desde una cuenta autorizada.
+function leerSolicitudDeRevision(datos: unknown): { documento: string; idDelArchivo: string } | null {
+  const documento = leerDocumentoDeLaSolicitud(datos)
+  if (documento === null) return null
+  const { idDelArchivo } = datos as Record<string, unknown>
+  if (!esTextoCorto(idDelArchivo, LONGITUD_MAXIMA_DEL_ID_DE_DRIVE)) return null
+  return { documento, idDelArchivo }
 }
 
 // La captura la lee el servidor, con la cuenta dueña: así Pagos no necesita acceso a la
