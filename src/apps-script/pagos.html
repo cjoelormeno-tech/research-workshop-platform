@@ -62,6 +62,11 @@
         border: 1px solid #9ca3af;
         border-radius: 0.5rem;
       }
+      img {
+        display: block;
+        max-width: 100%;
+        margin-top: 0.75rem;
+      }
       button {
         margin-top: 0.75rem;
         padding: 0.5rem 1rem;
@@ -123,6 +128,7 @@
               <th>Preinscrito el</th>
               <th>Comprobante</th>
               <th>Recibo</th>
+              <th>Captura del pago</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -346,6 +352,30 @@
         return fila
       }
 
+      // H11: el servidor lee la captura de la carpeta privada y la página la muestra solo
+      // como imagen, sin abrir el archivo.
+      function celdaDeLaCaptura(documento) {
+        const boton = document.createElement('button')
+        boton.id = 'ver-captura-' + documento
+        boton.type = 'button'
+        boton.textContent = 'Ver captura'
+        const captura = document.createElement('div')
+        boton.addEventListener('click', () => {
+          google.script.run
+            .withSuccessHandler((respuesta) => {
+              const imagen = document.createElement('img')
+              imagen.alt = 'Captura del pago'
+              imagen.src = 'data:' + respuesta.tipo + ';base64,' + respuesta.contenido
+              captura.replaceChildren(imagen)
+            })
+            .verComprobanteDePago({ documento })
+        })
+        const td = document.createElement('td')
+        td.className = 'accion'
+        td.append(boton, captura)
+        return td
+      }
+
       function celdasDelPreinscrito(preinscrito) {
         return [
           celda(preinscrito.documento),
@@ -407,7 +437,11 @@
               seccionEnRevision,
               respuesta.enRevision.map((enRevision) => {
                 const fila = document.createElement('tr')
-                fila.append(...celdasDelPreinscrito(enRevision), celda(enRevision.numeroDeRecibo))
+                fila.append(
+                  ...celdasDelPreinscrito(enRevision),
+                  celda(enRevision.numeroDeRecibo),
+                  celdaDeLaCaptura(enRevision.documento),
+                )
                 return fila
               }),
             )

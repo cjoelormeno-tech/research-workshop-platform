@@ -1803,7 +1803,7 @@ Pruebas:
       intente)
 - [x] después de uno no válido, Pagos puede reemplazar el recibo desde "Con recibo emitido"
       (por ejemplo, si no correspondía; pregunta 46)
-- [ ] la página del panel muestra "Ver captura" y la captura como imagen
+- [x] la página del panel muestra "Ver captura" y la captura como imagen
 - [ ] la página del panel deja marcar válido; mientras marca, el botón queda desactivado, y
       si falla lo dice
 - [ ] la página del panel deja marcar no válido con la lista de motivos (y el texto de "Otro")

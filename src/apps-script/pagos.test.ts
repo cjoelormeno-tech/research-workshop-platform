@@ -35,8 +35,27 @@ const PANEL_CON_DOS_PENDIENTES = {
   conDeuda: [],
 }
 
+// H11: un egresado ficticio con la captura de su pago en revisión.
+const PANEL_CON_UNA_CAPTURA_EN_REVISION = {
+  autorizado: true,
+  pendientes: [],
+  conRecibo: [],
+  enRevision: [
+    {
+      documento: '00000005',
+      nombre: 'Egresada Cinco Ficticia',
+      preinscritoEl: '21 de diciembre de 2026',
+      comprobante: { tipo: 'boleta' },
+      numeroDeRecibo: 'B001-0000005',
+      subidoEl: '22 de diciembre de 2026',
+    },
+  ],
+  conDeuda: [],
+}
+
 const PDF_DEL_RECIBO = [...Buffer.from('%PDF-1.7\nrecibo ficticio')]
 const CAPTURA_DE_LA_DEUDA = [...Buffer.from('%PDF-1.7\ncaptura ficticia de SAP')]
+const CAPTURA_DEL_PAGO = [...Buffer.from('\x89PNG\r\n\x1a\npago ficticio', 'latin1')]
 
 // Las celdas de datos de cada fila de la tabla de esa sección, sin las de los formularios.
 function filasDe(dom: JSDOM, seccion: string): string[][] {
@@ -180,6 +199,32 @@ test('la página del panel muestra la lista "Comprobante en revisión", con el n
     ['00000005', 'Egresada Cinco Ficticia', '21 de diciembre de 2026', 'Boleta', 'B001-0000005'],
   ])
   assert.equal(document.querySelector('#en-revision form'), null)
+  dom.window.close()
+})
+
+test('la página del panel muestra "Ver captura" y la captura como imagen', async () => {
+  // H11: el servidor lee la captura, así Pagos no necesita acceso a la carpeta privada.
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      verComprobanteDePago: (datos) => {
+        recibidos.push(datos)
+        return { visto: true, tipo: 'image/png', contenido: enBase64(CAPTURA_DEL_PAGO) }
+      },
+    }),
+  )
+  const { document } = dom.window
+  const boton = document.querySelector<HTMLButtonElement>('#ver-captura-00000005')!
+  assert.equal(boton.textContent, 'Ver captura')
+
+  boton.click()
+  await esperarHasta(() => recibidos.length === 1)
+
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [{ documento: '00000005' }])
+  const imagen = document.querySelector<HTMLImageElement>('#en-revision img')
+  assert.equal(imagen?.getAttribute('src'), `data:image/png;base64,${enBase64(CAPTURA_DEL_PAGO)}`)
+  assert.equal(imagen?.alt, 'Captura del pago')
   dom.window.close()
 })
 
