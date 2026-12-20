@@ -57,6 +57,12 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   const propiedades = PropertiesService.getScriptProperties()
   const recibos = abrirRecibos(propiedades)
   if (!recibosVigentes(recibos).has(documento)) return { subido: false, mensaje: MENSAJE_SIN_RECIBO }
+  // Antes de leer el archivo y de tomar el candado, que comparte toda la app. Con el candado
+  // se vuelve a revisar, por si llegan dos a la vez.
+  const comprobantes = abrirComprobantesDePago(propiedades)
+  if (comprobantesEnRevision(comprobantes).has(documento)) {
+    return { subido: false, mensaje: MENSAJE_YA_EN_REVISION }
+  }
   const bytes = Utilities.base64Decode(solicitud.contenido)
   const revision = revisarArchivo('comprobanteDePago', bytes)
   if (!revision.valido) return { subido: false, mensaje: revision.mensaje }
@@ -69,7 +75,6 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   // Un nombre sin el documento ni el nombre del egresado, como el recibo.
   const nombre = `comprobante-${Utilities.getUuid()}.${formato}`
   const captura = Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre)
-  const comprobantes = abrirComprobantesDePago(propiedades)
   const carpeta = abrirCarpetaPrivada(propiedades)
   // Dos pestañas a la vez leerían las dos "sin comprobante", y un recibo nuevo de Pagos
   // podría cruzarse con la captura: de la lectura a la fila, de a una acción.

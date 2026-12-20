@@ -407,6 +407,41 @@ test('si no se puede anotar la fila, la captura va a la papelera y no se avisa a
   assert.equal(google.correosEnviados.length, 0)
 })
 
+test('con el comprobante ya en revisión, responde sin leer el archivo ni tomar el candado', async () => {
+  // Llamadas repetidas desde la consola no gastan cuota ni hacen esperar a los demás.
+  const google = googleConUnRecibo()
+  google.filasDeComprobantesDePago.push(['00000000', 'B001-0000001', 'id-ficticio-1', AHORA_DE_PRUEBA])
+  let decodificaciones = 0
+  const { base64Decode } = google.globales.Utilities
+  const contexto = await cargarPaquete({
+    ...google.globales,
+    Utilities: {
+      ...google.globales.Utilities,
+      base64Decode(texto: string) {
+        decodificaciones += 1
+        return base64Decode(texto)
+      },
+    },
+  })
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: FECHA_DE_NACIMIENTO })
+  let candadosTomados = 0
+  const { waitLock } = google.candado
+  google.candado.waitLock = (espera: number) => {
+    candadosTomados += 1
+    waitLock(espera)
+  }
+
+  const respuesta = contexto.subirComprobanteDePago({ sesion, contenido: CAPTURA_DEL_PAGO })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    subido: false,
+    mensaje:
+      'Ya recibimos la captura de tu pago y está en revisión. Si te equivocaste de captura, ' +
+      'escríbenos por WhatsApp.',
+  })
+  assert.deepEqual({ decodificaciones, candadosTomados }, { decodificaciones: 0, candadosTomados: 0 })
+})
+
 test('subirComprobanteDePago rechaza datos manipulados', async () => {
   // Lo que llega del navegador puede venir manipulado.
   const google = googleConUnRecibo()
