@@ -1784,6 +1784,9 @@ Pruebas:
 - [x] marcar válido envía el correo T3 con los próximos pasos (inicio del taller, grupos y
       el comprobante boleta o factura en 1 día hábil desde Pagos)
 - [ ] si el correo T3 no sale, no lo anota y el panel lo dice
+- [ ] marcar válido después del cierre (el 04/02 o más tarde, P38) envía el T3 con el inicio
+      del taller de la convocatoria del egresado (hoy falla: después del cierre no hay
+      convocatoria vigente)
 - [ ] si otro asistente ya revisó esa captura, o el egresado subió otra, no la marca y pide
       recargar (candado)
 - [ ] si a la pestaña "Validaciones de pago" le falta una columna, no envía el correo
