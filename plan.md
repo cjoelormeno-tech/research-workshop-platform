@@ -1781,7 +1781,7 @@ Pruebas:
       ID más cortos)
 - [x] marcar válido deja al egresado inscrito: anota quién, cuándo y el resultado
 - [x] el inscrito sale de "en revisión" y el panel lo lista en "Inscritos"
-- [ ] marcar válido envía el correo T3 con los próximos pasos (inicio del taller, grupos y
+- [x] marcar válido envía el correo T3 con los próximos pasos (inicio del taller, grupos y
       el comprobante boleta o factura en 1 día hábil desde Pagos)
 - [ ] si el correo T3 no sale, no lo anota y el panel lo dice
 - [ ] si otro asistente ya revisó esa captura, o el egresado subió otra, no la marca y pide

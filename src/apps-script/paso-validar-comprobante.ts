@@ -1,9 +1,17 @@
 // H11: desde el panel de pagos, el asistente revisa la captura del pago que subió el
 // egresado y la marca válida o no válida. Solo las cuentas de Pagos.
 import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
+import { correoDeLaInscripcion } from '../pagos/correo-de-la-inscripcion.ts'
 import { filaDeLaValidacion } from '../pagos/validaciones-de-pago.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
-import { abrirComprobantesDePago, abrirValidacionesDePago, esTextoCorto } from './compartido.ts'
+import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
+import {
+  abrirComprobantesDePago,
+  abrirValidacionesDePago,
+  egresadoAlDia,
+  esTextoCorto,
+} from './compartido.ts'
+import { enviarCorreo } from './correo.ts'
 import {
   cuentaDePagos,
   leerDocumentoDeLaSolicitud,
@@ -34,6 +42,10 @@ export function marcarComprobanteValido(datos: unknown): RespuestaDeLaMarca {
   const solicitud = leerSolicitudDeRevision(datos)
   if (solicitud === null) return { marcado: false, mensaje: MENSAJE_SOLICITUD_ILEGIBLE }
   const { documento, idDelArchivo } = solicitud
+  const egresado = egresadoAlDia(propiedades, documento)
+  const fechas = leerFechasDeLaConvocatoriaVigente()
+  if (!fechas) throw new Error('No hay una convocatoria vigente en BD_Calendario.')
+  enviarCorreo(correoDeLaInscripcion(egresado, fechas))
   const validaciones = abrirValidacionesDePago(propiedades)
   const [titulos = []] = validaciones.getDataRange().getValues()
   validaciones.appendRow(

@@ -176,6 +176,32 @@ test('el inscrito sale de "en revisión" y el panel lo lista en "Inscritos"', as
   )
 })
 
+test('marcar válido envía el correo T3 con los próximos pasos', async () => {
+  // Borrador B5 (Joel, 19/12, P23), con la frase de P11 y los grupos de P43.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.marcarComprobanteValido({ documento: '00000000', idDelArchivo: 'id-de-una-captura-ficticia' })
+
+  assert.equal(google.correosEnviados.length, 1)
+  const [correo] = google.correosEnviados
+  assert.equal(correo?.to, 'egresada@example.com')
+  assert.equal(correo?.subject, 'Tu inscripción al Taller Trabajo de Investigación está completa')
+  for (const frase of [
+    'Hola, Egresada de Prueba: validamos tu pago y tu inscripción quedó completa.',
+    'Recibirás tu comprobante de pago (boleta o factura) como máximo en 1 día hábil, desde el ' +
+      'correo pagos@usmpvirtual.edu.pe.',
+    'El taller empieza el lunes 8 de febrero de 2027.',
+    'El trabajo se hace en grupos de mínimo dos integrantes: los arma la coordinación o el ' +
+      'docente en la primera semana.',
+    'Si tienes dudas, escríbenos por WhatsApp.',
+    'Atentamente,',
+  ]) {
+    assert.ok(correo?.body.includes(frase), `el correo dice "${frase}":\n${correo?.body}`)
+  }
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()
