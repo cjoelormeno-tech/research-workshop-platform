@@ -201,6 +201,15 @@
         ].join('\n')
       }
 
+      // Donde la página responde a una acción del asistente (role="status": el lector de
+      // pantalla lo anuncia).
+      function mensajeDeEstado(id) {
+        const mensaje = document.createElement('p')
+        mensaje.id = id
+        mensaje.setAttribute('role', 'status')
+        return mensaje
+      }
+
       function campo(id, etiqueta, tipo) {
         const label = document.createElement('label')
         label.htmlFor = id
@@ -230,9 +239,7 @@
         archivo.accept = '.pdf,.png,.jpg,.jpeg'
         const boton = document.createElement('button')
         boton.textContent = textoDelBoton
-        const mensaje = document.createElement('p')
-        mensaje.id = 'mensaje-del-recibo-' + documento
-        mensaje.setAttribute('role', 'status')
+        const mensaje = mensajeDeEstado('mensaje-del-recibo-' + documento)
         formulario.append(etiquetaDelNumero, numero, etiquetaDelArchivo, archivo, boton, mensaje)
         formulario.addEventListener('submit', (evento) => {
           evento.preventDefault()
@@ -291,9 +298,7 @@
         archivo.accept = '.pdf,.png,.jpg,.jpeg'
         const boton = document.createElement('button')
         boton.textContent = 'Marcar con deuda'
-        const mensaje = document.createElement('p')
-        mensaje.id = 'mensaje-de-la-deuda-' + documento
-        mensaje.setAttribute('role', 'status')
+        const mensaje = mensajeDeEstado('mensaje-de-la-deuda-' + documento)
         formulario.append(etiqueta, archivo, boton, mensaje)
         formulario.addEventListener('submit', (evento) => {
           evento.preventDefault()
@@ -345,9 +350,7 @@
         boton.id = 'marcar-sin-deuda-' + preinscrito.documento
         boton.type = 'button'
         boton.textContent = 'Marcar sin deuda'
-        const mensaje = document.createElement('p')
-        mensaje.id = 'mensaje-de-la-deuda-' + preinscrito.documento
-        mensaje.setAttribute('role', 'status')
+        const mensaje = mensajeDeEstado('mensaje-de-la-deuda-' + preinscrito.documento)
         boton.addEventListener('click', () => {
           boton.disabled = true
           google.script.run
@@ -381,9 +384,7 @@
         boton.type = 'button'
         boton.textContent = 'Ver captura'
         const captura = document.createElement('div')
-        const mensaje = document.createElement('p')
-        mensaje.id = 'mensaje-de-la-captura-' + documento
-        mensaje.setAttribute('role', 'status')
+        const mensaje = mensajeDeEstado('mensaje-de-la-captura-' + documento)
         boton.addEventListener('click', () => {
           google.script.run
             .withSuccessHandler((respuesta) => {
@@ -415,9 +416,7 @@
         boton.id = 'marcar-valido-' + enRevision.documento
         boton.type = 'button'
         boton.textContent = 'Marcar válido'
-        const mensaje = document.createElement('p')
-        mensaje.id = 'mensaje-de-la-revision-' + enRevision.documento
-        mensaje.setAttribute('role', 'status')
+        const mensaje = mensajeDeEstado('mensaje-de-la-revision-' + enRevision.documento)
         boton.addEventListener('click', () => {
           // Un doble clic enviaría dos correos T3 al egresado.
           boton.disabled = true
@@ -585,12 +584,9 @@
               seccionDeInscritos,
               respuesta.inscritos.map((inscrito) => {
                 // Recién validado, aquí sigue a la vista el mensaje de "Marcar válido".
-                const mensaje = document.createElement('p')
-                mensaje.id = 'mensaje-de-la-revision-' + inscrito.documento
-                mensaje.setAttribute('role', 'status')
                 const aviso = document.createElement('td')
                 aviso.className = 'accion'
-                aviso.append(mensaje)
+                aviso.append(mensajeDeEstado('mensaje-de-la-revision-' + inscrito.documento))
                 const fila = document.createElement('tr')
                 fila.append(...celdasDelPreinscrito(inscrito), celda(inscrito.numeroDeRecibo), aviso)
                 return fila
