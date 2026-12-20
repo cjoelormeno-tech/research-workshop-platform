@@ -1822,7 +1822,7 @@ Pruebas:
       (espera la pregunta 38)
 
 Pruebas que pidieron las revisiones de código y de seguridad (20/12):
-- [ ] verComprobanteDePago solo entrega archivos que guardó la subida (nombre
+- [x] verComprobanteDePago solo entrega archivos que guardó la subida (nombre
       "comprobante-"): no un DNI ni una firma de la carpeta privada
 - [ ] verComprobanteDePago solo entrega archivos de la carpeta privada
 - [ ] subirComprobanteDePago vuelve a revisar, con el candado puesto, que el egresado no

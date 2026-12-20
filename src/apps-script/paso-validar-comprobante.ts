@@ -27,6 +27,7 @@ import {
   PROPIEDAD_URL_DE_LA_APP,
   SIN_ACCESO,
 } from './paso-panel-de-pagos.ts'
+import { PREFIJO_DE_LA_CAPTURA } from './paso-comprobante-de-pago.ts'
 import { TIPOS_MIME } from './paso-subir-documentos.ts'
 
 // Los ID de Drive miden hoy entre 33 y 44 caracteres: con margen.
@@ -39,6 +40,8 @@ const MENSAJE_CORREO_SIN_ENVIAR =
   'No pudimos enviar el correo al egresado. Inténtalo de nuevo en unos minutos.'
 const MENSAJE_NO_ES_UNA_IMAGEN =
   'Ese archivo no es una imagen PNG o JPG y no se puede mostrar. Avisa al equipo técnico.'
+const MENSAJE_NO_ES_UNA_CAPTURA =
+  'Ese archivo no es una captura de pago y no se puede mostrar. Avisa al equipo técnico.'
 
 type VistaDelComprobante =
   | { readonly visto: false; readonly mensaje: string }
@@ -175,7 +178,14 @@ export function verComprobanteDePago(datos: unknown): VistaDelComprobante {
   )
   // Otro asistente pudo revisarla mientras tanto.
   if (comprobante === undefined) return { visto: false, mensaje: MENSAJE_SIN_CAPTURA_EN_REVISION }
-  const bytes = DriveApp.getFileById(comprobante.idDelArchivo).getBlob().getBytes()
+  const archivo = DriveApp.getFileById(comprobante.idDelArchivo)
+  // La carpeta privada también guarda los DNI y las firmas (revisión de seguridad): solo se
+  // entrega lo que guardó la subida de capturas.
+  if (!archivo.getName().startsWith(PREFIJO_DE_LA_CAPTURA)) {
+    console.error('La fila de "Comprobantes de pago" apunta a un archivo que no es una captura de pago.')
+    return { visto: false, mensaje: MENSAJE_NO_ES_UNA_CAPTURA }
+  }
+  const bytes = archivo.getBlob().getBytes()
   // El ID sale de la hoja: si alguien lo cambiara por el de otro archivo de la cuenta dueña,
   // el panel no debe entregarlo. Solo imágenes, como las que acepta la subida.
   const revision = revisarArchivo('comprobanteDePago', bytes)

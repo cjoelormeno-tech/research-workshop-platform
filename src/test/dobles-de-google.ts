@@ -286,6 +286,7 @@ export function driveEnMemoria(idDeLaCarpeta: string) {
   // Como un File de Drive: solo lo que la app usa.
   const archivoDeDrive = (id: string) => ({
     getId: () => id,
+    getName: () => archivos.find((guardado) => guardado.id === id)?.nombre ?? '',
     getBlob() {
       const archivo = archivos.find((guardado) => guardado.id === id)
       if (!archivo) throw new Error('No se encontró el archivo.')

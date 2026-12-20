@@ -20,11 +20,16 @@ function googleConDosRecibos() {
 // y su fila en "Comprobantes de pago".
 const BYTES_DE_LA_CAPTURA = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('pago ficticio')]
 
-function conLaCapturaDe(google: ReturnType<typeof googleConDosRecibos>, documento: string, idDelArchivo: string) {
+function conLaCapturaDe(
+  google: ReturnType<typeof googleConDosRecibos>,
+  documento: string,
+  idDelArchivo: string,
+  nombre = 'comprobante-ficticio.png',
+) {
   google.archivosEnDrive.push({
     id: idDelArchivo,
     carpeta: 'id-de-prueba-de-la-carpeta-de-documentos',
-    nombre: 'comprobante-ficticio.png',
+    nombre,
     tipo: 'image/png',
     // Apps Script trabaja con bytes con signo.
     bytes: BYTES_DE_LA_CAPTURA.map((byte) => (byte > 127 ? byte - 256 : byte)),
@@ -69,13 +74,20 @@ test('verComprobanteDePago rechaza datos manipulados y, si la captura ya no est�
 })
 
 test('verComprobanteDePago solo entrega imágenes PNG o JPG', async () => {
-  // Alguien con acceso a la hoja cambió el ID de la captura por el de otro archivo de la
-  // cuenta dueña (aquí, la guía de pagos en PDF).
+  // La subida solo guarda imágenes; si aun así hubiera otro archivo con nombre de captura
+  // (aquí, un PDF), el panel no lo entrega.
   const google = googleConDosRecibos()
+  google.archivosEnDrive.push({
+    id: 'id-de-un-pdf-ficticio',
+    carpeta: 'id-de-prueba-de-la-carpeta-de-documentos',
+    nombre: 'comprobante-ficticio.pdf',
+    tipo: 'application/pdf',
+    bytes: [...Buffer.from('%PDF-1.7\npdf ficticio')],
+  })
   google.filasDeComprobantesDePago.push([
     '00000000',
     'B001-0000001',
-    'id-de-prueba-de-la-guia',
+    'id-de-un-pdf-ficticio',
     new Date('2026-12-22T15:00:00Z'),
   ])
   const contexto = await cargarPaquete(google.globales)
@@ -545,6 +557,24 @@ test('después de uno no válido, Pagos puede reemplazar el recibo desde "Con re
     ['00000000', '00000002'],
   )
   assert.deepEqual(comoLoRecibeElNavegador(respuesta), { subido: true, mensaje: 'El recibo quedó emitido.' })
+})
+
+test('verComprobanteDePago solo entrega archivos que guardó la subida: no un DNI ni una firma de la carpeta privada', async () => {
+  // Revisión de seguridad: la firma siempre es PNG o JPG. Si alguien pusiera en la hoja el ID
+  // de una firma, el panel no debe mostrarla.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-firma-ficticia', 'firma-ficticia.png')
+  const contexto = await cargarPaquete(google.globales)
+
+  const vista = contexto.verComprobanteDePago({ documento: '00000000' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(vista), {
+    visto: false,
+    mensaje: 'Ese archivo no es una captura de pago y no se puede mostrar. Avisa al equipo técnico.',
+  })
+  assert.deepEqual(google.errores, [
+    'La fila de "Comprobantes de pago" apunta a un archivo que no es una captura de pago.',
+  ])
 })
 
 test('verComprobanteDePago no entrega una captura que Pagos ya revisó', async () => {
