@@ -40,7 +40,13 @@ Kent Beck: desarrollo guiado por pruebas, commits pequeños y diseño simple.
 La app lee su configuración de las propiedades del script (Configuración del proyecto en
 Apps Script). Sus valores nunca se escriben en este repositorio:
 
-- `ID_BD_EGRESADOS`: el ID del Google Sheet que tiene la pestaña BD_Egresados.
+- `ID_BD_EGRESADOS`: el ID del Google Sheet que tiene la pestaña BD_Egresados. El mismo
+  archivo tiene la pestaña `Accesos`, que llena Joel a mano con el usuario y la contraseña de
+  Canvas de cada inscrito, con las columnas `ID`, `Apellido Paterno`, `Apellido Materno`,
+  `Nombres`, `Mes`, `Año`, `Usuario` y `Contraseña` (la app usa `ID`, `Usuario` y
+  `Contraseña`; si un egresado tiene varias filas, vale la última). Da formato de texto sin
+  formato a la columna `ID`. Pagos no puede marcar válido a quien aún no tiene su fila: el
+  correo T3 lleva esos accesos. Comparte la pestaña solo con quien la llena.
 - `ID_BD_INSCRIPCIONES`: el ID del Google Sheet BD_Inscripciones, de la cuenta dueña de la
   app. Tiene la pestaña `Deudas`, con las columnas `ID` (número de documento) y `Deuda`
   (lista desplegable: `con deuda` / `sin deuda`). Protege la pestaña para que solo Pagos
