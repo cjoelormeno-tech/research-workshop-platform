@@ -13,7 +13,10 @@ export function accesosDelEgresado(hoja: Hoja, documento: string): AccesosACanva
   const columnaDelDocumento = columnaConTitulo(titulos, 'ID', NOMBRE_DE_LA_HOJA)
   const columnaDelUsuario = columnaConTitulo(titulos, 'Usuario', NOMBRE_DE_LA_HOJA)
   const columnaDeLaContrasena = columnaConTitulo(titulos, 'Contraseña', NOMBRE_DE_LA_HOJA)
-  const fila = filas.find((candidata) => documentoDeLaCelda(candidata[columnaDelDocumento]) === documento)
+  // Si Joel corrige un acceso, agrega otra fila abajo: vale la última.
+  const fila = [...filas]
+    .reverse()
+    .find((candidata) => documentoDeLaCelda(candidata[columnaDelDocumento]) === documento)
   if (!fila) return undefined
   return { usuario: String(fila[columnaDelUsuario]), contrasena: String(fila[columnaDeLaContrasena]) }
 }

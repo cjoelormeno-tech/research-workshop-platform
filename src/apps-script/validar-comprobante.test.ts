@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { comoLoRecibeElNavegador } from '../test/dobles-de-google.ts'
-import { googleConTresPreinscritos, PDF_DEL_RECIBO } from '../test/panel-de-pagos.ts'
+import { accesosFicticios, googleConTresPreinscritos, PDF_DEL_RECIBO } from '../test/panel-de-pagos.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
 // 00000000 y 00000002 ya tienen su recibo; 00000001, no.
@@ -239,6 +239,19 @@ test('el correo T3 lleva el usuario y la contraseña de Canvas de la fila del eg
   assert.ok(correo?.body.includes('Usuario: usuario-ficticio-00000000'), correo?.body)
   assert.ok(correo?.body.includes('Contraseña: Clave-Ficticia-00000000'), correo?.body)
   assert.ok(!correo?.body.includes('usuario-ficticio-00000002'), correo?.body)
+})
+
+test('si el egresado tiene varias filas en "Accesos", el T3 lleva la última', async () => {
+  // Como en los demás registros: si Joel corrige una contraseña, agrega otra fila abajo.
+  const google = googleConDosRecibos()
+  google.filasDeAccesos.push(accesosFicticios('00000000', 'Egresada de Prueba', 'Clave-Ficticia-Corregida'))
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.marcarComprobanteValido({ documento: '00000000', idDelArchivo: 'id-de-una-captura-ficticia' })
+
+  const [correo] = google.correosEnviados
+  assert.ok(correo?.body.includes('Contraseña: Clave-Ficticia-Corregida'), correo?.body)
 })
 
 test('si el correo T3 no sale, no lo anota, el panel lo dice y el error se registra sin datos personales', async () => {
