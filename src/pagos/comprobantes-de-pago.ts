@@ -36,8 +36,15 @@ export function filaDelComprobanteDePago(
 }
 
 // Los documentos de los egresados con un comprobante subido, que Pagos aún no valida (H11).
+// La pestaña se crea a mano: exige todas las columnas, para que un título mal escrito se
+// note antes de guardar la captura.
 export function comprobantesEnRevision(hoja: Hoja): Set<string> {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
-  const columnaDelDocumento = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)
+  const [columnaDelDocumento = 0] = [
+    TITULO_DEL_DOCUMENTO,
+    TITULO_DEL_NUMERO,
+    TITULO_DEL_ARCHIVO,
+    TITULO_DE_LA_FECHA,
+  ].map((titulo) => columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA))
   return new Set(filas.map((fila) => documentoDeLaCelda(fila[columnaDelDocumento])))
 }

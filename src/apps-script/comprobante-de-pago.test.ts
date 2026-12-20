@@ -229,6 +229,24 @@ test('no acepta un segundo comprobante mientras el primero está en revisión, a
   assert.equal(candado.tomado, false, 'suelta el candado al terminar')
 })
 
+test('si a la pestaña "Comprobantes de pago" le falta una columna, no guarda la captura ni avisa a Pagos', async () => {
+  // La pestaña se crea a mano: un título mal escrito no debe dejar en la carpeta una captura
+  // sin su fila.
+  const google = googleConUnRecibo()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: FECHA_DE_NACIMIENTO })
+  google.filasDeComprobantesDePago[0] = ['ID', 'Número de recibo', 'ID del archivo', 'Fecha de subída']
+  const archivosAntes = google.archivosEnDrive.length
+
+  assert.throws(
+    () => contexto.subirComprobanteDePago({ sesion, contenido: CAPTURA_DEL_PAGO }),
+    /A la pestaña Comprobantes de pago le falta la columna "Fecha de subida"/,
+  )
+
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
+  assert.equal(google.correosEnviados.length, 0)
+})
+
 test('subirComprobanteDePago rechaza datos manipulados', async () => {
   // Lo que llega del navegador puede venir manipulado.
   const google = googleConUnRecibo()
