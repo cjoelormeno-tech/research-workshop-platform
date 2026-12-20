@@ -341,6 +341,28 @@ test('no vuelve a avisar a quien ya tiene la deuda marcada (otro asistente la ma
   assert.equal(google.archivosEnDrive.length, archivosAntes)
 })
 
+test('marcarSinDeuda revisa y anota la marca con el candado puesto', async () => {
+  // Aquí otro asistente lo marca "sin deuda" mientras esta marca espera el candado.
+  const google = googleConTresPreinscritos()
+  google.filasDeDeudas.push(['00000000', 'con deuda', 'id-ficticio-1', AHORA_DE_PRUEBA, 'pagos@example.com'])
+  const contexto = await cargarPaquete(google.globales)
+  const { candado, filasDeDeudas } = google
+  const { waitLock } = candado
+  candado.waitLock = (espera: number) => {
+    filasDeDeudas.push(['00000000', 'sin deuda', '', AHORA_DE_PRUEBA, 'pagos@example.com'])
+    waitLock(espera)
+  }
+
+  const respuesta = contexto.marcarSinDeuda({ documento: '00000000' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    marcado: false,
+    mensaje: 'Ese egresado no tiene una deuda marcada. Vuelve a cargar la página.',
+  })
+  assert.equal(google.filasDeDeudas.length, 3)
+  assert.equal(candado.tomado, false, 'suelta el candado al terminar')
+})
+
 test('rechaza una captura en un formato no permitido, o que no se puede leer', async () => {
   // Como en H6 y H9, el formato se reconoce por los primeros bytes del archivo.
   const google = googleConTresPreinscritos()

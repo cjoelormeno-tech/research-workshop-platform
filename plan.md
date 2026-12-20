@@ -1622,7 +1622,7 @@ Pruebas:
       guarda la captura
 - [x] (revisión) no vuelve a avisar a quien ya tiene la deuda marcada (otro asistente la
       marcó mientras tanto)
-- [ ] (revisión) marcarSinDeuda revisa y anota la marca con el candado puesto
+- [x] (revisión) marcarSinDeuda revisa y anota la marca con el candado puesto
 
 #### H10 Subir mi comprobante de pago
 

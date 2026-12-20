@@ -87,13 +87,20 @@ export function marcarSinDeuda(datos: unknown): RespuestaDeLaMarca {
   const documento = leerDocumentoDeLaSolicitud(datos)
   if (documento === null) return { marcado: false, mensaje: MENSAJE_SOLICITUD_ILEGIBLE }
   const deudas = abrirDeudas(propiedades)
-  if (!leerDocumentosConDeuda(deudas, (aviso) => console.warn(aviso)).has(documento)) {
-    return { marcado: false, mensaje: MENSAJE_SIN_DEUDA_MARCADA }
+  // Como al marcar "con deuda": de la lectura a la fila, de a una acción del panel.
+  const candado = LockService.getScriptLock()
+  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
+  try {
+    if (!leerDocumentosConDeuda(deudas, (aviso) => console.warn(aviso)).has(documento)) {
+      return { marcado: false, mensaje: MENSAJE_SIN_DEUDA_MARCADA }
+    }
+    const [titulos = []] = deudas.getDataRange().getValues()
+    const marca = { documento, conDeuda: false, idDeLaCaptura: '', fecha: new Date(), cuenta }
+    deudas.appendRow(filaDeLaDeuda(titulos, marca))
+    return { marcado: true, mensaje: 'El egresado volvió a la lista de pendientes de recibo.' }
+  } finally {
+    candado.releaseLock()
   }
-  const [titulos = []] = deudas.getDataRange().getValues()
-  const marca = { documento, conDeuda: false, idDeLaCaptura: '', fecha: new Date(), cuenta }
-  deudas.appendRow(filaDeLaDeuda(titulos, marca))
-  return { marcado: true, mensaje: 'El egresado volvió a la lista de pendientes de recibo.' }
 }
 
 type DeudaPorAvisar = {
