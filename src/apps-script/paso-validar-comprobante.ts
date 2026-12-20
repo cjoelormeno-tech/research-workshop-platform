@@ -2,7 +2,15 @@
 // egresado y la marca válida o no válida. Solo las cuentas de Pagos.
 import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { abrirComprobantesDePago } from './compartido.ts'
-import { cuentaDePagos, SIN_ACCESO } from './paso-panel-de-pagos.ts'
+import {
+  cuentaDePagos,
+  leerDocumentoDeLaSolicitud,
+  MENSAJE_SOLICITUD_ILEGIBLE,
+  SIN_ACCESO,
+} from './paso-panel-de-pagos.ts'
+
+const MENSAJE_SIN_CAPTURA_EN_REVISION =
+  'Ese egresado ya no tiene una captura en revisión. Vuelve a cargar la página.'
 
 type VistaDelComprobante =
   | { readonly visto: false; readonly mensaje: string }
@@ -14,9 +22,11 @@ type VistaDelComprobante =
 export function verComprobanteDePago(datos: unknown): VistaDelComprobante {
   const propiedades = PropertiesService.getScriptProperties()
   if (cuentaDePagos(propiedades) === null) return { visto: false, mensaje: SIN_ACCESO.mensaje }
-  const { documento } = datos as { documento: string }
+  const documento = leerDocumentoDeLaSolicitud(datos)
+  if (documento === null) return { visto: false, mensaje: MENSAJE_SOLICITUD_ILEGIBLE }
   const comprobante = comprobantesEnRevision(abrirComprobantesDePago(propiedades)).get(documento)
-  if (comprobante === undefined) throw new Error('Ese egresado no tiene un comprobante en revisión.')
+  // Otro asistente pudo revisarla mientras tanto.
+  if (comprobante === undefined) return { visto: false, mensaje: MENSAJE_SIN_CAPTURA_EN_REVISION }
   const captura = DriveApp.getFileById(comprobante.idDelArchivo).getBlob()
   return {
     visto: true,

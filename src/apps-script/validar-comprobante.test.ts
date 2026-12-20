@@ -49,6 +49,25 @@ test('verComprobanteDePago devuelve la captura en revisión, solo a una cuenta d
   assert.deepEqual(comoLoRecibeElNavegador(sinAcceso), { visto: false, mensaje: 'Sin acceso' })
 })
 
+test('verComprobanteDePago rechaza datos manipulados y, si la captura ya no está en revisión, lo dice', async () => {
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuestas = [null, 'texto', { documento: 42 }, { documento: '0'.repeat(200) }].map(
+    (datos) => comoLoRecibeElNavegador(contexto.verComprobanteDePago(datos)),
+  )
+  // 00000002 tiene recibo, pero no subió su captura (o ya la revisó otro asistente).
+  const sinCaptura = contexto.verComprobanteDePago({ documento: '00000002' })
+
+  const ilegible = { visto: false, mensaje: 'No pudimos leer la solicitud. Vuelve a cargar la página.' }
+  assert.deepEqual(respuestas, [ilegible, ilegible, ilegible, ilegible])
+  assert.deepEqual(comoLoRecibeElNavegador(sinCaptura), {
+    visto: false,
+    mensaje: 'Ese egresado ya no tiene una captura en revisión. Vuelve a cargar la página.',
+  })
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()

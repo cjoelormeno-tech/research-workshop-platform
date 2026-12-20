@@ -1772,7 +1772,7 @@ Pruebas:
 - [x] el panel lista los comprobantes en revisión del más antiguo al más reciente, con la
       fecha de subida
 - [x] verComprobanteDePago devuelve la captura en revisión, solo a una cuenta de Pagos
-- [ ] verComprobanteDePago rechaza datos manipulados y, si la captura ya no está en revisión,
+- [x] verComprobanteDePago rechaza datos manipulados y, si la captura ya no está en revisión,
       lo dice
 - [ ] verComprobanteDePago solo entrega imágenes PNG o JPG (si la hoja apunta a otro
       archivo, no lo entrega)
