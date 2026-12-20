@@ -2,6 +2,7 @@
 // pago y su inscripción quedó completa.
 import { BOTON_DE_WHATSAPP, correoConParrafos, ENLACE_DE_WHATSAPP } from '../correos/correo.ts'
 import type { Correo } from '../correos/correo.ts'
+import type { AccesosACanvas } from './accesos-a-canvas.ts'
 import type { FechasEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 
@@ -13,6 +14,7 @@ const AULA_VIRTUAL = 'El taller se lleva en el aula virtual Canvas:'
 export function correoDeLaInscripcion(
   { nombres, correoPersonal }: Pick<Egresado, 'nombres' | 'correoPersonal'>,
   { inicioDelTaller }: Pick<FechasEnPalabras, 'inicioDelTaller'>,
+  { usuario, contrasena }: AccesosACanvas,
 ): Correo {
   return correoConParrafos({
     to: correoPersonal,
@@ -27,6 +29,10 @@ export function correoDeLaInscripcion(
       // Joel (19/12, P43): los grupos se forman fuera del sistema.
       'El trabajo se hace en grupos de mínimo dos integrantes: los arma la coordinación o el ' +
         'docente en la primera semana.',
+      // Joel (20/12, pregunta 38): de su fila en la pestaña "Accesos".
+      'Tus datos para entrar a Canvas:',
+      `Usuario: ${usuario}`,
+      `Contraseña: ${contrasena}`,
     ],
     htmlFinal: [
       `<p>${AULA_VIRTUAL} <a href="${ENLACE_DE_CANVAS}">${ENLACE_DE_CANVAS}</a></p>`,

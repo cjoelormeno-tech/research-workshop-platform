@@ -227,6 +227,20 @@ test('el correo T3 lleva el enlace de Canvas, el mismo para todo el piloto', asy
   assert.ok(correo?.htmlBody.includes('<a href="https://usmp.instructure.com">'), correo?.htmlBody)
 })
 
+test('el correo T3 lleva el usuario y la contraseña de Canvas de la fila del egresado en "Accesos"', async () => {
+  // Joel (20/12, pregunta 38): él los sube a la pestaña "Accesos" de Egresados | USMP Virtual.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.marcarComprobanteValido({ documento: '00000000', idDelArchivo: 'id-de-una-captura-ficticia' })
+
+  const [correo] = google.correosEnviados
+  assert.ok(correo?.body.includes('Usuario: usuario-ficticio-00000000'), correo?.body)
+  assert.ok(correo?.body.includes('Contraseña: Clave-Ficticia-00000000'), correo?.body)
+  assert.ok(!correo?.body.includes('usuario-ficticio-00000002'), correo?.body)
+})
+
 test('si el correo T3 no sale, no lo anota, el panel lo dice y el error se registra sin datos personales', async () => {
   // "Inscrito" quiere decir que el egresado recibió el T3: si no, Pagos lo vuelve a marcar.
   const google = googleConDosRecibos()

@@ -1,6 +1,7 @@
 // H11: desde el panel de pagos, el asistente revisa la captura del pago que subió el
 // egresado y la marca válida o no válida. Solo las cuentas de Pagos.
 import type { Correo } from '../correos/correo.ts'
+import { accesosDelEgresado } from '../pagos/accesos-a-canvas.ts'
 import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { correoDeCapturaNoValida } from '../pagos/correo-de-captura-no-valida.ts'
 import { correoDeLaInscripcion } from '../pagos/correo-de-la-inscripcion.ts'
@@ -10,6 +11,7 @@ import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
 import { leerFechasDeLaConvocatoriaVigenteEl } from './calendario.ts'
 import {
+  abrirAccesos,
   abrirComprobantesDePago,
   abrirPreinscripciones,
   abrirValidacionesDePago,
@@ -82,12 +84,14 @@ function marcarValido(datos: unknown): RespuestaDeLaMarca {
   const solicitud = leerSolicitudDeRevision(datos)
   if (solicitud === null) return { marcado: false, mensaje: MENSAJE_SOLICITUD_ILEGIBLE }
   const { egresado, fechas } = datosDelCorreo(propiedades, solicitud.documento)
+  const accesos = accesosDelEgresado(abrirAccesos(propiedades), solicitud.documento)
+  if (!accesos) throw new Error('El egresado de la captura no tiene su fila en la pestaña Accesos.')
   return revisarConElCandado(propiedades, {
     ...solicitud,
     cuenta,
     esValido: true,
     motivo: '',
-    correo: correoDeLaInscripcion(egresado, fechas),
+    correo: correoDeLaInscripcion(egresado, fechas, accesos),
     cualCorreo: 'el correo de la inscripción',
     mensaje: 'El pago quedó validado: el egresado ya está inscrito.',
   })

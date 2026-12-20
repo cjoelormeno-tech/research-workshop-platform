@@ -26,9 +26,19 @@ export function googleConTresPreinscritos() {
     ['00000000', new Date('2026-12-21T15:00:00Z'), 'Boleta', '', '', ''],
     ['00000002', new Date('2026-12-21T16:00:00Z'), 'Boleta', '', '', ''],
   )
+  // Sus accesos a Canvas, que Joel sube a la pestaña "Accesos" (H11).
+  google.filasDeAccesos.push(
+    accesosFicticios('00000000', 'Egresada de Prueba'),
+    accesosFicticios('00000001', 'Egresado Uno'),
+    accesosFicticios('00000002', 'Egresada Dos'),
+  )
   google.cuentaQueEntra.correo = 'pagos@example.com'
   prepararElCorreoDelRecibo(google)
   return google
+}
+
+export function accesosFicticios(documento: string, nombres: string, contrasena = `Clave-Ficticia-${documento}`) {
+  return [documento, 'Ficticia', 'Inventada', nombres, 'febrero', 2027, `usuario-ficticio-${documento}`, contrasena]
 }
 
 // La guía de pagos en el Drive de la cuenta dueña, y la dirección de la app para el botón

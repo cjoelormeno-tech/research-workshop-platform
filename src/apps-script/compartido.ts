@@ -18,6 +18,7 @@ export const PROPIEDAD_CORREO_PAGOS = 'CORREO_PAGOS'
 // Una fila por egresado que confirmó su preinscripción (H8).
 const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
+const PESTANA_ACCESOS = 'Accesos'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
 const PESTANA_DEUDAS = 'Deudas'
 const PESTANA_RECIBOS = 'Recibos'
@@ -53,6 +54,11 @@ export function egresadoAlDia(propiedades: Propiedades, documento: string): Egre
   )
   if (!egresado) throw new Error('No se encontró en BD_Egresados al egresado de la sesión.')
   return egresado
+}
+
+// Los accesos a Canvas que sube Joel (H11): en el mismo archivo que BD_Egresados.
+export function abrirAccesos(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_EGRESADOS, PESTANA_ACCESOS)
 }
 
 export function abrirPreinscripciones(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {

@@ -1834,7 +1834,7 @@ Pruebas:
 - [x] la página del panel lista a los inscritos, sin formulario
 - [x] tras marcar válido o no válido, el egresado cambia de lista con el mensaje a la vista
 - [x] el correo T3 lleva el enlace de Canvas, https://usmp.instructure.com (pregunta 38)
-- [ ] el correo T3 lleva el usuario y la contraseña de Canvas de la fila del egresado en
+- [x] el correo T3 lleva el usuario y la contraseña de Canvas de la fila del egresado en
       "Accesos"
 - [ ] si el egresado tiene varias filas en "Accesos", el T3 lleva la última
 - [ ] la contraseña va escapada en el HTML del correo (puede traer < o &)
