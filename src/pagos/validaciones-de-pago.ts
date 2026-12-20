@@ -2,6 +2,7 @@
 // revisa Pagos, con el resultado, quién y cuándo. Nada se borra ni se sobrescribe.
 import { columnaConTitulo, documentoDeLaCelda, filaBajoSusTitulos } from '../hojas/hoja.ts'
 import type { Hoja } from '../hojas/hoja.ts'
+import { motivoParaElEgresado } from './motivo-no-valido.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Validaciones de pago'
 const TITULOS = {
@@ -33,19 +34,28 @@ export type Validaciones = {
   readonly revisadas: ReadonlySet<string>
   // Los documentos de los egresados con una captura revisada como "válido".
   readonly inscritos: ReadonlySet<string>
+  // El motivo de la última captura "no válida" de cada egresado, como lo lee él.
+  readonly motivosNoValidos: ReadonlyMap<string, string>
 }
 
 // La pestaña se crea a mano: exige todas las columnas, para que un título mal escrito se
 // note antes de enviar el correo al egresado.
 export function leerValidaciones(hoja: Hoja): Validaciones {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
-  const [documento = 0, archivo = 0, resultado = 0] = Object.values(TITULOS).map((titulo) =>
-    columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA),
+  const [documento = 0, archivo = 0, resultado = 0, motivo = 0] = Object.values(TITULOS).map(
+    (titulo) => columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA),
   )
   const validas = filas.filter((fila) => fila[resultado] === VALIDO)
+  const noValidas = filas.filter((fila) => fila[resultado] === NO_VALIDO)
   return {
     revisadas: new Set(filas.map((fila) => String(fila[archivo]))),
     inscritos: new Set(validas.map((fila) => documentoDeLaCelda(fila[documento]))),
+    motivosNoValidos: new Map(
+      noValidas.map((fila) => [
+        documentoDeLaCelda(fila[documento]),
+        motivoParaElEgresado(String(fila[motivo])),
+      ]),
+    ),
   }
 }
 

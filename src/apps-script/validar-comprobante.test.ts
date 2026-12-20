@@ -456,6 +456,44 @@ test('marcar no válido exige un motivo de la lista, y texto si es "Otro"; no de
   )
 })
 
+test('después de uno no válido, el egresado ve el motivo al entrar y puede subir otro, que vuelve a "en revisión"', async () => {
+  const google = googleConDosRecibos()
+  google.propiedades.setProperty('URL_DEL_PANEL_DE_PAGOS', 'https://example.com/exec?vista=pagos')
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  google.filasDeValidacionesDePago.push([
+    '00000000',
+    'id-de-una-captura-ficticia',
+    'no válido',
+    'otro: La captura no muestra el monto',
+    new Date('2026-12-22T16:00:00Z'),
+    'pagos@example.com',
+  ])
+  const contexto = await cargarPaquete(google.globales)
+
+  const ingreso = comoLoRecibeElNavegador(
+    contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: '15/03/1990' }),
+  ) as { sesion: string; mensaje: string; puedeSubirComprobanteDePago?: boolean }
+  const subida = contexto.subirComprobanteDePago({
+    sesion: ingreso.sesion,
+    contenido: Buffer.from(BYTES_DE_LA_CAPTURA).toString('base64'),
+  })
+
+  assert.equal(ingreso.puedeSubirComprobanteDePago, true)
+  assert.equal(
+    ingreso.mensaje,
+    'Bienvenido(a), Egresada de Prueba. Pagos no pudo validar la captura de tu pago por este ' +
+      'motivo: La captura no muestra el monto. Sube otra captura aquí.',
+  )
+  assert.equal((comoLoRecibeElNavegador(subida) as { subido: boolean }).subido, true)
+  const { enRevision } = comoLoRecibeElNavegador(contexto.abrirPanelDePagos()) as {
+    enRevision: { documento: string }[]
+  }
+  assert.deepEqual(
+    enRevision.map(({ documento }) => documento),
+    ['00000000'],
+  )
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()

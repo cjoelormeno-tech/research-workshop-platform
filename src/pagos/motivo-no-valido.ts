@@ -19,6 +19,12 @@ export type MotivoLeido = {
   readonly enElCorreo: string
 }
 
+// Lo que lee el egresado a partir de lo anotado en la pestaña (al volver a entrar a la app).
+export function motivoParaElEgresado(enLaHoja: string): string {
+  const prefijoDeOtro = `${OTRO}: `
+  return enLaHoja.startsWith(prefijoDeOtro) ? enLaHoja.slice(prefijoDeOtro.length) : enLaHoja
+}
+
 // null si llegó algo que la página no envía (datos manipulados); { mensaje } si al asistente
 // le falta elegir o escribir el motivo.
 export function leerMotivo(

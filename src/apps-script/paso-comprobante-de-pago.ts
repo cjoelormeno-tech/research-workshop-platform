@@ -1,12 +1,18 @@
 // H10: el egresado con recibo sube la captura de su pago (el "comprobante de pago"), para
 // que Pagos la valide (H11).
 import { avisoDelComprobanteDePago } from '../pagos/aviso-del-comprobante.ts'
-import { comprobantesEnRevision, filaDelComprobanteDePago } from '../pagos/comprobantes-de-pago.ts'
+import {
+  comprobantesEnRevision,
+  filaDelComprobanteDePago,
+  sinRevisar,
+} from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
+import { leerValidaciones } from '../pagos/validaciones-de-pago.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import {
   abrirComprobantesDePago,
   abrirRecibos,
+  abrirValidacionesDePago,
   egresadoAlDia,
   conElCandado,
   PROPIEDAD_CORREO_PAGOS,
@@ -60,7 +66,8 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   // Antes de leer el archivo y de tomar el candado, que comparte toda la app. Con el candado
   // se vuelve a revisar, por si llegan dos a la vez.
   const comprobantes = abrirComprobantesDePago(propiedades)
-  if (comprobantesEnRevision(comprobantes).has(documento)) {
+  const validaciones = abrirValidacionesDePago(propiedades)
+  if (tieneUnaCapturaEnRevision(comprobantes, validaciones, documento)) {
     return { subido: false, mensaje: MENSAJE_YA_EN_REVISION }
   }
   const bytes = Utilities.base64Decode(solicitud.contenido)
@@ -79,7 +86,7 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   // Dos pestañas a la vez leerían las dos "sin comprobante", y un recibo nuevo de Pagos
   // podría cruzarse con la captura: de la lectura a la fila, de a una acción.
   const numeroDeRecibo = conElCandado(() =>
-    guardarSiNoHayOtro(recibos, comprobantes, carpeta, { documento, captura }),
+    guardarSiNoHayOtro(recibos, comprobantes, validaciones, carpeta, { documento, captura }),
   )
   if (numeroDeRecibo === null) return { subido: false, mensaje: MENSAJE_YA_EN_REVISION }
   // Fuera del candado: enviar correos tarda. Si el aviso no sale, el comprobante igual
@@ -89,6 +96,16 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
     'el aviso a Pagos del comprobante',
   )
   return { subido: true, mensaje: MENSAJE_COMPROBANTE_SUBIDO }
+}
+
+// H11: una captura que Pagos ya revisó (por ejemplo, "no válida") no impide subir otra.
+function tieneUnaCapturaEnRevision(
+  comprobantes: GoogleAppsScript.Spreadsheet.Sheet,
+  validaciones: GoogleAppsScript.Spreadsheet.Sheet,
+  documento: string,
+): boolean {
+  const { revisadas } = leerValidaciones(validaciones)
+  return sinRevisar(comprobantesEnRevision(comprobantes), revisadas).has(documento)
 }
 
 type ComprobantePorGuardar = {
@@ -101,10 +118,11 @@ type ComprobantePorGuardar = {
 function guardarSiNoHayOtro(
   recibos: GoogleAppsScript.Spreadsheet.Sheet,
   comprobantes: GoogleAppsScript.Spreadsheet.Sheet,
+  validaciones: GoogleAppsScript.Spreadsheet.Sheet,
   carpeta: GoogleAppsScript.Drive.Folder,
   comprobante: ComprobantePorGuardar,
 ): string | null {
-  if (comprobantesEnRevision(comprobantes).has(comprobante.documento)) return null
+  if (tieneUnaCapturaEnRevision(comprobantes, validaciones, comprobante.documento)) return null
   const numeroDeRecibo = recibosVigentes(recibos).get(comprobante.documento)
   // Las filas de Recibos solo se agregan: quien tenía recibo al llegar lo sigue teniendo.
   if (numeroDeRecibo === undefined) throw new Error('El egresado de la sesión perdió su recibo.')
