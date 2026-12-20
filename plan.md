@@ -1704,6 +1704,17 @@ Pruebas:
 - [x] al entrar, la sección del comprobante no muestra el archivo, el mensaje ni el
       formulario oculto de quien usó la página antes (computadora compartida)
 
+Pruebas que pidieron las revisiones de código y de seguridad (20/12):
+- [ ] sube el comprobante con un código de sesión del largo real (36 caracteres, como
+      Utilities.getUuid)
+- [ ] si algo falla en el servidor, responde un mensaje amable (no "revisa tu conexión") y
+      registra el error sin datos personales
+- [ ] si no se puede anotar la fila, la captura va a la papelera
+- [ ] con el comprobante ya en revisión, responde sin leer el archivo ni tomar el candado
+- [ ] aplica los cambios de la hoja antes de soltar el candado (SpreadsheetApp.flush), en
+      todos los pasos con candado
+- [ ] sin la dirección del panel de pagos, no guarda la captura
+
 #### H11 Validar el comprobante
 
 Como asistente de pagos, quiero marcar un comprobante como válido o no válido, para que el
