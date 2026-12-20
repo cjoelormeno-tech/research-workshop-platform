@@ -1705,7 +1705,7 @@ Pruebas:
       formulario oculto de quien usó la página antes (computadora compartida)
 
 Pruebas que pidieron las revisiones de código y de seguridad (20/12):
-- [ ] sube el comprobante con un código de sesión del largo real (36 caracteres, como
+- [x] sube el comprobante con un código de sesión del largo real (36 caracteres, como
       Utilities.getUuid)
 - [ ] si algo falla en el servidor, responde un mensaje amable (no "revisa tu conexión") y
       registra el error sin datos personales

@@ -10,6 +10,7 @@ import {
   egresadoAlDia,
   ESPERA_MAXIMA_POR_EL_CANDADO_MS,
   esTextoCorto,
+  LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
   PROPIEDAD_CORREO_PAGOS,
   propiedadObligatoria,
 } from './compartido.ts'
@@ -116,6 +117,8 @@ function guardarSiNoHayOtro(
 function leerSolicitud(datos: unknown): { sesion: string; contenido: string } | null {
   if (typeof datos !== 'object' || datos === null) return null
   const { sesion, contenido } = datos as Record<string, unknown>
-  if (!esTextoCorto(sesion) || !esArchivoEnBase64(contenido)) return null
+  if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO) || !esArchivoEnBase64(contenido)) {
+    return null
+  }
   return { sesion, contenido }
 }

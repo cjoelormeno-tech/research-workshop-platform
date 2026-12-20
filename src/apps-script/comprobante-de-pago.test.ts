@@ -331,6 +331,23 @@ test('anota el comprobante con el número del recibo vigente al tomar el candado
   assert.ok(google.correosEnviados[0]?.body.includes('recibo B001-0000002'), google.correosEnviados[0]?.body)
 })
 
+test('sube el comprobante con un código de sesión del largo real (36 caracteres)', async () => {
+  // Utilities.getUuid entrega códigos como este; el doble de las pruebas, unos más cortos.
+  const google = googleConUnRecibo()
+  let siguiente = 0
+  const getUuid = () => `00000000-0000-4000-8000-${String(++siguiente).padStart(12, '0')}`
+  const contexto = await cargarPaquete({
+    ...google.globales,
+    Utilities: { ...google.globales.Utilities, getUuid },
+  })
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: FECHA_DE_NACIMIENTO })
+
+  const respuesta = contexto.subirComprobanteDePago({ sesion, contenido: CAPTURA_DEL_PAGO })
+
+  assert.equal(String(sesion).length, 36)
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { subido: boolean }).subido, true)
+})
+
 test('subirComprobanteDePago rechaza datos manipulados', async () => {
   // Lo que llega del navegador puede venir manipulado.
   const google = googleConUnRecibo()
