@@ -34,6 +34,7 @@ const PANEL_CON_DOS_PENDIENTES = {
 }
 
 const PDF_DEL_RECIBO = [...Buffer.from('%PDF-1.7\nrecibo ficticio')]
+const CAPTURA_DE_LA_DEUDA = [...Buffer.from('%PDF-1.7\ncaptura ficticia de SAP')]
 
 // Las celdas de datos de cada fila de la tabla de esa sección, sin las de los formularios.
 function filasDe(dom: JSDOM, seccion: string): string[][] {
@@ -174,6 +175,33 @@ test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mens
     ['00000001', 'Egresado Uno Ficticio', '21 de diciembre de 2026', 'Boleta', 'B001-0000001'],
   ])
   assert.equal(textoDe(dom, 'mensaje-del-recibo-00000001'), 'El recibo quedó emitido.')
+  dom.window.close()
+})
+
+test('la página del panel deja marcar "con deuda" con la captura desde la lista de pendientes', async () => {
+  // H9b: el asistente revisa la deuda en SAP antes de emitir el recibo.
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+      marcarDeuda: (datos) => {
+        recibidos.push(datos)
+        return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
+      },
+    }),
+  )
+  const { document } = dom.window
+  const formulario = document.querySelector<HTMLFormElement>('#formulario-de-la-deuda-00000001')!
+  assert.equal(formulario.querySelector('button')?.textContent, 'Marcar con deuda')
+
+  elegirArchivo(dom, 'captura-de-la-deuda-00000001', CAPTURA_DE_LA_DEUDA, 'deuda.pdf', 'application/pdf')
+  formulario.requestSubmit()
+  await esperarHasta(() => recibidos.length === 1)
+
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    { documento: '00000001', contenido: enBase64(CAPTURA_DE_LA_DEUDA) },
+  ])
+  assert.equal(textoDe(dom, 'mensaje-de-la-deuda-00000001'), 'Le avisamos al egresado de su deuda.')
   dom.window.close()
 })
 

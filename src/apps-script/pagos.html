@@ -89,6 +89,7 @@
               <th>Preinscrito el</th>
               <th>Comprobante</th>
               <th>Recibo</th>
+              <th>Deuda en SAP</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -217,6 +218,46 @@
         return formulario
       }
 
+      // H9b: si el asistente encuentra una deuda en SAP, la marca con la captura y el
+      // egresado recibe el aviso.
+      function formularioDeLaDeuda(documento) {
+        const formulario = document.createElement('form')
+        formulario.id = 'formulario-de-la-deuda-' + documento
+        const [etiqueta, archivo] = campo(
+          'captura-de-la-deuda-' + documento,
+          'Captura de la deuda (PDF, PNG o JPG)',
+          'file',
+        )
+        archivo.accept = '.pdf,.png,.jpg,.jpeg'
+        const boton = document.createElement('button')
+        boton.textContent = 'Marcar con deuda'
+        const mensaje = document.createElement('p')
+        mensaje.id = 'mensaje-de-la-deuda-' + documento
+        mensaje.setAttribute('role', 'status')
+        formulario.append(etiqueta, archivo, boton, mensaje)
+        formulario.addEventListener('submit', (evento) => {
+          evento.preventDefault()
+          const lector = new FileReader()
+          lector.addEventListener('load', () => {
+            const contenido = String(lector.result).split(',')[1] || ''
+            google.script.run
+              .withSuccessHandler((respuesta) => {
+                mensaje.textContent = respuesta.mensaje
+              })
+              .marcarDeuda({ documento, contenido })
+          })
+          lector.readAsDataURL(archivo.files[0])
+        })
+        return formulario
+      }
+
+      function celdaDeLaDeuda(documento) {
+        const td = document.createElement('td')
+        td.className = 'accion'
+        td.append(formularioDeLaDeuda(documento))
+        return td
+      }
+
       // Con recibo, la fila suma el número del vigente antes del formulario.
       function filaDelPreinscrito(preinscrito, celdasDelRecibo, textoDelBoton) {
         const fila = document.createElement('tr')
@@ -251,9 +292,11 @@
             }
             mostrarLista(
               seccionDePendientes,
-              respuesta.pendientes.map((pendiente) =>
-                filaDelPreinscrito(pendiente, [], 'Subir recibo'),
-              ),
+              respuesta.pendientes.map((pendiente) => {
+                const fila = filaDelPreinscrito(pendiente, [], 'Subir recibo')
+                fila.append(celdaDeLaDeuda(pendiente.documento))
+                return fila
+              }),
             )
             mostrarLista(
               seccionConRecibo,
