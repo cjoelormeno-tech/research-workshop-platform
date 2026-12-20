@@ -4,11 +4,13 @@ import { test } from 'node:test'
 
 import type { JSDOM } from 'jsdom'
 
+import { elegirArchivo, enBase64, esperarHasta } from '../test/archivos-en-la-pagina.ts'
 import {
   abrirPaginaConServidor,
   BIENVENIDA,
   ingresar,
   servidorEnMemoria,
+  textoDe,
 } from '../test/pagina-de-ingreso.ts'
 import type { Responder } from '../test/pagina-de-ingreso.ts'
 
@@ -62,5 +64,59 @@ test('la página muestra "Sube tu comprobante de pago" solo a quien tiene recibo
     { antesDeIngresar: true, conRecibo: false, alTerminar: true, sinRecibo: true },
   )
   assert.equal(titulo, 'Sube tu comprobante de pago')
+  dom.window.close()
+})
+
+const CAPTURA_DEL_PAGO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('pago ficticio')]
+const COMPROBANTE_SUBIDO = {
+  subido: true,
+  mensaje:
+    'Recibimos la captura de tu pago. Pagos la valida en un plazo máximo de 1 día hábil y te ' +
+    'avisamos por correo.',
+}
+
+function subirComprobante(dom: JSDOM): void {
+  dom.window.document
+    .querySelector<HTMLFormElement>('#formulario-de-comprobante-de-pago')!
+    .requestSubmit()
+}
+
+test('la página sube la captura del pago y muestra el mensaje; sin archivo o con más de 10 MB lo dice sin llamar al servidor', async () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPaginaConServidor(
+    servidorQueResponde(() => BIENVENIDA_CON_RECIBO, {
+      subirComprobanteDePago: (datos) => {
+        recibidos.push(datos)
+        return COMPROBANTE_SUBIDO
+      },
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  const pesada = [...CAPTURA_DEL_PAGO, ...new Array<number>(10 * 1024 * 1024).fill(0)]
+
+  subirComprobante(dom)
+  const sinArchivo = textoDe(dom, 'mensaje-de-comprobante-de-pago')
+  elegirArchivo(dom, 'archivo-de-comprobante-de-pago', pesada, 'pago.png', 'image/png')
+  subirComprobante(dom)
+  const conMasDe10Mb = textoDe(dom, 'mensaje-de-comprobante-de-pago')
+  const llamadasAntes = recibidos.length
+  elegirArchivo(dom, 'archivo-de-comprobante-de-pago', CAPTURA_DEL_PAGO, 'Pago de Egresada.png', 'image/png')
+  subirComprobante(dom)
+  await esperarHasta(() => recibidos.length === 1)
+
+  assert.deepEqual(
+    { sinArchivo, conMasDe10Mb, llamadasAntes },
+    {
+      sinArchivo: 'Elige un archivo antes de subirlo.',
+      conMasDe10Mb:
+        'El archivo pesa más de 10 MB. Elige uno más liviano, por ejemplo una foto con menos resolución.',
+      llamadasAntes: 0,
+    },
+  )
+  // El nombre del archivo puede traer el nombre del egresado: no se envía.
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    { sesion: 'sesion-ficticia-1', contenido: enBase64(CAPTURA_DEL_PAGO) },
+  ])
+  assert.equal(textoDe(dom, 'mensaje-de-comprobante-de-pago'), COMPROBANTE_SUBIDO.mensaje)
   dom.window.close()
 })
