@@ -1862,7 +1862,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (20/12):
 - [x] al ver la captura después de un fallo, la página quita el aviso de error
 
 Pruebas que pidieron las revisiones de los accesos a Canvas (20/12):
-- [ ] si la fila del egresado en "Accesos" tiene vacío el Usuario, no lo marca válido y el
+- [x] si la fila del egresado en "Accesos" tiene vacío el Usuario, no lo marca válido y el
       panel dice que faltan sus accesos
 - [ ] lo mismo si tiene vacía la Contraseña
 - [ ] si la columna ID de "Accesos" tiene un número en lugar de texto, no marca válido y

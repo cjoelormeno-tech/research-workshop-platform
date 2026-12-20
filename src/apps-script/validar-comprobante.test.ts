@@ -424,6 +424,33 @@ test('si el egresado no tiene fila en "Accesos", no lo marca válido y el panel 
   assert.deepEqual(google.errores, [])
 })
 
+const SIN_ACCESOS_A_CANVAS = {
+  marcado: false,
+  mensaje:
+    'Todavía no están sus accesos a Canvas en la pestaña "Accesos". Márcalo válido cuando ' +
+    'estén: así su correo los lleva.',
+}
+
+test('si la fila del egresado en "Accesos" tiene vacío el Usuario, no lo marca válido y el panel dice que faltan sus accesos', async () => {
+  // Revisiones (20/12): Joel puede cargar primero el ID y los nombres. El T3 saldría vacío
+  // y ya no se podría reenviar.
+  const google = googleConDosRecibos()
+  const fila = accesosFicticios('00000000', 'Egresada de Prueba')
+  fila[6] = '  '
+  google.filasDeAccesos.push(fila)
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.marcarComprobanteValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), SIN_ACCESOS_A_CANVAS)
+  assert.equal(google.correosEnviados.length, 0)
+  assert.deepEqual(google.filasDeValidacionesDePago.slice(1), [])
+})
+
 test('si al marcar falta un dato de configuración, responde un mensaje amable y registra el error sin datos personales', async () => {
   // Revisión de código: antes, el error llegaba a la página como "revisa tu conexión".
   const sinPreinscripcion = googleConDosRecibos()
