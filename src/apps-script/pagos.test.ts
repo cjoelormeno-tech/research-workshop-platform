@@ -205,6 +205,36 @@ test('la página del panel deja marcar "con deuda" con la captura desde la lista
   dom.window.close()
 })
 
+test('sin captura, la página la pide; mientras marca la deuda, el botón queda desactivado', async () => {
+  // Un doble clic enviaría dos avisos de deuda al egresado.
+  const servidor = servidorQueTarda('marcarDeuda', {
+    abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES,
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const { document } = dom.window
+  const formulario = document.querySelector<HTMLFormElement>('#formulario-de-la-deuda-00000001')!
+  const boton = formulario.querySelector('button')!
+
+  formulario.requestSubmit()
+  assert.equal(
+    textoDe(dom, 'mensaje-de-la-deuda-00000001'),
+    'Elige la captura de la deuda antes de marcarla.',
+  )
+  assert.equal(servidor.llamadas.length, 0)
+
+  elegirArchivo(dom, 'captura-de-la-deuda-00000001', CAPTURA_DE_LA_DEUDA, 'deuda.pdf', 'application/pdf')
+  formulario.requestSubmit()
+  await esperarHasta(() => servidor.llamadas.length === 1)
+  formulario.requestSubmit()
+  await new Promise((resolver) => setTimeout(resolver, 20))
+
+  assert.equal(boton.disabled, true)
+  assert.equal(servidor.llamadas.length, 1)
+  servidor.llamadas[0]?.responder({ marcado: false, mensaje: 'Sube la captura de la deuda en SAP.' })
+  assert.equal(boton.disabled, false)
+  dom.window.close()
+})
+
 test('sin número o sin archivo, la página lo pide y no llama al servidor', () => {
   let llamadas = 0
   const dom = abrirPanelConServidor(

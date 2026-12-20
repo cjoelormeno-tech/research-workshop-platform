@@ -237,12 +237,20 @@
         formulario.append(etiqueta, archivo, boton, mensaje)
         formulario.addEventListener('submit', (evento) => {
           evento.preventDefault()
+          // Un doble clic enviaría dos avisos de deuda al egresado.
+          if (boton.disabled) return
+          if (!archivo.files[0]) {
+            mensaje.textContent = 'Elige la captura de la deuda antes de marcarla.'
+            return
+          }
+          boton.disabled = true
           const lector = new FileReader()
           lector.addEventListener('load', () => {
             const contenido = String(lector.result).split(',')[1] || ''
             google.script.run
               .withSuccessHandler((respuesta) => {
                 mensaje.textContent = respuesta.mensaje
+                boton.disabled = false
               })
               .marcarDeuda({ documento, contenido })
           })
