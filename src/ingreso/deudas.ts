@@ -52,7 +52,7 @@ export function exigirColumnasDelPanel(hoja: Hoja): void {
 
 export type DeudaMarcada = {
   readonly documento: string
-  readonly conDeuda: boolean
+  readonly tieneDeuda: boolean
   // "Sin deuda" no lleva captura: queda vacío.
   readonly idDeLaCaptura: string
   readonly fecha: Date
@@ -66,7 +66,7 @@ export function filaDeLaDeuda(titulos: readonly unknown[], deuda: DeudaMarcada):
     titulos,
     {
       [TITULOS.documento]: deuda.documento,
-      [TITULOS.deuda]: deuda.conDeuda ? CON_DEUDA : SIN_DEUDA,
+      [TITULOS.deuda]: deuda.tieneDeuda ? CON_DEUDA : SIN_DEUDA,
       [TITULOS.captura]: deuda.idDeLaCaptura,
       [TITULOS.fecha]: deuda.fecha,
       [TITULOS.cuenta]: deuda.cuenta,

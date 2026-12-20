@@ -95,7 +95,7 @@ export function marcarSinDeuda(datos: unknown): RespuestaDeLaMarca {
       return { marcado: false, mensaje: MENSAJE_SIN_DEUDA_MARCADA }
     }
     const [titulos = []] = deudas.getDataRange().getValues()
-    const marca = { documento, conDeuda: false, idDeLaCaptura: '', fecha: new Date(), cuenta }
+    const marca = { documento, tieneDeuda: false, idDeLaCaptura: '', fecha: new Date(), cuenta }
     deudas.appendRow(filaDeLaDeuda(titulos, marca))
     return { marcado: true, mensaje: 'El egresado volvió a la lista de pendientes de recibo.' }
   } finally {
@@ -139,7 +139,7 @@ function avisarDeLaDeuda(
   const { documento, cuenta } = deuda
   const marca = {
     documento,
-    conDeuda: true,
+    tieneDeuda: true,
     idDeLaCaptura: captura.getId(),
     fecha: new Date(),
     cuenta,
