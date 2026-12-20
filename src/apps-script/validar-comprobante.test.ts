@@ -401,6 +401,13 @@ test('si a la pestaña "Accesos" le falta una columna, no envía el correo, no a
   assert.deepEqual(google.filasDeValidacionesDePago.slice(1), [])
 })
 
+const SIN_ACCESOS_A_CANVAS = {
+  marcado: false,
+  mensaje:
+    'Todavía no están sus accesos a Canvas en la pestaña "Accesos". Márcalo válido cuando ' +
+    'estén: así su correo los lleva.',
+}
+
 test('si el egresado no tiene fila en "Accesos", no lo marca válido y el panel dice que faltan sus accesos a Canvas', async () => {
   // Joel (20/12, pregunta 49): Pagos lo valida cuando Joel suba sus accesos.
   const google = googleConDosRecibos()
@@ -413,23 +420,11 @@ test('si el egresado no tiene fila en "Accesos", no lo marca válido y el panel 
     idDelArchivo: 'id-de-una-captura-ficticia',
   })
 
-  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
-    marcado: false,
-    mensaje:
-      'Todavía no están sus accesos a Canvas en la pestaña "Accesos". Márcalo válido cuando ' +
-      'estén: así su correo los lleva.',
-  })
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), SIN_ACCESOS_A_CANVAS)
   assert.equal(google.correosEnviados.length, 0)
   assert.deepEqual(google.filasDeValidacionesDePago.slice(1), [])
   assert.deepEqual(google.errores, [])
 })
-
-const SIN_ACCESOS_A_CANVAS = {
-  marcado: false,
-  mensaje:
-    'Todavía no están sus accesos a Canvas en la pestaña "Accesos". Márcalo válido cuando ' +
-    'estén: así su correo los lleva.',
-}
 
 test('si la fila del egresado en "Accesos" tiene vacío el Usuario, no lo marca válido y el panel dice que faltan sus accesos', async () => {
   // Revisiones (20/12): Joel puede cargar primero el ID y los nombres. El T3 saldría vacío
