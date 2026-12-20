@@ -35,6 +35,16 @@ export function filaDelComprobanteDePago(
   )
 }
 
+// H11: sin las capturas que Pagos ya revisó.
+export function sinRevisar(
+  comprobantes: ReadonlyMap<string, ComprobanteEnRevision>,
+  revisadas: ReadonlySet<string>,
+): Map<string, ComprobanteEnRevision> {
+  return new Map(
+    [...comprobantes].filter(([, comprobante]) => !revisadas.has(comprobante.idDelArchivo)),
+  )
+}
+
 export type ComprobanteEnRevision = {
   // El ID de la captura en Drive.
   readonly idDelArchivo: string

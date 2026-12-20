@@ -1780,7 +1780,7 @@ Pruebas:
 - [x] marcar válido acepta un ID de Drive del largo real (44 caracteres; el doble usa
       ID más cortos)
 - [x] marcar válido deja al egresado inscrito: anota quién, cuándo y el resultado
-- [ ] el inscrito sale de "en revisión" y el panel lo lista en "Inscritos", sin formulario
+- [x] el inscrito sale de "en revisión" y el panel lo lista en "Inscritos"
 - [ ] marcar válido envía el correo T3 con los próximos pasos (inicio del taller, grupos y
       el comprobante boleta o factura en 1 día hábil desde Pagos)
 - [ ] si el correo T3 no sale, no lo anota y el panel lo dice
@@ -1799,7 +1799,7 @@ Pruebas:
 - [ ] la página del panel deja marcar válido; mientras marca, el botón queda desactivado, y
       si falla lo dice
 - [ ] la página del panel deja marcar no válido con la lista de motivos (y el texto de "Otro")
-- [ ] la página del panel lista a los inscritos
+- [ ] la página del panel lista a los inscritos, sin formulario
 - [ ] el correo T3 lleva el enlace, el usuario y la contraseña de Canvas del egresado
       (espera la pregunta 38)
 

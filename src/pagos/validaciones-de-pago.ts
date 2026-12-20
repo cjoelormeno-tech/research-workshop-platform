@@ -1,6 +1,7 @@
 // La pestaña "Validaciones de pago" de BD_Inscripciones (H11): una fila por captura que
 // revisa Pagos, con el resultado, quién y cuándo. Nada se borra ni se sobrescribe.
-import { filaBajoSusTitulos } from '../hojas/hoja.ts'
+import { columnaConTitulo, documentoDeLaCelda, filaBajoSusTitulos } from '../hojas/hoja.ts'
+import type { Hoja } from '../hojas/hoja.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Validaciones de pago'
 const TITULOS = {
@@ -21,6 +22,27 @@ export type ValidacionDePago = {
   readonly fecha: Date
   // La cuenta de Pagos que la revisó.
   readonly cuenta: string
+}
+
+export type Validaciones = {
+  // Los ID de las capturas que Pagos ya revisó: ya no están en revisión.
+  readonly revisadas: ReadonlySet<string>
+  // Los documentos de los egresados con una captura revisada como "válido".
+  readonly inscritos: ReadonlySet<string>
+}
+
+export function leerValidaciones(hoja: Hoja): Validaciones {
+  const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  const [documento = 0, archivo = 0, resultado = 0] = [
+    TITULOS.documento,
+    TITULOS.archivo,
+    TITULOS.resultado,
+  ].map((titulo) => columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA))
+  const validas = filas.filter((fila) => fila[resultado] === VALIDO)
+  return {
+    revisadas: new Set(filas.map((fila) => String(fila[archivo]))),
+    inscritos: new Set(validas.map((fila) => documentoDeLaCelda(fila[documento]))),
+  }
 }
 
 export function filaDeLaValidacion(titulos: readonly unknown[], validacion: ValidacionDePago): unknown[] {

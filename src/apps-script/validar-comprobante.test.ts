@@ -148,6 +148,34 @@ test('marcar válido acepta un ID de Drive del largo real (44 caracteres)', asyn
   assert.equal((comoLoRecibeElNavegador(respuesta) as { marcado: boolean }).marcado, true)
 })
 
+test('el inscrito sale de "en revisión" y el panel lo lista en "Inscritos"', async () => {
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  conLaCapturaDe(google, '00000002', 'id-de-otra-captura-ficticia')
+  google.filasDeValidacionesDePago.push([
+    '00000000',
+    'id-de-una-captura-ficticia',
+    'válido',
+    '',
+    new Date('2026-12-22T16:00:00Z'),
+    'pagos@example.com',
+  ])
+  const contexto = await cargarPaquete(google.globales)
+
+  const panel = comoLoRecibeElNavegador(contexto.abrirPanelDePagos()) as Record<
+    string,
+    { documento: string; numeroDeRecibo?: string }[]
+  >
+
+  const documentos = (lista: { documento: string }[] = []) => lista.map(({ documento }) => documento)
+  assert.deepEqual(documentos(panel.enRevision), ['00000002'])
+  assert.deepEqual(documentos(panel.conRecibo), [])
+  assert.deepEqual(
+    (panel.inscritos ?? []).map(({ documento, numeroDeRecibo }) => ({ documento, numeroDeRecibo })),
+    [{ documento: '00000000', numeroDeRecibo: 'B001-0000001' }],
+  )
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()
