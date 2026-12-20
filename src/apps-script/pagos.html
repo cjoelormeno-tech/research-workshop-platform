@@ -112,12 +112,32 @@
           <tbody></tbody>
         </table>
       </section>
+      <section id="con-deuda" hidden>
+        <h2>Con deuda</h2>
+        <p>
+          Esperan su recibo hasta regularizar la deuda. Cuando la regularicen, márcalos "sin
+          deuda" y vuelven a la lista de pendientes.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Documento</th>
+              <th>Nombre</th>
+              <th>Preinscrito el</th>
+              <th>Comprobante</th>
+              <th>Deuda</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
     </main>
     <script>
       // H9: la cuenta la revisa el servidor; la página solo muestra lo que responde.
       const mensajeDelPanel = document.querySelector('#mensaje-del-panel')
       const seccionDePendientes = document.querySelector('#pendientes')
       const seccionConRecibo = document.querySelector('#con-recibo')
+      const seccionConDeuda = document.querySelector('#con-deuda')
 
       // Los datos vienen de las hojas, y la razón social la escribió el egresado: van
       // siempre como texto (textContent), nunca como HTML.
@@ -276,6 +296,36 @@
         return td
       }
 
+      // H9b: quien regularizó su deuda vuelve a la lista de pendientes de recibo.
+      function filaConDeuda(preinscrito) {
+        const boton = document.createElement('button')
+        boton.id = 'marcar-sin-deuda-' + preinscrito.documento
+        boton.type = 'button'
+        boton.textContent = 'Marcar sin deuda'
+        const mensaje = document.createElement('p')
+        mensaje.id = 'mensaje-de-la-deuda-' + preinscrito.documento
+        mensaje.setAttribute('role', 'status')
+        boton.addEventListener('click', () => {
+          google.script.run
+            .withSuccessHandler((respuesta) => {
+              mensaje.textContent = respuesta.mensaje
+            })
+            .marcarSinDeuda({ documento: preinscrito.documento })
+        })
+        const accion = document.createElement('td')
+        accion.className = 'accion'
+        accion.append(boton, mensaje)
+        const fila = document.createElement('tr')
+        fila.append(
+          celda(preinscrito.documento),
+          celda(preinscrito.nombre),
+          celda(preinscrito.preinscritoEl),
+          celda(textoDelComprobante(preinscrito.comprobante)),
+          accion,
+        )
+        return fila
+      }
+
       // Con recibo, la fila suma el número del vigente antes del formulario.
       function filaDelPreinscrito(preinscrito, celdasDelRecibo, textoDelBoton) {
         const fila = document.createElement('tr')
@@ -322,6 +372,7 @@
                 filaDelPreinscrito(conRecibo, [celda(conRecibo.numeroDeRecibo)], 'Reemplazar recibo'),
               ),
             )
+            mostrarLista(seccionConDeuda, respuesta.conDeuda.map(filaConDeuda))
             alTerminar()
           })
           .withFailureHandler(() => {

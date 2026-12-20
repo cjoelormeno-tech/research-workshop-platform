@@ -1614,7 +1614,7 @@ Pruebas:
       desactivado
 - [x] si el servidor o la lectura del archivo fallan al marcar, la página lo dice y el botón
       vuelve a funcionar
-- [ ] la página del panel lista a los egresados con deuda y deja marcarlos "sin deuda"
+- [x] la página del panel lista a los egresados con deuda y deja marcarlos "sin deuda"
 
 #### H10 Subir mi comprobante de pago
 

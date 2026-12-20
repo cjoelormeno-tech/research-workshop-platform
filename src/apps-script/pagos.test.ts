@@ -393,6 +393,50 @@ test('si el servidor o la lectura de la captura fallan al marcar la deuda, la p�
   dom.window.close()
 })
 
+test('la página del panel lista a los egresados con deuda y deja marcarlos "sin deuda"', async () => {
+  // Joel (19/12, P16): si regulariza, el asistente lo devuelve a pendientes de recibo.
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => ({
+        autorizado: true,
+        pendientes: [],
+        conRecibo: [],
+        conDeuda: [
+          {
+            documento: '00000004',
+            nombre: 'Egresado Cuatro Ficticio',
+            preinscritoEl: '21 de diciembre de 2026',
+            comprobante: { tipo: 'boleta' },
+          },
+        ],
+      }),
+      marcarSinDeuda: (datos) => {
+        recibidos.push(datos)
+        return { marcado: true, mensaje: 'El egresado volvió a la lista de pendientes de recibo.' }
+      },
+    }),
+  )
+  const { document } = dom.window
+
+  assert.equal(document.querySelector<HTMLElement>('#con-deuda')?.hidden, false)
+  assert.deepEqual(filasDe(dom, 'con-deuda'), [
+    ['00000004', 'Egresado Cuatro Ficticio', '21 de diciembre de 2026', 'Boleta'],
+  ])
+  const boton = document.querySelector<HTMLButtonElement>('#marcar-sin-deuda-00000004')!
+  assert.equal(boton.textContent, 'Marcar sin deuda')
+
+  boton.click()
+  await esperarHasta(() => recibidos.length === 1)
+
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [{ documento: '00000004' }])
+  assert.equal(
+    textoDe(dom, 'mensaje-de-la-deuda-00000004'),
+    'El egresado volvió a la lista de pendientes de recibo.',
+  )
+  dom.window.close()
+})
+
 test('la página del panel muestra los datos como texto, aunque traigan etiquetas HTML', () => {
   // La razón social la escribe el egresado, y los nombres vienen de las hojas.
   const conEtiquetas = '<img src="x" onerror="window.atacado = true">'
