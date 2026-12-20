@@ -481,6 +481,34 @@ test('si la columna ID de "Accesos" tiene un número, no marca válido y registr
   assert.ok(!registro.includes('1234567'), registro)
 })
 
+test('si el Usuario o la Contraseña del egresado no es texto, no marca válido y registra que van en texto sin formato', async () => {
+  // Revisiones (20/12): Sheets deforma un número (pierde los ceros) o una fecha, y el T3
+  // llevaría accesos que no sirven.
+  const conUsuarioNumerico = accesosFicticios('00000000', 'Egresada de Prueba')
+  conUsuarioNumerico[6] = 123456
+  const conContrasenaFecha: unknown[] = accesosFicticios('00000000', 'Egresada de Prueba')
+  conContrasenaFecha[7] = new Date('2027-02-01T05:00:00Z')
+
+  for (const fila of [conUsuarioNumerico, conContrasenaFecha]) {
+    const google = googleConDosRecibos()
+    google.filasDeAccesos.push(fila)
+    conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+    const contexto = await cargarPaquete(google.globales)
+
+    const respuesta = contexto.marcarComprobanteValido({
+      documento: '00000000',
+      idDelArchivo: 'id-de-una-captura-ficticia',
+    })
+
+    assert.equal((comoLoRecibeElNavegador(respuesta) as { marcado: boolean }).marcado, false)
+    assert.equal(google.correosEnviados.length, 0)
+    assert.match(
+      google.errores.join('\n'),
+      /Las columnas "Usuario" y "Contraseña" de la pestaña Accesos deben estar en texto sin formato/,
+    )
+  }
+})
+
 test('si al marcar falta un dato de configuración, responde un mensaje amable y registra el error sin datos personales', async () => {
   // Revisión de código: antes, el error llegaba a la página como "revisa tu conexión".
   const sinPreinscripcion = googleConDosRecibos()

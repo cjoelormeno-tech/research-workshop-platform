@@ -23,8 +23,17 @@ export function accesosDelEgresado(hoja: Hoja, documento: string): AccesosACanva
     .reverse()
     .find((candidata) => documentoDeLaCelda(candidata[columnaDelDocumento]) === documento)
   if (!fila) return undefined
-  const usuario = String(fila[columnaDelUsuario]).trim()
-  const contrasena = String(fila[columnaDeLaContrasena])
+  const celdaDelUsuario = fila[columnaDelUsuario]
+  const celdaDeLaContrasena = fila[columnaDeLaContrasena]
+  // Sheets deforma un número (pierde los ceros) o una fecha: el T3 llevaría accesos que no
+  // sirven. Una celda vacía llega como texto vacío.
+  if (typeof celdaDelUsuario !== 'string' || typeof celdaDeLaContrasena !== 'string') {
+    throw new Error(
+      `Las columnas "Usuario" y "Contraseña" de ${NOMBRE_DE_LA_HOJA} deben estar en texto sin formato.`,
+    )
+  }
+  const usuario = celdaDelUsuario.trim()
+  const contrasena = celdaDeLaContrasena
   // Una fila a medio llenar no son accesos: el T3 saldría vacío y no se reenvía.
   if (usuario === '' || contrasena.trim() === '') return undefined
   return { usuario, contrasena }

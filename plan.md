@@ -1867,7 +1867,7 @@ Pruebas que pidieron las revisiones de los accesos a Canvas (20/12):
 - [x] lo mismo si tiene vacía la Contraseña
 - [x] si la columna ID de "Accesos" tiene un número en lugar de texto, no marca válido y
       registra que la columna va en texto sin formato, sin el número
-- [ ] si el Usuario o la Contraseña del egresado no es texto (un número o una fecha), no
+- [x] si el Usuario o la Contraseña del egresado no es texto (un número o una fecha), no
       marca válido y registra que esas columnas van en texto sin formato
 - [ ] el registro de ejecuciones nunca lleva el usuario ni la contraseña, ni cuando el T3
       sale ni cuando falla
