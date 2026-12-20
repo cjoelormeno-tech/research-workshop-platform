@@ -254,6 +254,20 @@ test('si el egresado tiene varias filas en "Accesos", el T3 lleva la última', a
   assert.ok(correo?.body.includes('Contraseña: Clave-Ficticia-Corregida'), correo?.body)
 })
 
+test('la contraseña de Canvas va escapada en el HTML del T3', async () => {
+  // Una contraseña puede traer < o &: no debe romper ni inyectar HTML en el correo.
+  const google = googleConDosRecibos()
+  google.filasDeAccesos.push(accesosFicticios('00000000', 'Egresada de Prueba', 'a<b>&c'))
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.marcarComprobanteValido({ documento: '00000000', idDelArchivo: 'id-de-una-captura-ficticia' })
+
+  const [correo] = google.correosEnviados
+  assert.ok(correo?.htmlBody.includes('Contraseña: a&lt;b&gt;&amp;c'), correo?.htmlBody)
+  assert.ok(correo?.body.includes('Contraseña: a<b>&c'), correo?.body)
+})
+
 test('si el correo T3 no sale, no lo anota, el panel lo dice y el error se registra sin datos personales', async () => {
   // "Inscrito" quiere decir que el egresado recibió el T3: si no, Pagos lo vuelve a marcar.
   const google = googleConDosRecibos()

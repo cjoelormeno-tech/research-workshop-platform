@@ -1839,7 +1839,7 @@ Pruebas:
 - [x] el correo T3 lleva el usuario y la contraseña de Canvas de la fila del egresado en
       "Accesos"
 - [x] si el egresado tiene varias filas en "Accesos", el T3 lleva la última
-- [ ] la contraseña va escapada en el HTML del correo (puede traer < o &)
+- [x] la contraseña va escapada en el HTML del correo (puede traer < o &)
 - [ ] si a "Accesos" le falta una columna, no envía el correo, no anota la revisión y el
       panel responde el mensaje amable
 - [ ] si el egresado no tiene fila en "Accesos", no lo marca válido y el panel dice que
