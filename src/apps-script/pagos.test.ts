@@ -151,6 +151,38 @@ test('la página del panel muestra a quienes ya tienen recibo, con el número vi
   dom.window.close()
 })
 
+test('la página del panel muestra la lista "Comprobante en revisión", con el número del recibo y sin el formulario para reemplazarlo', () => {
+  // H10 (Joel, 19/12, P13): con el comprobante subido, el recibo ya no se reemplaza.
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => ({
+        autorizado: true,
+        pendientes: [],
+        conRecibo: [],
+        enRevision: [
+          {
+            documento: '00000005',
+            nombre: 'Egresada Cinco Ficticia',
+            preinscritoEl: '21 de diciembre de 2026',
+            comprobante: { tipo: 'boleta' },
+            numeroDeRecibo: 'B001-0000005',
+          },
+        ],
+        conDeuda: [],
+      }),
+    }),
+  )
+  const { document } = dom.window
+
+  assert.equal(document.querySelector<HTMLElement>('#en-revision')?.hidden, false)
+  assert.equal(document.querySelector('#en-revision h2')?.textContent, 'Comprobante en revisión')
+  assert.deepEqual(filasDe(dom, 'en-revision'), [
+    ['00000005', 'Egresada Cinco Ficticia', '21 de diciembre de 2026', 'Boleta', 'B001-0000005'],
+  ])
+  assert.equal(document.querySelector('#en-revision form'), null)
+  dom.window.close()
+})
+
 test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mensaje a la vista', async () => {
   let emitido = false
   const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes

@@ -112,6 +112,22 @@
           <tbody></tbody>
         </table>
       </section>
+      <section id="en-revision" hidden>
+        <h2>Comprobante en revisión</h2>
+        <p>Subieron la captura de su pago: su recibo ya no se reemplaza.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Documento</th>
+              <th>Nombre</th>
+              <th>Preinscrito el</th>
+              <th>Comprobante</th>
+              <th>Recibo</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
       <section id="con-deuda" hidden>
         <h2>Con deuda</h2>
         <p>
@@ -137,6 +153,7 @@
       const mensajeDelPanel = document.querySelector('#mensaje-del-panel')
       const seccionDePendientes = document.querySelector('#pendientes')
       const seccionConRecibo = document.querySelector('#con-recibo')
+      const seccionEnRevision = document.querySelector('#en-revision')
       const seccionConDeuda = document.querySelector('#con-deuda')
 
       // Los datos vienen de las hojas, y la razón social la escribió el egresado: van
@@ -384,6 +401,15 @@
               respuesta.conRecibo.map((conRecibo) =>
                 filaDelPreinscrito(conRecibo, [celda(conRecibo.numeroDeRecibo)], 'Reemplazar recibo'),
               ),
+            )
+            // H10: con el comprobante subido, sin formulario para reemplazar el recibo.
+            mostrarLista(
+              seccionEnRevision,
+              respuesta.enRevision.map((enRevision) => {
+                const fila = document.createElement('tr')
+                fila.append(...celdasDelPreinscrito(enRevision), celda(enRevision.numeroDeRecibo))
+                return fila
+              }),
             )
             mostrarLista(seccionConDeuda, respuesta.conDeuda.map(filaConDeuda))
             alTerminar()
