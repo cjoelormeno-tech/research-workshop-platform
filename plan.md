@@ -1701,7 +1701,7 @@ Pruebas:
 - [x] la página sube la captura y muestra el mensaje; sin archivo o con más de 10 MB lo
       dice sin llamar al servidor
 - [x] ya subido, la página oculta el formulario y deja el mensaje
-- [ ] al entrar, la sección del comprobante no muestra el archivo, el mensaje ni el
+- [x] al entrar, la sección del comprobante no muestra el archivo, el mensaje ni el
       formulario oculto de quien usó la página antes (computadora compartida)
 
 #### H11 Validar el comprobante

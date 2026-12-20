@@ -359,6 +359,16 @@
         seccionDeDocumentos.hidden = false
       }
 
+      // H10: solo quien tiene recibo sube la captura de su pago.
+      function mostrarSubidaDelComprobante(puedeSubirlo) {
+        // Sin restos de quien usó la página antes: su archivo elegido, su mensaje o su
+        // comprobante ya subido, que oculta el formulario.
+        formularioDelComprobante.elements.archivo.value = ''
+        formularioDelComprobante.hidden = false
+        mensajeDelComprobante.textContent = ''
+        seccionDelComprobante.hidden = !puedeSubirlo
+      }
+
       // Sin sesión vigente, el egresado vuelve a ingresar con su documento y su fecha.
       function volverAlIngreso(mensajeDelServidor) {
         seccionDeDatos.hidden = true
@@ -396,7 +406,7 @@
               // compartida no deben quedar escritos para quien llegue después.
               formulario.reset()
               mostrarDatosParaConfirmar(resultado.datos, resultado.preinscrito)
-              seccionDelComprobante.hidden = !resultado.puedeSubirComprobanteDePago
+              mostrarSubidaDelComprobante(resultado.puedeSubirComprobanteDePago)
             }
           })
           .withFailureHandler(() => {

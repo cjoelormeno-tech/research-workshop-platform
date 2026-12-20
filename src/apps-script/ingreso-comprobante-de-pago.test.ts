@@ -148,3 +148,40 @@ test('ya subido el comprobante, la página oculta el formulario y deja el mensaj
   assert.equal(dom.window.document.querySelector<HTMLElement>('#subir-comprobante-de-pago')?.hidden, false)
   dom.window.close()
 })
+
+test('al entrar, la sección del comprobante no trae el archivo, el mensaje ni el formulario oculto de quien usó la página antes', async () => {
+  // En una computadora compartida, quien llegue después no ve lo del egresado anterior.
+  let respuesta: { subido: boolean; mensaje: string } = { subido: false, mensaje: 'Rechazo ficticio.' }
+  const dom = abrirPaginaConServidor(
+    servidorQueResponde(() => BIENVENIDA_CON_RECIBO, { subirComprobanteDePago: () => respuesta }),
+  )
+  const { document } = dom.window
+  const selector = () => document.querySelector<HTMLInputElement>('#archivo-de-comprobante-de-pago')
+  const formulario = () => document.querySelector<HTMLFormElement>('#formulario-de-comprobante-de-pago')
+  const loQueQueda = () => ({
+    archivo: selector()?.value,
+    mensaje: textoDe(dom, 'mensaje-de-comprobante-de-pago'),
+    formularioOculto: formulario()?.hidden,
+  })
+  const subirYTerminar = async () => {
+    ingresar(dom, '00000000', '15/03/1990')
+    elegirArchivo(dom, 'archivo-de-comprobante-de-pago', CAPTURA_DEL_PAGO, 'pago.png', 'image/png')
+    subirComprobante(dom)
+    await esperarHasta(() => textoDe(dom, 'mensaje-de-comprobante-de-pago') === respuesta.mensaje)
+    terminar(dom)
+  }
+
+  // La captura rechazada queda elegida, con su mensaje.
+  await subirYTerminar()
+  ingresar(dom, '00000001', '15/03/1990')
+  const trasUnRechazo = loQueQueda()
+  terminar(dom)
+  // La subida aceptada oculta el formulario.
+  respuesta = COMPROBANTE_SUBIDO
+  await subirYTerminar()
+  ingresar(dom, '00000001', '15/03/1990')
+
+  const vacia = { archivo: '', mensaje: '', formularioOculto: false }
+  assert.deepEqual([trasUnRechazo, loQueQueda()], [vacia, vacia])
+  dom.window.close()
+})
