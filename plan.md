@@ -1688,6 +1688,8 @@ Pruebas:
 - [x] al volver a entrar con el comprobante en revisión, lo dice y no ofrece subir otro
 - [ ] no acepta un segundo comprobante mientras el primero está en revisión, aunque lleguen
       a la vez (candado)
+- [ ] si a la pestaña "Comprobantes de pago" le falta una columna, no guarda la captura ni
+      avisa a Pagos
 - [ ] el panel muestra "Comprobante en revisión" en lugar de "Reemplazar recibo" (P13)
 - [ ] subirRecibo no reemplaza el recibo de quien ya subió su comprobante
 - [ ] la página muestra "Sube tu comprobante de pago" solo a quien tiene recibo
