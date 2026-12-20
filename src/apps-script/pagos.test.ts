@@ -31,6 +31,7 @@ const PANEL_CON_DOS_PENDIENTES = {
     },
   ],
   conRecibo: [],
+  conDeuda: [],
 }
 
 const PDF_DEL_RECIBO = [...Buffer.from('%PDF-1.7\nrecibo ficticio')]
@@ -114,6 +115,7 @@ test('la página del panel muestra a quienes ya tienen recibo, con el número vi
             numeroDeRecibo: 'B001-0000001',
           },
         ],
+        conDeuda: [],
       }),
       subirRecibo: (datos) => {
         recibidos.push(datos)
@@ -156,6 +158,7 @@ test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mens
         autorizado: true,
         pendientes: emitido ? [] : [pendiente],
         conRecibo: emitido ? [{ ...pendiente, numeroDeRecibo: 'B001-0000001' }] : [],
+        conDeuda: [],
       }),
       subirRecibo: () => {
         emitido = true
@@ -411,6 +414,7 @@ test('la página del panel muestra los datos como texto, aunque traigan etiqueta
           },
         ],
         conRecibo: [],
+        conDeuda: [],
       }),
     }),
   )
