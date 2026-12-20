@@ -83,6 +83,26 @@ test('sin recibo no deja subir el comprobante', async () => {
   assert.equal(google.archivosEnDrive.length, archivosAntes)
 })
 
+test('rechaza el comprobante en PDF o en otro formato', async () => {
+  const google = googleConUnRecibo()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: FECHA_DE_NACIMIENTO })
+  const archivosAntes = google.archivosEnDrive.length
+  const PDF = Buffer.from('%PDF-1.7\npago ficticio').toString('base64')
+  const GIF = Buffer.from('GIF89a pago ficticio').toString('base64')
+
+  const respuestas = [PDF, GIF].map((contenido) =>
+    comoLoRecibeElNavegador(contexto.subirComprobanteDePago({ sesion, contenido })),
+  )
+
+  const rechazo = {
+    subido: false,
+    mensaje: 'La captura de tu pago debe ser una imagen PNG o JPG. Elige otro archivo.',
+  }
+  assert.deepEqual(respuestas, [rechazo, rechazo])
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
+})
+
 test('subirComprobanteDePago rechaza datos manipulados', async () => {
   // Lo que llega del navegador puede venir manipulado.
   const google = googleConUnRecibo()
