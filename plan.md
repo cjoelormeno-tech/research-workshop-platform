@@ -1610,6 +1610,10 @@ Pruebas:
 - [x] marcarSinDeuda no deja a una cuenta no autorizada
 - [x] solo marca "sin deuda" a quien tiene la deuda marcada (y rechaza datos manipulados)
 - [x] la página del panel deja marcar "con deuda" con la captura desde la lista de pendientes
+- [ ] sin captura, la página la pide y no llama al servidor; mientras marca, el botón queda
+      desactivado
+- [ ] si el servidor o la lectura del archivo fallan al marcar, la página lo dice y el botón
+      vuelve a funcionar
 - [ ] la página del panel lista a los egresados con deuda y deja marcarlos "sin deuda"
 
 #### H10 Subir mi comprobante de pago
