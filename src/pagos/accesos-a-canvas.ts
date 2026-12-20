@@ -13,6 +13,11 @@ export function accesosDelEgresado(hoja: Hoja, documento: string): AccesosACanva
   const columnaDelDocumento = columnaConTitulo(titulos, 'ID', NOMBRE_DE_LA_HOJA)
   const columnaDelUsuario = columnaConTitulo(titulos, 'Usuario', NOMBRE_DE_LA_HOJA)
   const columnaDeLaContrasena = columnaConTitulo(titulos, 'Contraseña', NOMBRE_DE_LA_HOJA)
+  // Un ID escrito como número pierde los ceros (001234567 queda 1234567) y podría coincidir con
+  // otro documento: le llegaría a alguien la contraseña de otra persona. El error no dice cuál.
+  if (filas.some((fila) => typeof fila[columnaDelDocumento] === 'number')) {
+    throw new Error(`La columna "ID" de ${NOMBRE_DE_LA_HOJA} debe estar en texto sin formato.`)
+  }
   // Si Joel corrige un acceso, agrega otra fila abajo: vale la última.
   const fila = [...filas]
     .reverse()

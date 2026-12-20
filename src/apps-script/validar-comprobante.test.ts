@@ -461,6 +461,26 @@ test('si la fila del egresado en "Accesos" tiene vacía la Contraseña, no lo ma
   assert.equal(google.correosEnviados.length, 0)
 })
 
+test('si la columna ID de "Accesos" tiene un número, no marca válido y registra que va en texto sin formato, sin el número', async () => {
+  // Revisión de seguridad (20/12): un carné 001234567 escrito como número queda 1234567, se
+  // lee como 01234567 y coincidiría con otro documento: llegaría la contraseña de otra persona.
+  const google = googleConDosRecibos()
+  google.filasDeAccesos.push([1234567, 'Ficticia', 'Inventada', 'Otro Egresado', 'febrero', 2027, 'otro-usuario', 'otra-clave'])
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.marcarComprobanteValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+  })
+
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { marcado: boolean }).marcado, false)
+  assert.equal(google.correosEnviados.length, 0)
+  const registro = google.errores.join('\n')
+  assert.match(registro, /La columna "ID" de la pestaña Accesos debe estar en texto sin formato/)
+  assert.ok(!registro.includes('1234567'), registro)
+})
+
 test('si al marcar falta un dato de configuración, responde un mensaje amable y registra el error sin datos personales', async () => {
   // Revisión de código: antes, el error llegaba a la página como "revisa tu conexión".
   const sinPreinscripcion = googleConDosRecibos()
