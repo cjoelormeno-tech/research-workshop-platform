@@ -156,6 +156,22 @@
           <tbody></tbody>
         </table>
       </section>
+      <section id="inscritos" hidden>
+        <h2>Inscritos</h2>
+        <p>Su pago está validado y recibieron el correo con los próximos pasos.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Documento</th>
+              <th>Nombre</th>
+              <th>Preinscrito el</th>
+              <th>Comprobante</th>
+              <th>Recibo</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
     </main>
     <script>
       // H9: la cuenta la revisa el servidor; la página solo muestra lo que responde.
@@ -164,6 +180,7 @@
       const seccionConRecibo = document.querySelector('#con-recibo')
       const seccionEnRevision = document.querySelector('#en-revision')
       const seccionConDeuda = document.querySelector('#con-deuda')
+      const seccionDeInscritos = document.querySelector('#inscritos')
 
       // Los datos vienen de las hojas, y la razón social la escribió el egresado: van
       // siempre como texto (textContent), nunca como HTML.
@@ -556,6 +573,15 @@
               }),
             )
             mostrarLista(seccionConDeuda, respuesta.conDeuda.map(filaConDeuda))
+            // H11: con el pago validado, sin acciones.
+            mostrarLista(
+              seccionDeInscritos,
+              respuesta.inscritos.map((inscrito) => {
+                const fila = document.createElement('tr')
+                fila.append(...celdasDelPreinscrito(inscrito), celda(inscrito.numeroDeRecibo))
+                return fila
+              }),
+            )
             alTerminar()
           })
           .withFailureHandler(() => {

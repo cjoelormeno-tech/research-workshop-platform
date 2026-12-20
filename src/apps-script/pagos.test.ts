@@ -18,6 +18,7 @@ function panelCon<Listas extends Record<string, unknown[]>>(listas: Listas) {
     conRecibo: vacia,
     enRevision: vacia,
     conDeuda: vacia,
+    inscritos: vacia,
     ...listas,
   }
 }
@@ -432,6 +433,36 @@ test('mientras marca no válido, el botón queda desactivado; si no pudo o el se
     'No pudimos marcar la captura. Revisa tu conexión e inténtalo de nuevo.',
   )
   assert.equal(boton.disabled, false)
+  dom.window.close()
+})
+
+test('la página del panel lista a los inscritos, sin formulario', () => {
+  // H11: Pagos validó su pago; ya no hay nada que hacer con ellos en el panel.
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () =>
+        panelCon({
+          inscritos: [
+            {
+              documento: '00000006',
+              nombre: 'Egresado Seis Ficticio',
+              preinscritoEl: '21 de diciembre de 2026',
+              comprobante: { tipo: 'boleta' },
+              numeroDeRecibo: 'B001-0000006',
+            },
+          ],
+        }),
+    }),
+  )
+  const { document } = dom.window
+
+  assert.equal(document.querySelector<HTMLElement>('#inscritos')?.hidden, false)
+  assert.equal(document.querySelector('#inscritos h2')?.textContent, 'Inscritos')
+  assert.deepEqual(filasDe(dom, 'inscritos'), [
+    ['00000006', 'Egresado Seis Ficticio', '21 de diciembre de 2026', 'Boleta', 'B001-0000006'],
+  ])
+  assert.equal(document.querySelector('#inscritos form'), null)
+  assert.equal(document.querySelector('#inscritos button'), null)
   dom.window.close()
 })
 
