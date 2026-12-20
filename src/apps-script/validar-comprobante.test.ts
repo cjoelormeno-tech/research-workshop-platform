@@ -451,6 +451,21 @@ test('si la fila del egresado en "Accesos" tiene vacío el Usuario, no lo marca 
   assert.deepEqual(google.filasDeValidacionesDePago.slice(1), [])
 })
 
+test('si la fila del egresado en "Accesos" tiene vacía la Contraseña, no lo marca válido y el panel dice que faltan sus accesos', async () => {
+  const google = googleConDosRecibos()
+  google.filasDeAccesos.push(accesosFicticios('00000000', 'Egresada de Prueba', ''))
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.marcarComprobanteValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), SIN_ACCESOS_A_CANVAS)
+  assert.equal(google.correosEnviados.length, 0)
+})
+
 test('si al marcar falta un dato de configuración, responde un mensaje amable y registra el error sin datos personales', async () => {
   // Revisión de código: antes, el error llegaba a la página como "revisa tu conexión".
   const sinPreinscripcion = googleConDosRecibos()

@@ -19,7 +19,8 @@ export function accesosDelEgresado(hoja: Hoja, documento: string): AccesosACanva
     .find((candidata) => documentoDeLaCelda(candidata[columnaDelDocumento]) === documento)
   if (!fila) return undefined
   const usuario = String(fila[columnaDelUsuario]).trim()
+  const contrasena = String(fila[columnaDeLaContrasena])
   // Una fila a medio llenar no son accesos: el T3 saldría vacío y no se reenvía.
-  if (usuario === '') return undefined
-  return { usuario, contrasena: String(fila[columnaDeLaContrasena]) }
+  if (usuario === '' || contrasena.trim() === '') return undefined
+  return { usuario, contrasena }
 }
