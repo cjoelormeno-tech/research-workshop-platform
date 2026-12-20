@@ -1802,7 +1802,7 @@ Pruebas:
 - [x] subirComprobanteDePago no acepta otra captura de un inscrito (aunque la página lo
       intente)
 - [x] después de uno no válido, Pagos puede reemplazar el recibo desde "Con recibo emitido"
-      (por ejemplo, si no correspondía; pregunta 46)
+      (por ejemplo, si no correspondía; Joel lo confirmó el 20/12, pregunta 46)
 - [x] la página del panel muestra "Ver captura" y la captura como imagen
 - [x] si la captura no se puede ver (ya revisada, no es una imagen o sin conexión), la
       página lo dice
@@ -1844,8 +1844,8 @@ Antes de publicar (no entra en esta historia):
 - En la copia de prueba: con un egresado ficticio y su captura en revisión, ver la captura,
   marcarla no válida (llega el correo B4, al entrar ve el motivo y sube otra), y marcar la
   nueva válida (llega el T3, pasa a "Inscritos" y al entrar ve que está inscrito).
-- Antes de unir a main: la respuesta de Joel a la pregunta 46.
-- Preguntas abiertas de esta historia: 38, 40, 45, 46, 47 y 48.
+- Preguntas abiertas de esta historia: 38, 40, 45, 47 y 48 (la 46 la respondió Joel el
+  20/12).
 
 ### Después del 21/12 (cada una antes de la fecha en que hace falta)
 
@@ -2287,10 +2287,6 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     carpeta privada? Pueden mostrar datos bancarios o el nombre de otra persona (si pagó un
     familiar). Hoy se guardan tal como llegan, con los datos internos de la foto (fecha,
     modelo del teléfono y, a veces, ubicación): ¿hay que quitarlos?
-46. (H11, para Joel, sin apuro) Después de una captura "no válida", ¿Pagos puede reemplazar
-    el recibo (por ejemplo, si la captura no correspondía porque el recibo salió mal)? P13
-    dice que el recibo no se reemplaza una vez subido el comprobante. Lectura del equipo
-    técnico: sí se puede, porque el egresado ya no tiene una captura en revisión.
 47. (H11, para Joel) Si Pagos marca "no válida" una captura el 04/02 o después (P38), ¿qué
     pasa con ese egresado? Hoy el correo B4 le dice "Sube un nuevo comprobante hasta el 3 de
     febrero" y la app ya no lo deja entrar. ¿Se le da un plazo extra, o Pagos lo atiende por
@@ -2300,6 +2296,9 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 
 ### Respondidas
 
+- (Pregunta 46, Joel, 20/12.) Después de una captura "no válida", Pagos sí puede
+  reemplazar el recibo (por ejemplo, si la captura no correspondía porque el recibo salió
+  mal). Así quedó en H11.
 - (Preguntas 3 a 5, 7 a 9, 11 y 21 a 24, Joel, 19/12, en el documento "Preguntas de negocio
   para avanzar hasta el viernes 18/12", P1 a P53.) Pagos: los dos asistentes usan una
   cuenta compartida, que recibe los avisos y entra al panel, y Joel también entra (3). Un

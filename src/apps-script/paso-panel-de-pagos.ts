@@ -189,7 +189,7 @@ function emitirRecibo(
     return { subido: false, mensaje: MENSAJE_YA_ESTA_INSCRITO }
   }
   // H10: con el comprobante subido, el recibo ya no se reemplaza (Joel, 19/12, P13). H11:
-  // tras una captura "no válida", sí (pregunta 46).
+  // tras una captura "no válida", sí (Joel, 20/12, pregunta 46).
   if (comprobantesEnRevision(comprobantes, revisadas).has(recibo.documento)) {
     return { subido: false, mensaje: MENSAJE_YA_SUBIO_SU_COMPROBANTE }
   }
