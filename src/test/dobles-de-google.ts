@@ -70,6 +70,10 @@ export const TITULOS_DE_PREINSCRIPCIONES = [
 // La pestaña "Recibos" de BD_Inscripciones (H9): una fila por recibo que sube Pagos.
 export const TITULOS_DE_RECIBOS = ['ID', 'Número de recibo', 'ID del archivo', 'Fecha de emisión', 'Cuenta']
 
+// La pestaña "Comprobantes de pago" de BD_Inscripciones (H10): una fila por captura del pago
+// que sube el egresado.
+export const TITULOS_DE_COMPROBANTES_DE_PAGO = ['ID', 'Número de recibo', 'ID del archivo', 'Fecha de subida']
+
 // La pestaña "Deudas" de BD_Inscripciones: H2 lee ID y Deuda; H9b agrega una fila por marca.
 export const TITULOS_DE_DEUDAS = ['ID', 'Deuda', 'ID de la captura', 'Fecha', 'Cuenta']
 
@@ -399,6 +403,7 @@ export function googleEnMemoria(
   const filasDeDocumentosSubidos: unknown[][] = [[...TITULOS_DE_DOCUMENTOS_SUBIDOS]]
   const filasDePreinscripciones: unknown[][] = [[...TITULOS_DE_PREINSCRIPCIONES]]
   const filasDeRecibos: unknown[][] = [[...TITULOS_DE_RECIBOS]]
+  const filasDeComprobantesDePago: unknown[][] = [[...TITULOS_DE_COMPROBANTES_DE_PAGO]]
   const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: {
@@ -424,6 +429,10 @@ export function googleEnMemoria(
     [`${ID_DE_BD_INSCRIPCIONES}/Recibos`]: {
       ...pestanaDeBdInscripciones('Recibos', filasDeRecibos),
       appendRow: (fila: unknown[]) => filasDeRecibos.push(fila),
+    },
+    [`${ID_DE_BD_INSCRIPCIONES}/Comprobantes de pago`]: {
+      ...pestanaDeBdInscripciones('Comprobantes de pago', filasDeComprobantesDePago),
+      appendRow: (fila: unknown[]) => filasDeComprobantesDePago.push(fila),
     },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',
@@ -472,6 +481,7 @@ export function googleEnMemoria(
     filasDeDocumentosSubidos,
     filasDePreinscripciones,
     filasDeRecibos,
+    filasDeComprobantesDePago,
     filasDeDeudas,
     correosEnviados,
     cuentaQueEntra,

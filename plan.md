@@ -1680,7 +1680,7 @@ Pruebas:
       corto o base64)
 - [x] sin recibo no deja subir el comprobante
 - [x] acepta el comprobante en PNG o JPG y rechaza otros formatos, también PDF
-- [ ] guarda el comprobante en la carpeta privada, lo anota con el número de recibo y
+- [x] guarda el comprobante en la carpeta privada, lo anota con el número de recibo y
       responde que Pagos lo valida en un plazo máximo de 1 día hábil
 - [ ] avisa a Pagos con el nombre, el número de recibo y el botón al panel
 - [ ] si el aviso a Pagos no sale, el comprobante queda subido y el error se registra sin

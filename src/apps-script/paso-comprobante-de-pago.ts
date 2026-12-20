@@ -1,15 +1,20 @@
 // H10: el egresado con recibo sube la captura de su pago (el "comprobante de pago"), para
 // que Pagos la valide (H11).
+import { filaDelComprobanteDePago } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
-import { abrirRecibos, esTextoCorto } from './compartido.ts'
-import { esArchivoEnBase64 } from './paso-subir-documentos.ts'
+import { abrirComprobantesDePago, abrirRecibos, esTextoCorto } from './compartido.ts'
+import { abrirCarpetaPrivada, esArchivoEnBase64, TIPOS_MIME } from './paso-subir-documentos.ts'
 import { documentoDeLaSesion, MENSAJE_SESION_VENCIDA } from './sesion.ts'
 
 const MENSAJE_ARCHIVO_ILEGIBLE =
   'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.'
 const MENSAJE_SIN_RECIBO =
   'Todavía no tienes tu recibo de pago: cuando te llegue, paga y sube aquí la captura.'
+// Joel (19/12, P20).
+const MENSAJE_COMPROBANTE_SUBIDO =
+  'Recibimos la captura de tu pago. Pagos la valida en un plazo máximo de 1 día hábil y te ' +
+  'avisamos por correo.'
 
 type RespuestaDeSubida =
   | { readonly subido: true; readonly mensaje: string }
@@ -23,12 +28,28 @@ export function subirComprobanteDePago(datos: unknown): RespuestaDeSubida {
     return { subido: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
   }
   const propiedades = PropertiesService.getScriptProperties()
-  if (!recibosVigentes(abrirRecibos(propiedades)).has(documento)) {
-    return { subido: false, mensaje: MENSAJE_SIN_RECIBO }
-  }
-  const revision = revisarArchivo('comprobanteDePago', Utilities.base64Decode(solicitud.contenido))
+  const numeroDeRecibo = recibosVigentes(abrirRecibos(propiedades)).get(documento)
+  if (numeroDeRecibo === undefined) return { subido: false, mensaje: MENSAJE_SIN_RECIBO }
+  const bytes = Utilities.base64Decode(solicitud.contenido)
+  const revision = revisarArchivo('comprobanteDePago', bytes)
   if (!revision.valido) return { subido: false, mensaje: revision.mensaje }
-  return { subido: false, mensaje: '' }
+  const { formato } = revision
+  // Un nombre sin el documento ni el nombre del egresado, como el recibo.
+  const nombre = `comprobante-${Utilities.getUuid()}.${formato}`
+  const archivo = abrirCarpetaPrivada(propiedades).createFile(
+    Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre),
+  )
+  const comprobantes = abrirComprobantesDePago(propiedades)
+  const [titulos = []] = comprobantes.getDataRange().getValues()
+  comprobantes.appendRow(
+    filaDelComprobanteDePago(titulos, {
+      documento,
+      numeroDeRecibo,
+      idDelArchivo: archivo.getId(),
+      fecha: new Date(),
+    }),
+  )
+  return { subido: true, mensaje: MENSAJE_COMPROBANTE_SUBIDO }
 }
 
 // Lo que llega del navegador puede venir manipulado: el código de sesión y el archivo en

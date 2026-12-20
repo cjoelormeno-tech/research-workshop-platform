@@ -18,6 +18,8 @@ const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
 const PESTANA_DEUDAS = 'Deudas'
 const PESTANA_RECIBOS = 'Recibos'
+// Una fila por captura del pago que sube el egresado (H10).
+const PESTANA_COMPROBANTES_DE_PAGO = 'Comprobantes de pago'
 export const ZONA_HORARIA_DE_LIMA = 'America/Lima'
 export const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
 const LONGITUD_MAXIMA_DE_UN_DATO = 30
@@ -62,6 +64,12 @@ export function abrirDeudas(propiedades: Propiedades): GoogleAppsScript.Spreadsh
 
 export function abrirRecibos(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
   return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS)
+}
+
+export function abrirComprobantesDePago(
+  propiedades: Propiedades,
+): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_COMPROBANTES_DE_PAGO)
 }
 
 // Sheets guarda la fecha y la hora en la zona del archivo: fuera de Lima, la hora

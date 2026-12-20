@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 import { comoLoRecibeElNavegador } from '../test/dobles-de-google.ts'
 import { googleConTresPreinscritos } from '../test/panel-de-pagos.ts'
-import { cargarPaquete } from '../test/paquete.ts'
+import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
 // La egresada de prueba (00000000) ya tiene su recibo; 00000001 y 00000002, no.
 function googleConUnRecibo() {
@@ -101,6 +101,31 @@ test('rechaza el comprobante en PDF o en otro formato', async () => {
   }
   assert.deepEqual(respuestas, [rechazo, rechazo])
   assert.equal(google.archivosEnDrive.length, archivosAntes)
+})
+
+test('guarda el comprobante en la carpeta privada, lo anota con el número de recibo y responde que Pagos lo valida en un día hábil', async () => {
+  // Joel (19/12, P20): Pagos lo valida en un plazo máximo de 1 día hábil.
+  const google = googleConUnRecibo()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: FECHA_DE_NACIMIENTO })
+
+  const respuesta = contexto.subirComprobanteDePago({ sesion, contenido: CAPTURA_DEL_PAGO })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    subido: true,
+    mensaje:
+      'Recibimos la captura de tu pago. Pagos la valida en un plazo máximo de 1 día hábil y te ' +
+      'avisamos por correo.',
+  })
+  const comprobante = google.archivosEnDrive.at(-1)
+  assert.equal(comprobante?.carpeta, 'id-de-prueba-de-la-carpeta-de-documentos')
+  assert.equal(comprobante?.tipo, 'image/png')
+  assert.deepEqual(comprobante?.bytes.map((byte) => byte & 0xff), BYTES_DEL_PAGO)
+  // Sin el documento ni el nombre del egresado: la pestaña "Comprobantes de pago" los une.
+  assert.match(comprobante?.nombre ?? '', /^comprobante-sesion-ficticia-\d+\.png$/)
+  assert.deepEqual(google.filasDeComprobantesDePago.slice(1), [
+    ['00000000', 'B001-0000001', comprobante?.id, AHORA_DE_PRUEBA],
+  ])
 })
 
 test('subirComprobanteDePago rechaza datos manipulados', async () => {
