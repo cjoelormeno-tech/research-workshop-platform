@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { comoLoRecibeElNavegador } from '../test/dobles-de-google.ts'
-import { googleConTresPreinscritos } from '../test/panel-de-pagos.ts'
+import { googleConTresPreinscritos, PDF_DEL_RECIBO } from '../test/panel-de-pagos.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
 // 00000000 y 00000002 ya tienen su recibo; 00000001, no.
@@ -312,6 +312,42 @@ test('si a la pestaña "Validaciones de pago" le falta una columna, no envía el
 
   assert.equal(google.correosEnviados.length, 0)
   assert.deepEqual(google.filasDeValidacionesDePago.slice(1), [])
+})
+
+// La captura de 00000000, ya revisada como "válido" por Pagos.
+function conElPagoValidado(google: ReturnType<typeof googleConDosRecibos>) {
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  google.filasDeValidacionesDePago.push([
+    '00000000',
+    'id-de-una-captura-ficticia',
+    'válido',
+    '',
+    new Date('2026-12-22T16:00:00Z'),
+    'pagos@example.com',
+  ])
+}
+
+test('subirRecibo no reemplaza el recibo de un inscrito', async () => {
+  // El panel ya no lo ofrece, pero otro asistente pudo tenerlo abierto desde antes.
+  const google = googleConDosRecibos()
+  conElPagoValidado(google)
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.subirRecibo({
+    documento: '00000000',
+    numeroDeRecibo: 'B001-0000009',
+    contenido: PDF_DEL_RECIBO,
+    reciboVigente: 'B001-0000001',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    subido: false,
+    mensaje:
+      'Ese egresado ya está inscrito: su recibo ya no se reemplaza. Vuelve a cargar la ' +
+      'página: aparece en "Inscritos".',
+  })
+  assert.equal(google.filasDeRecibos.length, 3)
+  assert.equal(google.correosEnviados.length, 0)
 })
 
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {

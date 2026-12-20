@@ -57,6 +57,9 @@ const MENSAJE_CORREO_SIN_ENVIAR =
 const MENSAJE_YA_SUBIO_SU_COMPROBANTE =
   'Ese egresado ya subió su comprobante de pago: su recibo ya no se reemplaza. Vuelve a ' +
   'cargar la página: aparece en "Comprobante en revisión".'
+const MENSAJE_YA_ESTA_INSCRITO =
+  'Ese egresado ya está inscrito: su recibo ya no se reemplaza. Vuelve a cargar la página: ' +
+  'aparece en "Inscritos".'
 
 type Preinscrito = {
   readonly documento: string
@@ -140,13 +143,14 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   const recibos = abrirRecibos(propiedades)
   const deudas = abrirDeudas(propiedades)
   const comprobantes = abrirComprobantesDePago(propiedades)
+  const validaciones = abrirValidacionesDePago(propiedades)
   const carpeta = abrirCarpetaPrivada(propiedades)
   // Dos subidas a la vez leerían el mismo recibo vigente y enviarían dos correos: de la
   // lectura a la fila, de a una subida.
   const { reciboVigente } = solicitud
   const recibo = { documento, numeroDeRecibo, reciboVigente, cuenta, archivo }
   return conElCandado(() =>
-    emitirRecibo(recibos, deudas, comprobantes, carpeta, recibo, enviarElCorreo),
+    emitirRecibo(recibos, deudas, comprobantes, validaciones, carpeta, recibo, enviarElCorreo),
   )
 }
 
@@ -163,6 +167,7 @@ function emitirRecibo(
   recibos: GoogleAppsScript.Spreadsheet.Sheet,
   deudas: GoogleAppsScript.Spreadsheet.Sheet,
   comprobantes: GoogleAppsScript.Spreadsheet.Sheet,
+  validaciones: GoogleAppsScript.Spreadsheet.Sheet,
   carpeta: GoogleAppsScript.Drive.Folder,
   recibo: ReciboPorEmitir,
   enviarElCorreo: (reemplazaAlAnterior: boolean) => void,
@@ -176,6 +181,10 @@ function emitirRecibo(
   // H9b: la preinscripción con deuda queda detenida hasta que Pagos la marque "sin deuda".
   if (leerDocumentosConDeuda(deudas, (aviso) => console.warn(aviso)).has(recibo.documento)) {
     return { subido: false, mensaje: MENSAJE_QUEDO_CON_DEUDA }
+  }
+  // H11: con el pago validado, tampoco.
+  if (leerValidaciones(validaciones).inscritos.has(recibo.documento)) {
+    return { subido: false, mensaje: MENSAJE_YA_ESTA_INSCRITO }
   }
   // H10: con el comprobante subido, el recibo ya no se reemplaza (Joel, 19/12, P13).
   if (comprobantesEnRevision(comprobantes).has(recibo.documento)) {
