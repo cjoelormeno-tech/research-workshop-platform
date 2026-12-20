@@ -509,6 +509,26 @@ test('si el Usuario o la Contraseña del egresado no es texto, no marca válido 
   }
 })
 
+test('el registro de ejecuciones nunca lleva el usuario ni la contraseña de Canvas, ni cuando el T3 sale ni cuando falla', async () => {
+  // Revisión de seguridad (20/12): la contraseña solo va al correo del egresado.
+  const direccionRechazada = {
+    sendEmail(correo: { to: string }) {
+      throw new Error(`Invalid email: ${correo.to}`)
+    },
+  }
+  for (const MailApp of [undefined, direccionRechazada]) {
+    const google = googleConDosRecibos()
+    conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+    const contexto = await cargarPaquete(MailApp ? { ...google.globales, MailApp } : google.globales)
+
+    contexto.marcarComprobanteValido({ documento: '00000000', idDelArchivo: 'id-de-una-captura-ficticia' })
+
+    const registro = [...google.errores, ...google.avisos].join('\n')
+    assert.ok(!registro.includes('usuario-ficticio'), registro)
+    assert.ok(!registro.includes('Clave-Ficticia'), registro)
+  }
+})
+
 test('si al marcar falta un dato de configuración, responde un mensaje amable y registra el error sin datos personales', async () => {
   // Revisión de código: antes, el error llegaba a la página como "revisa tu conexión".
   const sinPreinscripcion = googleConDosRecibos()
