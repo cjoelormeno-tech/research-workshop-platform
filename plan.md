@@ -1829,7 +1829,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (20/12):
       quedó inscrito mientras tanto
 - [x] si al marcar falta un dato de configuración (propiedad, preinscripción o
       convocatoria), responde un mensaje amable y registra el error sin datos personales
-- [ ] al ver la captura después de un fallo, la página quita el aviso de error
+- [x] al ver la captura después de un fallo, la página quita el aviso de error
 
 Antes de publicar (no entra en esta historia):
 - Crear en BD_Inscripciones la pestaña "Validaciones de pago" con las columnas ID, ID del

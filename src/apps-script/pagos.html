@@ -392,6 +392,8 @@
                 mensaje.textContent = respuesta.mensaje
                 return
               }
+              // Un aviso de un intento anterior ya no corresponde.
+              mensaje.textContent = ''
               const imagen = document.createElement('img')
               imagen.alt = 'Captura del pago'
               imagen.src = 'data:' + respuesta.tipo + ';base64,' + respuesta.contenido

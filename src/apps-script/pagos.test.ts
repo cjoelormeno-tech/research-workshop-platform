@@ -293,6 +293,27 @@ test('si la captura no se puede ver (ya revisada, no es una imagen o sin conexi�
   sinConexion.window.close()
 })
 
+test('al ver la captura después de un fallo, la página quita el aviso de error', () => {
+  const servidor = servidorQueTarda('verComprobanteDePago', {
+    abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const boton = dom.window.document.querySelector<HTMLButtonElement>('#ver-captura-00000005')!
+  boton.click()
+  servidor.llamadas[0]?.fallar(new Error('Sin conexión'))
+
+  boton.click()
+  servidor.llamadas[1]?.responder({
+    visto: true,
+    tipo: 'image/png',
+    contenido: enBase64(CAPTURA_DEL_PAGO),
+  })
+
+  assert.equal(textoDe(dom, 'mensaje-de-la-captura-00000005'), '')
+  assert.notEqual(dom.window.document.querySelector('#en-revision img'), null)
+  dom.window.close()
+})
+
 test('la página del panel deja marcar válida la captura que vio el asistente', async () => {
   // H11: con el ID de la captura, el servidor no marca otra que haya llegado mientras tanto.
   const recibidos: unknown[] = []
