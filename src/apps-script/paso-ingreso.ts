@@ -6,6 +6,7 @@ import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.t
 import { normalizarDocumento } from '../ingreso/reconocer-egresado.ts'
 import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
 import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
+import { recibosVigentes } from '../pagos/recibos.ts'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import {
   abrirDatosActualizados,
@@ -17,6 +18,7 @@ import {
   propiedadObligatoria,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
+import { abrirRecibos } from './paso-panel-de-pagos.ts'
 import { abrirSesion } from './sesion.ts'
 import type { RespuestaDeIngreso } from './sesion.ts'
 
@@ -34,6 +36,8 @@ const MENSAJE_DATOS_ILEGIBLES =
   'Revisa tus datos: escribe solo tu número de documento y tu fecha de nacimiento.'
 const MENSAJE_PREINSCRIPCION_CONFIRMADA =
   'Tu preinscripción está confirmada: pronto recibirás tu recibo de pago.'
+const MENSAJE_YA_TIENE_RECIBO =
+  'Ya tienes tu recibo de pago: cuando pagues, sube aquí la captura de tu pago.'
 const MENSAJE_ERROR_INESPERADO =
   'Tuvimos un problema al revisar tus datos. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 
@@ -53,8 +57,18 @@ export function ingresarALaApp(datos: unknown): RespuestaDeIngreso {
 // Joel (19/12, P6): quien ya se preinscribió ve que su preinscripción está confirmada.
 function conLaPreinscripcion(resultado: ResultadoDeIngreso, documento: string): ResultadoDeIngreso {
   if (!resultado.reconocido || !resultado.puedeInscribirse) return resultado
-  const preinscripciones = abrirPreinscripciones(PropertiesService.getScriptProperties())
+  const propiedades = PropertiesService.getScriptProperties()
+  const preinscripciones = abrirPreinscripciones(propiedades)
   if (!estaPreinscrito(preinscripciones, documento)) return resultado
+  // H10: con el recibo, el siguiente paso es subir la captura del pago.
+  if (recibosVigentes(abrirRecibos(propiedades)).has(documento)) {
+    return {
+      ...resultado,
+      preinscrito: true,
+      puedeSubirComprobanteDePago: true,
+      mensaje: `${resultado.mensaje}. ${MENSAJE_YA_TIENE_RECIBO}`,
+    }
+  }
   return {
     ...resultado,
     preinscrito: true,

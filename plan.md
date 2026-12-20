@@ -1673,7 +1673,7 @@ Decisiones técnicas (en lenguaje llano, 20/12):
   egresado no se cruzan.
 
 Pruebas:
-- [ ] al entrar, quien ya tiene recibo recibe la opción de subir su comprobante, y quien no
+- [x] al entrar, quien ya tiene recibo recibe la opción de subir su comprobante, y quien no
       tiene recibo no
 - [ ] subirComprobanteDePago pide una sesión vigente
 - [ ] sin recibo no deja subir el comprobante
