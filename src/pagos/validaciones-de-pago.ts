@@ -31,13 +31,13 @@ export type Validaciones = {
   readonly inscritos: ReadonlySet<string>
 }
 
+// La pestaña se crea a mano: exige todas las columnas, para que un título mal escrito se
+// note antes de enviar el correo al egresado.
 export function leerValidaciones(hoja: Hoja): Validaciones {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
-  const [documento = 0, archivo = 0, resultado = 0] = [
-    TITULOS.documento,
-    TITULOS.archivo,
-    TITULOS.resultado,
-  ].map((titulo) => columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA))
+  const [documento = 0, archivo = 0, resultado = 0] = Object.values(TITULOS).map((titulo) =>
+    columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA),
+  )
   const validas = filas.filter((fila) => fila[resultado] === VALIDO)
   return {
     revisadas: new Set(filas.map((fila) => String(fila[archivo]))),

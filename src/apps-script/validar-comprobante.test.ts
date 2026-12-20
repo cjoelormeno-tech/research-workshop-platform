@@ -293,6 +293,27 @@ test('si el egresado subió otra captura, no marca la que vio el asistente', asy
   assert.equal(google.correosEnviados.length, 0)
 })
 
+test('si a la pestaña "Validaciones de pago" le falta una columna, no envía el correo', async () => {
+  // La pestaña se crea a mano: sin la columna, el egresado recibiría el T3 sin que quede la
+  // validación, y cada reintento le mandaría otro.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  google.filasDeValidacionesDePago[0] = ['ID', 'ID del archivo', 'Resultado', 'Motivo', 'Fecha']
+  const contexto = await cargarPaquete(google.globales)
+
+  assert.throws(
+    () =>
+      contexto.marcarComprobanteValido({
+        documento: '00000000',
+        idDelArchivo: 'id-de-una-captura-ficticia',
+      }),
+    /A la pestaña Validaciones de pago le falta la columna "Cuenta"/,
+  )
+
+  assert.equal(google.correosEnviados.length, 0)
+  assert.deepEqual(google.filasDeValidacionesDePago.slice(1), [])
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()
