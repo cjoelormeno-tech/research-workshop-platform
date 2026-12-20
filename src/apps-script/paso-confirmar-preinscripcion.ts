@@ -13,7 +13,6 @@ import {
   egresadoAlDia,
   ESPERA_MAXIMA_POR_EL_CANDADO_MS,
   esTextoCorto,
-  LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
   PROPIEDAD_CORREO_PAGOS,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
@@ -26,6 +25,7 @@ import type { ArchivosVigentes } from './pdf-unico.ts'
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
+  esCodigoDeSesion,
   MENSAJE_SESION_VENCIDA,
   PREFIJO_DE_DECLARACION,
 } from './sesion.ts'
@@ -140,7 +140,7 @@ async function confirmarConLaSesion(
 function leerSesion(datos: unknown): string | null {
   if (typeof datos !== 'object' || datos === null) return null
   const { sesion } = datos as Record<string, unknown>
-  return esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO) ? sesion : null
+  return esCodigoDeSesion(sesion) ? sesion : null
 }
 
 // Boleta o factura, y los datos de la factura como textos de largo razonable (o ausentes).

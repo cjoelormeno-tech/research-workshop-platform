@@ -15,7 +15,6 @@ import {
   ESPERA_MAXIMA_POR_EL_CANDADO_MS,
   esTextoCorto,
   exigirHoraDeLima,
-  LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
 } from './compartido.ts'
@@ -23,6 +22,7 @@ import type { Propiedades } from './compartido.ts'
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
+  esCodigoDeSesion,
   FIRMA_SUBIDA,
   MENSAJE_SESION_VENCIDA,
   PREFIJO_DE_DECLARACION,
@@ -215,7 +215,7 @@ const SOLO_BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
 function leerSubida(datos: unknown): SolicitudDeSubida | null {
   if (typeof datos !== 'object' || datos === null) return null
   const { sesion, cual, contenido } = datos as Record<string, unknown>
-  if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)) return null
+  if (!esCodigoDeSesion(sesion)) return null
   if (!DOCUMENTOS_QUE_SE_SUBEN.includes(cual)) return null
   if (!esArchivoEnBase64(contenido)) return null
   return { sesion, cual: cual as CualDocumento, contenido }

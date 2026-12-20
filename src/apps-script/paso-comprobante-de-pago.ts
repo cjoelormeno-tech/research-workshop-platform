@@ -9,14 +9,12 @@ import {
   abrirRecibos,
   egresadoAlDia,
   ESPERA_MAXIMA_POR_EL_CANDADO_MS,
-  esTextoCorto,
-  LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
   PROPIEDAD_CORREO_PAGOS,
   propiedadObligatoria,
 } from './compartido.ts'
 import { enviarSinDetenerse } from './correo.ts'
 import { abrirCarpetaPrivada, esArchivoEnBase64, TIPOS_MIME } from './paso-subir-documentos.ts'
-import { documentoDeLaSesion, MENSAJE_SESION_VENCIDA } from './sesion.ts'
+import { documentoDeLaSesion, esCodigoDeSesion, MENSAJE_SESION_VENCIDA } from './sesion.ts'
 
 // La dirección del panel de pagos (la de la app con ?vista=pagos, o la de su implementación
 // solo para el dominio, si hace falta el plan B de H9).
@@ -117,8 +115,6 @@ function guardarSiNoHayOtro(
 function leerSolicitud(datos: unknown): { sesion: string; contenido: string } | null {
   if (typeof datos !== 'object' || datos === null) return null
   const { sesion, contenido } = datos as Record<string, unknown>
-  if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO) || !esArchivoEnBase64(contenido)) {
-    return null
-  }
+  if (!esCodigoDeSesion(sesion) || !esArchivoEnBase64(contenido)) return null
   return { sesion, contenido }
 }

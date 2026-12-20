@@ -1,12 +1,6 @@
 // H7: el egresado descarga su declaración jurada en PDF, con sus datos y su firma.
 import { archivoVigente } from '../subir-documentos/documentos-subidos.ts'
-import {
-  abrirPestana,
-  egresadoAlDia,
-  esTextoCorto,
-  LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
-  PROPIEDAD_ID_BD_INSCRIPCIONES,
-} from './compartido.ts'
+import { abrirPestana, egresadoAlDia, PROPIEDAD_ID_BD_INSCRIPCIONES } from './compartido.ts'
 import {
   llegoAlTopeDeSubidas,
   PESTANA_DOCUMENTOS_SUBIDOS,
@@ -16,6 +10,7 @@ import { guardarElPdfUnico } from './pdf-unico.ts'
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
+  esCodigoDeSesion,
   FIRMA_SUBIDA,
   MENSAJE_SESION_VENCIDA,
   PREFIJO_DE_DECLARACION,
@@ -109,6 +104,6 @@ async function descargarConLaSesion({ sesion }: SolicitudDeDescarga): Promise<Re
 function leerDescarga(datos: unknown): SolicitudDeDescarga | null {
   if (typeof datos !== 'object' || datos === null) return null
   const { sesion } = datos as Record<string, unknown>
-  if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)) return null
+  if (!esCodigoDeSesion(sesion)) return null
   return { sesion }
 }

@@ -2,16 +2,11 @@
 import { MENSAJE_SIN_ACEPTAR, revisarAceptacion } from '../declaracion-jurada/declaracion-jurada.ts'
 import type { SolicitudDeAceptacion } from '../declaracion-jurada/declaracion-jurada.ts'
 import { filaDeLaDeclaracion } from '../declaracion-jurada/declaraciones-juradas.ts'
-import {
-  abrirPestana,
-  esTextoCorto,
-  exigirHoraDeLima,
-  LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
-  PROPIEDAD_ID_BD_INSCRIPCIONES,
-} from './compartido.ts'
+import { abrirPestana, exigirHoraDeLima, PROPIEDAD_ID_BD_INSCRIPCIONES } from './compartido.ts'
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
+  esCodigoDeSesion,
   MENSAJE_SESION_VENCIDA,
   PREFIJO_DE_DECLARACION,
   SEGUNDOS_DE_SESION,
@@ -76,7 +71,7 @@ function aceptarConLaSesion(leida: SolicitudDeAceptacionConSesion): RespuestaDeA
 function leerAceptacion(datos: unknown): SolicitudDeAceptacionConSesion | null {
   if (typeof datos !== 'object' || datos === null) return null
   const { sesion, acepto } = datos as Record<string, unknown>
-  if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)) return null
+  if (!esCodigoDeSesion(sesion)) return null
   if (typeof acepto !== 'boolean') return null
   return { sesion, acepto }
 }
