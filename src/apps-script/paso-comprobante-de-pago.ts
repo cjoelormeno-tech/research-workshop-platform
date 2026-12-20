@@ -89,10 +89,11 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   const carpeta = abrirCarpetaPrivada(propiedades)
   // Dos pestañas a la vez leerían las dos "sin comprobante", y un recibo nuevo de Pagos
   // podría cruzarse con la captura: de la lectura a la fila, de a una acción.
-  const numeroDeRecibo = conElCandado(() =>
+  const guardado = conElCandado(() =>
     guardarSiNoHayOtro(recibos, comprobantes, validaciones, carpeta, { documento, captura }),
   )
-  if (numeroDeRecibo === null) return { subido: false, mensaje: MENSAJE_YA_EN_REVISION }
+  if ('rechazo' in guardado) return { subido: false, mensaje: guardado.rechazo }
+  const { numeroDeRecibo } = guardado
   // Fuera del candado: enviar correos tarda. Si el aviso no sale, el comprobante igual
   // queda: Pagos lo ve en el panel.
   enviarSinDetenerse(
@@ -117,16 +118,20 @@ type ComprobantePorGuardar = {
   readonly captura: GoogleAppsScript.Base.Blob
 }
 
+type Guardado = { readonly numeroDeRecibo: string } | { readonly rechazo: string }
+
 // Con el candado puesto: guarda la captura y la anota con el número del recibo vigente, que
-// devuelve. Si ya hay una en revisión, no guarda nada y devuelve null.
+// devuelve. Si ya hay una en revisión, no guarda nada y devuelve el motivo para el egresado.
 function guardarSiNoHayOtro(
   recibos: GoogleAppsScript.Spreadsheet.Sheet,
   comprobantes: GoogleAppsScript.Spreadsheet.Sheet,
   validaciones: GoogleAppsScript.Spreadsheet.Sheet,
   carpeta: GoogleAppsScript.Drive.Folder,
   comprobante: ComprobantePorGuardar,
-): string | null {
-  if (tieneUnaCapturaEnRevision(comprobantes, validaciones, comprobante.documento)) return null
+): Guardado {
+  if (tieneUnaCapturaEnRevision(comprobantes, validaciones, comprobante.documento)) {
+    return { rechazo: MENSAJE_YA_EN_REVISION }
+  }
   const numeroDeRecibo = recibosVigentes(recibos).get(comprobante.documento)
   // Las filas de Recibos solo se agregan: quien tenía recibo al llegar lo sigue teniendo.
   if (numeroDeRecibo === undefined) throw new Error('El egresado de la sesión perdió su recibo.')
@@ -146,7 +151,7 @@ function guardarSiNoHayOtro(
     archivo.setTrashed(true)
     throw error
   }
-  return numeroDeRecibo
+  return { numeroDeRecibo }
 }
 
 // Lo que llega del navegador puede venir manipulado: el código de sesión y el archivo en
