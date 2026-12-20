@@ -461,9 +461,18 @@
         formulario.append(etiquetaDelMotivo, motivo, etiquetaDelDetalle, detalle, boton)
         formulario.addEventListener('submit', (evento) => {
           evento.preventDefault()
+          // Un doble clic enviaría dos correos al egresado.
+          if (boton.disabled) return
+          boton.disabled = true
           google.script.run
             .withSuccessHandler((respuesta) => {
               mensaje.textContent = respuesta.mensaje
+              boton.disabled = false
+            })
+            .withFailureHandler(() => {
+              mensaje.textContent =
+                'No pudimos marcar la captura. Revisa tu conexión e inténtalo de nuevo.'
+              boton.disabled = false
             })
             .marcarComprobanteNoValido({
               documento: enRevision.documento,

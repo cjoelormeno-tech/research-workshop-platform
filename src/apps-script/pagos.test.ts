@@ -404,6 +404,37 @@ test('la página del panel deja marcar no válida la captura con la lista de mot
   dom.window.close()
 })
 
+test('mientras marca no válido, el botón queda desactivado; si no pudo o el servidor falla, la página lo dice y el botón vuelve a funcionar', () => {
+  // Un doble clic enviaría dos correos al egresado.
+  const servidor = servidorQueTarda('marcarComprobanteNoValido', {
+    abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+  })
+  const dom = abrirPanelConServidor(servidor.run)
+  const { document } = dom.window
+  const formulario = document.querySelector<HTMLFormElement>('#formulario-no-valido-00000005')!
+  const boton = formulario.querySelector('button')!
+  document.querySelector<HTMLSelectElement>('#motivo-00000005')!.value = 'archivo ilegible'
+
+  formulario.requestSubmit()
+  formulario.requestSubmit()
+
+  assert.equal(boton.disabled, true)
+  assert.equal(servidor.llamadas.length, 1)
+  const sinCorreo = 'No pudimos enviar el correo al egresado. Inténtalo de nuevo en unos minutos.'
+  servidor.llamadas[0]?.responder({ marcado: false, mensaje: sinCorreo })
+  assert.equal(textoDe(dom, 'mensaje-de-la-revision-00000005'), sinCorreo)
+  assert.equal(boton.disabled, false)
+
+  formulario.requestSubmit()
+  servidor.llamadas[1]?.fallar(new Error('Sin conexión'))
+  assert.equal(
+    textoDe(dom, 'mensaje-de-la-revision-00000005'),
+    'No pudimos marcar la captura. Revisa tu conexión e inténtalo de nuevo.',
+  )
+  assert.equal(boton.disabled, false)
+  dom.window.close()
+})
+
 test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mensaje a la vista', async () => {
   let emitido = false
   const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
