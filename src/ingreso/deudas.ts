@@ -42,6 +42,14 @@ export function leerDocumentosConDeuda(
   return new Set(conDeuda.map(([documentoConDeuda]) => documentoConDeuda))
 }
 
+// H9b: el panel escribe todas las columnas, y la pestaña de H2 tenía solo ID y Deuda. Se
+// revisan antes de guardar la captura o enviar el aviso: un título que falte no debe dejar
+// un aviso enviado sin su marca.
+export function exigirColumnasDelPanel(hoja: Hoja): void {
+  const [titulos = []] = hoja.getDataRange().getValues()
+  Object.values(TITULOS).forEach((titulo) => columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA))
+}
+
 export type DeudaMarcada = {
   readonly documento: string
   readonly conDeuda: boolean

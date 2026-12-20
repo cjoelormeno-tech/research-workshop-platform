@@ -1,6 +1,6 @@
 // H9b: desde el panel de pagos, el asistente marca "con deuda" a un preinscrito, con la
 // captura de SAP, y el egresado recibe el aviso. Solo las cuentas de Pagos.
-import { filaDeLaDeuda, leerDocumentosConDeuda } from '../ingreso/deudas.ts'
+import { exigirColumnasDelPanel, filaDeLaDeuda, leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { correoDeLaDeuda } from '../pagos/correo-de-la-deuda.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
@@ -111,6 +111,7 @@ function avisarDeLaDeuda(
   if (recibosVigentes(recibos).has(deuda.documento)) {
     return { marcado: false, mensaje: MENSAJE_YA_TIENE_RECIBO }
   }
+  exigirColumnasDelPanel(deudas)
   const captura = carpeta.createFile(deuda.captura)
   // "Deuda avisada" quiere decir que el egresado recibió el aviso: el correo sale antes de
   // anotar la marca.

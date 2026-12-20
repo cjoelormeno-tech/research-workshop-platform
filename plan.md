@@ -1618,7 +1618,7 @@ Pruebas:
 - [x] tras marcar "con deuda" o "sin deuda", el egresado cambia de lista con el mensaje a la vista
 - [x] mientras marca "sin deuda", el botón queda desactivado, y si el servidor falla la página
       lo dice
-- [ ] (revisión) si a la pestaña Deudas le faltan las columnas de H9b, no envía el aviso ni
+- [x] (revisión) si a la pestaña Deudas le faltan las columnas de H9b, no envía el aviso ni
       guarda la captura
 - [ ] (revisión) no vuelve a avisar a quien ya tiene la deuda marcada (otro asistente la
       marcó mientras tanto)

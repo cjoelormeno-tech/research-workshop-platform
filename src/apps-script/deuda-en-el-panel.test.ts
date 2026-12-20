@@ -298,6 +298,24 @@ test('solo marca "sin deuda" a quien tiene la deuda marcada, y rechaza datos man
   assert.deepEqual(google.filasDeDeudas.slice(1), [])
 })
 
+test('si a la pestaña Deudas le faltan las columnas de H9b, no envía el aviso ni guarda la captura', async () => {
+  // La pestaña de H2 tiene solo ID y Deuda: sin las columnas nuevas, el egresado recibiría
+  // el aviso sin que quede la marca, y cada reintento le mandaría otro.
+  const google = googleConTresPreinscritos()
+  google.filasDeDeudas[0] = ['ID', 'Deuda']
+  const contexto = await cargarPaquete(google.globales)
+  const archivosAntes = google.archivosEnDrive.length
+
+  assert.throws(
+    () => contexto.marcarDeuda({ documento: '00000000', contenido: CAPTURA_DE_LA_DEUDA }),
+    /A la pestaña Deudas le falta la columna "ID de la captura"/,
+  )
+
+  assert.equal(google.correosEnviados.length, 0)
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
+  assert.deepEqual(google.filasDeDeudas.slice(1), [])
+})
+
 test('rechaza una captura en un formato no permitido, o que no se puede leer', async () => {
   // Como en H6 y H9, el formato se reconoce por los primeros bytes del archivo.
   const google = googleConTresPreinscritos()
