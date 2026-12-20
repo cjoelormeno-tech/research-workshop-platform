@@ -8,7 +8,8 @@ import { googleConTresPreinscritos, PDF_DEL_RECIBO } from '../test/panel-de-pago
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
 // La captura de la deuda en SAP, ficticia, como la sube el panel: en base64.
-const CAPTURA_DE_LA_DEUDA = PDF_DEL_RECIBO
+const BYTES_DE_LA_CAPTURA = [...Buffer.from('%PDF-1.4 captura ficticia de SAP')]
+const CAPTURA_DE_LA_DEUDA = Buffer.from(BYTES_DE_LA_CAPTURA).toString('base64')
 
 test('marcarDeuda no deja a una cuenta no autorizada', async () => {
   const google = googleConTresPreinscritos()
@@ -91,7 +92,7 @@ test('envía al egresado un correo con la captura y el correo pagos@usmpvirtual.
     comoLoRecibeElNavegador(
       correo?.attachments?.map((adjunto) => [adjunto.getName(), adjunto.getBytes()]),
     ),
-    [['detalle-de-la-deuda.pdf', [...Buffer.from('%PDF-1.4 recibo ficticio')]]],
+    [['detalle-de-la-deuda.pdf', BYTES_DE_LA_CAPTURA]],
   )
 })
 

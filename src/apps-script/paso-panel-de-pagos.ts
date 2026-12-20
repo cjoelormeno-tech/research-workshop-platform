@@ -238,8 +238,9 @@ export function cuentaDePagos(propiedades: Propiedades): string | null {
   return autorizadas.includes(cuenta) ? cuenta : null
 }
 
-// Los preinscritos, del más antiguo al más reciente: los que esperan su recibo y los que ya
-// lo tienen, con el número del vigente (Joel, 19/12, P13: se puede reemplazar).
+// Los preinscritos, del más antiguo al más reciente: los que esperan su recibo, los que ya
+// lo tienen, con el número del vigente (Joel, 19/12, P13: se puede reemplazar), y los que
+// quedaron con deuda antes del recibo (H9b).
 function preinscritosDelPanel(propiedades: Propiedades) {
   const vigentes = recibosVigentes(abrirRecibos(propiedades))
   // H9b: quien quedó con deuda no espera su recibo hasta que Pagos lo marque "sin deuda".

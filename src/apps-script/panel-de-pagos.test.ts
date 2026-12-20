@@ -243,8 +243,6 @@ test('subirRecibo exige el número del recibo de SAP', async () => {
   assert.equal(google.filasDeRecibos.length, 1)
 })
 
-// La guía de pagos de USMP Virtual (Joel, 19/12, P10), un PDF ficticio en el Drive de la
-// cuenta dueña, y la dirección de la app para el botón "Subir mi comprobante".
 test('al subir el recibo, envía al egresado el correo con el monto, la fecha límite, el botón y la guía de pagos adjunta', async () => {
   // Borrador B2 (Joel, 19/12, P15) con las formas de pago de P10.
   const google = googleConTresPreinscritos()

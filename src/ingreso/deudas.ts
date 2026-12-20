@@ -1,6 +1,6 @@
-// Lee la pestaña Deudas de BD_Inscripciones, donde el asistente de pagos marca
-// por adelantado a quién encontró una deuda en SAP. Recibe la hoja de Google
-// Sheets (en las pruebas, un doble en memoria).
+// La pestaña Deudas de BD_Inscripciones, donde el asistente de pagos marca a quién
+// encontró una deuda en SAP: a mano (H2) o desde el panel de pagos, que agrega una fila
+// por marca (H9b). Recibe la hoja de Google Sheets (en las pruebas, un doble en memoria).
 import { columnaConTitulo, documentoDeLaCelda, filaBajoSusTitulos } from '../hojas/hoja.ts'
 import type { Hoja } from '../hojas/hoja.ts'
 
