@@ -22,6 +22,17 @@ export function enviarCorreo(correo: Correo, adjuntos: GoogleAppsScript.Base.Blo
   })
 }
 
+// Para los correos que no deben detener lo que ya quedó anotado (H8: la preinscripción;
+// H10: el comprobante): si uno no sale (por ejemplo, sin cuota), se registra y se sigue.
+// cual va al registro en lugar del correo, que tiene datos personales.
+export function enviarSinDetenerse(correo: Correo, cual: string): void {
+  try {
+    enviarCorreo(correo)
+  } catch (error) {
+    console.error(`No se pudo enviar ${cual}.`, sinDirecciones(String(error)))
+  }
+}
+
 // MailApp pone la dirección en algunos mensajes de error ("Invalid email: ..."): el registro
 // no lleva datos personales.
 const DIRECCION_DE_CORREO = /[^\s@]+@[^\s@]+/g

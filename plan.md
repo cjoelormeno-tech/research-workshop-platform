@@ -1559,7 +1559,7 @@ Antes de publicar (no entra en esta historia):
   se borran) y la columna Cuenta de Recibos; si puede exigir verificación en dos pasos en
   pagos@ (quien entre con esa cuenta ve a todos los preinscritos y envía recibos).
 
-#### H9b Avisar al egresado de una deuda encontrada al revisar SAP (historia actual)
+#### H9b Avisar al egresado de una deuda encontrada al revisar SAP (historia terminada, PR #22)
 
 Como asistente de pagos, quiero marcar que un preinscrito tiene deuda y subir la captura de
 SAP, para que el egresado sepa qué debe y a quién consultar, sin escribir el correo a mano.
@@ -1643,7 +1643,7 @@ Antes de publicar (no entra en esta historia):
   no se llega a ese caso.
 - Preguntas para la universidad: ver la 43.
 
-#### H10 Subir mi comprobante de pago
+#### H10 Subir mi comprobante de pago (historia terminada)
 
 Como egresado con recibo, quiero subir mi comprobante de pago desde la app, para que
 validen mi pago sin mandar correos.
@@ -1655,14 +1655,80 @@ Criterios de aceptación:
 - Mi estado pasa a "comprobante en revisión", la app me dice que Pagos lo valida en un
   plazo máximo de 1 día hábil (P20) y el asistente de pagos recibe un aviso al momento (P3).
 - Sin recibo no puedo subir comprobante.
+- (P13) Con el comprobante subido, Pagos ya no reemplaza el recibo.
+
+Decisiones técnicas (en lenguaje llano, 20/12):
+- En el código se llama "comprobante de pago" (la captura del pago) para no confundirlo
+  con el comprobante boleta o factura de H8.
+- El comprobante se guarda en la carpeta privada con un nombre sin datos personales
+  (comprobante-<código>) y se anota en una pestaña nueva, "Comprobantes de pago", de
+  BD_Inscripciones: ID, Número de recibo (el vigente al subirlo), ID del archivo y Fecha de
+  subida. "En revisión" = tiene comprobante y Pagos aún no lo valida (H11).
+- Mientras está en revisión no se sube otro: si se equivocó de captura, escribe por
+  WhatsApp. H11 vuelve a abrir la subida cuando Pagos lo marca "no válido" (pregunta 44).
+- El aviso a Pagos va a CORREO_PAGOS, como el de H8, con el nombre, el número de recibo y
+  el botón al panel. Si no sale, el comprobante igual queda subido (Pagos lo ve en el
+  panel) y el error se registra.
+- Con el candado del script, como el recibo: un recibo nuevo y un comprobante del mismo
+  egresado no se cruzan.
 
 Pruebas:
-- [ ] ofrece subir el comprobante solo a quien ya tiene recibo
-- [ ] acepta el comprobante en PNG o JPG y rechaza otros formatos, también PDF
-- [ ] guarda el comprobante en la carpeta privada y pasa el estado a "en revisión"
-- [ ] avisa al asistente de pagos que hay un comprobante por validar
-- [ ] con el comprobante subido, el panel ya no deja reemplazar el recibo (P13; H9 lo deja
-      siempre porque aún no hay comprobantes)
+- [x] al entrar, quien ya tiene recibo recibe la opción de subir su comprobante, y quien no
+      tiene recibo no
+- [x] subirComprobanteDePago pide una sesión vigente
+- [x] subirComprobanteDePago rechaza datos manipulados (sesión o contenido que no son texto
+      corto o base64)
+- [x] sin recibo no deja subir el comprobante
+- [x] acepta el comprobante en PNG o JPG y rechaza otros formatos, también PDF
+- [x] guarda el comprobante en la carpeta privada, lo anota con el número de recibo y
+      responde que Pagos lo valida en un plazo máximo de 1 día hábil
+- [x] avisa a Pagos con el nombre, el número de recibo y el botón al panel
+- [x] si el aviso a Pagos no sale, el comprobante queda subido y el error se registra sin
+      datos personales
+- [x] al volver a entrar con el comprobante en revisión, lo dice y no ofrece subir otro
+- [x] no acepta un segundo comprobante mientras el primero está en revisión, aunque lleguen
+      a la vez (candado)
+- [x] si a la pestaña "Comprobantes de pago" le falta una columna, no guarda la captura ni
+      avisa a Pagos
+- [x] el panel lista aparte a quien tiene su comprobante en revisión, sin ofrecer reemplazar
+      su recibo (P13)
+- [x] subirRecibo no reemplaza el recibo de quien ya subió su comprobante
+- [x] el comprobante se anota con el número del recibo vigente al tomar el candado (si Pagos
+      lo reemplazó mientras subía, el nuevo)
+- [x] la página del panel muestra la lista "Comprobante en revisión", con el número del
+      recibo y sin el formulario para reemplazarlo
+- [x] la página muestra "Sube tu comprobante de pago" solo a quien tiene recibo
+- [x] la página sube la captura y muestra el mensaje; sin archivo o con más de 10 MB lo
+      dice sin llamar al servidor
+- [x] ya subido, la página oculta el formulario y deja el mensaje
+- [x] al entrar, la sección del comprobante no muestra el archivo, el mensaje ni el
+      formulario oculto de quien usó la página antes (computadora compartida)
+
+Pruebas que pidieron las revisiones de código y de seguridad (20/12):
+- [x] sube el comprobante con un código de sesión del largo real (36 caracteres, como
+      Utilities.getUuid)
+- [x] si algo falla en el servidor, responde un mensaje amable (no "revisa tu conexión") y
+      registra el error sin datos personales
+- [x] si no se puede anotar la fila, la captura va a la papelera
+- [x] con el comprobante ya en revisión, responde sin leer el archivo ni tomar el candado
+- [x] aplica los cambios de la hoja antes de soltar el candado (SpreadsheetApp.flush), en
+      todos los pasos con candado
+- [x] sin la dirección del panel de pagos, no guarda la captura
+
+Antes de publicar (no entra en esta historia):
+- Crear en BD_Inscripciones la pestaña "Comprobantes de pago" con las columnas ID, Número
+  de recibo, ID del archivo y Fecha de subida, ANTES de subir esta versión: sin ella, los
+  preinscritos no pueden entrar y el panel no abre. Poner ID y Número de recibo en formato
+  "Texto sin formato", como en Recibos.
+- Protegerla como Recibos y Deudas: solo la editan Pagos y la cuenta dueña, sin ordenarla.
+- Poner la propiedad del script URL_DEL_PANEL_DE_PAGOS con la dirección del panel (la de
+  la app con `?vista=pagos`). Sin ella la app no guarda la captura y lo registra.
+- En la copia de prueba: emitir un recibo a un preinscrito ficticio, entrar como ese
+  egresado, subir una captura ficticia, ver el aviso en el correo de Pagos con el botón al
+  panel y ver al egresado en la lista "Comprobante en revisión".
+- Cuando H11 muestre las capturas en el panel, abrirlas solo como imagen (`<img>` o la
+  vista previa de Drive), nunca como página ni descarga directa (revisión de seguridad).
+- Preguntas para la universidad: ver la 45.
 
 #### H11 Validar el comprobante
 
@@ -2017,12 +2083,25 @@ Pruebas:
   PDF: si cambia otra vez, dejarla en un solo lugar, como el Anexo 3.
 - (H7) `guardarEnLugarDelAnterior` sirve a H6 y a H7 y vive en `paso-subir-documentos.ts`:
   pasarla a un archivo propio si la usa un tercer paso.
-- (H9b, revisión) El candado del script (`getScriptLock`, `waitLock`, `try/finally`) ya se
-  repite en seis lugares: extraer `conElCandado(accion)` a `compartido.ts`. Y
-  `leerDocumentosConDeuda(..., (aviso) => console.warn(aviso))` se repite en cinco.
+- (Hecho en H10) El candado del script se repetía en siete lugares: ahora todos usan
+  `conElCandado(accion)` de `compartido.ts`, que además aplica los cambios de la hoja antes
+  de soltarlo. Sigue pendiente: `leerDocumentosConDeuda(..., (aviso) => console.warn(aviso))`
+  se repite en cinco lugares.
 - (H9b, revisión) `avisarDeLaDeuda` y `emitirRecibo` siguen los mismos pasos (guardar el
-  archivo, enviar el correo, papelera si falla, anotar la fila): juntarlos si H10 los
-  repite con el comprobante.
+  archivo, enviar el correo, papelera si falla, anotar la fila). H10 no los repite (avisa
+  a Pagos después de anotar): juntarlos si H11 los repite.
+- (H10, revisión) El botón rojo de los correos está copiado en `aviso-del-comprobante.ts`
+  y `correo-del-recibo.ts`: extraer `botonDelCorreo(url, texto)` si aparece un tercero.
+- (H10, revisión) En `paso-panel-de-pagos.ts`, el conjunto `enRevision` se llama igual que
+  la lista que devuelve el panel: renombrarlo `documentosEnRevision` y poner al día el
+  comentario de `preinscritosDelPanel`.
+- (H10, revisión) `conLaPreinscripcion` (`paso-ingreso.ts`) repite la forma de la
+  respuesta en sus tres casos: armarla una vez.
+- (H10, revisión) El doble de Google da códigos de sesión de 17 caracteres y los reales
+  tienen 36: hacer que dé el largo real para que una prueba no vuelva a esconder ese
+  límite.
+- (H10, preguntar a Joel con H11) En el panel, la columna "Comprobante" dice boleta o
+  factura (H8) y ahora convive con la captura de pago: ¿llamarla "Boleta o factura"?
 - (H9b, revisión) En `pagos.html`, `formularioDeLaDeuda` copia de `formularioDelRecibo` la
   lectura del archivo, el botón que se desactiva y los errores: extraer una función común
   antes de que H11 agregue otro formulario.
@@ -2107,6 +2186,13 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     quedan.) Se suma a la 15: la pestaña Deudas ahora guarda el historial de marcas, con
     fecha y cuenta. La captura llega al correo que el egresado escribió en la app, que se
     protege solo con documento y fecha de nacimiento (como en la 35).
+44. (H10, para Joel, sin apuro) Si el egresado sube una captura equivocada, ¿puede subir
+    otra mientras Pagos no la revisa? Hoy no: escribe por WhatsApp y Pagos la marca "no
+    válido" (H11), y ahí sube la correcta.
+45. (H10, para la universidad) ¿Cuánto tiempo se guardan las capturas de pago en la
+    carpeta privada? Pueden mostrar datos bancarios o el nombre de otra persona (si pagó un
+    familiar). Hoy se guardan tal como llegan, con los datos internos de la foto (fecha,
+    modelo del teléfono y, a veces, ubicación): ¿hay que quitarlos?
 
 ### Respondidas
 

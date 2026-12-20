@@ -70,6 +70,10 @@ export const TITULOS_DE_PREINSCRIPCIONES = [
 // La pestaña "Recibos" de BD_Inscripciones (H9): una fila por recibo que sube Pagos.
 export const TITULOS_DE_RECIBOS = ['ID', 'Número de recibo', 'ID del archivo', 'Fecha de emisión', 'Cuenta']
 
+// La pestaña "Comprobantes de pago" de BD_Inscripciones (H10): una fila por captura del pago
+// que sube el egresado.
+export const TITULOS_DE_COMPROBANTES_DE_PAGO = ['ID', 'Número de recibo', 'ID del archivo', 'Fecha de subida']
+
 // La pestaña "Deudas" de BD_Inscripciones: H2 lee ID y Deuda; H9b agrega una fila por marca.
 export const TITULOS_DE_DEUDAS = ['ID', 'Deuda', 'ID de la captura', 'Fecha', 'Cuenta']
 
@@ -399,31 +403,49 @@ export function googleEnMemoria(
   const filasDeDocumentosSubidos: unknown[][] = [[...TITULOS_DE_DOCUMENTOS_SUBIDOS]]
   const filasDePreinscripciones: unknown[][] = [[...TITULOS_DE_PREINSCRIPCIONES]]
   const filasDeRecibos: unknown[][] = [[...TITULOS_DE_RECIBOS]]
+  const filasDeComprobantesDePago: unknown[][] = [[...TITULOS_DE_COMPROBANTES_DE_PAGO]]
+  // Como en Apps Script, una fila agregada puede quedar sin aplicar a la hoja hasta un
+  // SpreadsheetApp.flush. Al soltar el candado se anota cuántas quedaban sin aplicar.
+  const hojaAlDia = { filasSinAplicar: 0 }
+  const filasSinAplicarAlSoltarElCandado: number[] = []
+  const agregarA = (filasDeLaHoja: unknown[][]) => (fila: unknown[]) => {
+    filasDeLaHoja.push(fila)
+    hojaAlDia.filasSinAplicar += 1
+  }
+  const { releaseLock } = candado
+  candado.releaseLock = () => {
+    filasSinAplicarAlSoltarElCandado.push(hojaAlDia.filasSinAplicar)
+    releaseLock()
+  }
   const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: {
       ...pestanaDeBdInscripciones('Deudas', filasDeDeudas),
-      appendRow: (fila: unknown[]) => filasDeDeudas.push(fila),
+      appendRow: agregarA(filasDeDeudas),
     },
     [`${ID_DE_BD_INSCRIPCIONES}/Datos actualizados`]: {
       ...pestanaDeBdInscripciones('Datos actualizados', filasDeDatosActualizados),
-      appendRow: (fila: unknown[]) => filasDeDatosActualizados.push(fila),
+      appendRow: agregarA(filasDeDatosActualizados),
     },
     [`${ID_DE_BD_INSCRIPCIONES}/Declaraciones juradas`]: {
       ...pestanaDeBdInscripciones('Declaraciones juradas', filasDeDeclaraciones),
-      appendRow: (fila: unknown[]) => filasDeDeclaraciones.push(fila),
+      appendRow: agregarA(filasDeDeclaraciones),
     },
     [`${ID_DE_BD_INSCRIPCIONES}/Documentos subidos`]: {
       ...pestanaDeBdInscripciones('Documentos subidos', filasDeDocumentosSubidos),
-      appendRow: (fila: unknown[]) => filasDeDocumentosSubidos.push(fila),
+      appendRow: agregarA(filasDeDocumentosSubidos),
     },
     [`${ID_DE_BD_INSCRIPCIONES}/Preinscripciones`]: {
       ...pestanaDeBdInscripciones('Preinscripciones', filasDePreinscripciones),
-      appendRow: (fila: unknown[]) => filasDePreinscripciones.push(fila),
+      appendRow: agregarA(filasDePreinscripciones),
     },
     [`${ID_DE_BD_INSCRIPCIONES}/Recibos`]: {
       ...pestanaDeBdInscripciones('Recibos', filasDeRecibos),
-      appendRow: (fila: unknown[]) => filasDeRecibos.push(fila),
+      appendRow: agregarA(filasDeRecibos),
+    },
+    [`${ID_DE_BD_INSCRIPCIONES}/Comprobantes de pago`]: {
+      ...pestanaDeBdInscripciones('Comprobantes de pago', filasDeComprobantesDePago),
+      appendRow: agregarA(filasDeComprobantesDePago),
     },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',
@@ -452,6 +474,9 @@ export function googleEnMemoria(
       openById: (id: string) => ({
         getSheetByName: (nombre: string) => hojas[`${id}/${nombre}`] ?? null,
       }),
+      flush: () => {
+        hojaAlDia.filasSinAplicar = 0
+      },
     },
     Utilities: {
       base64Decode: decodificarBase64,
@@ -472,11 +497,13 @@ export function googleEnMemoria(
     filasDeDocumentosSubidos,
     filasDePreinscripciones,
     filasDeRecibos,
+    filasDeComprobantesDePago,
     filasDeDeudas,
     correosEnviados,
     cuentaQueEntra,
     bdInscripciones,
     candado,
+    filasSinAplicarAlSoltarElCandado,
     usosSinCandado,
     lecturasDeLaHojaConCandado,
     errores,

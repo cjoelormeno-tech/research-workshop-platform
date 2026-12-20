@@ -1,6 +1,7 @@
 // La sesión del egresado en la caché del script: el código que reciben los pasos
 // siguientes al ingreso y la marca de la DJ que se mostró o se aceptó.
 import type { ResultadoDeIngreso } from '../ingreso/reconocer-egresado.ts'
+import { esTextoCorto, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO } from './compartido.ts'
 
 const PREFIJO_DE_SESION = 'sesion_'
 export const SEGUNDOS_DE_SESION = 60 * 60
@@ -16,6 +17,12 @@ export const FIRMA_SUBIDA = 'subida'
 // Un código vencido (la caché lo borra a la hora, o antes) y uno inventado se tratan igual.
 export const MENSAJE_SESION_VENCIDA =
   'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.'
+
+// Lo que llega del navegador puede venir manipulado: un código de sesión es un texto de largo
+// razonable (Utilities.getUuid da 36 caracteres). Lo demás se trata como un código inventado.
+export function esCodigoDeSesion(valor: unknown): valor is string {
+  return esTextoCorto(valor, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)
+}
 
 // Quien puede inscribirse recibe además un código de sesión para los pasos siguientes.
 export type RespuestaDeIngreso =

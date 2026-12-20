@@ -239,6 +239,24 @@
         <h2>Tu preinscripción está confirmada</h2>
         <p id="mensaje-de-preinscripcion" aria-live="polite"></p>
       </section>
+      <!-- H10: con el recibo, el egresado paga y sube la captura de su pago. -->
+      <section id="subir-comprobante-de-pago" hidden>
+        <h2>Sube tu comprobante de pago</h2>
+        <form id="formulario-de-comprobante-de-pago">
+          <label for="archivo-de-comprobante-de-pago">Captura de tu pago</label>
+          <p class="ayuda">
+            La captura de la operación exitosa en tu banco o agente. En PNG o JPG, de hasta 10 MB.
+          </p>
+          <input
+            id="archivo-de-comprobante-de-pago"
+            name="archivo"
+            type="file"
+            accept="image/png,image/jpeg"
+          />
+          <button type="submit">Subir mi comprobante</button>
+        </form>
+        <p id="mensaje-de-comprobante-de-pago" aria-live="polite"></p>
+      </section>
       <!-- H8: en una computadora compartida, el egresado cierra su sesión al terminar. -->
       <button id="terminar" type="button" hidden>Terminar</button>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
@@ -278,6 +296,9 @@
       const datosDeLaFactura = document.getElementById('datos-de-la-factura')
       const seccionDePreinscripcion = document.getElementById('preinscripcion-confirmada')
       const mensajeDePreinscripcion = document.getElementById('mensaje-de-preinscripcion')
+      const seccionDelComprobante = document.getElementById('subir-comprobante-de-pago')
+      const formularioDelComprobante = document.getElementById('formulario-de-comprobante-de-pago')
+      const mensajeDelComprobante = document.getElementById('mensaje-de-comprobante-de-pago')
       const botonTerminar = document.getElementById('terminar')
       const MENSAJE_SESION_CERRADA =
         'Cerraste tu sesión. Para volver, ingresa con tu documento y tu fecha de nacimiento.'
@@ -338,12 +359,23 @@
         seccionDeDocumentos.hidden = false
       }
 
+      // H10: solo quien tiene recibo sube la captura de su pago.
+      function mostrarSubidaDelComprobante(puedeSubirlo) {
+        // Sin restos de quien usó la página antes: su archivo elegido, su mensaje o su
+        // comprobante ya subido, que oculta el formulario.
+        formularioDelComprobante.elements.archivo.value = ''
+        formularioDelComprobante.hidden = false
+        mensajeDelComprobante.textContent = ''
+        seccionDelComprobante.hidden = !puedeSubirlo
+      }
+
       // Sin sesión vigente, el egresado vuelve a ingresar con su documento y su fecha.
       function volverAlIngreso(mensajeDelServidor) {
         seccionDeDatos.hidden = true
         seccionDeDeclaracion.hidden = true
         seccionDeDocumentos.hidden = true
         seccionDePreinscripcion.hidden = true
+        seccionDelComprobante.hidden = true
         botonTerminar.hidden = true
         formulario.hidden = false
         mensaje.textContent = mensajeDelServidor
@@ -374,6 +406,7 @@
               // compartida no deben quedar escritos para quien llegue después.
               formulario.reset()
               mostrarDatosParaConfirmar(resultado.datos, resultado.preinscrito)
+              mostrarSubidaDelComprobante(resultado.puedeSubirComprobanteDePago)
             }
           })
           .withFailureHandler(() => {
@@ -439,7 +472,9 @@
       })
 
       // H6: cada archivo se sube por separado, así se puede reemplazar uno sin tocar el otro.
-      function subirArchivo(formularioDelArchivo, mensajeDelArchivo, cual) {
+      // datos es lo que va con el archivo, además de la sesión y el contenido.
+      // alSubir corre cuando el servidor lo guardó.
+      function subirArchivo(formularioDelArchivo, mensajeDelArchivo, funcionDelServidor, datos, alSubir) {
         const archivo = formularioDelArchivo.elements.archivo.files[0]
         if (!archivo) {
           mensajeDelArchivo.textContent = 'Elige un archivo antes de subirlo.'
@@ -460,9 +495,11 @@
           // reconoce el servidor.
           const contenido = String(lector.result).split(',')[1] || ''
           const boton = formularioDelArchivo.querySelector('button')
-          enviarPaso(boton, mensajeDelArchivo, 'subirDocumento', { sesion, cual, contenido }, (respuesta) => {
+          enviarPaso(boton, mensajeDelArchivo, funcionDelServidor, { sesion, ...datos, contenido }, (respuesta) => {
+            if (!respuesta.subido) return
             // Ya subido, no queda a la vista el nombre del archivo (computadora compartida).
-            if (respuesta.subido) formularioDelArchivo.elements.archivo.value = ''
+            formularioDelArchivo.elements.archivo.value = ''
+            alSubir()
           })
         })
         // Por ejemplo, un archivo de la nube que el celular no llegó a descargar.
@@ -475,12 +512,23 @@
 
       formularioDeIdentidad.addEventListener('submit', (evento) => {
         evento.preventDefault()
-        subirArchivo(formularioDeIdentidad, mensajeDeIdentidad, 'documentoDeIdentidad')
+        // Se puede reemplazar: el formulario sigue a la vista.
+        const datos = { cual: 'documentoDeIdentidad' }
+        subirArchivo(formularioDeIdentidad, mensajeDeIdentidad, 'subirDocumento', datos, () => {})
       })
 
       formularioDeFirma.addEventListener('submit', (evento) => {
         evento.preventDefault()
-        subirArchivo(formularioDeFirma, mensajeDeFirma, 'firma')
+        subirArchivo(formularioDeFirma, mensajeDeFirma, 'subirDocumento', { cual: 'firma' }, () => {})
+      })
+
+      // H10: la captura del pago, para que Pagos la valide. Mientras está en revisión no se
+      // sube otra (pregunta 44): queda solo el mensaje.
+      formularioDelComprobante.addEventListener('submit', (evento) => {
+        evento.preventDefault()
+        subirArchivo(formularioDelComprobante, mensajeDelComprobante, 'subirComprobanteDePago', {}, () => {
+          formularioDelComprobante.hidden = true
+        })
       })
 
       // El PDF llega en base64: se arma el archivo en el navegador y se descarga sin

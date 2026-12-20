@@ -12,13 +12,19 @@ export type Propiedades = GoogleAppsScript.Properties.Properties
 
 const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
 export const PROPIEDAD_ID_BD_INSCRIPCIONES = 'ID_BD_INSCRIPCIONES'
+// El correo de Pagos, para sus avisos (H8 y H10): va en las propiedades del script, no en el
+// repositorio.
+export const PROPIEDAD_CORREO_PAGOS = 'CORREO_PAGOS'
 // Una fila por egresado que confirmó su preinscripción (H8).
 const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
 const PESTANA_DEUDAS = 'Deudas'
+const PESTANA_RECIBOS = 'Recibos'
+// Una fila por captura del pago que sube el egresado (H10).
+const PESTANA_COMPROBANTES_DE_PAGO = 'Comprobantes de pago'
 export const ZONA_HORARIA_DE_LIMA = 'America/Lima'
-export const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
+const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
 const LONGITUD_MAXIMA_DE_UN_DATO = 30
 // Alcanza para nombres compuestos y correos largos; el código de sesión mide 36.
 export const LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO = 100
@@ -57,6 +63,31 @@ export function abrirDatosActualizados(propiedades: Propiedades): GoogleAppsScri
 
 export function abrirDeudas(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
   return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DEUDAS)
+}
+
+export function abrirRecibos(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS)
+}
+
+export function abrirComprobantesDePago(
+  propiedades: Propiedades,
+): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_COMPROBANTES_DE_PAGO)
+}
+
+// De a una acción a la vez en toda la app (el candado del script): lo que una acción lee y
+// anota en las hojas no se cruza con otra pestaña u otro asistente.
+export function conElCandado<T>(accion: () => T): T {
+  const candado = LockService.getScriptLock()
+  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
+  try {
+    return accion()
+  } finally {
+    // Apps Script puede dejar sin aplicar las filas agregadas: se aplican antes de soltar el
+    // candado, para que la siguiente acción las vea (documentación de Lock.releaseLock).
+    SpreadsheetApp.flush()
+    candado.releaseLock()
+  }
 }
 
 // Sheets guarda la fecha y la hora en la zona del archivo: fuera de Lima, la hora

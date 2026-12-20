@@ -33,6 +33,8 @@ export type ResultadoDeIngreso =
       readonly datos: DatosDeContacto
       // Ya confirmó su preinscripción (H8): solo puede actualizar su correo y su celular.
       readonly preinscrito?: true
+      // Ya tiene su recibo (H10): puede subir la captura de su pago.
+      readonly puedeSubirComprobanteDePago?: true
     }
 
 // El mismo mensaje para un documento inexistente y para una fecha equivocada:

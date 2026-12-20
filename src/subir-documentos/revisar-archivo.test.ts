@@ -42,6 +42,20 @@ test('acepta la firma en PNG o JPG y la rechaza en PDF', () => {
   ])
 })
 
+test('acepta el comprobante de pago en PNG o JPG y lo rechaza en PDF', () => {
+  // Es la captura de la transacción exitosa (Joel, 19/12, P10).
+  const revisiones = [PNG, JPG, PDF].map((bytes) => revisarArchivo('comprobanteDePago', bytes))
+
+  assert.deepEqual(revisiones, [
+    { valido: true, formato: 'png' },
+    { valido: true, formato: 'jpg' },
+    {
+      valido: false,
+      mensaje: 'La captura de tu pago debe ser una imagen PNG o JPG. Elige otro archivo.',
+    },
+  ])
+})
+
 test('reconoce el formato con los bytes con signo que entrega Apps Script (-1 en vez de 255)', () => {
   // Utilities.base64Decode entrega cada byte entre -128 y 127.
   const conSigno = (bytes: number[]) => bytes.map((byte) => (byte > 127 ? byte - 256 : byte))

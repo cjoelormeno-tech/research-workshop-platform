@@ -1,0 +1,50 @@
+// La pestaña "Comprobantes de pago" de BD_Inscripciones (H10): una fila por captura del pago
+// que sube el egresado, con el número del recibo que pagó.
+import { columnaConTitulo, documentoDeLaCelda, filaBajoSusTitulos } from '../hojas/hoja.ts'
+import type { Hoja } from '../hojas/hoja.ts'
+
+const NOMBRE_DE_LA_HOJA = 'la pestaña Comprobantes de pago'
+const TITULO_DEL_DOCUMENTO = 'ID'
+const TITULO_DEL_NUMERO = 'Número de recibo'
+const TITULO_DEL_ARCHIVO = 'ID del archivo'
+const TITULO_DE_LA_FECHA = 'Fecha de subida'
+
+export type ComprobanteDePagoSubido = {
+  // El número de documento del egresado.
+  readonly documento: string
+  // El del recibo vigente al subirlo: Pagos cruza con él la captura y el pago en SAP.
+  readonly numeroDeRecibo: string
+  // El ID de la captura en Drive.
+  readonly idDelArchivo: string
+  readonly fecha: Date
+}
+
+export function filaDelComprobanteDePago(
+  titulos: readonly unknown[],
+  comprobante: ComprobanteDePagoSubido,
+): unknown[] {
+  return filaBajoSusTitulos(
+    titulos,
+    {
+      [TITULO_DEL_DOCUMENTO]: comprobante.documento,
+      [TITULO_DEL_NUMERO]: comprobante.numeroDeRecibo,
+      [TITULO_DEL_ARCHIVO]: comprobante.idDelArchivo,
+      [TITULO_DE_LA_FECHA]: comprobante.fecha,
+    },
+    NOMBRE_DE_LA_HOJA,
+  )
+}
+
+// Los documentos de los egresados con un comprobante subido, que Pagos aún no valida (H11).
+// La pestaña se crea a mano: exige todas las columnas, para que un título mal escrito se
+// note antes de guardar la captura.
+export function comprobantesEnRevision(hoja: Hoja): Set<string> {
+  const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  const [columnaDelDocumento = 0] = [
+    TITULO_DEL_DOCUMENTO,
+    TITULO_DEL_NUMERO,
+    TITULO_DEL_ARCHIVO,
+    TITULO_DE_LA_FECHA,
+  ].map((titulo) => columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA))
+  return new Set(filas.map((fila) => documentoDeLaCelda(fila[columnaDelDocumento])))
+}

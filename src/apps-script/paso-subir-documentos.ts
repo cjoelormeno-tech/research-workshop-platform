@@ -12,10 +12,9 @@ import type { CualDocumento, Formato } from '../subir-documentos/revisar-archivo
 import {
   abrirPestana,
   abrirPreinscripciones,
-  ESPERA_MAXIMA_POR_EL_CANDADO_MS,
+  conElCandado,
   esTextoCorto,
   exigirHoraDeLima,
-  LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
 } from './compartido.ts'
@@ -23,6 +22,7 @@ import type { Propiedades } from './compartido.ts'
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
+  esCodigoDeSesion,
   FIRMA_SUBIDA,
   MENSAJE_SESION_VENCIDA,
   PREFIJO_DE_DECLARACION,
@@ -39,9 +39,9 @@ export const TIPOS_MIME: Readonly<Record<Formato, string>> = {
   png: 'image/png',
   jpg: 'image/jpeg',
 }
-const MENSAJE_ARCHIVO_ILEGIBLE =
+export const MENSAJE_ARCHIVO_ILEGIBLE =
   'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.'
-const MENSAJE_ERROR_AL_SUBIR =
+export const MENSAJE_ERROR_AL_SUBIR =
   'Tuvimos un problema al guardar tu archivo. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 const MENSAJE_DECLARACION_SIN_ACEPTAR =
   'Primero acepta la declaración jurada para subir tus documentos.'
@@ -52,7 +52,8 @@ const MENSAJES_DE_ARCHIVO_RECIBIDO: Readonly<Record<CualDocumento, string>> = {
   firma: 'Recibimos tu firma.',
 }
 
-type RespuestaDeSubida =
+// También la del comprobante de pago (H10).
+export type RespuestaDeSubida =
   | { readonly subido: true; readonly mensaje: string }
   | { readonly subido: false; readonly mensaje: string; readonly sesionVencida?: true }
 
@@ -141,9 +142,7 @@ export function guardarEnLugarDelAnterior(
   exigirHoraDeLima(pestana)
   // Dos subidas a la vez leerían el mismo archivo anterior y una dejaría el suyo fuera
   // de la papelera: de la lectura al reemplazo, de a una subida.
-  const candado = LockService.getScriptLock()
-  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
-  try {
+  return conElCandado(() => {
     // Con el mismo candado con que se anota la preinscripción: si otra pestaña la confirmó
     // mientras tanto, la DJ firmada ya quedó en la carpeta con los archivos anteriores.
     if (estaPreinscrito(abrirPreinscripciones(propiedades), documento)) return 'yaPreinscrito'
@@ -166,9 +165,7 @@ export function guardarEnLugarDelAnterior(
     // no quedan copias de más del documento de identidad.
     if (anterior !== undefined) mandarALaPapelera(anterior)
     return 'guardado'
-  } finally {
-    candado.releaseLock()
-  }
+  })
 }
 
 // El archivo nuevo ya quedó guardado y anotado: si el anterior no se puede mandar a la
@@ -215,7 +212,7 @@ const SOLO_BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
 function leerSubida(datos: unknown): SolicitudDeSubida | null {
   if (typeof datos !== 'object' || datos === null) return null
   const { sesion, cual, contenido } = datos as Record<string, unknown>
-  if (!esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO)) return null
+  if (!esCodigoDeSesion(sesion)) return null
   if (!DOCUMENTOS_QUE_SE_SUBEN.includes(cual)) return null
   if (!esArchivoEnBase64(contenido)) return null
   return { sesion, cual: cual as CualDocumento, contenido }

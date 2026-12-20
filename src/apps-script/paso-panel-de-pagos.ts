@@ -2,6 +2,7 @@
 import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
+import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { correoDelRecibo } from '../pagos/correo-del-recibo.ts'
 import { filaDelRecibo, recibosVigentes } from '../pagos/recibos.ts'
 import { EMPIEZA_CON_LETRA_O_NUMERO } from '../preinscripcion/comprobante.ts'
@@ -10,15 +11,15 @@ import { estaPreinscrito, leerPreinscripciones } from '../preinscripcion/preinsc
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 import {
+  abrirComprobantesDePago,
   abrirDatosActualizados,
   abrirDeudas,
-  abrirPestana,
   abrirPreinscripciones,
+  abrirRecibos,
   egresadoAlDia,
-  ESPERA_MAXIMA_POR_EL_CANDADO_MS,
+  conElCandado,
   esTextoCorto,
   leerEgresadosAlDia,
-  PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
   ZONA_HORARIA_DE_LIMA,
 } from './compartido.ts'
@@ -29,7 +30,6 @@ import { abrirCarpetaPrivada, esArchivoEnBase64, TIPOS_MIME } from './paso-subir
 // Joel (19/12, P2): los dos asistentes entran con la cuenta de Pagos, y Joel para
 // supervisar. Las cuentas van en la propiedad, separadas por comas, no en el repositorio.
 const PROPIEDAD_CUENTAS_DE_PAGOS = 'CUENTAS_DE_PAGOS'
-const PESTANA_RECIBOS = 'Recibos'
 // La dirección de la app, para el botón "Subir mi comprobante" del correo del recibo.
 const PROPIEDAD_URL_DE_LA_APP = 'URL_DE_LA_APP'
 // La guía de pagos de USMP Virtual (Joel, 19/12, P10): un PDF en el Drive de la cuenta dueña.
@@ -51,6 +51,9 @@ const MENSAJE_QUEDO_CON_DEUDA =
   'Ese egresado quedó con deuda. Vuelve a cargar la página: aparece en "Con deuda".'
 const MENSAJE_CORREO_SIN_ENVIAR =
   'No pudimos enviar el recibo al correo del egresado. Inténtalo de nuevo en unos minutos.'
+const MENSAJE_YA_SUBIO_SU_COMPROBANTE =
+  'Ese egresado ya subió su comprobante de pago: su recibo ya no se reemplaza. Vuelve a ' +
+  'cargar la página: aparece en "Comprobante en revisión".'
 
 type Preinscrito = {
   readonly documento: string
@@ -67,6 +70,8 @@ type Panel =
       readonly autorizado: true
       readonly pendientes: Preinscrito[]
       readonly conRecibo: ConRecibo[]
+      // H10: los que subieron su comprobante y esperan que Pagos lo valide.
+      readonly enRevision: ConRecibo[]
       readonly conDeuda: Preinscrito[]
     }
 
@@ -127,18 +132,15 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
     ])
   const recibos = abrirRecibos(propiedades)
   const deudas = abrirDeudas(propiedades)
+  const comprobantes = abrirComprobantesDePago(propiedades)
   const carpeta = abrirCarpetaPrivada(propiedades)
   // Dos subidas a la vez leerían el mismo recibo vigente y enviarían dos correos: de la
   // lectura a la fila, de a una subida.
-  const candado = LockService.getScriptLock()
-  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
-  try {
-    const { reciboVigente } = solicitud
-    const recibo = { documento, numeroDeRecibo, reciboVigente, cuenta, archivo }
-    return emitirRecibo(recibos, deudas, carpeta, recibo, enviarElCorreo)
-  } finally {
-    candado.releaseLock()
-  }
+  const { reciboVigente } = solicitud
+  const recibo = { documento, numeroDeRecibo, reciboVigente, cuenta, archivo }
+  return conElCandado(() =>
+    emitirRecibo(recibos, deudas, comprobantes, carpeta, recibo, enviarElCorreo),
+  )
 }
 
 type ReciboPorEmitir = {
@@ -153,6 +155,7 @@ type ReciboPorEmitir = {
 function emitirRecibo(
   recibos: GoogleAppsScript.Spreadsheet.Sheet,
   deudas: GoogleAppsScript.Spreadsheet.Sheet,
+  comprobantes: GoogleAppsScript.Spreadsheet.Sheet,
   carpeta: GoogleAppsScript.Drive.Folder,
   recibo: ReciboPorEmitir,
   enviarElCorreo: (reemplazaAlAnterior: boolean) => void,
@@ -166,6 +169,10 @@ function emitirRecibo(
   // H9b: la preinscripción con deuda queda detenida hasta que Pagos la marque "sin deuda".
   if (leerDocumentosConDeuda(deudas, (aviso) => console.warn(aviso)).has(recibo.documento)) {
     return { subido: false, mensaje: MENSAJE_QUEDO_CON_DEUDA }
+  }
+  // H10: con el comprobante subido, el recibo ya no se reemplaza (Joel, 19/12, P13).
+  if (comprobantesEnRevision(comprobantes).has(recibo.documento)) {
+    return { subido: false, mensaje: MENSAJE_YA_SUBIO_SU_COMPROBANTE }
   }
   const archivo = carpeta.createFile(recibo.archivo)
   // "Recibo emitido" quiere decir que el egresado lo recibió: el correo sale antes de anotarlo.
@@ -187,10 +194,6 @@ function emitirRecibo(
     }),
   )
   return { subido: true, mensaje: 'El recibo quedó emitido.' }
-}
-
-export function abrirRecibos(propiedades: Propiedades) {
-  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS)
 }
 
 // La guía de pagos, o ninguna si falta la propiedad (y lo registra): la universidad la
@@ -261,12 +264,16 @@ function preinscritosDelPanel(propiedades: Propiedades) {
       }
     })
   const sinRecibo = preinscritos.filter((preinscrito) => !vigentes.has(preinscrito.documento))
+  const todosConRecibo = preinscritos.flatMap((preinscrito): ConRecibo[] => {
+    const numeroDeRecibo = vigentes.get(preinscrito.documento)
+    return numeroDeRecibo === undefined ? [] : [{ ...preinscrito, numeroDeRecibo }]
+  })
+  // H10: con el comprobante subido, el recibo ya no se reemplaza (Joel, 19/12, P13).
+  const enRevision = comprobantesEnRevision(abrirComprobantesDePago(propiedades))
   return {
     pendientes: sinRecibo.filter((preinscrito) => !conDeuda.has(preinscrito.documento)),
-    conRecibo: preinscritos.flatMap((preinscrito): ConRecibo[] => {
-      const numeroDeRecibo = vigentes.get(preinscrito.documento)
-      return numeroDeRecibo === undefined ? [] : [{ ...preinscrito, numeroDeRecibo }]
-    }),
+    conRecibo: todosConRecibo.filter((preinscrito) => !enRevision.has(preinscrito.documento)),
+    enRevision: todosConRecibo.filter((preinscrito) => enRevision.has(preinscrito.documento)),
     conDeuda: sinRecibo.filter((preinscrito) => conDeuda.has(preinscrito.documento)),
   }
 }

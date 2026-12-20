@@ -1,5 +1,4 @@
 // H8: el egresado con la documentación lista pide su recibo y queda preinscrito.
-import type { Correo } from '../correos/correo.ts'
 import { revisarComprobante } from '../preinscripcion/comprobante.ts'
 import type { Comprobante, SolicitudDeComprobante } from '../preinscripcion/comprobante.ts'
 import { avisoAPagos } from '../preinscripcion/aviso-a-pagos.ts'
@@ -12,26 +11,25 @@ import {
   abrirPestana,
   abrirPreinscripciones,
   egresadoAlDia,
-  ESPERA_MAXIMA_POR_EL_CANDADO_MS,
+  conElCandado,
   esTextoCorto,
-  LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
+  PROPIEDAD_CORREO_PAGOS,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
-import { enviarCorreo, sinDirecciones } from './correo.ts'
+import { enviarSinDetenerse } from './correo.ts'
 import { PESTANA_DOCUMENTOS_SUBIDOS, SUBIDAS_MAXIMAS_EN_24_HORAS } from './paso-subir-documentos.ts'
 import { guardarElPdfUnico } from './pdf-unico.ts'
 import type { ArchivosVigentes } from './pdf-unico.ts'
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
+  esCodigoDeSesion,
   MENSAJE_SESION_VENCIDA,
   PREFIJO_DE_DECLARACION,
 } from './sesion.ts'
 
-// El correo de Pagos va en las propiedades del script, no en el repositorio.
-const PROPIEDAD_CORREO_PAGOS = 'CORREO_PAGOS'
 const MENSAJE_DECLARACION_SIN_ACEPTAR = 'Primero acepta la declaración jurada para pedir tu recibo.'
 // Joel (19/12, P5): Pagos emite el recibo en un plazo máximo de 1 día hábil.
 const MENSAJE_PREINSCRIPCION_CONFIRMADA =
@@ -142,7 +140,7 @@ async function confirmarConLaSesion(
 function leerSesion(datos: unknown): string | null {
   if (typeof datos !== 'object' || datos === null) return null
   const { sesion } = datos as Record<string, unknown>
-  return esTextoCorto(sesion, LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO) ? sesion : null
+  return esCodigoDeSesion(sesion) ? sesion : null
 }
 
 // Boleta o factura, y los datos de la factura como textos de largo razonable (o ausentes).
@@ -179,17 +177,6 @@ function leerArchivosVigentes(
   return `Antes de pedir tu recibo, sube ${faltan.join(' y ')}.`
 }
 
-// La preinscripción ya está anotada: si un correo no sale (por ejemplo, sin cuota), el
-// egresado sigue preinscrito y Pagos la ve en su panel (H9). cual va al registro en lugar
-// del correo, que tiene datos personales.
-function enviarSinDetenerse(correo: Correo, cual: string): void {
-  try {
-    enviarCorreo(correo)
-  } catch (error) {
-    console.error(`No se pudo enviar ${cual}.`, sinDirecciones(String(error)))
-  }
-}
-
 // Dos clics a la vez verían los dos que aún no hay fila: de la revisión a la fila nueva,
 // de a uno. Con el mismo candado, otra pestaña no puede cambiar el documento ni la firma
 // entre la revisión y la fila: si cambiaron mientras se armaba el PDF único, no se anota.
@@ -200,9 +187,7 @@ function anotarSiEsNueva(
   archivosDelPdf: ArchivosVigentes,
   comprobante: Comprobante,
 ): 'anotada' | 'yaEstaba' | 'archivosCambiaron' {
-  const candado = LockService.getScriptLock()
-  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
-  try {
+  return conElCandado(() => {
     if (estaPreinscrito(preinscripciones, documento)) return 'yaEstaba'
     const vigentes = leerArchivosVigentes(propiedades, documento)
     const sonLosDelPdf =
@@ -213,7 +198,5 @@ function anotarSiEsNueva(
     const [titulos = []] = preinscripciones.getDataRange().getValues()
     preinscripciones.appendRow(filaDeLaPreinscripcion(titulos, documento, new Date(), comprobante))
     return 'anotada'
-  } finally {
-    candado.releaseLock()
-  }
+  })
 }
