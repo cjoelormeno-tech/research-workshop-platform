@@ -214,12 +214,8 @@
                 mensaje.textContent = respuesta.mensaje
                 boton.disabled = false
                 if (!respuesta.subido) return
-                // Ya emitido, el egresado pasa a "Con recibo emitido"; el mensaje sigue a la
-                // vista en su nueva fila.
-                cargarPanel(() => {
-                  document.getElementById('mensaje-del-recibo-' + documento).textContent =
-                    respuesta.mensaje
-                })
+                // Ya emitido, el egresado pasa a "Con recibo emitido".
+                recargarConElMensaje('mensaje-del-recibo-' + documento, respuesta.mensaje)
               })
               .withFailureHandler(() => {
                 mensaje.textContent =
@@ -272,11 +268,8 @@
                 mensaje.textContent = respuesta.mensaje
                 boton.disabled = false
                 if (!respuesta.marcado) return
-                // Marcado, el egresado pasa a "Con deuda"; el mensaje sigue a la vista.
-                cargarPanel(() => {
-                  document.getElementById('mensaje-de-la-deuda-' + documento).textContent =
-                    respuesta.mensaje
-                })
+                // Marcado, el egresado pasa a "Con deuda".
+                recargarConElMensaje('mensaje-de-la-deuda-' + documento, respuesta.mensaje)
               })
               .withFailureHandler(() => {
                 mensaje.textContent =
@@ -316,11 +309,8 @@
             .withSuccessHandler((respuesta) => {
               mensaje.textContent = respuesta.mensaje
               if (!respuesta.marcado) return
-              // Vuelve a los pendientes; el mensaje sigue a la vista en su nueva fila.
-              cargarPanel(() => {
-                document.getElementById('mensaje-de-la-deuda-' + preinscrito.documento).textContent =
-                  respuesta.mensaje
-              })
+              // Vuelve a la lista de pendientes.
+              recargarConElMensaje('mensaje-de-la-deuda-' + preinscrito.documento, respuesta.mensaje)
             })
             .marcarSinDeuda({ documento: preinscrito.documento })
         })
@@ -356,6 +346,14 @@
       function mostrarLista(seccion, filas) {
         seccion.querySelector('tbody').replaceChildren(...filas)
         seccion.hidden = false
+      }
+
+      // Tras una acción, el egresado cambia de lista: el mensaje sigue a la vista en su nueva
+      // fila.
+      function recargarConElMensaje(idDelMensaje, mensaje) {
+        cargarPanel(() => {
+          document.getElementById(idDelMensaje).textContent = mensaje
+        })
       }
 
       // Pide las listas al servidor y las muestra; alTerminar corre después de mostrarlas.
