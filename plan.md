@@ -1758,7 +1758,7 @@ Decisiones de Joel (20/12, pregunta 38):
   https://usmp.instructure.com.
 - No hay pestaña "LMS". Joel crea la pestaña "Accesos" en Egresados | USMP Virtual (el
   mismo archivo de BD_Egresados) y sube ahí el usuario y la contraseña de Canvas de cada
-  egresado inscrito, con las columnas ID (DNI, carné de extranjería o pasaporte), Apellido
+  egresado, antes de que Pagos valide su pago, con las columnas ID (DNI, carné de extranjería o pasaporte), Apellido
   Paterno, Apellido Materno, Nombres, Mes y Año (los dos del inicio del taller), Usuario y
   Contraseña. El T3 lleva el usuario y la contraseña de su fila.
 - Si el egresado aún no tiene su fila en "Accesos", el panel no deja validarlo y avisa que
@@ -1784,6 +1784,12 @@ Decisiones técnicas (en lenguaje llano, 20/12):
   convocatorias siguientes (E5), buscar además por el mes y el año del inicio.
 - La contraseña nunca va al registro de ejecuciones ni a la respuesta del panel: solo al
   correo del egresado.
+- Revisiones (20/12): una fila con el Usuario o la Contraseña vacíos cuenta como "sin
+  accesos" (si no, el T3 saldría vacío y ya no se podría reenviar). Un ID con formato de
+  número en "Accesos" es un error de configuración: pierde los ceros y podría coincidir con
+  otro documento, y le llegaría a alguien la contraseña de otra persona. Un Usuario o una
+  Contraseña que no es texto (un número o una fecha) también: Sheets lo deformaría.
+- Dónde va "Accesos" (Sheets comparte el archivo entero, no una pestaña): pregunta 50.
 
 Pruebas:
 - [x] el panel lista los comprobantes en revisión del más antiguo al más reciente, con la
@@ -1855,6 +1861,17 @@ Pruebas que pidieron las revisiones de código y de seguridad (20/12):
       convocatoria), responde un mensaje amable y registra el error sin datos personales
 - [x] al ver la captura después de un fallo, la página quita el aviso de error
 
+Pruebas que pidieron las revisiones de los accesos a Canvas (20/12):
+- [ ] si la fila del egresado en "Accesos" tiene vacío el Usuario, no lo marca válido y el
+      panel dice que faltan sus accesos
+- [ ] lo mismo si tiene vacía la Contraseña
+- [ ] si la columna ID de "Accesos" tiene un número en lugar de texto, no marca válido y
+      registra que la columna va en texto sin formato, sin el número
+- [ ] si el Usuario o la Contraseña del egresado no es texto (un número o una fecha), no
+      marca válido y registra que esas columnas van en texto sin formato
+- [ ] el registro de ejecuciones nunca lleva el usuario ni la contraseña, ni cuando el T3
+      sale ni cuando falla
+
 Antes de publicar (no entra en esta historia):
 - Crear en BD_Inscripciones la pestaña "Validaciones de pago" con las columnas ID, ID del
   archivo, Resultado, Motivo, Fecha y Cuenta, ANTES de subir esta versión: sin ella nadie
@@ -1867,15 +1884,24 @@ Antes de publicar (no entra en esta historia):
   egresado lo lee y queda en la hoja.
 - Joel crea en Egresados | USMP Virtual la pestaña "Accesos" con las columnas ID, Apellido
   Paterno, Apellido Materno, Nombres, Mes, Año, Usuario y Contraseña, ANTES de subir esta
-  versión. ID en "Texto sin formato". La cuenta dueña de la app debe poder leerla.
-- Las contraseñas de Canvas quedan en un Sheet que otras personas pueden ver: protegerla,
-  compartirla solo con quien la llena y, si se puede, que Canvas pida cambiar la contraseña
-  en el primer ingreso (pregunta 40, para la universidad).
+  versión. ID, Usuario y Contraseña en "Texto sin formato". La cuenta dueña de la app debe
+  poder leerla. Una fila de corrección se llena completa.
+- Sheets comparte el archivo entero: quien pueda abrir el archivo de "Accesos" ve todas las
+  contraseñas, aunque la pestaña esté protegida u oculta, y el historial de versiones las
+  guarda aunque se borren (pregunta 50). Revisar con quién está compartido, quitar el acceso
+  por enlace y desactivar la descarga y la copia para lectores.
+- Para la universidad (pregunta 40): que Canvas pida cambiar la contraseña en el primer
+  ingreso, y cuánto tiempo se guardan las contraseñas en la hoja. La contraseña queda en el
+  buzón del egresado y en "Enviados" de la cuenta dueña (comprobarlo en la copia).
+- Riesgo que queda (revisión de seguridad): el T3 va al correo personal, que un preinscrito
+  puede cambiar con su documento y su fecha de nacimiento; quien conozca esos dos datos
+  podría recibir los accesos (pregunta 51). Y si el correo sale pero falla la fila, Pagos
+  reintenta y sale un segundo T3 a la misma persona.
 - En la copia de prueba: con un egresado ficticio y su captura en revisión, ver la captura,
   marcarla no válida (llega el correo B4, al entrar ve el motivo y sube otra), y marcar la
   nueva válida (llega el T3, pasa a "Inscritos" y al entrar ve que está inscrito).
-- Preguntas abiertas de esta historia: 40, 45, 47 y 48 (la 38, la 46 y la 49 las respondió
-  Joel el 20/12).
+- Preguntas abiertas de esta historia: 40, 45, 47, 48, 50, 51 y 52 (la 38, la 46 y la 49
+  las respondió Joel el 20/12).
 
 ### Después del 21/12 (cada una antes de la fecha en que hace falta)
 
@@ -2321,6 +2347,16 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     WhatsApp? (Revisión de código.)
 48. (H11, para Joel, sin apuro) ¿"Marcar válido" se activa solo después de abrir "Ver
     captura"? Así nadie valida un pago sin mirar la captura (revisión de seguridad).
+50. (H11, para Joel, tarjeta del 20/12) ¿La pestaña "Accesos" va en un archivo aparte,
+    compartido solo con Joel y la cuenta dueña, o en Egresados | USMP Virtual, donde la ve
+    cualquiera que abra ese archivo? Recomendación: archivo aparte (revisiones de código y
+    de seguridad).
+51. (H11, para Joel, sin apuro) Cuando un preinscrito cambia su correo, ¿se avisa también al
+    correo anterior? Así, si alguien lo cambió sin permiso, el egresado se entera antes de
+    que el T3 lleve sus accesos a otro buzón (revisión de seguridad).
+52. (H11, para Joel) ¿A quién le cargas los accesos en "Accesos": a todos los preinscritos,
+    a los que tienen una captura en revisión, o a los que Pagos te avisa? Hoy el panel le
+    dice a Pagos "Márcalo válido cuando estén", pero no avisa a nadie (revisión de código).
 
 ### Respondidas
 
@@ -2330,7 +2366,7 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 - (Pregunta 38, Joel, 20/12.) El enlace de Canvas es el mismo para todo el piloto:
   https://usmp.instructure.com, y no hay pestaña "LMS". Joel crea la pestaña "Accesos" en
   Egresados | USMP Virtual con ID, Apellido Paterno, Apellido Materno, Nombres, Mes y Año
-  (los dos del inicio del taller), Usuario y Contraseña de los inscritos. Ver H11.
+  (los dos del inicio del taller), Usuario y Contraseña. Ver H11.
 - (Pregunta 46, Joel, 20/12.) Después de una captura "no válida", Pagos sí puede
   reemplazar el recibo (por ejemplo, si la captura no correspondía porque el recibo salió
   mal). Así quedó en H11.
