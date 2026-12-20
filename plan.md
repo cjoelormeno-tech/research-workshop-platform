@@ -1559,7 +1559,7 @@ Antes de publicar (no entra en esta historia):
   se borran) y la columna Cuenta de Recibos; si puede exigir verificación en dos pasos en
   pagos@ (quien entre con esa cuenta ve a todos los preinscritos y envía recibos).
 
-#### H9b Avisar al egresado de una deuda encontrada al revisar SAP (historia actual)
+#### H9b Avisar al egresado de una deuda encontrada al revisar SAP (historia terminada, PR #22)
 
 Como asistente de pagos, quiero marcar que un preinscrito tiene deuda y subir la captura de
 SAP, para que el egresado sepa qué debe y a quién consultar, sin escribir el correo a mano.
@@ -1643,7 +1643,7 @@ Antes de publicar (no entra en esta historia):
   no se llega a ese caso.
 - Preguntas para la universidad: ver la 43.
 
-#### H10 Subir mi comprobante de pago
+#### H10 Subir mi comprobante de pago (historia actual)
 
 Como egresado con recibo, quiero subir mi comprobante de pago desde la app, para que
 validen mi pago sin mandar correos.
@@ -1655,14 +1655,43 @@ Criterios de aceptación:
 - Mi estado pasa a "comprobante en revisión", la app me dice que Pagos lo valida en un
   plazo máximo de 1 día hábil (P20) y el asistente de pagos recibe un aviso al momento (P3).
 - Sin recibo no puedo subir comprobante.
+- (P13) Con el comprobante subido, Pagos ya no reemplaza el recibo.
+
+Decisiones técnicas (en lenguaje llano, 20/12):
+- En el código se llama "comprobante de pago" (la captura del pago) para no confundirlo
+  con el comprobante boleta o factura de H8.
+- El comprobante se guarda en la carpeta privada con un nombre sin datos personales
+  (comprobante-<código>) y se anota en una pestaña nueva, "Comprobantes de pago", de
+  BD_Inscripciones: ID, Número de recibo (el vigente al subirlo), ID del archivo y Fecha de
+  subida. "En revisión" = tiene comprobante y Pagos aún no lo valida (H11).
+- Mientras está en revisión no se sube otro: si se equivocó de captura, escribe por
+  WhatsApp. H11 vuelve a abrir la subida cuando Pagos lo marca "no válido" (pregunta 44).
+- El aviso a Pagos va a CORREO_PAGOS, como el de H8, con el nombre, el número de recibo y
+  el botón al panel. Si no sale, el comprobante igual queda subido (Pagos lo ve en el
+  panel) y el error se registra.
+- Con el candado del script, como el recibo: un recibo nuevo y un comprobante del mismo
+  egresado no se cruzan.
 
 Pruebas:
-- [ ] ofrece subir el comprobante solo a quien ya tiene recibo
+- [ ] al entrar, quien ya tiene recibo recibe la opción de subir su comprobante, y quien no
+      tiene recibo no
+- [ ] subirComprobanteDePago pide una sesión vigente
+- [ ] sin recibo no deja subir el comprobante
 - [ ] acepta el comprobante en PNG o JPG y rechaza otros formatos, también PDF
-- [ ] guarda el comprobante en la carpeta privada y pasa el estado a "en revisión"
-- [ ] avisa al asistente de pagos que hay un comprobante por validar
-- [ ] con el comprobante subido, el panel ya no deja reemplazar el recibo (P13; H9 lo deja
-      siempre porque aún no hay comprobantes)
+- [ ] guarda el comprobante en la carpeta privada, lo anota con el número de recibo y
+      responde que Pagos lo valida en un plazo máximo de 1 día hábil
+- [ ] avisa a Pagos con el nombre, el número de recibo y el botón al panel
+- [ ] si el aviso a Pagos no sale, el comprobante queda subido y el error se registra sin
+      datos personales
+- [ ] al volver a entrar con el comprobante en revisión, lo dice y no ofrece subir otro
+- [ ] no acepta un segundo comprobante mientras el primero está en revisión, aunque lleguen
+      a la vez (candado)
+- [ ] el panel muestra "Comprobante en revisión" en lugar de "Reemplazar recibo" (P13)
+- [ ] subirRecibo no reemplaza el recibo de quien ya subió su comprobante
+- [ ] la página muestra "Sube tu comprobante de pago" solo a quien tiene recibo
+- [ ] la página sube la captura y muestra el mensaje; sin archivo o con más de 10 MB lo
+      dice sin llamar al servidor
+- [ ] ya subido, la página oculta el formulario y deja el mensaje
 
 #### H11 Validar el comprobante
 
@@ -2107,6 +2136,9 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     quedan.) Se suma a la 15: la pestaña Deudas ahora guarda el historial de marcas, con
     fecha y cuenta. La captura llega al correo que el egresado escribió en la app, que se
     protege solo con documento y fecha de nacimiento (como en la 35).
+44. (H10, para Joel, sin apuro) Si el egresado sube una captura equivocada, ¿puede subir
+    otra mientras Pagos no la revisa? Hoy no: escribe por WhatsApp y Pagos la marca "no
+    válido" (H11), y ahí sube la correcta.
 
 ### Respondidas
 
