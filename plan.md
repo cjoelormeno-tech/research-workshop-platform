@@ -1830,7 +1830,7 @@ Pruebas:
       la página lo dice y el botón vuelve a funcionar
 - [x] la página del panel lista a los inscritos, sin formulario
 - [x] tras marcar válido o no válido, el egresado cambia de lista con el mensaje a la vista
-- [ ] el correo T3 lleva el enlace de Canvas, https://usmp.instructure.com (pregunta 38)
+- [x] el correo T3 lleva el enlace de Canvas, https://usmp.instructure.com (pregunta 38)
 - [ ] marcar válido agrega al egresado a "Accesos a Canvas" con su ID, apellidos, nombres, y
       el mes (en palabras) y el año del inicio del taller
 - [ ] en "Accesos a Canvas" van los nombres y apellidos que el egresado dejó al día

@@ -214,6 +214,19 @@ test('marcar válido envía el correo T3 con los próximos pasos', async () => {
   }
 })
 
+test('el correo T3 lleva el enlace de Canvas, el mismo para todo el piloto', async () => {
+  // Joel (20/12, pregunta 38).
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  contexto.marcarComprobanteValido({ documento: '00000000', idDelArchivo: 'id-de-una-captura-ficticia' })
+
+  const [correo] = google.correosEnviados
+  assert.ok(correo?.body.includes('Canvas: https://usmp.instructure.com'), correo?.body)
+  assert.ok(correo?.htmlBody.includes('<a href="https://usmp.instructure.com">'), correo?.htmlBody)
+})
+
 test('si el correo T3 no sale, no lo anota, el panel lo dice y el error se registra sin datos personales', async () => {
   // "Inscrito" quiere decir que el egresado recibió el T3: si no, Pagos lo vuelve a marcar.
   const google = googleConDosRecibos()

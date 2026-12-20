@@ -6,6 +6,9 @@ import type { FechasEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 
 const ASUNTO = 'Tu inscripción al Taller Trabajo de Investigación está completa'
+// Joel (20/12, pregunta 38): el mismo enlace para todo el piloto.
+const ENLACE_DE_CANVAS = 'https://usmp.instructure.com'
+const AULA_VIRTUAL = 'El taller se lleva en el aula virtual Canvas:'
 
 export function correoDeLaInscripcion(
   { nombres, correoPersonal }: Pick<Egresado, 'nombres' | 'correoPersonal'>,
@@ -25,7 +28,15 @@ export function correoDeLaInscripcion(
       'El trabajo se hace en grupos de mínimo dos integrantes: los arma la coordinación o el ' +
         'docente en la primera semana.',
     ],
-    htmlFinal: ['<p>Si tienes dudas, escríbenos por WhatsApp.</p>', BOTON_DE_WHATSAPP],
-    textoFinal: ['Si tienes dudas, escríbenos por WhatsApp.', `WhatsApp: ${ENLACE_DE_WHATSAPP}`],
+    htmlFinal: [
+      `<p>${AULA_VIRTUAL} <a href="${ENLACE_DE_CANVAS}">${ENLACE_DE_CANVAS}</a></p>`,
+      '<p>Si tienes dudas, escríbenos por WhatsApp.</p>',
+      BOTON_DE_WHATSAPP,
+    ],
+    textoFinal: [
+      `${AULA_VIRTUAL} ${ENLACE_DE_CANVAS}`,
+      'Si tienes dudas, escríbenos por WhatsApp.',
+      `WhatsApp: ${ENLACE_DE_WHATSAPP}`,
+    ],
   })
 }
