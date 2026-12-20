@@ -239,6 +239,10 @@
         <h2>Tu preinscripción está confirmada</h2>
         <p id="mensaje-de-preinscripcion" aria-live="polite"></p>
       </section>
+      <!-- H10: con el recibo, el egresado paga y sube la captura de su pago. -->
+      <section id="subir-comprobante-de-pago" hidden>
+        <h2>Sube tu comprobante de pago</h2>
+      </section>
       <!-- H8: en una computadora compartida, el egresado cierra su sesión al terminar. -->
       <button id="terminar" type="button" hidden>Terminar</button>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
@@ -278,6 +282,7 @@
       const datosDeLaFactura = document.getElementById('datos-de-la-factura')
       const seccionDePreinscripcion = document.getElementById('preinscripcion-confirmada')
       const mensajeDePreinscripcion = document.getElementById('mensaje-de-preinscripcion')
+      const seccionDelComprobante = document.getElementById('subir-comprobante-de-pago')
       const botonTerminar = document.getElementById('terminar')
       const MENSAJE_SESION_CERRADA =
         'Cerraste tu sesión. Para volver, ingresa con tu documento y tu fecha de nacimiento.'
@@ -344,6 +349,7 @@
         seccionDeDeclaracion.hidden = true
         seccionDeDocumentos.hidden = true
         seccionDePreinscripcion.hidden = true
+        seccionDelComprobante.hidden = true
         botonTerminar.hidden = true
         formulario.hidden = false
         mensaje.textContent = mensajeDelServidor
@@ -374,6 +380,7 @@
               // compartida no deben quedar escritos para quien llegue después.
               formulario.reset()
               mostrarDatosParaConfirmar(resultado.datos, resultado.preinscrito)
+              seccionDelComprobante.hidden = !resultado.puedeSubirComprobanteDePago
             }
           })
           .withFailureHandler(() => {

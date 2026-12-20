@@ -1697,7 +1697,7 @@ Pruebas:
       lo reemplazó mientras subía, el nuevo)
 - [x] la página del panel muestra la lista "Comprobante en revisión", con el número del
       recibo y sin el formulario para reemplazarlo
-- [ ] la página muestra "Sube tu comprobante de pago" solo a quien tiene recibo
+- [x] la página muestra "Sube tu comprobante de pago" solo a quien tiene recibo
 - [ ] la página sube la captura y muestra el mensaje; sin archivo o con más de 10 MB lo
       dice sin llamar al servidor
 - [ ] ya subido, la página oculta el formulario y deja el mensaje
