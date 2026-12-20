@@ -70,7 +70,8 @@ type Preinscrito = {
 
 type ConRecibo = Preinscrito & { readonly numeroDeRecibo: string }
 
-type EnRevision = ConRecibo & { readonly subidoEl: string }
+// idDelArchivo: la página lo devuelve al marcar la captura, y el servidor no marca otra.
+type EnRevision = ConRecibo & { readonly subidoEl: string; readonly idDelArchivo: string }
 
 type Panel =
   | typeof SIN_ACCESO
@@ -318,11 +319,12 @@ function porFechaDeSubida(
   return conRecibo
     .flatMap((preinscrito) => {
       const comprobante = comprobantes.get(preinscrito.documento)
-      return comprobante === undefined ? [] : [{ preinscrito, subida: comprobante.fecha }]
+      return comprobante === undefined ? [] : [{ preinscrito, comprobante }]
     })
-    .sort((una, otra) => una.subida.getTime() - otra.subida.getTime())
-    .map(({ preinscrito, subida }) => ({
+    .sort((una, otra) => una.comprobante.fecha.getTime() - otra.comprobante.fecha.getTime())
+    .map(({ preinscrito, comprobante }) => ({
       ...preinscrito,
-      subidoEl: diaMesYAnio(subida, ZONA_HORARIA_DE_LIMA),
+      subidoEl: diaMesYAnio(comprobante.fecha, ZONA_HORARIA_DE_LIMA),
+      idDelArchivo: comprobante.idDelArchivo,
     }))
 }

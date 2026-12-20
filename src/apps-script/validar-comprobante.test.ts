@@ -580,3 +580,18 @@ test('el panel lista los comprobantes en revisión del más antiguo al más reci
     ],
   )
 })
+
+test('el panel envía con cada captura en revisión su ID, para que la página lo devuelva al marcarla', async () => {
+  // Si otro asistente la revisa, o el egresado sube otra, el ID ya no coincide y no se marca.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-la-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  const { enRevision } = contexto.abrirPanelDePagos()
+
+  const lista = comoLoRecibeElNavegador(enRevision) as { documento: string; idDelArchivo: string }[]
+  assert.deepEqual(
+    lista.map(({ documento, idDelArchivo }) => ({ documento, idDelArchivo })),
+    [{ documento: '00000000', idDelArchivo: 'id-de-la-captura-ficticia' }],
+  )
+})
