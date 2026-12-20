@@ -15,6 +15,7 @@ import {
   ESPERA_MAXIMA_POR_EL_CANDADO_MS,
   esTextoCorto,
   LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
+  PROPIEDAD_CORREO_PAGOS,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
 } from './compartido.ts'
@@ -30,8 +31,6 @@ import {
   PREFIJO_DE_DECLARACION,
 } from './sesion.ts'
 
-// El correo de Pagos va en las propiedades del script, no en el repositorio.
-const PROPIEDAD_CORREO_PAGOS = 'CORREO_PAGOS'
 const MENSAJE_DECLARACION_SIN_ACEPTAR = 'Primero acepta la declaración jurada para pedir tu recibo.'
 // Joel (19/12, P5): Pagos emite el recibo en un plazo máximo de 1 día hábil.
 const MENSAJE_PREINSCRIPCION_CONFIRMADA =

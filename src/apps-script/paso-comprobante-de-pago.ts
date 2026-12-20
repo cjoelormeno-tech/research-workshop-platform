@@ -9,13 +9,13 @@ import {
   abrirRecibos,
   egresadoAlDia,
   esTextoCorto,
+  PROPIEDAD_CORREO_PAGOS,
   propiedadObligatoria,
 } from './compartido.ts'
 import { enviarCorreo } from './correo.ts'
 import { abrirCarpetaPrivada, esArchivoEnBase64, TIPOS_MIME } from './paso-subir-documentos.ts'
 import { documentoDeLaSesion, MENSAJE_SESION_VENCIDA } from './sesion.ts'
 
-const PROPIEDAD_CORREO_PAGOS = 'CORREO_PAGOS'
 // La dirección del panel de pagos (la de la app con ?vista=pagos, o la de su implementación
 // solo para el dominio, si hace falta el plan B de H9).
 const PROPIEDAD_URL_DEL_PANEL_DE_PAGOS = 'URL_DEL_PANEL_DE_PAGOS'

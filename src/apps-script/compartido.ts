@@ -12,6 +12,9 @@ export type Propiedades = GoogleAppsScript.Properties.Properties
 
 const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
 export const PROPIEDAD_ID_BD_INSCRIPCIONES = 'ID_BD_INSCRIPCIONES'
+// El correo de Pagos, para sus avisos (H8 y H10): va en las propiedades del script, no en el
+// repositorio.
+export const PROPIEDAD_CORREO_PAGOS = 'CORREO_PAGOS'
 // Una fila por egresado que confirmó su preinscripción (H8).
 const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
