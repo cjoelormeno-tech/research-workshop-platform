@@ -183,11 +183,13 @@ function emitirRecibo(
     return { subido: false, mensaje: MENSAJE_QUEDO_CON_DEUDA }
   }
   // H11: con el pago validado, tampoco.
-  if (leerValidaciones(validaciones).inscritos.has(recibo.documento)) {
+  const { revisadas, inscritos } = leerValidaciones(validaciones)
+  if (inscritos.has(recibo.documento)) {
     return { subido: false, mensaje: MENSAJE_YA_ESTA_INSCRITO }
   }
-  // H10: con el comprobante subido, el recibo ya no se reemplaza (Joel, 19/12, P13).
-  if (comprobantesEnRevision(comprobantes).has(recibo.documento)) {
+  // H10: con el comprobante subido, el recibo ya no se reemplaza (Joel, 19/12, P13). H11:
+  // tras una captura "no válida", sí (pregunta 46).
+  if (sinRevisar(comprobantesEnRevision(comprobantes), revisadas).has(recibo.documento)) {
     return { subido: false, mensaje: MENSAJE_YA_SUBIO_SU_COMPROBANTE }
   }
   const archivo = carpeta.createFile(recibo.archivo)

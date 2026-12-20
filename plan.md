@@ -1800,7 +1800,7 @@ Pruebas:
       vuelve a "en revisión"
 - [x] subirComprobanteDePago no acepta otra captura de un inscrito (aunque la página lo
       intente)
-- [ ] después de uno no válido, Pagos puede reemplazar el recibo desde "Con recibo emitido"
+- [x] después de uno no válido, Pagos puede reemplazar el recibo desde "Con recibo emitido"
       (por ejemplo, si no correspondía; pregunta 46)
 - [ ] la página del panel muestra "Ver captura" y la captura como imagen
 - [ ] la página del panel deja marcar válido; mientras marca, el botón queda desactivado, y

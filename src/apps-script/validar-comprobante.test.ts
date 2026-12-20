@@ -516,6 +516,37 @@ test('subirComprobanteDePago no acepta otra captura de un inscrito', async () =>
   assert.equal(google.correosEnviados.length, 0)
 })
 
+test('después de uno no válido, Pagos puede reemplazar el recibo desde "Con recibo emitido"', async () => {
+  // Pregunta 46, lectura por confirmar: el egresado ya no tiene una captura en revisión.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  google.filasDeValidacionesDePago.push([
+    '00000000',
+    'id-de-una-captura-ficticia',
+    'no válido',
+    'no corresponde al recibo',
+    new Date('2026-12-22T16:00:00Z'),
+    'pagos@example.com',
+  ])
+  const contexto = await cargarPaquete(google.globales)
+
+  const { conRecibo } = comoLoRecibeElNavegador(contexto.abrirPanelDePagos()) as {
+    conRecibo: { documento: string }[]
+  }
+  const respuesta = contexto.subirRecibo({
+    documento: '00000000',
+    numeroDeRecibo: 'B001-0000009',
+    contenido: PDF_DEL_RECIBO,
+    reciboVigente: 'B001-0000001',
+  })
+
+  assert.deepEqual(
+    conRecibo.map(({ documento }) => documento),
+    ['00000000', '00000002'],
+  )
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), { subido: true, mensaje: 'El recibo quedó emitido.' })
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()
