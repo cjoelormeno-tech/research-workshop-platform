@@ -4,6 +4,7 @@ import type { Correo } from '../correos/correo.ts'
 import { comprobantesEnRevision, sinRevisar } from '../pagos/comprobantes-de-pago.ts'
 import { correoDeCapturaNoValida } from '../pagos/correo-de-captura-no-valida.ts'
 import { correoDeLaInscripcion } from '../pagos/correo-de-la-inscripcion.ts'
+import { leerMotivo } from '../pagos/motivo-no-valido.ts'
 import { filaDeLaValidacion, leerValidaciones } from '../pagos/validaciones-de-pago.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
@@ -72,15 +73,18 @@ export function marcarComprobanteNoValido(datos: unknown): RespuestaDeLaMarca {
   if (cuenta === null) return { marcado: false, mensaje: SIN_ACCESO.mensaje }
   const solicitud = leerSolicitudDeRevision(datos)
   if (solicitud === null) return { marcado: false, mensaje: MENSAJE_SOLICITUD_ILEGIBLE }
-  const motivo = String((datos as Record<string, unknown>).motivo)
+  const { motivo: motivoElegido, detalle } = datos as Record<string, unknown>
+  const motivo = leerMotivo(motivoElegido, detalle)
+  if (motivo === null) return { marcado: false, mensaje: MENSAJE_SOLICITUD_ILEGIBLE }
+  if ('mensaje' in motivo) return { marcado: false, mensaje: motivo.mensaje }
   const { egresado, fechas } = datosDelCorreo(propiedades, solicitud.documento)
   const urlDeLaApp = propiedadObligatoria(propiedades, PROPIEDAD_URL_DE_LA_APP)
   return revisarConElCandado(propiedades, {
     ...solicitud,
     cuenta,
     esValido: false,
-    motivo,
-    correo: correoDeCapturaNoValida(egresado, fechas, motivo, urlDeLaApp),
+    motivo: motivo.enLaHoja,
+    correo: correoDeCapturaNoValida(egresado, fechas, motivo.enElCorreo, urlDeLaApp),
     cualCorreo: 'el correo de captura no válida',
     mensaje: 'Le avisamos al egresado para que suba otra captura.',
   })

@@ -1793,7 +1793,7 @@ Pruebas:
 - [x] subirRecibo no reemplaza el recibo de un inscrito
 - [x] al volver a entrar, el inscrito ve que su inscripción está completa y no puede subir
       otro comprobante
-- [ ] marcar no válido exige un motivo de la lista, y texto si es "Otro" (no deja a una
+- [x] marcar no válido exige un motivo de la lista, y texto si es "Otro" (no deja a una
       cuenta no autorizada)
 - [x] marcar no válido avisa al egresado con el motivo y el botón para subir otro comprobante
 - [ ] después de uno no válido, el egresado ve el motivo al entrar y puede subir otro, que

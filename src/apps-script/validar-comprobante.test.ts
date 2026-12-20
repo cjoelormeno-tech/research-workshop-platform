@@ -404,6 +404,58 @@ test('marcar no válido avisa al egresado con el motivo y el botón para subir o
   assert.ok(correo?.htmlBody.includes('>Subir otro comprobante</a>'), correo?.htmlBody)
 })
 
+test('marcar no válido exige un motivo de la lista, y texto si es "Otro"; no deja a una cuenta no autorizada', async () => {
+  // Joel (19/12, P21): monto incompleto, pago no encontrado en SAP, archivo ilegible, no
+  // corresponde al recibo, y "Otro" con texto libre.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+  const marcar = (cambios: Record<string, unknown>) =>
+    comoLoRecibeElNavegador(
+      contexto.marcarComprobanteNoValido({
+        documento: '00000000',
+        idDelArchivo: 'id-de-una-captura-ficticia',
+        ...cambios,
+      }),
+    )
+
+  const rechazos = [
+    marcar({ motivo: '' }),
+    marcar({ motivo: 'cualquier otro' }),
+    marcar({ motivo: 42 }),
+    marcar({ motivo: 'otro', detalle: '   ' }),
+    marcar({ motivo: 'otro', detalle: '=HYPERLINK("x")' }),
+    marcar({ motivo: 'otro', detalle: 'x'.repeat(201) }),
+  ]
+  google.cuentaQueEntra.correo = 'otra-cuenta@example.com'
+  const sinAcceso = marcar({ motivo: 'monto incompleto' })
+  google.cuentaQueEntra.correo = 'pagos@example.com'
+  const conOtro = marcar({ motivo: 'otro', detalle: 'La captura es de un pago ficticio de otra persona' })
+
+  const ilegible = { marcado: false, mensaje: 'No pudimos leer la solicitud. Vuelve a cargar la página.' }
+  assert.deepEqual(rechazos, [
+    { marcado: false, mensaje: 'Elige el motivo.' },
+    ilegible,
+    ilegible,
+    { marcado: false, mensaje: 'Escribe el motivo.' },
+    { marcado: false, mensaje: 'El motivo debe empezar con una letra o un número.' },
+    ilegible,
+  ])
+  assert.deepEqual(sinAcceso, { marcado: false, mensaje: 'Sin acceso' })
+  assert.equal((conOtro as { marcado: boolean }).marcado, true)
+  assert.deepEqual(
+    google.filasDeValidacionesDePago.slice(1).map((fila) => fila[3]),
+    ['otro: La captura es de un pago ficticio de otra persona'],
+  )
+  assert.equal(google.correosEnviados.length, 1)
+  assert.ok(
+    google.correosEnviados[0]?.body.includes(
+      'no pudimos validarlo por este motivo: La captura es de un pago ficticio de otra persona.',
+    ),
+    google.correosEnviados[0]?.body,
+  )
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()
