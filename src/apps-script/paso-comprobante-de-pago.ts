@@ -1,13 +1,14 @@
 // H10: el egresado con recibo sube la captura de su pago (el "comprobante de pago"), para
 // que Pagos la valide (H11).
 import { avisoDelComprobanteDePago } from '../pagos/aviso-del-comprobante.ts'
-import { filaDelComprobanteDePago } from '../pagos/comprobantes-de-pago.ts'
+import { comprobantesEnRevision, filaDelComprobanteDePago } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import {
   abrirComprobantesDePago,
   abrirRecibos,
   egresadoAlDia,
+  ESPERA_MAXIMA_POR_EL_CANDADO_MS,
   esTextoCorto,
   PROPIEDAD_CORREO_PAGOS,
   propiedadObligatoria,
@@ -27,6 +28,10 @@ const MENSAJE_SIN_RECIBO =
 const MENSAJE_COMPROBANTE_SUBIDO =
   'Recibimos la captura de tu pago. Pagos la valida en un plazo máximo de 1 día hábil y te ' +
   'avisamos por correo.'
+// Mientras está en revisión no se sube otro (pregunta 44).
+const MENSAJE_YA_EN_REVISION =
+  'Ya recibimos la captura de tu pago y está en revisión. Si te equivocaste de captura, ' +
+  'escríbenos por WhatsApp.'
 
 type RespuestaDeSubida =
   | { readonly subido: true; readonly mensaje: string }
@@ -56,22 +61,50 @@ export function subirComprobanteDePago(datos: unknown): RespuestaDeSubida {
   )
   // Un nombre sin el documento ni el nombre del egresado, como el recibo.
   const nombre = `comprobante-${Utilities.getUuid()}.${formato}`
-  const archivo = abrirCarpetaPrivada(propiedades).createFile(
-    Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre),
-  )
+  const captura = Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre)
   const comprobantes = abrirComprobantesDePago(propiedades)
+  const carpeta = abrirCarpetaPrivada(propiedades)
+  // Dos pestañas a la vez leerían las dos "sin comprobante": de la lectura a la fila, de a
+  // una subida.
+  const candado = LockService.getScriptLock()
+  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
+  let guardado: boolean
+  try {
+    guardado = guardarSiNoHayOtro(comprobantes, carpeta, { documento, numeroDeRecibo, captura })
+  } finally {
+    candado.releaseLock()
+  }
+  if (!guardado) return { subido: false, mensaje: MENSAJE_YA_EN_REVISION }
+  // Fuera del candado: enviar correos tarda. Si el aviso no sale, el comprobante igual
+  // queda: Pagos lo ve en el panel.
+  enviarSinDetenerse(aviso, 'el aviso a Pagos del comprobante')
+  return { subido: true, mensaje: MENSAJE_COMPROBANTE_SUBIDO }
+}
+
+type ComprobantePorGuardar = {
+  readonly documento: string
+  readonly numeroDeRecibo: string
+  readonly captura: GoogleAppsScript.Base.Blob
+}
+
+// Con el candado puesto: guarda la captura y la anota, salvo que ya haya una en revisión.
+function guardarSiNoHayOtro(
+  comprobantes: GoogleAppsScript.Spreadsheet.Sheet,
+  carpeta: GoogleAppsScript.Drive.Folder,
+  comprobante: ComprobantePorGuardar,
+): boolean {
+  if (comprobantesEnRevision(comprobantes).has(comprobante.documento)) return false
+  const archivo = carpeta.createFile(comprobante.captura)
   const [titulos = []] = comprobantes.getDataRange().getValues()
   comprobantes.appendRow(
     filaDelComprobanteDePago(titulos, {
-      documento,
-      numeroDeRecibo,
+      documento: comprobante.documento,
+      numeroDeRecibo: comprobante.numeroDeRecibo,
       idDelArchivo: archivo.getId(),
       fecha: new Date(),
     }),
   )
-  // Si el aviso no sale, el comprobante igual queda: Pagos lo ve en el panel.
-  enviarSinDetenerse(aviso, 'el aviso a Pagos del comprobante')
-  return { subido: true, mensaje: MENSAJE_COMPROBANTE_SUBIDO }
+  return true
 }
 
 // Lo que llega del navegador puede venir manipulado: el código de sesión y el archivo en

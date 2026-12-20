@@ -1686,7 +1686,7 @@ Pruebas:
 - [x] si el aviso a Pagos no sale, el comprobante queda subido y el error se registra sin
       datos personales
 - [x] al volver a entrar con el comprobante en revisión, lo dice y no ofrece subir otro
-- [ ] no acepta un segundo comprobante mientras el primero está en revisión, aunque lleguen
+- [x] no acepta un segundo comprobante mientras el primero está en revisión, aunque lleguen
       a la vez (candado)
 - [ ] si a la pestaña "Comprobantes de pago" le falta una columna, no guarda la captura ni
       avisa a Pagos

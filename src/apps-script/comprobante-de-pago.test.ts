@@ -201,6 +201,34 @@ test('al volver a entrar con el comprobante en revisión, lo dice y no ofrece su
   )
 })
 
+test('no acepta un segundo comprobante mientras el primero está en revisión, aunque lleguen a la vez', async () => {
+  // Dos pestañas a la vez leerían las dos "sin comprobante". Aquí la otra sube el suyo
+  // mientras esta espera el candado.
+  const google = googleConUnRecibo()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: FECHA_DE_NACIMIENTO })
+  const { candado, filasDeComprobantesDePago } = google
+  const { waitLock } = candado
+  candado.waitLock = (espera: number) => {
+    filasDeComprobantesDePago.push(['00000000', 'B001-0000001', 'id-ficticio-1', AHORA_DE_PRUEBA])
+    waitLock(espera)
+  }
+  const archivosAntes = google.archivosEnDrive.length
+
+  const respuesta = contexto.subirComprobanteDePago({ sesion, contenido: CAPTURA_DEL_PAGO })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    subido: false,
+    mensaje:
+      'Ya recibimos la captura de tu pago y está en revisión. Si te equivocaste de captura, ' +
+      'escríbenos por WhatsApp.',
+  })
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
+  assert.equal(filasDeComprobantesDePago.length, 2)
+  assert.equal(google.correosEnviados.length, 0)
+  assert.equal(candado.tomado, false, 'suelta el candado al terminar')
+})
+
 test('subirComprobanteDePago rechaza datos manipulados', async () => {
   // Lo que llega del navegador puede venir manipulado.
   const google = googleConUnRecibo()
