@@ -16,6 +16,39 @@ function googleConDosRecibos() {
   return google
 }
 
+// Una captura ficticia del pago (empieza como un PNG), ya guardada en la carpeta privada,
+// y su fila en "Comprobantes de pago".
+const BYTES_DE_LA_CAPTURA = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('pago ficticio')]
+
+function conLaCapturaDe(google: ReturnType<typeof googleConDosRecibos>, documento: string, idDelArchivo: string) {
+  google.archivosEnDrive.push({
+    id: idDelArchivo,
+    carpeta: 'id-de-prueba-de-la-carpeta-de-documentos',
+    nombre: 'comprobante-ficticio.png',
+    tipo: 'image/png',
+    // Apps Script trabaja con bytes con signo.
+    bytes: BYTES_DE_LA_CAPTURA.map((byte) => (byte > 127 ? byte - 256 : byte)),
+  })
+  google.filasDeComprobantesDePago.push([documento, 'B001-0000001', idDelArchivo, new Date('2026-12-22T15:00:00Z')])
+}
+
+test('verComprobanteDePago devuelve la captura en revisión, solo a una cuenta de Pagos', async () => {
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  const vista = contexto.verComprobanteDePago({ documento: '00000000' })
+  google.cuentaQueEntra.correo = 'otra-cuenta@example.com'
+  const sinAcceso = contexto.verComprobanteDePago({ documento: '00000000' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(vista), {
+    visto: true,
+    tipo: 'image/png',
+    contenido: Buffer.from(BYTES_DE_LA_CAPTURA).toString('base64'),
+  })
+  assert.deepEqual(comoLoRecibeElNavegador(sinAcceso), { visto: false, mensaje: 'Sin acceso' })
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()

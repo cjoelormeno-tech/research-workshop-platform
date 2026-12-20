@@ -16,6 +16,7 @@ export { marcarDeuda, marcarSinDeuda } from './paso-deuda-en-el-panel.ts'
 export { ingresarALaApp } from './paso-ingreso.ts'
 export { abrirPanelDePagos, subirRecibo } from './paso-panel-de-pagos.ts'
 export { subirDocumento } from './paso-subir-documentos.ts'
+export { verComprobanteDePago } from './paso-validar-comprobante.ts'
 
 const PAGINA_DE_INGRESO = 'ingreso'
 const TITULO_DE_LA_PAGINA = 'Inscripción | Taller Trabajo de Investigación'

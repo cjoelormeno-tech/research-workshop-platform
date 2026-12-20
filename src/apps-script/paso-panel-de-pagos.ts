@@ -3,6 +3,7 @@ import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
+import type { ComprobanteEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { correoDelRecibo } from '../pagos/correo-del-recibo.ts'
 import { filaDelRecibo, recibosVigentes } from '../pagos/recibos.ts'
 import { EMPIEZA_CON_LETRA_O_NUMERO } from '../preinscripcion/comprobante.ts'
@@ -283,12 +284,12 @@ function preinscritosDelPanel(propiedades: Propiedades) {
 // H11: Pagos revisa las capturas en el orden en que llegaron, la más antigua primero.
 function porFechaDeSubida(
   conRecibo: readonly ConRecibo[],
-  subidas: ReadonlyMap<string, Date>,
+  comprobantes: ReadonlyMap<string, ComprobanteEnRevision>,
 ): EnRevision[] {
   return conRecibo
     .flatMap((preinscrito) => {
-      const subida = subidas.get(preinscrito.documento)
-      return subida === undefined ? [] : [{ preinscrito, subida }]
+      const comprobante = comprobantes.get(preinscrito.documento)
+      return comprobante === undefined ? [] : [{ preinscrito, subida: comprobante.fecha }]
     })
     .sort((una, otra) => una.subida.getTime() - otra.subida.getTime())
     .map(({ preinscrito, subida }) => ({

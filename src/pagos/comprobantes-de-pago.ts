@@ -35,13 +35,18 @@ export function filaDelComprobanteDePago(
   )
 }
 
-// Los documentos de los egresados con un comprobante subido, que Pagos aún no valida (H11),
-// con la fecha en que lo subieron.
+export type ComprobanteEnRevision = {
+  // El ID de la captura en Drive.
+  readonly idDelArchivo: string
+  readonly fecha: Date
+}
+
+// Los comprobantes subidos que Pagos aún no valida (H11), por documento del egresado.
 // La pestaña se crea a mano: exige todas las columnas, para que un título mal escrito se
 // note antes de guardar la captura.
-export function comprobantesEnRevision(hoja: Hoja): Map<string, Date> {
+export function comprobantesEnRevision(hoja: Hoja): Map<string, ComprobanteEnRevision> {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
-  const [columnaDelDocumento = 0, , , columnaDeLaFecha = 0] = [
+  const [columnaDelDocumento = 0, , columnaDelArchivo = 0, columnaDeLaFecha = 0] = [
     TITULO_DEL_DOCUMENTO,
     TITULO_DEL_NUMERO,
     TITULO_DEL_ARCHIVO,
@@ -50,7 +55,10 @@ export function comprobantesEnRevision(hoja: Hoja): Map<string, Date> {
   return new Map(
     filas.map((fila) => [
       documentoDeLaCelda(fila[columnaDelDocumento]),
-      new Date(fila[columnaDeLaFecha] as Date),
+      {
+        idDelArchivo: String(fila[columnaDelArchivo]),
+        fecha: new Date(fila[columnaDeLaFecha] as Date),
+      },
     ]),
   )
 }

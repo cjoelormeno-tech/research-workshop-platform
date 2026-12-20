@@ -1771,7 +1771,7 @@ Decisiones técnicas (en lenguaje llano, 20/12):
 Pruebas:
 - [x] el panel lista los comprobantes en revisión del más antiguo al más reciente, con la
       fecha de subida
-- [ ] verComprobanteDePago devuelve la captura en revisión, solo a una cuenta de Pagos
+- [x] verComprobanteDePago devuelve la captura en revisión, solo a una cuenta de Pagos
 - [ ] marcar válido no deja a una cuenta no autorizada, ni con datos manipulados
 - [ ] marcar válido deja al egresado inscrito: anota quién, cuándo y el resultado
 - [ ] el inscrito sale de "en revisión" y el panel lo lista en "Inscritos", sin formulario
