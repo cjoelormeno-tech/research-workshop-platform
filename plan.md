@@ -1693,6 +1693,10 @@ Pruebas:
 - [x] el panel lista aparte a quien tiene su comprobante en revisión, sin ofrecer reemplazar
       su recibo (P13)
 - [x] subirRecibo no reemplaza el recibo de quien ya subió su comprobante
+- [ ] el comprobante se anota con el número del recibo vigente al tomar el candado (si Pagos
+      lo reemplazó mientras subía, el nuevo)
+- [ ] la página del panel muestra la lista "Comprobante en revisión", con el número del
+      recibo y sin el formulario para reemplazarlo
 - [ ] la página muestra "Sube tu comprobante de pago" solo a quien tiene recibo
 - [ ] la página sube la captura y muestra el mensaje; sin archivo o con más de 10 MB lo
       dice sin llamar al servidor
