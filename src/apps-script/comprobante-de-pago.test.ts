@@ -238,11 +238,14 @@ test('si a la pestaña "Comprobantes de pago" le falta una columna, no guarda la
   google.filasDeComprobantesDePago[0] = ['ID', 'Número de recibo', 'ID del archivo', 'Fecha de subída']
   const archivosAntes = google.archivosEnDrive.length
 
-  assert.throws(
-    () => contexto.subirComprobanteDePago({ sesion, contenido: CAPTURA_DEL_PAGO }),
+  const respuesta = contexto.subirComprobanteDePago({ sesion, contenido: CAPTURA_DEL_PAGO })
+
+  // El egresado ve el mensaje de error de siempre; el registro dice qué columna falta.
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { subido: boolean }).subido, false)
+  assert.match(
+    google.errores.join('\n'),
     /A la pestaña Comprobantes de pago le falta la columna "Fecha de subida"/,
   )
-
   assert.equal(google.archivosEnDrive.length, archivosAntes)
   assert.equal(google.correosEnviados.length, 0)
 })
@@ -346,6 +349,29 @@ test('sube el comprobante con un código de sesión del largo real (36 caractere
 
   assert.equal(String(sesion).length, 36)
   assert.equal((comoLoRecibeElNavegador(respuesta) as { subido: boolean }).subido, true)
+})
+
+test('si algo falla en el servidor, responde un mensaje amable y registra el error sin datos personales', async () => {
+  // Por ejemplo, el candado no se libera a tiempo. La página mostraría "revisa tu conexión".
+  const google = googleConUnRecibo()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: FECHA_DE_NACIMIENTO })
+  google.candado.waitLock = () => {
+    throw new Error('Lock timeout: another process was holding the lock for too long.')
+  }
+
+  const respuesta = contexto.subirComprobanteDePago({ sesion, contenido: CAPTURA_DEL_PAGO })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    subido: false,
+    mensaje:
+      'Tuvimos un problema al guardar tu archivo. Inténtalo de nuevo en unos minutos o ' +
+      'escríbenos por WhatsApp.',
+  })
+  assert.deepEqual(google.errores, [
+    'No se pudo guardar un comprobante de pago. Error: Lock timeout: another process was ' +
+      'holding the lock for too long.',
+  ])
 })
 
 test('subirComprobanteDePago rechaza datos manipulados', async () => {

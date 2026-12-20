@@ -1707,7 +1707,7 @@ Pruebas:
 Pruebas que pidieron las revisiones de código y de seguridad (20/12):
 - [x] sube el comprobante con un código de sesión del largo real (36 caracteres, como
       Utilities.getUuid)
-- [ ] si algo falla en el servidor, responde un mensaje amable (no "revisa tu conexión") y
+- [x] si algo falla en el servidor, responde un mensaje amable (no "revisa tu conexión") y
       registra el error sin datos personales
 - [ ] si no se puede anotar la fila, la captura va a la papelera
 - [ ] con el comprobante ya en revisión, responde sin leer el archivo ni tomar el candado

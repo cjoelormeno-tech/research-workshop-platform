@@ -41,7 +41,7 @@ export const TIPOS_MIME: Readonly<Record<Formato, string>> = {
 }
 const MENSAJE_ARCHIVO_ILEGIBLE =
   'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.'
-const MENSAJE_ERROR_AL_SUBIR =
+export const MENSAJE_ERROR_AL_SUBIR =
   'Tuvimos un problema al guardar tu archivo. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
 const MENSAJE_DECLARACION_SIN_ACEPTAR =
   'Primero acepta la declaración jurada para subir tus documentos.'

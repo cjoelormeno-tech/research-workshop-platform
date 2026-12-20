@@ -13,7 +13,12 @@ import {
   propiedadObligatoria,
 } from './compartido.ts'
 import { enviarSinDetenerse } from './correo.ts'
-import { abrirCarpetaPrivada, esArchivoEnBase64, TIPOS_MIME } from './paso-subir-documentos.ts'
+import {
+  abrirCarpetaPrivada,
+  esArchivoEnBase64,
+  MENSAJE_ERROR_AL_SUBIR,
+  TIPOS_MIME,
+} from './paso-subir-documentos.ts'
 import { documentoDeLaSesion, esCodigoDeSesion, MENSAJE_SESION_VENCIDA } from './sesion.ts'
 
 // La dirección del panel de pagos (la de la app con ?vista=pagos, o la de su implementación
@@ -39,6 +44,16 @@ type RespuestaDeSubida =
 export function subirComprobanteDePago(datos: unknown): RespuestaDeSubida {
   const solicitud = leerSolicitud(datos)
   if (!solicitud) return { subido: false, mensaje: MENSAJE_ARCHIVO_ILEGIBLE }
+  try {
+    return subirConLaSesion(solicitud)
+  } catch (error) {
+    // Al registro va solo el error técnico, nunca el documento ni el archivo.
+    console.error('No se pudo guardar un comprobante de pago.', String(error))
+    return { subido: false, mensaje: MENSAJE_ERROR_AL_SUBIR }
+  }
+}
+
+function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   const documento = documentoDeLaSesion(solicitud.sesion)
   if (documento === null) {
     return { subido: false, sesionVencida: true, mensaje: MENSAJE_SESION_VENCIDA }
@@ -112,7 +127,9 @@ function guardarSiNoHayOtro(
 
 // Lo que llega del navegador puede venir manipulado: el código de sesión y el archivo en
 // base64, nada más.
-function leerSolicitud(datos: unknown): { sesion: string; contenido: string } | null {
+type SolicitudDeSubida = { readonly sesion: string; readonly contenido: string }
+
+function leerSolicitud(datos: unknown): SolicitudDeSubida | null {
   if (typeof datos !== 'object' || datos === null) return null
   const { sesion, contenido } = datos as Record<string, unknown>
   if (!esCodigoDeSesion(sesion) || !esArchivoEnBase64(contenido)) return null
