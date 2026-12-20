@@ -1774,7 +1774,7 @@ Pruebas:
 - [x] verComprobanteDePago devuelve la captura en revisión, solo a una cuenta de Pagos
 - [x] verComprobanteDePago rechaza datos manipulados y, si la captura ya no está en revisión,
       lo dice
-- [ ] verComprobanteDePago solo entrega imágenes PNG o JPG (si la hoja apunta a otro
+- [x] verComprobanteDePago solo entrega imágenes PNG o JPG (si la hoja apunta a otro
       archivo, no lo entrega)
 - [ ] marcar válido no deja a una cuenta no autorizada, ni con datos manipulados
 - [ ] marcar válido deja al egresado inscrito: anota quién, cuándo y el resultado

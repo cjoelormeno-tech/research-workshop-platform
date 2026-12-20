@@ -1,6 +1,7 @@
 // H11: desde el panel de pagos, el asistente revisa la captura del pago que subió el
 // egresado y la marca válida o no válida. Solo las cuentas de Pagos.
 import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
+import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { abrirComprobantesDePago } from './compartido.ts'
 import {
   cuentaDePagos,
@@ -8,9 +9,12 @@ import {
   MENSAJE_SOLICITUD_ILEGIBLE,
   SIN_ACCESO,
 } from './paso-panel-de-pagos.ts'
+import { TIPOS_MIME } from './paso-subir-documentos.ts'
 
 const MENSAJE_SIN_CAPTURA_EN_REVISION =
   'Ese egresado ya no tiene una captura en revisión. Vuelve a cargar la página.'
+const MENSAJE_NO_ES_UNA_IMAGEN =
+  'Ese archivo no es una imagen PNG o JPG y no se puede mostrar. Avisa al equipo técnico.'
 
 type VistaDelComprobante =
   | { readonly visto: false; readonly mensaje: string }
@@ -27,10 +31,19 @@ export function verComprobanteDePago(datos: unknown): VistaDelComprobante {
   const comprobante = comprobantesEnRevision(abrirComprobantesDePago(propiedades)).get(documento)
   // Otro asistente pudo revisarla mientras tanto.
   if (comprobante === undefined) return { visto: false, mensaje: MENSAJE_SIN_CAPTURA_EN_REVISION }
-  const captura = DriveApp.getFileById(comprobante.idDelArchivo).getBlob()
+  const bytes = DriveApp.getFileById(comprobante.idDelArchivo).getBlob().getBytes()
+  // El ID sale de la hoja: si alguien lo cambiara por el de otro archivo de la cuenta dueña,
+  // el panel no debe entregarlo. Solo imágenes, como las que acepta la subida.
+  const revision = revisarArchivo('comprobanteDePago', bytes)
+  if (!revision.valido) {
+    console.error(
+      'La fila de "Comprobantes de pago" apunta a un archivo que no es una imagen PNG o JPG.',
+    )
+    return { visto: false, mensaje: MENSAJE_NO_ES_UNA_IMAGEN }
+  }
   return {
     visto: true,
-    tipo: captura.getContentType() ?? '',
-    contenido: Utilities.base64Encode(captura.getBytes()),
+    tipo: TIPOS_MIME[revision.formato],
+    contenido: Utilities.base64Encode(bytes),
   }
 }

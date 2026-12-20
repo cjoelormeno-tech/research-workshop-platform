@@ -68,6 +68,29 @@ test('verComprobanteDePago rechaza datos manipulados y, si la captura ya no est�
   })
 })
 
+test('verComprobanteDePago solo entrega imágenes PNG o JPG', async () => {
+  // Alguien con acceso a la hoja cambió el ID de la captura por el de otro archivo de la
+  // cuenta dueña (aquí, la guía de pagos en PDF).
+  const google = googleConDosRecibos()
+  google.filasDeComprobantesDePago.push([
+    '00000000',
+    'B001-0000001',
+    'id-de-prueba-de-la-guia',
+    new Date('2026-12-22T15:00:00Z'),
+  ])
+  const contexto = await cargarPaquete(google.globales)
+
+  const vista = contexto.verComprobanteDePago({ documento: '00000000' })
+
+  assert.deepEqual(comoLoRecibeElNavegador(vista), {
+    visto: false,
+    mensaje: 'Ese archivo no es una imagen PNG o JPG y no se puede mostrar. Avisa al equipo técnico.',
+  })
+  assert.deepEqual(google.errores, [
+    'La fila de "Comprobantes de pago" apunta a un archivo que no es una imagen PNG o JPG.',
+  ])
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()
