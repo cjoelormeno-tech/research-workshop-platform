@@ -185,6 +185,7 @@ test('la página del panel muestra la lista "Comprobante en revisión", con el n
             preinscritoEl: '21 de diciembre de 2026',
             comprobante: { tipo: 'boleta' },
             numeroDeRecibo: 'B001-0000005',
+            subidoEl: '22 de diciembre de 2026',
           },
         ],
         conDeuda: [],
@@ -196,9 +197,35 @@ test('la página del panel muestra la lista "Comprobante en revisión", con el n
   assert.equal(document.querySelector<HTMLElement>('#en-revision')?.hidden, false)
   assert.equal(document.querySelector('#en-revision h2')?.textContent, 'Comprobante en revisión')
   assert.deepEqual(filasDe(dom, 'en-revision'), [
-    ['00000005', 'Egresada Cinco Ficticia', '21 de diciembre de 2026', 'Boleta', 'B001-0000005'],
+    [
+      '00000005',
+      'Egresada Cinco Ficticia',
+      '21 de diciembre de 2026',
+      'Boleta',
+      'B001-0000005',
+      '22 de diciembre de 2026',
+    ],
   ])
   assert.equal(document.querySelector('#en-revision form'), null)
+  dom.window.close()
+})
+
+test('la página del panel muestra la fecha de subida en "Comprobante en revisión"', () => {
+  // H11: la lista va de la captura más antigua a la más reciente.
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION }),
+  )
+
+  assert.deepEqual(filasDe(dom, 'en-revision'), [
+    [
+      '00000005',
+      'Egresada Cinco Ficticia',
+      '21 de diciembre de 2026',
+      'Boleta',
+      'B001-0000005',
+      '22 de diciembre de 2026',
+    ],
+  ])
   dom.window.close()
 })
 
