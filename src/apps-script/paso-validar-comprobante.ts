@@ -1,7 +1,7 @@
 // H11: desde el panel de pagos, el asistente revisa la captura del pago que subió el
 // egresado y la marca válida o no válida. Solo las cuentas de Pagos.
 import type { Correo } from '../correos/correo.ts'
-import { comprobantesEnRevision, sinRevisar } from '../pagos/comprobantes-de-pago.ts'
+import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { correoDeCapturaNoValida } from '../pagos/correo-de-captura-no-valida.ts'
 import { correoDeLaInscripcion } from '../pagos/correo-de-la-inscripcion.ts'
 import { leerMotivo } from '../pagos/motivo-no-valido.ts'
@@ -132,9 +132,7 @@ function anotarLaRevision(
   revision: Revision,
 ): RespuestaDeLaMarca {
   const { revisadas } = leerValidaciones(validaciones)
-  const enRevision = sinRevisar(comprobantesEnRevision(comprobantes), revisadas).get(
-    revision.documento,
-  )
+  const enRevision = comprobantesEnRevision(comprobantes, revisadas).get(revision.documento)
   // Otro asistente ya la revisó, o el egresado subió otra que el asistente no vio.
   if (enRevision?.idDelArchivo !== revision.idDelArchivo) {
     return { marcado: false, mensaje: MENSAJE_YA_REVISADA }
@@ -172,10 +170,9 @@ export function verComprobanteDePago(datos: unknown): VistaDelComprobante {
   const documento = leerDocumentoDeLaSolicitud(datos)
   if (documento === null) return { visto: false, mensaje: MENSAJE_SOLICITUD_ILEGIBLE }
   const { revisadas } = leerValidaciones(abrirValidacionesDePago(propiedades))
-  const comprobante = sinRevisar(
-    comprobantesEnRevision(abrirComprobantesDePago(propiedades)),
-    revisadas,
-  ).get(documento)
+  const comprobante = comprobantesEnRevision(abrirComprobantesDePago(propiedades), revisadas).get(
+    documento,
+  )
   // Otro asistente pudo revisarla mientras tanto.
   if (comprobante === undefined) return { visto: false, mensaje: MENSAJE_SIN_CAPTURA_EN_REVISION }
   const bytes = DriveApp.getFileById(comprobante.idDelArchivo).getBlob().getBytes()

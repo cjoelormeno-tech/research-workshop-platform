@@ -1,11 +1,7 @@
 // H10: el egresado con recibo sube la captura de su pago (el "comprobante de pago"), para
 // que Pagos la valide (H11).
 import { avisoDelComprobanteDePago } from '../pagos/aviso-del-comprobante.ts'
-import {
-  comprobantesEnRevision,
-  filaDelComprobanteDePago,
-  sinRevisar,
-} from '../pagos/comprobantes-de-pago.ts'
+import { comprobantesEnRevision, filaDelComprobanteDePago } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { leerValidaciones } from '../pagos/validaciones-de-pago.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
@@ -111,7 +107,7 @@ function tieneUnaCapturaEnRevision(
   documento: string,
 ): boolean {
   const { revisadas } = leerValidaciones(validaciones)
-  return sinRevisar(comprobantesEnRevision(comprobantes), revisadas).has(documento)
+  return comprobantesEnRevision(comprobantes, revisadas).has(documento)
 }
 
 type ComprobantePorGuardar = {

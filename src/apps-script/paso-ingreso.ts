@@ -6,7 +6,7 @@ import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.t
 import { normalizarDocumento } from '../ingreso/reconocer-egresado.ts'
 import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
 import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
-import { comprobantesEnRevision, sinRevisar } from '../pagos/comprobantes-de-pago.ts'
+import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { leerValidaciones } from '../pagos/validaciones-de-pago.ts'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
@@ -84,7 +84,7 @@ function conLaPreinscripcion(resultado: ResultadoDeIngreso, documento: string): 
       mensaje: `${resultado.mensaje}. ${MENSAJE_INSCRIPCION_COMPLETA}`,
     }
   }
-  const enRevision = sinRevisar(comprobantesEnRevision(abrirComprobantesDePago(propiedades)), revisadas)
+  const enRevision = comprobantesEnRevision(abrirComprobantesDePago(propiedades), revisadas)
   if (enRevision.has(documento)) {
     return {
       ...resultado,

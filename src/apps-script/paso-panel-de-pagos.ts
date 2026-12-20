@@ -2,7 +2,7 @@
 import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
-import { comprobantesEnRevision, sinRevisar } from '../pagos/comprobantes-de-pago.ts'
+import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import type { ComprobanteEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { leerValidaciones } from '../pagos/validaciones-de-pago.ts'
 import { correoDelRecibo } from '../pagos/correo-del-recibo.ts'
@@ -189,7 +189,7 @@ function emitirRecibo(
   }
   // H10: con el comprobante subido, el recibo ya no se reemplaza (Joel, 19/12, P13). H11:
   // tras una captura "no válida", sí (pregunta 46).
-  if (sinRevisar(comprobantesEnRevision(comprobantes), revisadas).has(recibo.documento)) {
+  if (comprobantesEnRevision(comprobantes, revisadas).has(recibo.documento)) {
     return { subido: false, mensaje: MENSAJE_YA_SUBIO_SU_COMPROBANTE }
   }
   const archivo = carpeta.createFile(recibo.archivo)
@@ -299,10 +299,7 @@ function preinscritosDelPanel(propiedades: Propiedades) {
   // H11: lo que Pagos ya revisó sale de "en revisión"; con "válido", el egresado queda inscrito.
   const { revisadas, inscritos } = leerValidaciones(abrirValidacionesDePago(propiedades))
   // H10: con el comprobante subido, el recibo ya no se reemplaza (Joel, 19/12, P13).
-  const enRevision = sinRevisar(
-    comprobantesEnRevision(abrirComprobantesDePago(propiedades)),
-    revisadas,
-  )
+  const enRevision = comprobantesEnRevision(abrirComprobantesDePago(propiedades), revisadas)
   const sinRevision = todosConRecibo.filter((preinscrito) => !enRevision.has(preinscrito.documento))
   return {
     pendientes: sinRecibo.filter((preinscrito) => !conDeuda.has(preinscrito.documento)),
