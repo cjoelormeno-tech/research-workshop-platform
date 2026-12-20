@@ -11,6 +11,7 @@ import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 export type Propiedades = GoogleAppsScript.Properties.Properties
 
 const PROPIEDAD_ID_BD_EGRESADOS = 'ID_BD_EGRESADOS'
+const PROPIEDAD_ID_ACCESOS_A_CANVAS = 'ID_ACCESOS_A_CANVAS'
 export const PROPIEDAD_ID_BD_INSCRIPCIONES = 'ID_BD_INSCRIPCIONES'
 // El correo de Pagos, para sus avisos (H8 y H10): va en las propiedades del script, no en el
 // repositorio.
@@ -18,6 +19,7 @@ export const PROPIEDAD_CORREO_PAGOS = 'CORREO_PAGOS'
 // Una fila por egresado que confirmó su preinscripción (H8).
 const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
+const PESTANA_ACCESOS = 'Accesos'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
 const PESTANA_DEUDAS = 'Deudas'
 const PESTANA_RECIBOS = 'Recibos'
@@ -53,6 +55,12 @@ export function egresadoAlDia(propiedades: Propiedades, documento: string): Egre
   )
   if (!egresado) throw new Error('No se encontró en BD_Egresados al egresado de la sesión.')
   return egresado
+}
+
+// Los accesos a Canvas que sube Joel (H11). Con la pregunta 50 van en Egresados | USMP
+// Virtual, y la propiedad lleva ese ID; si se mueven a otro archivo, solo cambia la propiedad.
+export function abrirAccesos(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_ACCESOS_A_CANVAS, PESTANA_ACCESOS)
 }
 
 export function abrirPreinscripciones(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {

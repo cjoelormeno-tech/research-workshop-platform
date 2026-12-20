@@ -1,6 +1,7 @@
 // H11: desde el panel de pagos, el asistente revisa la captura del pago que subió el
 // egresado y la marca válida o no válida. Solo las cuentas de Pagos.
 import type { Correo } from '../correos/correo.ts'
+import { accesosDelEgresado } from '../pagos/accesos-a-canvas.ts'
 import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { correoDeCapturaNoValida } from '../pagos/correo-de-captura-no-valida.ts'
 import { correoDeLaInscripcion } from '../pagos/correo-de-la-inscripcion.ts'
@@ -10,6 +11,7 @@ import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
 import { leerFechasDeLaConvocatoriaVigenteEl } from './calendario.ts'
 import {
+  abrirAccesos,
   abrirComprobantesDePago,
   abrirPreinscripciones,
   abrirValidacionesDePago,
@@ -43,6 +45,10 @@ const MENSAJE_NO_ES_UNA_IMAGEN =
 const MENSAJE_FALLO_AL_MARCAR =
   'Algo falló en el sistema y no marcamos la captura. Inténtalo de nuevo en unos minutos y, ' +
   'si se repite, avisa al equipo técnico.'
+// Joel (20/12, pregunta 49): todo T3 lleva el usuario y la contraseña de Canvas.
+const MENSAJE_SIN_ACCESOS_A_CANVAS =
+  'Todavía no están sus accesos a Canvas en la pestaña "Accesos". Márcalo válido cuando ' +
+  'estén: así su correo los lleva.'
 const MENSAJE_NO_ES_UNA_CAPTURA =
   'Ese archivo no es una captura de pago y no se puede mostrar. Avisa al equipo técnico.'
 
@@ -82,12 +88,14 @@ function marcarValido(datos: unknown): RespuestaDeLaMarca {
   const solicitud = leerSolicitudDeRevision(datos)
   if (solicitud === null) return { marcado: false, mensaje: MENSAJE_SOLICITUD_ILEGIBLE }
   const { egresado, fechas } = datosDelCorreo(propiedades, solicitud.documento)
+  const accesos = accesosDelEgresado(abrirAccesos(propiedades), solicitud.documento)
+  if (!accesos) return { marcado: false, mensaje: MENSAJE_SIN_ACCESOS_A_CANVAS }
   return revisarConElCandado(propiedades, {
     ...solicitud,
     cuenta,
     esValido: true,
     motivo: '',
-    correo: correoDeLaInscripcion(egresado, fechas),
+    correo: correoDeLaInscripcion(egresado, fechas, accesos),
     cualCorreo: 'el correo de la inscripción',
     mensaje: 'El pago quedó validado: el egresado ya está inscrito.',
   })

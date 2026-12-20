@@ -78,6 +78,19 @@ export const TITULOS_DE_COMPROBANTES_DE_PAGO = ['ID', 'Número de recibo', 'ID d
 // revisa Pagos.
 export const TITULOS_DE_VALIDACIONES_DE_PAGO = ['ID', 'ID del archivo', 'Resultado', 'Motivo', 'Fecha', 'Cuenta']
 
+// La pestaña "Accesos", que llena Joel (H11, 20/12, preguntas 38 y 50): el usuario y la
+// contraseña de Canvas de cada egresado.
+export const TITULOS_DE_ACCESOS = [
+  'ID',
+  'Apellido Paterno',
+  'Apellido Materno',
+  'Nombres',
+  'Mes',
+  'Año',
+  'Usuario',
+  'Contraseña',
+]
+
 // La pestaña "Deudas" de BD_Inscripciones: H2 lee ID y Deuda; H9b agrega una fila por marca.
 export const TITULOS_DE_DEUDAS = ['ID', 'Deuda', 'ID de la captura', 'Fecha', 'Cuenta']
 
@@ -366,6 +379,8 @@ export function googleEnMemoria(
   const ID_DE_BD_EGRESADOS = 'id-de-prueba-de-bd-egresados'
   const ID_DE_BD_INSCRIPCIONES = 'id-de-prueba-de-bd-inscripciones'
   const ID_DE_BD_CALENDARIO = 'id-de-prueba-de-bd-calendario'
+  // Un ID distinto del de BD_Egresados, para probar que "Accesos" se lee de su propiedad.
+  const ID_DE_ACCESOS_A_CANVAS = 'id-de-prueba-de-accesos-a-canvas'
   const ID_DE_LA_CARPETA_DE_DOCUMENTOS = 'id-de-prueba-de-la-carpeta-de-documentos'
   const drive = driveEnMemoria(ID_DE_LA_CARPETA_DE_DOCUMENTOS)
   const candado = candadoEnMemoria()
@@ -384,6 +399,7 @@ export function googleEnMemoria(
       SECRETO_INTENTOS: SECRETO_DE_PRUEBA,
       CORREO_PAGOS: 'pagos@example.com',
       CUENTAS_DE_PAGOS: 'pagos@example.com,supervision@example.com',
+      ID_ACCESOS_A_CANVAS: ID_DE_ACCESOS_A_CANVAS,
     },
     (uso, clave) => {
       if (clave.startsWith('intentos_') && !candado.tomado) usosSinCandado.push(uso)
@@ -418,6 +434,8 @@ export function googleEnMemoria(
   const filasDeRecibos: unknown[][] = [[...TITULOS_DE_RECIBOS]]
   const filasDeComprobantesDePago: unknown[][] = [[...TITULOS_DE_COMPROBANTES_DE_PAGO]]
   const filasDeValidacionesDePago: unknown[][] = [[...TITULOS_DE_VALIDACIONES_DE_PAGO]]
+  // La llena Joel a mano: la app solo la lee.
+  const filasDeAccesos: unknown[][] = [[...TITULOS_DE_ACCESOS]]
   // Como en Apps Script, una fila agregada puede quedar sin aplicar a la hoja hasta un
   // SpreadsheetApp.flush. Al soltar el candado se anota cuántas quedaban sin aplicar.
   const hojaAlDia = { filasSinAplicar: 0 }
@@ -433,6 +451,7 @@ export function googleEnMemoria(
   }
   const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
+    [`${ID_DE_ACCESOS_A_CANVAS}/Accesos`]: hojaVigilada('Accesos', filasDeAccesos),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: {
       ...pestanaDeBdInscripciones('Deudas', filasDeDeudas),
       appendRow: agregarA(filasDeDeudas),
@@ -517,6 +536,7 @@ export function googleEnMemoria(
     filasDeRecibos,
     filasDeComprobantesDePago,
     filasDeValidacionesDePago,
+    filasDeAccesos,
     filasDeDeudas,
     correosEnviados,
     cuentaQueEntra,
