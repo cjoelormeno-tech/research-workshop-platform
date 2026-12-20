@@ -1825,7 +1825,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (20/12):
 - [x] verComprobanteDePago solo entrega archivos que guardó la subida (nombre
       "comprobante-"): no un DNI ni una firma de la carpeta privada
 - [x] verComprobanteDePago solo entrega archivos de la carpeta privada
-- [ ] subirComprobanteDePago vuelve a revisar, con el candado puesto, que el egresado no
+- [x] subirComprobanteDePago vuelve a revisar, con el candado puesto, que el egresado no
       quedó inscrito mientras tanto
 - [ ] si al marcar falta un dato de configuración (propiedad, preinscripción o
       convocatoria), responde un mensaje amable y registra el error sin datos personales

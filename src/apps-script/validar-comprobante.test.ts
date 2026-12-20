@@ -528,6 +528,33 @@ test('subirComprobanteDePago no acepta otra captura de un inscrito', async () =>
   assert.equal(google.correosEnviados.length, 0)
 })
 
+test('subirComprobanteDePago vuelve a revisar, con el candado puesto, que el egresado no quedó inscrito mientras tanto', async () => {
+  // Revisión de seguridad: con dos pestañas, una sube una captura y Pagos la valida mientras
+  // la otra espera el candado. La segunda no debe dejar al inscrito con otra en revisión.
+  const google = googleConDosRecibos()
+  google.propiedades.setProperty('URL_DEL_PANEL_DE_PAGOS', 'https://example.com/exec?vista=pagos')
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: '15/03/1990' })
+  const { candado } = google
+  const { waitLock } = candado
+  candado.waitLock = (espera: number) => {
+    candado.waitLock = waitLock
+    conElPagoValidado(google)
+    waitLock(espera)
+  }
+
+  const respuesta = contexto.subirComprobanteDePago({
+    sesion,
+    contenido: Buffer.from(BYTES_DE_LA_CAPTURA).toString('base64'),
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    subido: false,
+    mensaje: 'Tu inscripción ya está completa: no hace falta subir otra captura.',
+  })
+  assert.equal(google.filasDeComprobantesDePago.length, 2)
+})
+
 test('después de uno no válido, Pagos puede reemplazar el recibo desde "Con recibo emitido"', async () => {
   // Pregunta 46, lectura por confirmar: el egresado ya no tiene una captura en revisión.
   const google = googleConDosRecibos()

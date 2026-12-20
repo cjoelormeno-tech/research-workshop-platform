@@ -66,8 +66,7 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   // se vuelve a revisar, por si llegan dos a la vez.
   const comprobantes = abrirComprobantesDePago(propiedades)
   const validaciones = abrirValidacionesDePago(propiedades)
-  // H11: con el pago validado, no hace falta otra. (Para quedar inscrito, su captura tuvo que
-  // estar en revisión, y con una en revisión no se sube otra: basta revisarlo aquí.)
+  // H11: con el pago validado, no hace falta otra. Con el candado se vuelve a revisar.
   if (leerValidaciones(validaciones).inscritos.has(documento)) {
     return { subido: false, mensaje: MENSAJE_YA_INSCRITO }
   }
@@ -129,6 +128,10 @@ function guardarSiNoHayOtro(
   carpeta: GoogleAppsScript.Drive.Folder,
   comprobante: ComprobantePorGuardar,
 ): Guardado {
+  // Otra pestaña pudo subir una captura que Pagos validó mientras esta esperaba el candado.
+  if (leerValidaciones(validaciones).inscritos.has(comprobante.documento)) {
+    return { rechazo: MENSAJE_YA_INSCRITO }
+  }
   if (tieneUnaCapturaEnRevision(comprobantes, validaciones, comprobante.documento)) {
     return { rechazo: MENSAJE_YA_EN_REVISION }
   }
