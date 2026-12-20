@@ -494,6 +494,28 @@ test('después de uno no válido, el egresado ve el motivo al entrar y puede sub
   )
 })
 
+test('subirComprobanteDePago no acepta otra captura de un inscrito', async () => {
+  // La página ya no lo ofrece, pero pudo quedar abierta desde antes de la validación.
+  const google = googleConDosRecibos()
+  google.propiedades.setProperty('URL_DEL_PANEL_DE_PAGOS', 'https://example.com/exec?vista=pagos')
+  conElPagoValidado(google)
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: '15/03/1990' })
+  const filasAntes = google.filasDeComprobantesDePago.length
+
+  const respuesta = contexto.subirComprobanteDePago({
+    sesion,
+    contenido: Buffer.from(BYTES_DE_LA_CAPTURA).toString('base64'),
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    subido: false,
+    mensaje: 'Tu inscripción ya está completa: no hace falta subir otra captura.',
+  })
+  assert.equal(google.filasDeComprobantesDePago.length, filasAntes)
+  assert.equal(google.correosEnviados.length, 0)
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()

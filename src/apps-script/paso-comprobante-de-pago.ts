@@ -42,6 +42,7 @@ const MENSAJE_COMPROBANTE_SUBIDO =
 const MENSAJE_YA_EN_REVISION =
   'Ya recibimos la captura de tu pago y está en revisión. Si te equivocaste de captura, ' +
   'escríbenos por WhatsApp.'
+const MENSAJE_YA_INSCRITO = 'Tu inscripción ya está completa: no hace falta subir otra captura.'
 
 export function subirComprobanteDePago(datos: unknown): RespuestaDeSubida {
   const solicitud = leerSolicitud(datos)
@@ -67,6 +68,11 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   // se vuelve a revisar, por si llegan dos a la vez.
   const comprobantes = abrirComprobantesDePago(propiedades)
   const validaciones = abrirValidacionesDePago(propiedades)
+  // H11: con el pago validado, no hace falta otra. (Para quedar inscrito, su captura tuvo que
+  // estar en revisión, y con una en revisión no se sube otra: basta revisarlo aquí.)
+  if (leerValidaciones(validaciones).inscritos.has(documento)) {
+    return { subido: false, mensaje: MENSAJE_YA_INSCRITO }
+  }
   if (tieneUnaCapturaEnRevision(comprobantes, validaciones, documento)) {
     return { subido: false, mensaje: MENSAJE_YA_EN_REVISION }
   }
