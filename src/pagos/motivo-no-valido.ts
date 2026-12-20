@@ -39,7 +39,9 @@ export function leerMotivo(
   if (typeof detalle !== 'string' || detalle.length > LONGITUD_MAXIMA_DEL_DETALLE) return null
   const texto = detalle.trim()
   if (texto === '') return { mensaje: 'Escribe el motivo.' }
-  // Va a la hoja: lo que empieza con "=", "+", "-" o "@" la hoja lo puede tomar como fórmula.
+  // La misma regla que la razón social de H8. La hoja guarda "otro: ...", que nunca empieza
+  // con "=", así que aquí no es lo que evita fórmulas (revisión de código; quitarla es
+  // decisión de Joel).
   if (!EMPIEZA_CON_LETRA_O_NUMERO.test(texto)) {
     return { mensaje: 'El motivo debe empezar con una letra o un número.' }
   }

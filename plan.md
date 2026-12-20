@@ -2198,9 +2198,9 @@ Pruebas:
   arranque (cuenta, permiso y solicitud): extraerlo.
 - (H11, revisión) `subirComprobanteDePago` lee "Validaciones de pago" dos veces antes del
   candado: leerla una vez.
-- (H11, revisión) El comentario de `leerMotivo` dice que la regla "empieza con letra o
-  número" evita fórmulas, pero la hoja guarda `otro: ...`, que nunca empieza con "=":
-  corregir el comentario (quitar la regla es decisión de Joel).
+- (H11, revisión, comentario ya corregido) La regla "empieza con letra o número" del texto
+  de "Otro" no evita fórmulas (la hoja guarda `otro: ...`) y rechaza textos como "¿Monto…?":
+  preguntar a Joel si se quita.
 
 ## Preguntas abiertas para el cliente
 
