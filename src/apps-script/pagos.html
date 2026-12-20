@@ -53,7 +53,8 @@
         margin-top: 0.5rem;
         font-weight: 600;
       }
-      input {
+      input,
+      select {
         box-sizing: border-box;
         width: 100%;
         margin-top: 0.25rem;
@@ -419,8 +420,59 @@
         })
         const td = document.createElement('td')
         td.className = 'accion'
-        td.append(boton, mensaje)
+        td.append(boton, formularioNoValido(enRevision, mensaje), mensaje)
         return td
+      }
+
+      // Joel (19/12, P21): los motivos de la lista, y "Otro" con el texto del asistente. El
+      // valor de cada opción es el que espera el servidor.
+      const MOTIVOS_NO_VALIDO = [
+        ['', 'Elige el motivo'],
+        ['monto incompleto', 'Monto incompleto'],
+        ['pago no encontrado en SAP', 'Pago no encontrado en SAP'],
+        ['archivo ilegible', 'Archivo ilegible'],
+        ['no corresponde al recibo', 'No corresponde al recibo'],
+        ['otro', 'Otro'],
+      ]
+
+      // H11: el egresado recibe el motivo y el botón para subir otra captura.
+      function formularioNoValido(enRevision, mensaje) {
+        const formulario = document.createElement('form')
+        formulario.id = 'formulario-no-valido-' + enRevision.documento
+        const etiquetaDelMotivo = document.createElement('label')
+        etiquetaDelMotivo.htmlFor = 'motivo-' + enRevision.documento
+        etiquetaDelMotivo.textContent = 'Motivo si no es válido'
+        const motivo = document.createElement('select')
+        motivo.id = 'motivo-' + enRevision.documento
+        for (const [valor, texto] of MOTIVOS_NO_VALIDO) {
+          const opcion = document.createElement('option')
+          opcion.value = valor
+          opcion.textContent = texto
+          motivo.append(opcion)
+        }
+        const [etiquetaDelDetalle, detalle] = campo(
+          'detalle-del-motivo-' + enRevision.documento,
+          'Si elegiste "Otro", escribe el motivo',
+          'text',
+        )
+        detalle.maxLength = 200
+        const boton = document.createElement('button')
+        boton.textContent = 'Marcar no válido'
+        formulario.append(etiquetaDelMotivo, motivo, etiquetaDelDetalle, detalle, boton)
+        formulario.addEventListener('submit', (evento) => {
+          evento.preventDefault()
+          google.script.run
+            .withSuccessHandler((respuesta) => {
+              mensaje.textContent = respuesta.mensaje
+            })
+            .marcarComprobanteNoValido({
+              documento: enRevision.documento,
+              idDelArchivo: enRevision.idDelArchivo,
+              motivo: motivo.value,
+              detalle: detalle.value,
+            })
+        })
+        return formulario
       }
 
       function celdasDelPreinscrito(preinscrito) {

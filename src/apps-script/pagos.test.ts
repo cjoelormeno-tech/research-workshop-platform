@@ -55,6 +55,7 @@ const PANEL_CON_UNA_CAPTURA_EN_REVISION = {
 }
 
 const VALIDADO = 'El pago quedó validado: el egresado ya está inscrito.'
+const AVISADO_PARA_OTRA_CAPTURA = 'Le avisamos al egresado para que suba otra captura.'
 
 const PDF_DEL_RECIBO = [...Buffer.from('%PDF-1.7\nrecibo ficticio')]
 const CAPTURA_DE_LA_DEUDA = [...Buffer.from('%PDF-1.7\ncaptura ficticia de SAP')]
@@ -209,7 +210,9 @@ test('la página del panel muestra la lista "Comprobante en revisión", con el n
       '22 de diciembre de 2026',
     ],
   ])
-  assert.equal(document.querySelector('#en-revision form'), null)
+  // H11 agrega el formulario de "no válido"; el del recibo sigue sin aparecer.
+  assert.equal(document.querySelector('#formulario-del-recibo-00000005'), null)
+  assert.equal(document.querySelector('#en-revision input[type="file"]'), null)
   dom.window.close()
 })
 
@@ -350,6 +353,54 @@ test('si no pudo marcarla (por ejemplo, el correo no salió), el botón vuelve a
 
   assert.equal(textoDe(dom, 'mensaje-de-la-revision-00000005'), sinCorreo)
   assert.equal(boton.disabled, false)
+  dom.window.close()
+})
+
+test('la página del panel deja marcar no válida la captura con la lista de motivos (y el texto de "Otro")', async () => {
+  // Joel (19/12, P21): los motivos de la lista, y "Otro" con texto libre.
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      marcarComprobanteNoValido: (datos) => {
+        recibidos.push(datos)
+        return { marcado: true, mensaje: AVISADO_PARA_OTRA_CAPTURA }
+      },
+    }),
+  )
+  const { document } = dom.window
+  const motivo = document.querySelector<HTMLSelectElement>('#motivo-00000005')!
+  assert.deepEqual(
+    [...motivo.options].map((opcion) => [opcion.value, opcion.textContent]),
+    [
+      ['', 'Elige el motivo'],
+      ['monto incompleto', 'Monto incompleto'],
+      ['pago no encontrado en SAP', 'Pago no encontrado en SAP'],
+      ['archivo ilegible', 'Archivo ilegible'],
+      ['no corresponde al recibo', 'No corresponde al recibo'],
+      ['otro', 'Otro'],
+    ],
+  )
+  const detalle = document.querySelector<HTMLInputElement>('#detalle-del-motivo-00000005')!
+  assert.equal(detalle.maxLength, 200)
+  const formulario = document.querySelector<HTMLFormElement>('#formulario-no-valido-00000005')!
+  assert.equal(formulario.querySelector('button')?.textContent, 'Marcar no válido')
+
+  motivo.value = 'otro'
+  detalle.value = 'El depósito es de otra persona'
+  formulario.requestSubmit()
+  await esperarHasta(() => recibidos.length === 1)
+
+  // El servidor revisa el motivo y le quita los espacios al texto.
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    {
+      documento: '00000005',
+      idDelArchivo: 'id-de-la-captura-ficticia',
+      motivo: 'otro',
+      detalle: 'El depósito es de otra persona',
+    },
+  ])
+  assert.equal(textoDe(dom, 'mensaje-de-la-revision-00000005'), AVISADO_PARA_OTRA_CAPTURA)
   dom.window.close()
 })
 
