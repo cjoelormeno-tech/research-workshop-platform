@@ -1787,7 +1787,7 @@ Pruebas:
 - [x] marcar válido después del cierre (el 04/02 o más tarde, P38) envía el T3 con el inicio
       del taller de la convocatoria del egresado (hoy falla: después del cierre no hay
       convocatoria vigente)
-- [ ] si otro asistente ya revisó esa captura, o el egresado subió otra, no la marca y pide
+- [x] si otro asistente ya revisó esa captura, o el egresado subió otra, no la marca y pide
       recargar (candado)
 - [ ] si a la pestaña "Validaciones de pago" le falta una columna, no envía el correo
 - [ ] subirRecibo no reemplaza el recibo de un inscrito

@@ -245,6 +245,54 @@ test('marcar válido después del cierre envía el T3 con el inicio del taller d
   assert.ok(correo?.body.includes('El taller empieza el lunes 8 de febrero de 2027.'), correo?.body)
 })
 
+const MENSAJE_YA_REVISADA =
+  'Otro asistente ya revisó esta captura, o el egresado subió otra. Vuelve a cargar la página.'
+
+test('si otro asistente ya revisó esa captura mientras tanto, no la marca y pide recargar', async () => {
+  // Los dos asistentes ven la misma lista: el otro la marca mientras este espera el candado.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+  const { candado, filasDeValidacionesDePago } = google
+  const { waitLock } = candado
+  candado.waitLock = (espera: number) => {
+    filasDeValidacionesDePago.push([
+      '00000000',
+      'id-de-una-captura-ficticia',
+      'válido',
+      '',
+      AHORA_DE_PRUEBA,
+      'pagos@example.com',
+    ])
+    waitLock(espera)
+  }
+
+  const respuesta = contexto.marcarComprobanteValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), { marcado: false, mensaje: MENSAJE_YA_REVISADA })
+  assert.equal(google.filasDeValidacionesDePago.length, 2)
+  assert.equal(google.correosEnviados.length, 0)
+})
+
+test('si el egresado subió otra captura, no marca la que vio el asistente', async () => {
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  conLaCapturaDe(google, '00000000', 'id-de-otra-captura-ficticia')
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.marcarComprobanteValido({
+    documento: '00000000',
+    idDelArchivo: 'id-de-una-captura-ficticia',
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), { marcado: false, mensaje: MENSAJE_YA_REVISADA })
+  assert.equal(google.filasDeValidacionesDePago.length, 1)
+  assert.equal(google.correosEnviados.length, 0)
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()
