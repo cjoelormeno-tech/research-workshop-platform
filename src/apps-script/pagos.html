@@ -271,6 +271,12 @@
               .withSuccessHandler((respuesta) => {
                 mensaje.textContent = respuesta.mensaje
                 boton.disabled = false
+                if (!respuesta.marcado) return
+                // Marcado, el egresado pasa a "Con deuda"; el mensaje sigue a la vista.
+                cargarPanel(() => {
+                  document.getElementById('mensaje-de-la-deuda-' + documento).textContent =
+                    respuesta.mensaje
+                })
               })
               .withFailureHandler(() => {
                 mensaje.textContent =
@@ -309,6 +315,12 @@
           google.script.run
             .withSuccessHandler((respuesta) => {
               mensaje.textContent = respuesta.mensaje
+              if (!respuesta.marcado) return
+              // Vuelve a los pendientes; el mensaje sigue a la vista en su nueva fila.
+              cargarPanel(() => {
+                document.getElementById('mensaje-de-la-deuda-' + preinscrito.documento).textContent =
+                  respuesta.mensaje
+              })
             })
             .marcarSinDeuda({ documento: preinscrito.documento })
         })

@@ -437,6 +437,47 @@ test('la página del panel lista a los egresados con deuda y deja marcarlos "sin
   dom.window.close()
 })
 
+test('tras marcar "con deuda" o "sin deuda", el egresado cambia de lista con el mensaje a la vista', async () => {
+  let conDeuda = false
+  const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => ({
+        autorizado: true,
+        pendientes: conDeuda ? [] : [pendiente],
+        conRecibo: [],
+        conDeuda: conDeuda ? [pendiente] : [],
+      }),
+      marcarDeuda: () => {
+        conDeuda = true
+        return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
+      },
+      marcarSinDeuda: () => {
+        conDeuda = false
+        return { marcado: true, mensaje: 'El egresado volvió a la lista de pendientes de recibo.' }
+      },
+    }),
+  )
+  const { document } = dom.window
+  elegirArchivo(dom, 'captura-de-la-deuda-00000001', CAPTURA_DE_LA_DEUDA, 'deuda.pdf', 'application/pdf')
+
+  document.querySelector<HTMLFormElement>('#formulario-de-la-deuda-00000001')!.requestSubmit()
+  await esperarHasta(() => filasDe(dom, 'con-deuda').length === 1)
+
+  assert.deepEqual(filasDe(dom, 'pendientes'), [])
+  assert.equal(textoDe(dom, 'mensaje-de-la-deuda-00000001'), 'Le avisamos al egresado de su deuda.')
+
+  document.querySelector<HTMLButtonElement>('#marcar-sin-deuda-00000001')!.click()
+
+  assert.deepEqual(filasDe(dom, 'con-deuda'), [])
+  assert.equal(filasDe(dom, 'pendientes').length, 1)
+  assert.equal(
+    textoDe(dom, 'mensaje-de-la-deuda-00000001'),
+    'El egresado volvió a la lista de pendientes de recibo.',
+  )
+  dom.window.close()
+})
+
 test('la página del panel muestra los datos como texto, aunque traigan etiquetas HTML', () => {
   // La razón social la escribe el egresado, y los nombres vienen de las hojas.
   const conEtiquetas = '<img src="x" onerror="window.atacado = true">'
