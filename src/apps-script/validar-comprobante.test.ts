@@ -135,6 +135,19 @@ test('marcar válido no deja a una cuenta no autorizada, ni con datos manipulado
   assert.equal(google.correosEnviados.length, 0)
 })
 
+test('marcar válido acepta un ID de Drive del largo real (44 caracteres)', async () => {
+  // Los ID del doble de Drive son más cortos que los reales: que un límite no se esconda.
+  const idReal = '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE'
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', idReal)
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.marcarComprobanteValido({ documento: '00000000', idDelArchivo: idReal })
+
+  assert.equal(idReal.length, 44)
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { marcado: boolean }).marcado, true)
+})
+
 test('el panel lista los comprobantes en revisión del más antiguo al más reciente, con la fecha de subida', async () => {
   // 00000000 se preinscribió antes, pero 00000002 subió primero su captura.
   const google = googleConDosRecibos()
