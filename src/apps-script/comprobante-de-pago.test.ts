@@ -21,6 +21,9 @@ function googleConUnRecibo() {
 
 // Los tres egresados ficticios nacieron el mismo día.
 const FECHA_DE_NACIMIENTO = '15/03/1990'
+// La captura ficticia del pago, como la sube la página: en base64.
+const BYTES_DEL_PAGO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('pago ficticio')]
+const CAPTURA_DEL_PAGO = Buffer.from(BYTES_DEL_PAGO).toString('base64')
 
 test('al entrar, quien ya tiene recibo recibe la opción de subir su comprobante, y quien no tiene recibo no', async () => {
   const google = googleConUnRecibo()
@@ -45,4 +48,22 @@ test('al entrar, quien ya tiene recibo recibe la opción de subir su comprobante
     'Bienvenido(a), Egresado Uno. Tu preinscripción está confirmada: pronto recibirás tu recibo ' +
       'de pago.',
   )
+})
+
+test('subirComprobanteDePago pide una sesión vigente', async () => {
+  const google = googleConUnRecibo()
+  const contexto = await cargarPaquete(google.globales)
+  const archivosAntes = google.archivosEnDrive.length
+
+  const respuesta = contexto.subirComprobanteDePago({
+    sesion: 'sesion-inventada',
+    contenido: CAPTURA_DEL_PAGO,
+  })
+
+  assert.deepEqual(comoLoRecibeElNavegador(respuesta), {
+    subido: false,
+    sesionVencida: true,
+    mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+  })
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
 })

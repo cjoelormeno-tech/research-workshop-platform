@@ -1675,7 +1675,7 @@ Decisiones técnicas (en lenguaje llano, 20/12):
 Pruebas:
 - [x] al entrar, quien ya tiene recibo recibe la opción de subir su comprobante, y quien no
       tiene recibo no
-- [ ] subirComprobanteDePago pide una sesión vigente
+- [x] subirComprobanteDePago pide una sesión vigente
 - [ ] sin recibo no deja subir el comprobante
 - [ ] acepta el comprobante en PNG o JPG y rechaza otros formatos, también PDF
 - [ ] guarda el comprobante en la carpeta privada, lo anota con el número de recibo y
