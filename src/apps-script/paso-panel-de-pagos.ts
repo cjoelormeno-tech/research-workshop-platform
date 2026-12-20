@@ -12,13 +12,12 @@ import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 import {
   abrirDatosActualizados,
   abrirDeudas,
-  abrirPestana,
   abrirPreinscripciones,
+  abrirRecibos,
   egresadoAlDia,
   ESPERA_MAXIMA_POR_EL_CANDADO_MS,
   esTextoCorto,
   leerEgresadosAlDia,
-  PROPIEDAD_ID_BD_INSCRIPCIONES,
   propiedadObligatoria,
   ZONA_HORARIA_DE_LIMA,
 } from './compartido.ts'
@@ -29,7 +28,6 @@ import { abrirCarpetaPrivada, esArchivoEnBase64, TIPOS_MIME } from './paso-subir
 // Joel (19/12, P2): los dos asistentes entran con la cuenta de Pagos, y Joel para
 // supervisar. Las cuentas van en la propiedad, separadas por comas, no en el repositorio.
 const PROPIEDAD_CUENTAS_DE_PAGOS = 'CUENTAS_DE_PAGOS'
-const PESTANA_RECIBOS = 'Recibos'
 // La dirección de la app, para el botón "Subir mi comprobante" del correo del recibo.
 const PROPIEDAD_URL_DE_LA_APP = 'URL_DE_LA_APP'
 // La guía de pagos de USMP Virtual (Joel, 19/12, P10): un PDF en el Drive de la cuenta dueña.
@@ -187,10 +185,6 @@ function emitirRecibo(
     }),
   )
   return { subido: true, mensaje: 'El recibo quedó emitido.' }
-}
-
-export function abrirRecibos(propiedades: Propiedades) {
-  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECIBOS)
 }
 
 // La guía de pagos, o ninguna si falta la propiedad (y lo registra): la universidad la

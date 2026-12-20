@@ -12,13 +12,13 @@ import {
   abrirDatosActualizados,
   abrirDeudas,
   abrirPreinscripciones,
+  abrirRecibos,
   ESPERA_MAXIMA_POR_EL_CANDADO_MS,
   esTextoCorto,
   leerEgresadosAlDia,
   propiedadObligatoria,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
-import { abrirRecibos } from './paso-panel-de-pagos.ts'
 import { abrirSesion } from './sesion.ts'
 import type { RespuestaDeIngreso } from './sesion.ts'
 

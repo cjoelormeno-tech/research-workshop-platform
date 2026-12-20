@@ -9,17 +9,13 @@ import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 import {
   abrirDeudas,
   abrirPreinscripciones,
+  abrirRecibos,
   egresadoAlDia,
   ESPERA_MAXIMA_POR_EL_CANDADO_MS,
   esTextoCorto,
 } from './compartido.ts'
 import { enviarCorreo, sinDirecciones } from './correo.ts'
-import {
-  abrirRecibos,
-  cuentaDePagos,
-  MENSAJE_SIN_PREINSCRIPCION,
-  SIN_ACCESO,
-} from './paso-panel-de-pagos.ts'
+import { cuentaDePagos, MENSAJE_SIN_PREINSCRIPCION, SIN_ACCESO } from './paso-panel-de-pagos.ts'
 import { abrirCarpetaPrivada, esArchivoEnBase64, TIPOS_MIME } from './paso-subir-documentos.ts'
 
 // Joel (11/12): sin captura no se puede marcar.
