@@ -8,7 +8,7 @@ import {
   abrirComprobantesDePago,
   abrirRecibos,
   egresadoAlDia,
-  ESPERA_MAXIMA_POR_EL_CANDADO_MS,
+  conElCandado,
   PROPIEDAD_CORREO_PAGOS,
   propiedadObligatoria,
 } from './compartido.ts'
@@ -78,14 +78,9 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   const carpeta = abrirCarpetaPrivada(propiedades)
   // Dos pestañas a la vez leerían las dos "sin comprobante", y un recibo nuevo de Pagos
   // podría cruzarse con la captura: de la lectura a la fila, de a una acción.
-  const candado = LockService.getScriptLock()
-  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
-  let numeroDeRecibo: string | null
-  try {
-    numeroDeRecibo = guardarSiNoHayOtro(recibos, comprobantes, carpeta, { documento, captura })
-  } finally {
-    candado.releaseLock()
-  }
+  const numeroDeRecibo = conElCandado(() =>
+    guardarSiNoHayOtro(recibos, comprobantes, carpeta, { documento, captura }),
+  )
   if (numeroDeRecibo === null) return { subido: false, mensaje: MENSAJE_YA_EN_REVISION }
   // Fuera del candado: enviar correos tarda. Si el aviso no sale, el comprobante igual
   // queda: Pagos lo ve en el panel.

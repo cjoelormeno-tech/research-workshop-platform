@@ -24,7 +24,7 @@ const PESTANA_RECIBOS = 'Recibos'
 // Una fila por captura del pago que sube el egresado (H10).
 const PESTANA_COMPROBANTES_DE_PAGO = 'Comprobantes de pago'
 export const ZONA_HORARIA_DE_LIMA = 'America/Lima'
-export const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
+const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
 const LONGITUD_MAXIMA_DE_UN_DATO = 30
 // Alcanza para nombres compuestos y correos largos; el código de sesión mide 36.
 export const LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO = 100
@@ -73,6 +73,18 @@ export function abrirComprobantesDePago(
   propiedades: Propiedades,
 ): GoogleAppsScript.Spreadsheet.Sheet {
   return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_COMPROBANTES_DE_PAGO)
+}
+
+// De a una acción a la vez en toda la app (el candado del script): lo que una acción lee y
+// anota en las hojas no se cruza con otra pestaña u otro asistente.
+export function conElCandado<T>(accion: () => T): T {
+  const candado = LockService.getScriptLock()
+  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
+  try {
+    return accion()
+  } finally {
+    candado.releaseLock()
+  }
 }
 
 // Sheets guarda la fecha y la hora en la zona del archivo: fuera de Lima, la hora

@@ -12,7 +12,7 @@ import type { CualDocumento, Formato } from '../subir-documentos/revisar-archivo
 import {
   abrirPestana,
   abrirPreinscripciones,
-  ESPERA_MAXIMA_POR_EL_CANDADO_MS,
+  conElCandado,
   esTextoCorto,
   exigirHoraDeLima,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
@@ -142,9 +142,7 @@ export function guardarEnLugarDelAnterior(
   exigirHoraDeLima(pestana)
   // Dos subidas a la vez leerían el mismo archivo anterior y una dejaría el suyo fuera
   // de la papelera: de la lectura al reemplazo, de a una subida.
-  const candado = LockService.getScriptLock()
-  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
-  try {
+  return conElCandado(() => {
     // Con el mismo candado con que se anota la preinscripción: si otra pestaña la confirmó
     // mientras tanto, la DJ firmada ya quedó en la carpeta con los archivos anteriores.
     if (estaPreinscrito(abrirPreinscripciones(propiedades), documento)) return 'yaPreinscrito'
@@ -167,9 +165,7 @@ export function guardarEnLugarDelAnterior(
     // no quedan copias de más del documento de identidad.
     if (anterior !== undefined) mandarALaPapelera(anterior)
     return 'guardado'
-  } finally {
-    candado.releaseLock()
-  }
+  })
 }
 
 // El archivo nuevo ya quedó guardado y anotado: si el anterior no se puede mandar a la

@@ -11,7 +11,7 @@ import {
   abrirPreinscripciones,
   abrirRecibos,
   egresadoAlDia,
-  ESPERA_MAXIMA_POR_EL_CANDADO_MS,
+  conElCandado,
   esTextoCorto,
 } from './compartido.ts'
 import { enviarCorreo, sinDirecciones } from './correo.ts'
@@ -65,13 +65,9 @@ export function marcarDeuda(datos: unknown): RespuestaDeLaMarca {
   const carpeta = abrirCarpetaPrivada(propiedades)
   // Una marca y un recibo del mismo egresado a la vez leerían los dos "sin recibo": de la
   // lectura a la fila, de a una acción del panel.
-  const candado = LockService.getScriptLock()
-  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
-  try {
-    return avisarDeLaDeuda(recibos, deudas, carpeta, { documento, cuenta, captura }, enviarElAviso)
-  } finally {
-    candado.releaseLock()
-  }
+  return conElCandado(() =>
+    avisarDeLaDeuda(recibos, deudas, carpeta, { documento, cuenta, captura }, enviarElAviso),
+  )
 }
 
 // Joel (19/12, P16): si el egresado regulariza su deuda, el asistente lo marca "sin deuda"
@@ -84,9 +80,7 @@ export function marcarSinDeuda(datos: unknown): RespuestaDeLaMarca {
   if (documento === null) return { marcado: false, mensaje: MENSAJE_SOLICITUD_ILEGIBLE }
   const deudas = abrirDeudas(propiedades)
   // Como al marcar "con deuda": de la lectura a la fila, de a una acción del panel.
-  const candado = LockService.getScriptLock()
-  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
-  try {
+  return conElCandado(() => {
     if (!leerDocumentosConDeuda(deudas, (aviso) => console.warn(aviso)).has(documento)) {
       return { marcado: false, mensaje: MENSAJE_SIN_DEUDA_MARCADA }
     }
@@ -94,9 +88,7 @@ export function marcarSinDeuda(datos: unknown): RespuestaDeLaMarca {
     const marca = { documento, tieneDeuda: false, idDeLaCaptura: '', fecha: new Date(), cuenta }
     deudas.appendRow(filaDeLaDeuda(titulos, marca))
     return { marcado: true, mensaje: 'El egresado volvió a la lista de pendientes de recibo.' }
-  } finally {
-    candado.releaseLock()
-  }
+  })
 }
 
 type DeudaPorAvisar = {

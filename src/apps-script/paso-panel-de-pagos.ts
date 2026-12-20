@@ -17,7 +17,7 @@ import {
   abrirPreinscripciones,
   abrirRecibos,
   egresadoAlDia,
-  ESPERA_MAXIMA_POR_EL_CANDADO_MS,
+  conElCandado,
   esTextoCorto,
   leerEgresadosAlDia,
   propiedadObligatoria,
@@ -136,15 +136,11 @@ export function subirRecibo(datos: unknown): { subido: boolean; mensaje: string 
   const carpeta = abrirCarpetaPrivada(propiedades)
   // Dos subidas a la vez leerían el mismo recibo vigente y enviarían dos correos: de la
   // lectura a la fila, de a una subida.
-  const candado = LockService.getScriptLock()
-  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
-  try {
-    const { reciboVigente } = solicitud
-    const recibo = { documento, numeroDeRecibo, reciboVigente, cuenta, archivo }
-    return emitirRecibo(recibos, deudas, comprobantes, carpeta, recibo, enviarElCorreo)
-  } finally {
-    candado.releaseLock()
-  }
+  const { reciboVigente } = solicitud
+  const recibo = { documento, numeroDeRecibo, reciboVigente, cuenta, archivo }
+  return conElCandado(() =>
+    emitirRecibo(recibos, deudas, comprobantes, carpeta, recibo, enviarElCorreo),
+  )
 }
 
 type ReciboPorEmitir = {

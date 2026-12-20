@@ -15,7 +15,7 @@ import {
   abrirDeudas,
   abrirPreinscripciones,
   abrirRecibos,
-  ESPERA_MAXIMA_POR_EL_CANDADO_MS,
+  conElCandado,
   esTextoCorto,
   leerEgresadosAlDia,
   propiedadObligatoria,
@@ -108,16 +108,12 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
     abrirDeudas(propiedades),
     (aviso) => console.warn(aviso),
   )
-  const candado = LockService.getScriptLock()
-  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
-  try {
+  return conElCandado(() => {
     const ahora = new Date()
     borrarIntentosVencidos(propiedades, ahora)
     const intentos = registroEnPropiedades(propiedades)
     return ingresar(solicitud, { egresados, intentos, ahora, conDeuda, abrirAntesParaPruebas })
-  } finally {
-    candado.releaseLock()
-  }
+  })
 }
 
 // Decisión de Joel (12/12): los intentos de un documento se borran 24 horas

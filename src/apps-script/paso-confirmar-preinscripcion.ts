@@ -11,7 +11,7 @@ import {
   abrirPestana,
   abrirPreinscripciones,
   egresadoAlDia,
-  ESPERA_MAXIMA_POR_EL_CANDADO_MS,
+  conElCandado,
   esTextoCorto,
   PROPIEDAD_CORREO_PAGOS,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
@@ -187,9 +187,7 @@ function anotarSiEsNueva(
   archivosDelPdf: ArchivosVigentes,
   comprobante: Comprobante,
 ): 'anotada' | 'yaEstaba' | 'archivosCambiaron' {
-  const candado = LockService.getScriptLock()
-  candado.waitLock(ESPERA_MAXIMA_POR_EL_CANDADO_MS)
-  try {
+  return conElCandado(() => {
     if (estaPreinscrito(preinscripciones, documento)) return 'yaEstaba'
     const vigentes = leerArchivosVigentes(propiedades, documento)
     const sonLosDelPdf =
@@ -200,7 +198,5 @@ function anotarSiEsNueva(
     const [titulos = []] = preinscripciones.getDataRange().getValues()
     preinscripciones.appendRow(filaDeLaPreinscripcion(titulos, documento, new Date(), comprobante))
     return 'anotada'
-  } finally {
-    candado.releaseLock()
-  }
+  })
 }
