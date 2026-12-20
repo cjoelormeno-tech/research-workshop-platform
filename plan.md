@@ -1713,7 +1713,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (20/12):
 - [x] con el comprobante ya en revisión, responde sin leer el archivo ni tomar el candado
 - [x] aplica los cambios de la hoja antes de soltar el candado (SpreadsheetApp.flush), en
       todos los pasos con candado
-- [ ] sin la dirección del panel de pagos, no guarda la captura
+- [x] sin la dirección del panel de pagos, no guarda la captura
 
 #### H11 Validar el comprobante
 

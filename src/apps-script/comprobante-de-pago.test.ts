@@ -463,6 +463,22 @@ test('aplica los cambios de la hoja antes de soltar el candado', async () => {
   assert.deepEqual(google.filasSinAplicarAlSoltarElCandado, [0, 0, 0])
 })
 
+test('sin la dirección del panel de pagos, no guarda la captura y lo registra', async () => {
+  // Si no, quedaría un comprobante subido del que Pagos no se entera.
+  const google = googleConUnRecibo()
+  google.propiedades.valores.delete('URL_DEL_PANEL_DE_PAGOS')
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion } = contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: FECHA_DE_NACIMIENTO })
+  const archivosAntes = google.archivosEnDrive.length
+
+  const respuesta = contexto.subirComprobanteDePago({ sesion, contenido: CAPTURA_DEL_PAGO })
+
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { subido: boolean }).subido, false)
+  assert.equal(google.archivosEnDrive.length, archivosAntes)
+  assert.equal(google.filasDeComprobantesDePago.length, 1)
+  assert.match(google.errores.join('\n'), /Falta la propiedad del script URL_DEL_PANEL_DE_PAGOS/)
+})
+
 test('subirComprobanteDePago rechaza datos manipulados', async () => {
   // Lo que llega del navegador puede venir manipulado.
   const google = googleConUnRecibo()
