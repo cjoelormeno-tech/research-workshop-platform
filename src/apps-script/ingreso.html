@@ -395,6 +395,7 @@
       const mensaje = document.getElementById('mensaje')
       const MENSAJE_SIN_CONEXION =
         'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.'
+      const REVISANDO_SUS_DATOS = 'Revisando tus datos…'
       const seccionDeDatos = document.getElementById('confirmar-datos')
       const formularioDeDatos = document.getElementById('formulario-de-datos')
       const botonDeDatos = formularioDeDatos.querySelector('button')
@@ -558,7 +559,7 @@
       })
 
       // H17: mientras se espera al servidor, un aviso animado encima de la página (Joel,
-      // 24/12, punto 3). El texto también queda en el mensaje del paso.
+      // 24/12, punto 3).
       function mostrarProcesando(texto) {
         textoDeProcesando.textContent = texto
         avisoDeProcesando.hidden = false
@@ -573,8 +574,8 @@
         // Un segundo envío mientras se espera gastaría otro intento.
         if (boton.disabled) return
         boton.disabled = true
-        mensaje.textContent = 'Revisando tus datos…'
-        mostrarProcesando('Revisando tus datos…')
+        mensaje.textContent = REVISANDO_SUS_DATOS
+        mostrarProcesando(REVISANDO_SUS_DATOS)
         google.script.run
           .withSuccessHandler((resultado) => {
             ocultarProcesando()
