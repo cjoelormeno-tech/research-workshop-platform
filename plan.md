@@ -2479,6 +2479,9 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 52. (H11, para Joel) ¿A quién le cargas los accesos en "Accesos": a todos los preinscritos,
     a los que tienen una captura en revisión, o a los que Pagos te avisa? Hoy el panel le
     dice a Pagos "Márcalo válido cuando estén", pero no avisa a nadie (revisión de código).
+53. (H17, para Joel, sin apuro) En una computadora compartida, la DJ descargada queda en la
+    carpeta de descargas. ¿La pantalla de "¡Gracias!" debería recordar que hay que borrarla?
+    (Revisión de seguridad.)
 
 ### Respondidas
 
