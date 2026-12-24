@@ -76,6 +76,19 @@ function filasDe(dom: JSDOM, seccion: string): string[][] {
   )
 }
 
+// Las listas del panel que se ven: sin el atributo hidden.
+function listasALaVista(dom: JSDOM): string[] {
+  const secciones = dom.window.document.querySelectorAll<HTMLElement>('main section')
+  return [...secciones].filter((seccion) => !seccion.hidden).map((seccion) => seccion.id)
+}
+
+function filtro(dom: JSDOM, texto: string): HTMLButtonElement {
+  const botones = [...dom.window.document.querySelectorAll<HTMLButtonElement>('#filtros button')]
+  const boton = botones.find((candidato) => candidato.textContent?.startsWith(texto))
+  assert.ok(boton, `falta el filtro "${texto}"`)
+  return boton
+}
+
 test('la página del panel muestra "Sin acceso" a una cuenta no autorizada', () => {
   const dom = abrirPanelConServidor(
     servidorEnMemoria({ abrirPanelDePagos: () => ({ autorizado: false, mensaje: 'Sin acceso' }) }),
@@ -177,6 +190,41 @@ test('la página del panel muestra a quienes ya tienen recibo, con el número vi
       reciboVigente: 'B001-0000001',
     },
   ])
+  dom.window.close()
+})
+
+test('los filtros por estado muestran solo esa lista y dicen cuántos hay en cada una', () => {
+  // Joel (24/12, punto 4). Nielsen 7: flexibilidad para el que atiende muchos egresados.
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () =>
+        panelCon({
+          pendientes: PANEL_CON_DOS_PENDIENTES.pendientes,
+          enRevision: PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision,
+        }),
+    }),
+  )
+  const { document } = dom.window
+  const textos = [...document.querySelectorAll('#filtros button')].map((boton) => boton.textContent)
+  const alAbrir = listasALaVista(dom)
+
+  filtro(dom, 'Comprobante en revisión').click()
+  const enRevision = listasALaVista(dom)
+  const elegido = filtro(dom, 'Comprobante en revisión').getAttribute('aria-pressed')
+  filtro(dom, 'Todos').click()
+
+  assert.deepEqual(textos, [
+    'Todos (3)',
+    'Esperan su recibo (2)',
+    'Con recibo emitido (0)',
+    'Comprobante en revisión (1)',
+    'Con deuda (0)',
+    'Inscritos (0)',
+  ])
+  const todas = ['pendientes', 'con-recibo', 'en-revision', 'con-deuda', 'inscritos']
+  assert.deepEqual({ alAbrir, enRevision, elegido }, { alAbrir: todas, enRevision: ['en-revision'], elegido: 'true' })
+  assert.deepEqual(listasALaVista(dom), todas)
+  assert.equal(filtro(dom, 'Comprobante en revisión').getAttribute('aria-pressed'), 'false')
   dom.window.close()
 })
 

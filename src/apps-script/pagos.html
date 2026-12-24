@@ -84,6 +84,8 @@
   <body>
     <main>
       <h1>Panel de pagos</h1>
+      <!-- H18 (Joel, 24/12, punto 4): un botón por lista, con cuántos hay. -->
+      <nav id="filtros" aria-label="Filtrar por estado" hidden></nav>
       <p id="mensaje-del-panel" role="status"></p>
       <section id="pendientes" hidden>
         <h2>Preinscritos que esperan su recibo</h2>
@@ -183,6 +185,24 @@
       const seccionEnRevision = document.querySelector('#en-revision')
       const seccionConDeuda = document.querySelector('#con-deuda')
       const seccionDeInscritos = document.querySelector('#inscritos')
+      const secciones = [
+        seccionDePendientes,
+        seccionConRecibo,
+        seccionEnRevision,
+        seccionConDeuda,
+        seccionDeInscritos,
+      ]
+      const filtros = document.querySelector('#filtros')
+      // Los nombres de los filtros son los de cada lista (reconocer antes que recordar).
+      const FILTROS = [
+        ['todos', 'Todos'],
+        ['pendientes', 'Esperan su recibo'],
+        ['con-recibo', 'Con recibo emitido'],
+        ['en-revision', 'Comprobante en revisión'],
+        ['con-deuda', 'Con deuda'],
+        ['inscritos', 'Inscritos'],
+      ]
+      let filtroElegido = 'todos'
 
       // Los datos vienen de las hojas, y la razón social la escribió el egresado: van
       // siempre como texto (textContent), nunca como HTML.
@@ -548,7 +568,35 @@
 
       function mostrarLista(seccion, filas) {
         seccion.querySelector('tbody').replaceChildren(...filas)
-        seccion.hidden = false
+      }
+
+      // Con "Todos", todas las listas; con otro filtro, solo la suya.
+      function aplicarFiltro() {
+        for (const seccion of secciones) {
+          seccion.hidden = filtroElegido !== 'todos' && filtroElegido !== seccion.id
+        }
+        for (const boton of filtros.querySelectorAll('button')) {
+          boton.setAttribute('aria-pressed', String(boton.dataset.filtro === filtroElegido))
+        }
+      }
+
+      // cuantos: por lista, cuántos egresados tiene.
+      function mostrarFiltros(cuantos) {
+        const total = Object.values(cuantos).reduce((suma, cantidad) => suma + cantidad, 0)
+        filtros.replaceChildren(
+          ...FILTROS.map(([id, texto]) => {
+            const boton = document.createElement('button')
+            boton.type = 'button'
+            boton.dataset.filtro = id
+            boton.textContent = texto + ' (' + (id === 'todos' ? total : cuantos[id]) + ')'
+            boton.addEventListener('click', () => {
+              filtroElegido = id
+              aplicarFiltro()
+            })
+            return boton
+          }),
+        )
+        filtros.hidden = false
       }
 
       // Tras una acción, el egresado cambia de lista: el mensaje queda arriba, con su nombre
@@ -614,6 +662,14 @@
                 return fila
               }),
             )
+            mostrarFiltros({
+              pendientes: respuesta.pendientes.length,
+              'con-recibo': respuesta.conRecibo.length,
+              'en-revision': respuesta.enRevision.length,
+              'con-deuda': respuesta.conDeuda.length,
+              inscritos: respuesta.inscritos.length,
+            })
+            aplicarFiltro()
             alTerminar()
           })
           .withFailureHandler(() => {

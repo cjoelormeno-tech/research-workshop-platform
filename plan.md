@@ -2277,7 +2277,7 @@ Criterios de aceptación:
 - [x] en "Con recibo emitido", el egresado con la captura rechazada muestra "Comprobante
       rechazado", el motivo y la fecha (columna nueva "Captura del pago"; sin rechazo dice
       "Aún no la sube": cambian dos pruebas de H9 que esperaban la fila sin esa columna)
-- [ ] los filtros por estado muestran solo esa lista y dicen cuántos hay en cada una
+- [x] los filtros por estado muestran solo esa lista y dicen cuántos hay en cada una
 - [ ] "Actualizar" vuelve a pedir las listas al servidor y conserva el filtro elegido
 - [ ] con un filtro puesto, el mensaje de cada acción se ve en la barra de arriba aunque el
       egresado pase a otra lista
