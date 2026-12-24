@@ -58,6 +58,15 @@
         border-radius: 0.5rem;
         cursor: pointer;
       }
+      button.enlace {
+        width: auto;
+        margin-top: 0;
+        padding: 0;
+        font-weight: 400;
+        color: inherit;
+        text-decoration: underline;
+        background: none;
+      }
       #mensaje:not(:empty),
       #mensaje-de-datos:not(:empty),
       #mensaje-de-declaracion:not(:empty) {
@@ -98,6 +107,11 @@
         <button type="submit">Ingresar</button>
       </form>
       <p id="mensaje" aria-live="polite"></p>
+      <!-- H17: ya preinscrito, cambiar el correo o el celular es algo secundario: un enlace
+           pequeño arriba, y el formulario solo si lo pulsa (Joel, 24/12, punto 6). -->
+      <button id="cambiar-contacto" class="enlace" type="button" hidden>
+        ¿Cambió tu correo o tu celular? Actualízalo
+      </button>
       <!-- H4: después de entrar, el egresado confirma o corrige sus datos de contacto. -->
       <section id="confirmar-datos" hidden>
         <h2 id="titulo-de-datos">Confirma tus datos</h2>
@@ -281,6 +295,7 @@
       const botonDeDatos = formularioDeDatos.querySelector('button')
       const mensajeDeDatos = document.getElementById('mensaje-de-datos')
       const SIN_REGISTRAR = 'ninguno; escríbelo para continuar'
+      const enlaceDeContacto = document.getElementById('cambiar-contacto')
       const seccionDeDeclaracion = document.getElementById('declaracion-jurada')
       const formularioDeDeclaracion = document.getElementById('formulario-de-declaracion')
       const mensajeDeDeclaracion = document.getElementById('mensaje-de-declaracion')
@@ -329,8 +344,14 @@
         document.getElementById('correo-registrado').textContent =
           datos.correoPersonal || SIN_REGISTRAR
         document.getElementById('celular-registrado').textContent = datos.celular || SIN_REGISTRAR
-        seccionDeDatos.hidden = false
+        seccionDeDatos.hidden = Boolean(preinscrito)
+        enlaceDeContacto.hidden = !preinscrito
       }
+
+      enlaceDeContacto.addEventListener('click', () => {
+        enlaceDeContacto.hidden = true
+        seccionDeDatos.hidden = false
+      })
 
       // Con los datos confirmados, sigue la DJ: el documento, el correo y el celular ya
       // vienen ocultos.
@@ -375,6 +396,7 @@
       }
 
       function ocultarLosPasos() {
+        enlaceDeContacto.hidden = true
         seccionDeDatos.hidden = true
         seccionDeDeclaracion.hidden = true
         seccionDeDocumentos.hidden = true

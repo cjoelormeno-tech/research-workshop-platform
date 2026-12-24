@@ -181,20 +181,37 @@ test('al volver a entrar ya preinscrito, la página muestra el estado y solo el 
   const { document } = dom.window
   const seccion = document.querySelector<HTMLElement>('#confirmar-datos')
 
+  const enlace = document.querySelector<HTMLButtonElement>('#cambiar-contacto')
+  const antesDeIngresar = enlace?.hidden
+
   ingresar(dom, '00000000', '15/03/1990')
+  // H17 (Joel, 24/12, punto 6): primero su estado y un enlace pequeño arriba; el
+  // formulario, solo si lo pulsa.
   const alEntrar = {
     mensaje: textoDe(dom, 'mensaje'),
+    enlace: enlace?.hidden === false ? enlace.textContent?.trim() : undefined,
+    seccionOculta: seccion?.hidden,
+  }
+  enlace?.click()
+  const alPulsarElEnlace = {
     titulo: seccion?.querySelector('h2')?.textContent,
     nombresOcultos: document.querySelector<HTMLElement>('#campos-de-nombres')?.hidden,
     seccionOculta: seccion?.hidden,
+    enlaceOculto: enlace?.hidden,
   }
   confirmar(dom, { 'correo-personal': 'correo-nuevo@example.com' })
 
+  assert.equal(antesDeIngresar, true)
   assert.deepEqual(alEntrar, {
     mensaje: BIENVENIDA_PREINSCRITA.mensaje,
+    enlace: '¿Cambió tu correo o tu celular? Actualízalo',
+    seccionOculta: true,
+  })
+  assert.deepEqual(alPulsarElEnlace, {
     titulo: 'Actualiza tu correo o tu celular',
     nombresOcultos: true,
     seccionOculta: false,
+    enlaceOculto: true,
   })
   assert.equal(textoDe(dom, 'mensaje-de-datos'), 'Gracias. Guardamos tu correo y tu celular.')
   assert.equal(document.querySelector<HTMLElement>('#declaracion-jurada')?.hidden, true)
