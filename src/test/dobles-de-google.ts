@@ -97,7 +97,9 @@ export const TITULOS_DE_DEUDAS = ['ID', 'Deuda', 'ID de la captura', 'Fecha', 'C
 // Como appendRow en Sheets: toma cada texto como si se escribiera a mano, aunque la columna
 // tenga formato de texto (prueba completa del 24/12: 00000001 quedó como el número 1). Un
 // texto que parece número se guarda como número, salvo que empiece con apóstrofo, que
-// obliga a guardarlo como texto y no queda en el valor.
+// obliga a guardarlo como texto y no queda en el valor. Solo emula enteros y decimales:
+// Sheets también convierte fechas, TRUE/FALSE, 1e5 y fórmulas, que aquí no hacen falta
+// porque agregarFilaComoTexto protege todo texto.
 function comoLoGuardaAppendRow(valor: unknown): unknown {
   if (typeof valor !== 'string') return valor
   if (valor.startsWith("'")) return valor.slice(1)

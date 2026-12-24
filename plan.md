@@ -1358,8 +1358,15 @@ Arreglo: todas las filas que agrega la app pasan por `agregarFilaComoTexto`, que
 apóstrofo delante de cada texto. Comprobado con la API de Sheets en una hoja temporal
 (24/12), que interpreta los valores como si se escribieran a mano: `00000001` queda 1 y
 `'00000001` queda el texto 00000001; `+51...` queda un número y `'+51...` el texto con el
-"+"; `'=1+1` queda texto, no fórmula; un apóstrofo solo deja la celda vacía. Falta verlo
+"+"; `'=1+1` queda texto, no fórmula; un apóstrofo solo deja la celda vacía. Lo mismo en
+columnas con formato de texto sin formato: el apóstrofo no queda en el valor. Falta verlo
 con `appendRow` en la copia de prueba cuando se suba esta versión.
+
+Pendiente que dejó la revisión de seguridad (ya existía antes del arreglo): si alguien
+escribe a mano en "Deudas" un carné con ceros a la izquierda en una columna sin formato de
+texto, Sheets lo guarda como número y la app lo lee como otro documento (relleno hasta 8
+dígitos). Conviene tratar un ID numérico en "Deudas" como error de configuración, como ya
+se hace en "Accesos", y pedir en el README formato de texto para esa columna.
 
 ## Próximas historias (por prioridad)
 
