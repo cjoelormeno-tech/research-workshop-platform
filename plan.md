@@ -1372,7 +1372,7 @@ Criterios de aceptación:
 - [x] sin medidas (un archivo que no se pudo leer), la firma va con el ancho del recuadro
 - [x] descargarDeclaracion pone la firma de la DJ con su medida en el recuadro
 - [x] la DJ usa la letra Poppins incrustada, con Arial de respaldo, en tamaño pequeño
-- [ ] el logo de la DJ va a 150 píxeles de ancho, para no ocupar la hoja
+- [x] el logo de la DJ va a 150 píxeles de ancho, para no ocupar la hoja
 - [ ] el empaquetado lleva la letra Poppins a la DJ que se descarga
 
 Demostración: armar en esta computadora la DJ de una egresada ficticia con una firma alta

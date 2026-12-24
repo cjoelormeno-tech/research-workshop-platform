@@ -166,6 +166,15 @@ test('la DJ para imprimir lleva el logo arriba a la derecha, como imagen dentro 
   assert.equal(logo?.querySelector('img')?.getAttribute('src'), 'data:image/png;base64,iVBORw0KGgo=')
 })
 
+test('el logo de la DJ va a 150 píxeles de ancho, para no ocupar la hoja', () => {
+  const html = imprimir({ logo: { tipo: 'image/png', base64: 'iVBORw0KGgo=' } })
+
+  // El logo del Drive puede ser grande; sin alto, conserva su proporción.
+  const logo = new JSDOM(html).window.document.querySelector('#logo img')
+  assert.equal(logo?.getAttribute('width'), '150')
+  assert.equal(logo?.hasAttribute('height'), false)
+})
+
 test('los datos del egresado no cambian el documento: "<", "&" y las comillas se escriben como texto', () => {
   const html = imprimir({
     egresado: { ...EGRESADA, nombres: 'Ana <img src="x"> & Lu', apellidoPaterno: "D'Ángelo" },

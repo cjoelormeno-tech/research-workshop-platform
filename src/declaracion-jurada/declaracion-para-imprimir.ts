@@ -14,6 +14,8 @@ const ZONA_HORARIA_DE_LIMA = 'America/Lima'
 // Con 9 puntos (y los márgenes cortos de abajo) el Anexo 3 cabe en una hoja carta o A4
 // con la firma: se probó con una firma alta en el Chromium de las pruebas.
 const TAMANO_DE_LA_LETRA = '9pt'
+// Unos 4 cm, como en los anexos. Sin alto, el logo conserva su proporción.
+const ANCHO_DEL_LOGO_EN_PIXELES = 150
 // Unos 5 × 2 cm: lo que deja la hoja para que la DJ quepa en una sola con la firma.
 const RECUADRO_DE_LA_FIRMA: MedidasDeLaImagen = { ancho: 200, alto: 70 }
 
@@ -122,7 +124,11 @@ function medidaEnLaHoja(medidas: MedidasDeLaImagen | undefined): string {
 
 function imagenDelLogo(logo: { readonly tipo: string; readonly base64: string }): string {
   return `<div id="logo" style="text-align: right">
-      <img src="data:${comoTexto(logo.tipo)};base64,${comoTexto(logo.base64)}" alt="" />
+      <img
+        src="data:${comoTexto(logo.tipo)};base64,${comoTexto(logo.base64)}"
+        width="${ANCHO_DEL_LOGO_EN_PIXELES}"
+        alt=""
+      />
     </div>`
 }
 
