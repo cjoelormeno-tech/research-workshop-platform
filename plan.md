@@ -1425,7 +1425,7 @@ De las revisiones (revisor-codigo y revisor-seguridad, 24/12; sin críticos). La
 "respaldo" cubren código que ya funciona: se verifica que fallen quitando la línea que
 protegen.
 - [x] (respaldo) al ingresar, el aviso de "procesando" se va también si falla la conexión
-- [ ] (respaldo) "Terminar" deja vacíos los campos que escribió el egresado (sus datos y la
+- [x] (respaldo) "Terminar" deja vacíos los campos que escribió el egresado (sus datos y la
       factura) y no deja a la vista el enlace de cambio de correo o celular
 - [ ] "Terminar" deja el recibo como al inicio: con boleta y sin los campos de factura a la
       vista

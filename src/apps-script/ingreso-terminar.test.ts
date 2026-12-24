@@ -10,12 +10,40 @@ import {
   aceptar,
   BIENVENIDA,
   confirmar,
+  CONFIRMACION_CON_DJ,
+  DECLARACION_ACEPTADA,
+  elegirComprobante,
+  escribir,
   ingresar,
+  llegarALosDocumentos,
+  pedirElRecibo,
+  PREINSCRIPCION_CONFIRMADA,
   servidorEnMemoria,
   servidorHastaLosDocumentos,
   textoDe,
   valorDe,
 } from '../test/pagina-de-ingreso.ts'
+
+// Un egresado que pide su recibo con factura y luego pulsa "Terminar".
+function terminarDespuesDePedirFactura(): JSDOM {
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => CONFIRMACION_CON_DJ,
+      aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+      confirmarPreinscripcion: () => PREINSCRIPCION_CONFIRMADA,
+      cerrarSesion: () => ({ cerrado: true }),
+    }),
+  )
+  llegarALosDocumentos(dom)
+  elegirComprobante(dom, 'factura')
+  escribir(dom, 'ruc', '20000000001')
+  escribir(dom, 'razon-social', 'Empresa Ficticia S.A.C.')
+  escribir(dom, 'direccion-fiscal', 'Av. Inventada 123, Lima')
+  pedirElRecibo(dom)
+  dom.window.document.querySelector<HTMLButtonElement>('#terminar')?.click()
+  return dom
+}
 
 function seVeTerminar(dom: JSDOM): boolean {
   return dom.window.document.querySelector<HTMLButtonElement>('#terminar')?.hidden === false
@@ -69,4 +97,27 @@ test('"Volver al inicio" deja el ingreso vacío, listo para otra persona', () =>
   assert.deepEqual([valorDe(dom, 'documento'), valorDe(dom, 'fecha-de-nacimiento')], ['', ''])
   assert.equal(textoDe(dom, 'mensaje'), '')
   dom.window.close()
+})
+
+test('"Terminar" deja vacíos los campos que escribió el egresado y no deja a la vista el enlace de cambio de contacto', () => {
+  // Una computadora compartida: quien llegue después no ve sus nombres, su correo ni su RUC.
+  const dom = terminarDespuesDePedirFactura()
+  const { document } = dom.window
+
+  const escritos = [...document.querySelectorAll<HTMLInputElement>('input:not([type="radio"])')]
+    .filter((campo) => (campo.type === 'checkbox' ? campo.checked : campo.value !== ''))
+    .map((campo) => campo.id)
+  assert.deepEqual(escritos, [])
+  dom.window.close()
+
+  const preinscrito = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => ({ ...BIENVENIDA, preinscrito: true }),
+      cerrarSesion: () => ({ cerrado: true }),
+    }),
+  )
+  ingresar(preinscrito, '00000000', '15/03/1990')
+  preinscrito.window.document.querySelector<HTMLButtonElement>('#terminar')?.click()
+  assert.equal(preinscrito.window.document.querySelector<HTMLElement>('#cambiar-contacto')?.hidden, true)
+  preinscrito.window.close()
 })
