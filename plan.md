@@ -1332,6 +1332,24 @@ Demostración: en la copia de prueba, subir un documento ficticio en PDF de dos 
 una firma, descargar la DJ y ver en Drive el PDF con la DJ en la hoja 1 y las dos caras en
 la hoja 2; luego repetir con una foto del documento.
 
+## Arreglo actual: guardar los documentos como texto (prueba completa del 24/12)
+
+En la prueba completa, el documento 00000001 quedó como el número 1 en "Datos
+actualizados", "Declaraciones juradas", "Documentos subidos" y "Preinscripciones", aunque
+esas columnas tenían formato de texto sin formato. `appendRow` interpreta cada valor como
+si se escribiera a mano y deja la fila nueva sin ese formato. Con un DNI de 8 dígitos la
+app repone los ceros al leer, pero un carné 001234567 queda 1234567, se lee como 01234567
+y la app no encuentra sus pasos (o los confunde con los del DNI 01234567). También se
+perdería el "+" de un celular con código de país, y un texto que empiece con "=" sería una
+fórmula.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+- [ ] un egresado con carné con ceros a la izquierda confirma su preinscripción y, al
+      volver a entrar, la ve confirmada (prueba a nivel de la app)
+- [ ] "Preinscripciones" guarda el documento 00000000 como texto, con sus ceros (la más
+      pequeña; el doble de Sheets guarda como número un texto que parece número, como
+      `appendRow`, salvo que empiece con apóstrofo)
+
 ## Próximas historias (por prioridad)
 
 ### Para el lanzamiento del 21/12
