@@ -24,18 +24,17 @@ export type DeclaracionParaImprimir = {
   readonly egresado: Egresado
   // Cuando se arma el PDF, que es cuando la firma queda puesta en la DJ.
   readonly fecha: Date
-  // La imagen de la firma que subió (H6): su tipo (image/png o image/jpeg) y su
-  // contenido en base64.
-  readonly firma: {
-    readonly tipo: string
-    readonly base64: string
-    readonly medidas?: MedidasDeLaImagen
-  }
+  // La imagen de la firma que subió (H6), con sus medidas si se pudieron leer.
+  readonly firma: ImagenIncrustada & { readonly medidas?: MedidasDeLaImagen }
   // El logo de USMP Virtual (Joel, 24/12: como en los anexos del documento del taller).
-  readonly logo?: { readonly tipo: string; readonly base64: string }
+  readonly logo?: ImagenIncrustada
   // La letra de USMP Virtual, normal y negrita, en woff2 y en base64.
   readonly poppins: LetraPoppins
 }
+
+// Una imagen dentro del documento: su tipo (image/png o image/jpeg) y su contenido en
+// base64. Así el PDF se ve igual sin conexión.
+type ImagenIncrustada = { readonly tipo: string; readonly base64: string }
 
 type LetraPoppins = { readonly normal: string; readonly negrita: string }
 
@@ -88,7 +87,7 @@ export function declaracionParaImprimir({
     </table>
     <div id="firma">
       <img
-        src="data:${comoTexto(firma.tipo)};base64,${comoTexto(firma.base64)}"
+        src="${direccionDeLaImagen(firma)}"
         ${medidaEnLaHoja(firma.medidas)}
         alt=""
       />
@@ -134,10 +133,15 @@ function anchoDeFirmaGirada({ ancho, alto }: MedidasDeLaImagen): number {
   return Math.floor(Math.min(anchoMaximo, (altoMaximo * ancho) / alto, (altoMaximo * alto) / ancho))
 }
 
-function imagenDelLogo(logo: { readonly tipo: string; readonly base64: string }): string {
+// La imagen escrita dentro de su dirección (data:), escapada como texto.
+function direccionDeLaImagen({ tipo, base64 }: ImagenIncrustada): string {
+  return `data:${comoTexto(tipo)};base64,${comoTexto(base64)}`
+}
+
+function imagenDelLogo(logo: ImagenIncrustada): string {
   return `<div id="logo" style="text-align: right">
       <img
-        src="data:${comoTexto(logo.tipo)};base64,${comoTexto(logo.base64)}"
+        src="${direccionDeLaImagen(logo)}"
         width="${ANCHO_DEL_LOGO_EN_PIXELES}"
         alt=""
       />
