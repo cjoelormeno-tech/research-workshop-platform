@@ -2268,7 +2268,7 @@ Criterios de aceptación:
       URL_DEL_PANEL_DE_PAGOS (una sola prueba cubre las dos; el doble de Google trae la
       propiedad, que ahora también pide la confirmación)
 - [x] el panel envía con cada inscrito la fecha en que se validó su pago
-- [ ] el panel envía con cada egresado de "Con recibo emitido" el motivo y la fecha de su
+- [x] el panel envía con cada egresado de "Con recibo emitido" el motivo y la fecha de su
       última captura no válida, si no subió otra
 - [ ] en "Inscritos", la columna "Validado el" muestra la fecha (en lugar de "Aviso") y el
       mensaje de "Marcar válido" queda en la barra de arriba

@@ -42,6 +42,8 @@ export type Validaciones = {
 export type RechazoDeCaptura = {
   // Por qué no fue válida, como lo lee el egresado.
   readonly motivo: string
+  // Cuándo la revisó Pagos (H18: el panel la muestra).
+  readonly fecha: Date
 }
 
 // La pestaña se crea a mano: exige todas las columnas, para que un título mal escrito se
@@ -61,7 +63,7 @@ export function leerValidaciones(hoja: Hoja): Validaciones {
     rechazos: new Map(
       noValidas.map((fila) => [
         documentoDeLaCelda(fila[documento]),
-        { motivo: motivoParaElEgresado(String(fila[motivo])) },
+        { motivo: motivoParaElEgresado(String(fila[motivo])), fecha: new Date(fila[fecha] as Date) },
       ]),
     ),
   }

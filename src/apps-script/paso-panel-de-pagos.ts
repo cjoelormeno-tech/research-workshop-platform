@@ -71,6 +71,10 @@ type Preinscrito = {
 
 type ConRecibo = Preinscrito & { readonly numeroDeRecibo: string }
 
+// H18 (Joel, 24/12, punto 5): en "Con recibo emitido", la captura que Pagos rechazó, hasta
+// que el egresado sube otra.
+type ConReciboYSuRechazo = ConRecibo & { readonly rechazadoEl?: string; readonly motivoDelRechazo?: string }
+
 // idDelArchivo: la página lo devuelve al marcar la captura, y el servidor no marca otra.
 type EnRevision = ConRecibo & { readonly subidoEl: string; readonly idDelArchivo: string }
 
@@ -82,7 +86,7 @@ type Panel =
   | {
       readonly autorizado: true
       readonly pendientes: Preinscrito[]
-      readonly conRecibo: ConRecibo[]
+      readonly conRecibo: ConReciboYSuRechazo[]
       // H10: los que subieron su comprobante y esperan que Pagos lo valide.
       readonly enRevision: EnRevision[]
       readonly conDeuda: Preinscrito[]
@@ -303,13 +307,23 @@ function preinscritosDelPanel(propiedades: Propiedades) {
     return numeroDeRecibo === undefined ? [] : [{ ...preinscrito, numeroDeRecibo }]
   })
   // H11: lo que Pagos ya revisó sale de "en revisión"; con "válido", el egresado queda inscrito.
-  const { revisadas, inscritos } = leerValidaciones(abrirValidacionesDePago(propiedades))
+  const { revisadas, inscritos, rechazos } = leerValidaciones(abrirValidacionesDePago(propiedades))
   // H10: con el comprobante subido, el recibo ya no se reemplaza (Joel, 19/12, P13).
   const enRevision = comprobantesEnRevision(abrirComprobantesDePago(propiedades), revisadas)
   const sinRevision = todosConRecibo.filter((preinscrito) => !enRevision.has(preinscrito.documento))
   return {
     pendientes: sinRecibo.filter((preinscrito) => !conDeuda.has(preinscrito.documento)),
-    conRecibo: sinRevision.filter((preinscrito) => !inscritos.has(preinscrito.documento)),
+    conRecibo: sinRevision
+      .filter((preinscrito) => !inscritos.has(preinscrito.documento))
+      .map((preinscrito): ConReciboYSuRechazo => {
+        const rechazo = rechazos.get(preinscrito.documento)
+        if (rechazo === undefined) return preinscrito
+        return {
+          ...preinscrito,
+          rechazadoEl: diaMesYAnio(rechazo.fecha, ZONA_HORARIA_DE_LIMA),
+          motivoDelRechazo: rechazo.motivo,
+        }
+      }),
     enRevision: porFechaDeSubida(todosConRecibo, enRevision),
     conDeuda: sinRecibo.filter((preinscrito) => conDeuda.has(preinscrito.documento)),
     inscritos: sinRevision.flatMap((preinscrito): Inscrito[] => {
