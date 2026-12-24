@@ -24,9 +24,18 @@ const FECHA = new Date('2026-12-21T15:00:00Z')
 // Solo el inicio de un PNG, en base64: una firma ficticia.
 const FIRMA = { tipo: 'image/png', base64: 'iVBORw0KGgo=' }
 
+// La letra Poppins en base64, normal y negrita: una ficticia, solo para ver dónde va.
+const POPPINS = { normal: 'd09GMgABAAAA', negrita: 'd09GMgABBBBB' }
+
 // La DJ de la egresada de prueba, con lo que cambie cada prueba.
 function imprimir(cambios: Partial<DeclaracionParaImprimir> = {}): string {
-  return declaracionParaImprimir({ egresado: EGRESADA, fecha: FECHA, firma: FIRMA, ...cambios })
+  return declaracionParaImprimir({
+    egresado: EGRESADA,
+    fecha: FECHA,
+    firma: FIRMA,
+    poppins: POPPINS,
+    ...cambios,
+  })
 }
 
 // El texto de la DJ como se lee, con los espacios y los saltos de línea juntados.
@@ -130,6 +139,20 @@ test('achica la firma para que entre en un recuadro de 200 × 70 píxeles sin de
   assert.deepEqual(medidaDeLaFirma(3000, 3000), ['70', '70'])
   assert.deepEqual(medidaDeLaFirma(1200, 4000), ['21', '70'])
   assert.deepEqual(medidaDeLaFirma(800, 100), ['200', '25'])
+})
+
+test('la DJ usa la letra Poppins incrustada, con Arial de respaldo, en tamaño pequeño', () => {
+  const { document, getComputedStyle } = new JSDOM(imprimir()).window
+
+  // Dentro del documento, como la firma: Apps Script no descarga letras de internet. Si su
+  // conversor no la entiende, la DJ sale en Arial.
+  const estilos = document.querySelector('style')?.textContent ?? ''
+  assert.match(estilos, /font-weight: 400;\s*src: url\(data:font\/woff2;base64,d09GMgABAAAA\)/)
+  assert.match(estilos, /font-weight: 700;\s*src: url\(data:font\/woff2;base64,d09GMgABBBBB\)/)
+  const cuerpo = getComputedStyle(document.body)
+  assert.equal(cuerpo.fontFamily, 'Poppins, Arial, sans-serif')
+  // 9 puntos (12 píxeles), para que el Anexo 3 quepa en una hoja con la firma (Joel, 24/12).
+  assert.equal(cuerpo.fontSize, '12px')
 })
 
 test('la DJ para imprimir lleva el logo arriba a la derecha, como imagen dentro del documento', () => {

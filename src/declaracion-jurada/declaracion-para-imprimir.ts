@@ -11,6 +11,9 @@ import type { MedidasDeLaImagen } from './medidas-de-la-imagen.ts'
 // La ciudad del Anexo 3, donde está USMP Virtual.
 const LUGAR = 'San Isidro'
 const ZONA_HORARIA_DE_LIMA = 'America/Lima'
+// Con 9 puntos (y los márgenes cortos de abajo) el Anexo 3 cabe en una hoja carta o A4
+// con la firma: se probó con una firma alta en el Chromium de las pruebas.
+const TAMANO_DE_LA_LETRA = '9pt'
 // Unos 5 × 2 cm: lo que deja la hoja para que la DJ quepa en una sola con la firma.
 const RECUADRO_DE_LA_FIRMA: MedidasDeLaImagen = { ancho: 200, alto: 70 }
 
@@ -28,7 +31,11 @@ export type DeclaracionParaImprimir = {
   }
   // El logo de USMP Virtual (Joel, 24/12: como en los anexos del documento del taller).
   readonly logo?: { readonly tipo: string; readonly base64: string }
+  // La letra de USMP Virtual, normal y negrita, en woff2 y en base64. Sin ella, Arial.
+  readonly poppins?: LetraPoppins
 }
+
+type LetraPoppins = { readonly normal: string; readonly negrita: string }
 
 // Una página web que Apps Script convierte en PDF. A diferencia de la pantalla, lleva
 // el documento, el correo y el celular completos. La firma va dentro del documento.
@@ -37,12 +44,24 @@ export function declaracionParaImprimir({
   fecha,
   firma,
   logo,
+  poppins,
 }: DeclaracionParaImprimir): string {
   return `<!DOCTYPE html>
 <html lang="es">
   <head>
     <meta charset="utf-8" />
     <title>Declaración jurada</title>
+    <style>
+      ${poppins ? letraIncrustada(poppins) : ''}
+      body {
+        font-family: 'Poppins', Arial, sans-serif;
+        font-size: ${TAMANO_DE_LA_LETRA};
+        line-height: 1.35;
+      }
+      h1 { font-size: 1.25em; }
+      p { margin: 0 0 0.5em; }
+      ol, ul { margin: 0 0 0.6em; }
+    </style>
   </head>
   <body>
     ${logo ? imagenDelLogo(logo) : ''}
@@ -71,6 +90,22 @@ export function declaracionParaImprimir({
     </div>
   </body>
 </html>`
+}
+
+// Dentro del documento, como la firma: el conversor no descarga letras de internet.
+function letraIncrustada({ normal, negrita }: LetraPoppins): string {
+  return [
+    [400, normal],
+    [700, negrita],
+  ]
+    .map(
+      ([peso, base64]) => `@font-face {
+        font-family: 'Poppins';
+        font-weight: ${peso};
+        src: url(data:font/woff2;base64,${base64}) format('woff2');
+      }`,
+    )
+    .join('\n')
 }
 
 // La firma entra entera en el recuadro, con su proporción. Va como atributos y no como
