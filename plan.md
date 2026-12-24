@@ -1364,7 +1364,7 @@ Criterios de aceptación:
 - [x] sin la propiedad ID_LOGO_CORREO, descargarDeclaracion arma la DJ sin logo y lo
       registra sin datos personales (lo cubren las dos pruebas del logo del T1: al confirmar
       también se arma la DJ, y ahora registran "la DJ salió sin el logo")
-- [ ] el título va centrado y en mayúsculas, como en el anexo
+- [x] el título va centrado y en mayúsculas, como en el anexo
 - [ ] los datos del egresado van en líneas, en el orden del Anexo 3
 - [ ] "Atentamente," va a la izquierda y el lugar y la fecha a la derecha, en la misma línea
 - [ ] lee el ancho y el alto de una firma PNG o JPG

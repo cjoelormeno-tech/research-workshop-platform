@@ -42,7 +42,7 @@ export function declaracionParaImprimir({
   </head>
   <body>
     ${logo ? imagenDelLogo(logo) : ''}
-    <h1>Declaración jurada de participación del taller de investigación</h1>
+    <h1 style="text-align: center">DECLARACIÓN JURADA DE PARTICIPACIÓN DEL TALLER DE INVESTIGACIÓN</h1>
     <p>
       Yo, ${comoTexto(nombreCompleto(egresado))}, identificado(a) con documento N.º
       ${comoTexto(egresado.documento)}, egresado(a) de la ${NOMBRE_DEL_PROGRAMA_DEL_PILOTO}, con

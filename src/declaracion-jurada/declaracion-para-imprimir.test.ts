@@ -55,10 +55,10 @@ test('la DJ para imprimir lleva el título y las once declaraciones del Anexo 3,
   const html = imprimir()
 
   const { document } = new JSDOM(html).window
-  assert.equal(
-    document.querySelector('h1')?.textContent,
-    'Declaración jurada de participación del taller de investigación',
-  )
+  // Centrado y en mayúsculas, como en los anexos (Joel, 24/12).
+  const titulo = document.querySelector('h1')
+  assert.equal(titulo?.textContent, 'DECLARACIÓN JURADA DE PARTICIPACIÓN DEL TALLER DE INVESTIGACIÓN')
+  assert.equal(titulo?.style.textAlign, 'center')
   assert.equal(document.querySelectorAll('#dj-declaraciones > li').length, 11)
   assert.ok(html.includes(DECLARACIONES_DEL_ANEXO_3))
 })
