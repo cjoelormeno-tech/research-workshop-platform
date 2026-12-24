@@ -54,6 +54,36 @@ test('una imagen que dice medir 0 píxeles de ancho o de alto no tiene medidas',
   assert.equal(medidasDeLaImagen(jpg), undefined)
 })
 
+// Los datos EXIF de una foto de celular con solo su orientación: 1 derecha, 3 de cabeza,
+// 6 y 8 girada a un lado. Los celulares guardan la foto sin girar y anotan cómo verla.
+function exifConOrientacion(orientacion: number, orden: 'II' | 'MM'): number[] {
+  const tiff = Buffer.alloc(8 + 2 + 12 + 4)
+  const escribir16 = (valor: number, en: number) =>
+    orden === 'II' ? tiff.writeUInt16LE(valor, en) : tiff.writeUInt16BE(valor, en)
+  const escribir32 = (valor: number, en: number) =>
+    orden === 'II' ? tiff.writeUInt32LE(valor, en) : tiff.writeUInt32BE(valor, en)
+  tiff.write(orden, 0, 'latin1')
+  escribir16(42, 2)
+  escribir32(8, 4) // la primera lista de datos empieza en el byte 8
+  escribir16(1, 8) // trae un dato
+  escribir16(0x0112, 10) // la orientación
+  escribir16(3, 12) // un número corto
+  escribir32(1, 14)
+  escribir16(orientacion, 18)
+  return [...Buffer.from('Exif\0\0', 'latin1'), ...tiff]
+}
+
+test('lee si una foto JPG de celular está girada (orientación EXIF de 5 a 8)', () => {
+  const foto = (orientacion: number, orden: 'II' | 'MM') =>
+    medidasDeLaImagen(jpgConMarcaAlInicio(0xe1, exifConOrientacion(orientacion, orden)))
+
+  assert.deepEqual(foto(6, 'MM'), { ancho: 40, alto: 30, girada: true })
+  assert.deepEqual(foto(8, 'II'), { ancho: 40, alto: 30, girada: true })
+  // Derecha o de cabeza: el ancho y el alto no cambian.
+  assert.deepEqual(foto(1, 'MM'), { ancho: 40, alto: 30 })
+  assert.deepEqual(foto(3, 'II'), { ancho: 40, alto: 30 })
+})
+
 test('un JPG cortado o sin cuadro no tiene medidas', () => {
   // Cortado justo antes de las medidas del cuadro (0xFF 0xC0, largo, precisión, alto, ancho).
   const cuadro = FOTO_JPG.findIndex((byte, i) => byte === 0xff && FOTO_JPG[i + 1] === 0xc0)

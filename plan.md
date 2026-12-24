@@ -1384,7 +1384,7 @@ Lo que pidieron las revisiones (revisor-codigo y revisor-seguridad, 24/12):
 - [x] un JPG con tablas antes del cuadro lee las medidas del cuadro
 - [x] un JPG cortado o sin cuadro no tiene medidas
 - [x] una imagen que dice medir 0 píxeles de ancho o de alto no tiene medidas
-- [ ] lee si una foto JPG de celular está girada (orientación EXIF de 5 a 8)
+- [x] lee si una foto JPG de celular está girada (orientación EXIF de 5 a 8)
 - [ ] una firma girada va solo con un ancho que entra en el recuadro de pie o acostada,
       porque no se sabe si el conversor la endereza
 
