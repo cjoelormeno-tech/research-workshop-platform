@@ -1375,7 +1375,7 @@ Criterios de aceptación:
 - [x] el logo de la DJ va a 150 píxeles de ancho, para no ocupar la hoja
 - [x] el empaquetado lleva la letra Poppins a la DJ que se descarga
 - [x] los cinco datos del egresado van juntos, con menos espacio entre sí que los párrafos del Anexo 3 (ley de proximidad)
-- [ ] la DJ cabe en una hoja aun si el conversor deja márgenes de una pulgada: letra de 8,5 puntos
+- [x] la DJ cabe en una hoja aun si el conversor deja márgenes de una pulgada: letra de 8,5 puntos
 
 Demostración: armar en esta computadora la DJ de una egresada ficticia con una firma alta
 (foto vertical) y comprobar que el PDF tiene una sola hoja; luego, en la copia de prueba,

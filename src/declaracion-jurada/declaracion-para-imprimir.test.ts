@@ -151,8 +151,9 @@ test('la DJ usa la letra Poppins incrustada, con Arial de respaldo, en tamaño p
   assert.match(estilos, /font-weight: 700;\s*src: url\(data:font\/woff2;base64,d09GMgABBBBB\)/)
   const cuerpo = getComputedStyle(document.body)
   assert.equal(cuerpo.fontFamily, 'Poppins, Arial, sans-serif')
-  // 9 puntos (12 píxeles), para que el Anexo 3 quepa en una hoja con la firma (Joel, 24/12).
-  assert.equal(cuerpo.fontSize, '12px')
+  // 8,5 puntos (unos 11,3 píxeles), para que el Anexo 3 quepa en una hoja con la firma
+  // (Joel, 24/12) aun si el conversor deja márgenes de una pulgada.
+  assert.equal(cuerpo.fontSize, '11.3333px')
 })
 
 test('la DJ para imprimir lleva el logo arriba a la derecha, como imagen dentro del documento', () => {

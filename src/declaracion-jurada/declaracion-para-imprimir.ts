@@ -11,9 +11,9 @@ import type { MedidasDeLaImagen } from './medidas-de-la-imagen.ts'
 // La ciudad del Anexo 3, donde está USMP Virtual.
 const LUGAR = 'San Isidro'
 const ZONA_HORARIA_DE_LIMA = 'America/Lima'
-// Con 9 puntos (y los márgenes cortos de abajo) el Anexo 3 cabe en una hoja carta o A4
-// con la firma: se probó con una firma alta en el Chromium de las pruebas.
-const TAMANO_DE_LA_LETRA = '9pt'
+// Con 8,5 puntos (y los márgenes cortos de abajo) el Anexo 3 cabe en una hoja carta o A4
+// con la firma, aun con márgenes de una pulgada: se probó con una firma alta en Chromium.
+const TAMANO_DE_LA_LETRA = '8.5pt'
 // Unos 4 cm, como en los anexos. Sin alto, el logo conserva su proporción.
 const ANCHO_DEL_LOGO_EN_PIXELES = 150
 // Unos 5 × 2 cm: lo que deja la hoja para que la DJ quepa en una sola con la firma.
@@ -56,11 +56,13 @@ export function declaracionParaImprimir({
     <style>
       ${letraIncrustada(poppins)}
       body {
+        margin: 0;
         font-family: 'Poppins', Arial, sans-serif;
         font-size: ${TAMANO_DE_LA_LETRA};
-        line-height: 1.35;
+        line-height: 1.3;
       }
-      h1 { font-size: 1.25em; }
+      h1 { font-size: 1.25em; margin: 0.4em 0 0.8em; }
+      #cierre { margin-top: 0.6em; }
       p { margin: 0 0 0.5em; }
       ol, ul { margin: 0 0 0.6em; }
       #datos-del-egresado { margin-bottom: 0.8em; }
