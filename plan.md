@@ -1376,6 +1376,17 @@ Criterios de aceptación:
 - [x] el empaquetado lleva la letra Poppins a la DJ que se descarga
 - [x] los cinco datos del egresado van juntos, con menos espacio entre sí que los párrafos del Anexo 3 (ley de proximidad)
 - [x] la DJ cabe en una hoja aun si el conversor deja márgenes de una pulgada: letra de 8,5 puntos
+      (probado en Chromium; falta verlo en la copia de prueba)
+
+Lo que pidieron las revisiones (revisor-codigo y revisor-seguridad, 24/12):
+- [x] un archivo que no es PNG ni JPG no tiene medidas
+- [x] un PNG cortado antes de sus medidas no tiene medidas
+- [x] un JPG con tablas antes del cuadro lee las medidas del cuadro
+- [x] un JPG cortado o sin cuadro no tiene medidas
+- [ ] una imagen que dice medir 0 píxeles de ancho o de alto no tiene medidas
+- [ ] lee si una foto JPG de celular está girada (orientación EXIF de 5 a 8)
+- [ ] una firma girada va solo con un ancho que entra en el recuadro de pie o acostada,
+      porque no se sabe si el conversor la endereza
 
 Demostración: armar en esta computadora la DJ de una egresada ficticia con una firma alta
 (foto vertical) y comprobar que el PDF tiene una sola hoja; luego, en la copia de prueba,
