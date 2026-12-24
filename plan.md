@@ -2270,8 +2270,10 @@ Criterios de aceptación:
 - [x] el panel envía con cada inscrito la fecha en que se validó su pago
 - [x] el panel envía con cada egresado de "Con recibo emitido" el motivo y la fecha de su
       última captura no válida, si no subió otra
-- [ ] en "Inscritos", la columna "Validado el" muestra la fecha (en lugar de "Aviso") y el
-      mensaje de "Marcar válido" queda en la barra de arriba
+- [x] en "Inscritos", la columna "Validado el" muestra la fecha (en lugar de "Aviso") y el
+      mensaje de "Marcar válido" queda en la barra de arriba. Como lo arma la misma función,
+      el mensaje de toda acción que cambia al egresado de lista queda arriba con su nombre
+      (cambian ocho pruebas de H9 a H11, que lo esperaban en la fila nueva)
 - [ ] en "Con recibo emitido", el egresado con la captura rechazada muestra "Comprobante
       rechazado", el motivo y la fecha
 - [ ] los filtros por estado muestran solo esa lista y dicen cuántos hay en cada una

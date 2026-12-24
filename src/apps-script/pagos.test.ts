@@ -126,7 +126,8 @@ test('la página del panel lista a los pendientes y sube el recibo con su númer
       reciboVigente: '',
     },
   ])
-  assert.equal(textoDe(dom, 'mensaje-del-recibo-00000002'), 'El recibo quedó emitido.')
+  // H18: el mensaje queda arriba, con el nombre: el egresado ya pasó a otra lista.
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), 'Egresada Dos Ficticia: El recibo quedó emitido.')
   dom.window.close()
 })
 
@@ -335,7 +336,7 @@ test('la página del panel deja marcar válida la captura que vio el asistente',
   assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
     { documento: '00000005', idDelArchivo: 'id-de-la-captura-ficticia' },
   ])
-  assert.equal(textoDe(dom, 'mensaje-de-la-revision-00000005'), VALIDADO)
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), `Egresada Cinco Ficticia: ${VALIDADO}`)
   dom.window.close()
 })
 
@@ -426,7 +427,7 @@ test('la página del panel deja marcar no válida la captura con la lista de mot
       detalle: 'El depósito es de otra persona',
     },
   ])
-  assert.equal(textoDe(dom, 'mensaje-del-recibo-00000005'), AVISADO_PARA_OTRA_CAPTURA)
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), `Egresada Cinco Ficticia: ${AVISADO_PARA_OTRA_CAPTURA}`)
   dom.window.close()
 })
 
@@ -474,6 +475,7 @@ test('la página del panel lista a los inscritos, sin formulario', () => {
               preinscritoEl: '21 de diciembre de 2026',
               comprobante: { tipo: 'boleta' },
               numeroDeRecibo: 'B001-0000006',
+              validadoEl: '22 de diciembre de 2026',
             },
           ],
         }),
@@ -483,11 +485,49 @@ test('la página del panel lista a los inscritos, sin formulario', () => {
 
   assert.equal(document.querySelector<HTMLElement>('#inscritos')?.hidden, false)
   assert.equal(document.querySelector('#inscritos h2')?.textContent, 'Inscritos')
+  // H18: con la fecha de la validación ("Validado el").
   assert.deepEqual(filasDe(dom, 'inscritos'), [
-    ['00000006', 'Egresado Seis Ficticio', '21 de diciembre de 2026', 'Boleta', 'B001-0000006'],
+    ['00000006', 'Egresado Seis Ficticio', '21 de diciembre de 2026', 'Boleta', 'B001-0000006', '22 de diciembre de 2026'],
   ])
   assert.equal(document.querySelector('#inscritos form'), null)
   assert.equal(document.querySelector('#inscritos button'), null)
+  dom.window.close()
+})
+
+test('en "Inscritos", la columna "Validado el" muestra la fecha, y el mensaje de "Marcar válido" queda arriba con el nombre del egresado', () => {
+  // Joel (24/12, punto 7): la columna "Aviso" salía vacía al recargar la página.
+  let validado = false
+  const inscrito = {
+    documento: '00000005',
+    nombre: 'Egresada Cinco Ficticia',
+    preinscritoEl: '21 de diciembre de 2026',
+    comprobante: { tipo: 'boleta' },
+    numeroDeRecibo: 'B001-0000005',
+    validadoEl: '23 de diciembre de 2026',
+  }
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () =>
+        panelCon({
+          enRevision: validado ? [] : PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision,
+          inscritos: validado ? [inscrito] : [],
+        }),
+      marcarComprobanteValido: () => {
+        validado = true
+        return { marcado: true, mensaje: VALIDADO }
+      },
+    }),
+  )
+  const { document } = dom.window
+
+  document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!.click()
+
+  const titulos = [...document.querySelectorAll('#inscritos th')].map((titulo) => titulo.textContent)
+  assert.equal(titulos.at(-1), 'Validado el')
+  assert.deepEqual(filasDe(dom, 'inscritos'), [
+    ['00000005', 'Egresada Cinco Ficticia', '21 de diciembre de 2026', 'Boleta', 'B001-0000005', '23 de diciembre de 2026'],
+  ])
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), `Egresada Cinco Ficticia: ${VALIDADO}`)
   dom.window.close()
 })
 
@@ -523,7 +563,7 @@ test('tras marcar válido o no válido, el egresado cambia de lista con el mensa
 
   assert.deepEqual(filasDe(alValidar, 'en-revision'), [])
   assert.equal(filasDe(alValidar, 'inscritos').length, 1)
-  assert.equal(textoDe(alValidar, 'mensaje-de-la-revision-00000005'), VALIDADO)
+  assert.equal(textoDe(alValidar, 'mensaje-del-panel'), `Egresada Cinco Ficticia: ${VALIDADO}`)
   alValidar.window.close()
 
   resultado = 'en revisión'
@@ -535,7 +575,10 @@ test('tras marcar válido o no válido, el egresado cambia de lista con el mensa
 
   assert.deepEqual(filasDe(alRechazar, 'en-revision'), [])
   assert.equal(filasDe(alRechazar, 'con-recibo').length, 1)
-  assert.equal(textoDe(alRechazar, 'mensaje-del-recibo-00000005'), AVISADO_PARA_OTRA_CAPTURA)
+  assert.equal(
+    textoDe(alRechazar, 'mensaje-del-panel'),
+    `Egresada Cinco Ficticia: ${AVISADO_PARA_OTRA_CAPTURA}`,
+  )
   alRechazar.window.close()
 })
 
@@ -566,7 +609,7 @@ test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mens
   assert.deepEqual(filasDe(dom, 'con-recibo'), [
     ['00000001', 'Egresado Uno Ficticio', '21 de diciembre de 2026', 'Boleta', 'B001-0000001'],
   ])
-  assert.equal(textoDe(dom, 'mensaje-del-recibo-00000001'), 'El recibo quedó emitido.')
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), 'Egresado Uno Ficticio: El recibo quedó emitido.')
   dom.window.close()
 })
 
@@ -593,7 +636,10 @@ test('la página del panel deja marcar "con deuda" con la captura desde la lista
   assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
     { documento: '00000001', contenido: enBase64(CAPTURA_DE_LA_DEUDA) },
   ])
-  assert.equal(textoDe(dom, 'mensaje-de-la-deuda-00000001'), 'Le avisamos al egresado de su deuda.')
+  assert.equal(
+    textoDe(dom, 'mensaje-del-panel'),
+    'Egresado Uno Ficticio: Le avisamos al egresado de su deuda.',
+  )
   dom.window.close()
 })
 
@@ -818,8 +864,8 @@ test('la página del panel lista a los egresados con deuda y deja marcarlos "sin
 
   assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [{ documento: '00000004' }])
   assert.equal(
-    textoDe(dom, 'mensaje-de-la-deuda-00000004'),
-    'El egresado volvió a la lista de pendientes de recibo.',
+    textoDe(dom, 'mensaje-del-panel'),
+    'Egresado Cuatro Ficticio: El egresado volvió a la lista de pendientes de recibo.',
   )
   dom.window.close()
 })
@@ -851,15 +897,18 @@ test('tras marcar "con deuda" o "sin deuda", el egresado cambia de lista con el 
   await esperarHasta(() => filasDe(dom, 'con-deuda').length === 1)
 
   assert.deepEqual(filasDe(dom, 'pendientes'), [])
-  assert.equal(textoDe(dom, 'mensaje-de-la-deuda-00000001'), 'Le avisamos al egresado de su deuda.')
+  assert.equal(
+    textoDe(dom, 'mensaje-del-panel'),
+    'Egresado Uno Ficticio: Le avisamos al egresado de su deuda.',
+  )
 
   document.querySelector<HTMLButtonElement>('#marcar-sin-deuda-00000001')!.click()
 
   assert.deepEqual(filasDe(dom, 'con-deuda'), [])
   assert.equal(filasDe(dom, 'pendientes').length, 1)
   assert.equal(
-    textoDe(dom, 'mensaje-de-la-deuda-00000001'),
-    'El egresado volvió a la lista de pendientes de recibo.',
+    textoDe(dom, 'mensaje-del-panel'),
+    'Egresado Uno Ficticio: El egresado volvió a la lista de pendientes de recibo.',
   )
   dom.window.close()
 })

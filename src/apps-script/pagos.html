@@ -167,7 +167,7 @@
               <th>Preinscrito el</th>
               <th>Comprobante</th>
               <th>Recibo</th>
-              <th>Aviso</th>
+              <th>Validado el</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -223,7 +223,7 @@
       // El recibo que el asistente emitió en SAP, con su número.
       // reciboVigente es el número que ve el asistente (vacío si está pendiente): el servidor
       // no sube nada si otro asistente lo cambió mientras tanto.
-      function formularioDelRecibo(documento, reciboVigente, textoDelBoton) {
+      function formularioDelRecibo(documento, nombre, reciboVigente, textoDelBoton) {
         const formulario = document.createElement('form')
         formulario.id = 'formulario-del-recibo-' + documento
         const [etiquetaDelNumero, numero] = campo(
@@ -266,7 +266,7 @@
                 boton.disabled = false
                 if (!respuesta.subido) return
                 // Ya emitido, el egresado pasa a "Con recibo emitido".
-                recargarConElMensaje('mensaje-del-recibo-' + documento, respuesta.mensaje)
+                recargarConElMensaje(nombre, respuesta.mensaje)
               })
               .withFailureHandler(() => {
                 mensaje.textContent =
@@ -287,7 +287,7 @@
 
       // H9b: si el asistente encuentra una deuda en SAP, la marca con la captura y el
       // egresado recibe el aviso.
-      function formularioDeLaDeuda(documento) {
+      function formularioDeLaDeuda(documento, nombre) {
         const formulario = document.createElement('form')
         formulario.id = 'formulario-de-la-deuda-' + documento
         const [etiqueta, archivo] = campo(
@@ -318,7 +318,7 @@
                 boton.disabled = false
                 if (!respuesta.marcado) return
                 // Marcado, el egresado pasa a "Con deuda".
-                recargarConElMensaje('mensaje-de-la-deuda-' + documento, respuesta.mensaje)
+                recargarConElMensaje(nombre, respuesta.mensaje)
               })
               .withFailureHandler(() => {
                 mensaje.textContent =
@@ -337,10 +337,10 @@
         return formulario
       }
 
-      function celdaDeLaDeuda(documento) {
+      function celdaDeLaDeuda(pendiente) {
         const td = document.createElement('td')
         td.className = 'accion'
-        td.append(formularioDeLaDeuda(documento))
+        td.append(formularioDeLaDeuda(pendiente.documento, pendiente.nombre))
         return td
       }
 
@@ -359,7 +359,7 @@
               boton.disabled = false
               if (!respuesta.marcado) return
               // Vuelve a la lista de pendientes.
-              recargarConElMensaje('mensaje-de-la-deuda-' + preinscrito.documento, respuesta.mensaje)
+              recargarConElMensaje(preinscrito.nombre, respuesta.mensaje)
             })
             .withFailureHandler(() => {
               mensaje.textContent =
@@ -428,7 +428,7 @@
               boton.disabled = false
               if (!respuesta.marcado) return
               // Validado, el egresado pasa a "Inscritos".
-              recargarConElMensaje(mensaje.id, respuesta.mensaje)
+              recargarConElMensaje(enRevision.nombre, respuesta.mensaje)
             })
             .withFailureHandler(() => {
               mensaje.textContent =
@@ -492,7 +492,7 @@
               boton.disabled = false
               if (!respuesta.marcado) return
               // Vuelve a "Con recibo emitido" hasta que suba otra captura.
-              recargarConElMensaje('mensaje-del-recibo-' + enRevision.documento, respuesta.mensaje)
+              recargarConElMensaje(enRevision.nombre, respuesta.mensaje)
             })
             .withFailureHandler(() => {
               mensaje.textContent =
@@ -524,7 +524,12 @@
         const recibo = document.createElement('td')
         recibo.className = 'accion'
         recibo.append(
-          formularioDelRecibo(preinscrito.documento, preinscrito.numeroDeRecibo || '', textoDelBoton),
+          formularioDelRecibo(
+            preinscrito.documento,
+            preinscrito.nombre,
+            preinscrito.numeroDeRecibo || '',
+            textoDelBoton,
+          ),
         )
         fila.append(...celdasDelPreinscrito(preinscrito), ...celdasDelRecibo, recibo)
         return fila
@@ -535,11 +540,11 @@
         seccion.hidden = false
       }
 
-      // Tras una acción, el egresado cambia de lista: el mensaje sigue a la vista en su nueva
-      // fila.
-      function recargarConElMensaje(idDelMensaje, mensaje) {
+      // Tras una acción, el egresado cambia de lista: el mensaje queda arriba, con su nombre
+      // (H18: la columna "Aviso" de Inscritos salía vacía al recargar).
+      function recargarConElMensaje(nombre, mensaje) {
         cargarPanel(() => {
-          document.getElementById(idDelMensaje).textContent = mensaje
+          mensajeDelPanel.textContent = [nombre, mensaje].filter(Boolean).join(': ')
         })
       }
 
@@ -555,7 +560,7 @@
               seccionDePendientes,
               respuesta.pendientes.map((pendiente) => {
                 const fila = filaDelPreinscrito(pendiente, [], 'Subir recibo')
-                fila.append(celdaDeLaDeuda(pendiente.documento))
+                fila.append(celdaDeLaDeuda(pendiente))
                 return fila
               }),
             )
@@ -581,16 +586,16 @@
               }),
             )
             mostrarLista(seccionConDeuda, respuesta.conDeuda.map(filaConDeuda))
-            // H11: con el pago validado, sin acciones.
+            // H11: con el pago validado, sin acciones. H18: con la fecha de la validación.
             mostrarLista(
               seccionDeInscritos,
               respuesta.inscritos.map((inscrito) => {
-                // Recién validado, aquí sigue a la vista el mensaje de "Marcar válido".
-                const aviso = document.createElement('td')
-                aviso.className = 'accion'
-                aviso.append(mensajeDeEstado('mensaje-de-la-revision-' + inscrito.documento))
                 const fila = document.createElement('tr')
-                fila.append(...celdasDelPreinscrito(inscrito), celda(inscrito.numeroDeRecibo), aviso)
+                fila.append(
+                  ...celdasDelPreinscrito(inscrito),
+                  celda(inscrito.numeroDeRecibo),
+                  celda(inscrito.validadoEl),
+                )
                 return fila
               }),
             )
