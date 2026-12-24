@@ -9,6 +9,7 @@ import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import {
   abrirDatosActualizados,
   abrirPreinscripciones,
+  agregarFilaComoTexto,
   esTextoCorto,
   leerEgresadosAlDia,
   LONGITUD_MAXIMA_DE_UN_DATO_DE_CONTACTO,
@@ -80,7 +81,8 @@ function confirmarConLaSesion(solicitud: SolicitudDeConfirmacion): RespuestaDeCo
   if (!revision.valido) return { confirmado: false, mensaje: revision.mensaje }
   if (Object.keys(revision.cambios).length > 0) {
     const [titulos = []] = pestanaDeDatosActualizados.getDataRange().getValues()
-    pestanaDeDatosActualizados.appendRow(
+    agregarFilaComoTexto(
+      pestanaDeDatosActualizados,
       filaDeDatosActualizados(titulos, documento, new Date(), revision.cambios),
     )
   }

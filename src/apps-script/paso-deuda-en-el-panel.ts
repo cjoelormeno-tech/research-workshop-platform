@@ -10,6 +10,7 @@ import {
   abrirDeudas,
   abrirPreinscripciones,
   abrirRecibos,
+  agregarFilaComoTexto,
   egresadoAlDia,
   conElCandado,
 } from './compartido.ts'
@@ -90,7 +91,7 @@ export function marcarSinDeuda(datos: unknown): RespuestaDeLaMarca {
     }
     const [titulos = []] = deudas.getDataRange().getValues()
     const marca = { documento, tieneDeuda: false, idDeLaCaptura: '', fecha: new Date(), cuenta }
-    deudas.appendRow(filaDeLaDeuda(titulos, marca))
+    agregarFilaComoTexto(deudas, filaDeLaDeuda(titulos, marca))
     return { marcado: true, mensaje: 'El egresado volvió a la lista de pendientes de recibo.' }
   })
 }
@@ -136,7 +137,7 @@ function avisarDeLaDeuda(
     fecha: new Date(),
     cuenta,
   }
-  deudas.appendRow(filaDeLaDeuda(titulos, marca))
+  agregarFilaComoTexto(deudas, filaDeLaDeuda(titulos, marca))
   return { marcado: true, mensaje: 'Le avisamos al egresado de su deuda.' }
 }
 

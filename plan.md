@@ -755,7 +755,8 @@ Antes de publicar (no entra en esta historia):
   como 001234567 en el número 1234567: sus correcciones se aplicarían a otra persona.
   Agregar una protección en el código que no escriba si esas columnas no tienen formato de
   texto, y probarlo en la copia con un carné ficticio con ceros a la izquierda (hallazgo de
-  revisor-seguridad).
+  revisor-seguridad). (24/12: el formato no basta, porque `appendRow` no lo respeta; lo
+  resolvió el arreglo "guardar los documentos como texto", que no depende del formato.)
 - Limitar cuántas veces se pueden confirmar datos en una misma sesión (por ejemplo, 5),
   para que nadie llene la pestaña ni vuelva lenta la app (revisor-seguridad).
 - Proteger la pestaña "Datos actualizados" para que solo la edite la cuenta dueña de la
@@ -777,7 +778,8 @@ Antes de publicar (no entra en esta historia):
 - Comprobar en la copia que un celular con código de país (+51...) se guarda con el signo
   "+" en "Datos actualizados". Al escribir "+51..." con la API de Sheets en una columna con
   formato de texto, Sheets lo tomó como una fórmula y mostró el número sin el "+" (13/12).
-  Si `appendRow` hace lo mismo, guardar ese dato de forma que quede como texto.
+  Si `appendRow` hace lo mismo, guardar ese dato de forma que quede como texto. (24/12:
+  resuelto con el arreglo "guardar los documentos como texto"; falta verlo en la copia.)
 
 Demostración: en la copia de prueba, entrar con un egresado ficticio, cambiar su correo, ver
 la fila nueva en "Datos actualizados" y, al volver a entrar, el correo nuevo oculto.
@@ -1331,6 +1333,40 @@ Antes de publicar (no entra en esta historia):
 Demostración: en la copia de prueba, subir un documento ficticio en PDF de dos páginas y
 una firma, descargar la DJ y ver en Drive el PDF con la DJ en la hoja 1 y las dos caras en
 la hoja 2; luego repetir con una foto del documento.
+
+## Arreglo actual: guardar los documentos como texto (prueba completa del 24/12)
+
+En la prueba completa, el documento 00000001 quedó como el número 1 en "Datos
+actualizados", "Declaraciones juradas", "Documentos subidos" y "Preinscripciones", aunque
+esas columnas tenían formato de texto sin formato. `appendRow` interpreta cada valor como
+si se escribiera a mano y deja la fila nueva sin ese formato. Con un DNI de 8 dígitos la
+app repone los ceros al leer, pero un carné 001234567 queda 1234567, se lee como 01234567
+y la app no encuentra sus pasos (o los confunde con los del DNI 01234567). También se
+perdería el "+" de un celular con código de país, y un texto que empiece con "=" sería una
+fórmula.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+- [x] un egresado con carné con ceros a la izquierda confirma su preinscripción y, al
+      volver a entrar, la ve confirmada (prueba a nivel de la app)
+- [x] "Preinscripciones" guarda el documento 00000000 como texto, con sus ceros (la más
+      pequeña; el doble de Sheets guarda como número un texto que parece número, como
+      `appendRow`, salvo que empiece con apóstrofo). La cubre la prueba que ya existía de
+      la boleta: con el doble fiel falló, junto con otras 16 que anotan filas, y pasan con
+      el arreglo.
+
+Arreglo: todas las filas que agrega la app pasan por `agregarFilaComoTexto`, que pone un
+apóstrofo delante de cada texto. Comprobado con la API de Sheets en una hoja temporal
+(24/12), que interpreta los valores como si se escribieran a mano: `00000001` queda 1 y
+`'00000001` queda el texto 00000001; `+51...` queda un número y `'+51...` el texto con el
+"+"; `'=1+1` queda texto, no fórmula; un apóstrofo solo deja la celda vacía. Lo mismo en
+columnas con formato de texto sin formato: el apóstrofo no queda en el valor. Falta verlo
+con `appendRow` en la copia de prueba cuando se suba esta versión.
+
+Pendiente que dejó la revisión de seguridad (ya existía antes del arreglo): si alguien
+escribe a mano en "Deudas" un carné con ceros a la izquierda en una columna sin formato de
+texto, Sheets lo guarda como número y la app lo lee como otro documento (relleno hasta 8
+dígitos). Conviene tratar un ID numérico en "Deudas" como error de configuración, como ya
+se hace en "Accesos", y pedir en el README formato de texto para esa columna.
 
 ## Próximas historias (por prioridad)
 

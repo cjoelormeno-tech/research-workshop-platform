@@ -118,6 +118,18 @@ export function exigirHoraDeLima(pestana: GoogleAppsScript.Spreadsheet.Sheet): v
   }
 }
 
+// appendRow toma cada texto como si se escribiera a mano y no respeta el formato de texto de
+// la columna (prueba completa del 24/12: 00000001 quedó como el número 1). Un carné
+// 001234567 se leería como 01234567, un "+51..." perdería el "+" y lo que empieza con "="
+// sería una fórmula. El apóstrofo inicial obliga a Sheets a guardarlo como texto y no queda
+// en el valor.
+export function agregarFilaComoTexto(
+  pestana: GoogleAppsScript.Spreadsheet.Sheet,
+  fila: readonly unknown[],
+): void {
+  pestana.appendRow(fila.map((valor) => (typeof valor === 'string' ? `'${valor}` : valor)))
+}
+
 export function esTextoCorto(
   valor: unknown,
   longitudMaxima = LONGITUD_MAXIMA_DE_UN_DATO,

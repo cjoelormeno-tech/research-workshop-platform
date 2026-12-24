@@ -19,6 +19,7 @@ import {
   abrirPreinscripciones,
   abrirRecibos,
   abrirValidacionesDePago,
+  agregarFilaComoTexto,
   egresadoAlDia,
   conElCandado,
   esTextoCorto,
@@ -203,7 +204,8 @@ function emitirRecibo(
     return { subido: false, mensaje: MENSAJE_CORREO_SIN_ENVIAR }
   }
   const [titulos = []] = recibos.getDataRange().getValues()
-  recibos.appendRow(
+  agregarFilaComoTexto(
+    recibos,
     filaDelRecibo(titulos, {
       documento: recibo.documento,
       numeroDeRecibo: recibo.numeroDeRecibo,

@@ -12,6 +12,7 @@ import type { CualDocumento, Formato } from '../subir-documentos/revisar-archivo
 import {
   abrirPestana,
   abrirPreinscripciones,
+  agregarFilaComoTexto,
   conElCandado,
   esTextoCorto,
   exigirHoraDeLima,
@@ -155,7 +156,10 @@ export function guardarEnLugarDelAnterior(
     const nombre = nombreDelArchivo(cual, formato, Utilities.getUuid())
     const archivo = carpeta.createFile(Utilities.newBlob(bytes, TIPOS_MIME[formato], nombre))
     try {
-      pestana.appendRow(filaDelDocumentoSubido(titulos, documento, cual, archivo.getId(), new Date()))
+      agregarFilaComoTexto(
+        pestana,
+        filaDelDocumentoSubido(titulos, documento, cual, archivo.getId(), new Date()),
+      )
     } catch (error) {
       // Sin su fila, nadie sabría de quién es el archivo: no se deja en la carpeta.
       archivo.setTrashed(true)

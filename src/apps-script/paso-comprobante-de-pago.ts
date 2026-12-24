@@ -9,6 +9,7 @@ import {
   abrirComprobantesDePago,
   abrirRecibos,
   abrirValidacionesDePago,
+  agregarFilaComoTexto,
   egresadoAlDia,
   conElCandado,
   PROPIEDAD_CORREO_PAGOS,
@@ -141,7 +142,8 @@ function guardarSiNoHayOtro(
   const archivo = carpeta.createFile(comprobante.captura)
   const [titulos = []] = comprobantes.getDataRange().getValues()
   try {
-    comprobantes.appendRow(
+    agregarFilaComoTexto(
+      comprobantes,
       filaDelComprobanteDePago(titulos, {
         documento: comprobante.documento,
         numeroDeRecibo,
