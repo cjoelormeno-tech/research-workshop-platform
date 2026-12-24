@@ -35,6 +35,18 @@ test('al ingresar, aparece el aviso "procesando" hasta que responde el servidor'
   dom.window.close()
 })
 
+test('al ingresar, el aviso de "procesando" se va también si falla la conexión', () => {
+  const servidor = servidorQueTarda('ingresarALaApp')
+  const dom = abrirPaginaConServidor(servidor.run)
+
+  ingresar(dom, '00000000', '15/03/1990')
+  servidor.llamadas[0]?.fallar(new Error('sin conexión'))
+
+  // Si quedara puesto, taparía la página y el enlace de WhatsApp que el mensaje recomienda.
+  assert.equal(avisoDeProcesando(dom), undefined)
+  dom.window.close()
+})
+
 test('cada paso muestra el aviso "procesando" hasta que responde el servidor, también si falla la conexión', () => {
   const servidor = servidorQueTarda('confirmarDatos', { ingresarALaApp: () => BIENVENIDA })
   const dom = abrirPaginaConServidor(servidor.run)

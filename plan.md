@@ -1421,6 +1421,20 @@ Criterios de aceptación:
       interpretar HTML" buscaban cualquier imagen en la página; ahora buscan la del ataque
       (`img[onerror]`), porque el logo es una imagen legítima.
 
+De las revisiones (revisor-codigo y revisor-seguridad, 24/12; sin críticos). Las marcadas
+"respaldo" cubren código que ya funciona: se verifica que fallen quitando la línea que
+protegen.
+- [x] (respaldo) al ingresar, el aviso de "procesando" se va también si falla la conexión
+- [ ] (respaldo) "Terminar" deja vacíos los campos que escribió el egresado (sus datos y la
+      factura) y no deja a la vista el enlace de cambio de correo o celular
+- [ ] "Terminar" deja el recibo como al inicio: con boleta y sin los campos de factura a la
+      vista
+- [ ] si la sesión vence, la página borra lo del egresado antes de volver al ingreso (quien
+      entre después no ve su RUC ni su razón social)
+- [ ] "Terminar" se despide y borra todo aunque la llamada para cerrar la sesión falle al
+      instante
+- [ ] (respaldo) un preinscrito que espera su recibo ve "Terminar" como botón principal
+
 Demostración: recorrer en Chromium a 360 px y en escritorio el ingreso, los datos, la DJ,
 los documentos, la preinscripción y "Terminar"; luego, en la copia de prueba.
 
