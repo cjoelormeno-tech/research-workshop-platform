@@ -41,14 +41,26 @@ test('escribe la fecha en palabras: "San Isidro, 21 de diciembre de 2026", en ho
   assert.equal(lugarYFecha(fecha), 'San Isidro, 21 de diciembre de 2026')
 })
 
-test('la DJ para imprimir lleva el nombre, el documento, la maestría, el correo y el celular completos', () => {
+// Las líneas de los datos del egresado, como se leen.
+function lineasDeLosDatos(html: string): string[] {
+  const { document } = new JSDOM(html).window
+  return [...document.querySelectorAll('#datos-del-egresado p')].map((linea) =>
+    (linea.textContent ?? '').replace(/\s+/g, ' ').trim(),
+  )
+}
+
+test('la DJ para imprimir lleva el nombre, el documento, la maestría, el correo y el celular completos, en líneas', () => {
   const html = imprimir()
 
-  // En pantalla se ven en parte ocultos; el PDF los lleva completos.
-  assert.match(
-    textoDe(html),
-    /Yo, Egresada de Prueba Ficticia Inventada, identificado\(a\) con documento N\.º 00000789, egresado\(a\) de la Maestría en Solución de Conflictos, con correo electrónico egresada@example\.com y teléfono 900000123\./,
-  )
+  // En pantalla se ven en parte ocultos; el PDF los lleva completos. Una línea por dato, en
+  // el orden del Anexo 3 (Joel, 24/12); "Dirección" es el correo (Joel, 13/12).
+  assert.deepEqual(lineasDeLosDatos(html), [
+    'Yo, Egresada de Prueba Ficticia Inventada',
+    'Identificado(a) con documento N.º 00000789',
+    'Egresado(a) de la Maestría en Solución de Conflictos',
+    'Correo electrónico: egresada@example.com',
+    'Teléfono: 900000123',
+  ])
 })
 
 test('la DJ para imprimir lleva el título y las once declaraciones del Anexo 3, las mismas de la página', () => {
@@ -115,5 +127,5 @@ test('los datos del egresado no cambian el documento: "<", "&" y las comillas se
   const { document } = new JSDOM(html).window
   assert.equal(document.querySelectorAll('img').length, 1)
   assert.equal(document.querySelector('#firma img')?.hasAttribute('title'), false)
-  assert.match(textoDe(html), /Yo, Ana <img src="x"> & Lu D'Ángelo Inventada,/)
+  assert.equal(lineasDeLosDatos(html)[0], `Yo, Ana <img src="x"> & Lu D'Ángelo Inventada`)
 })

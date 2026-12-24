@@ -197,9 +197,10 @@ test('descargarDeclaracion arma la DJ con la firma vigente y los datos que el eg
 
   const html = htmlDelPdf(google.archivosEnDrive[3]?.bytes ?? [])
   const { document } = new JSDOM(html).window
+  // Una línea por dato, en el orden del Anexo 3 (H16).
   assert.match(
-    document.body.textContent?.replace(/\s+/g, ' ') ?? '',
-    /Yo, Egresada de Prueba Ficticia Corregida, identificado\(a\) con documento N\.º 00000000, .* con correo electrónico egresada@example\.com y teléfono 900000456\./,
+    document.getElementById('datos-del-egresado')?.textContent?.replace(/\s+/g, ' ') ?? '',
+    /Yo, Egresada de Prueba Ficticia Corregida Identificado\(a\) con documento N\.º 00000000 .* Correo electrónico: egresada@example\.com Teléfono: 900000456/,
   )
   assert.equal(
     document.querySelector('#firma img')?.getAttribute('src'),

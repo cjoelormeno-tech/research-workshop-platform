@@ -43,12 +43,13 @@ export function declaracionParaImprimir({
   <body>
     ${logo ? imagenDelLogo(logo) : ''}
     <h1 style="text-align: center">DECLARACIÓN JURADA DE PARTICIPACIÓN DEL TALLER DE INVESTIGACIÓN</h1>
-    <p>
-      Yo, ${comoTexto(nombreCompleto(egresado))}, identificado(a) con documento N.º
-      ${comoTexto(egresado.documento)}, egresado(a) de la ${NOMBRE_DEL_PROGRAMA_DEL_PILOTO}, con
-      correo electrónico ${comoTexto(egresado.correoPersonal)} y teléfono
-      ${comoTexto(egresado.celular)}.
-    </p>
+    <div id="datos-del-egresado">
+      <p>Yo, ${comoTexto(nombreCompleto(egresado))}</p>
+      <p>Identificado(a) con documento N.º ${comoTexto(egresado.documento)}</p>
+      <p>Egresado(a) de la ${NOMBRE_DEL_PROGRAMA_DEL_PILOTO}</p>
+      <p>Correo electrónico: ${comoTexto(egresado.correoPersonal)}</p>
+      <p>Teléfono: ${comoTexto(egresado.celular)}</p>
+    </div>
     ${DECLARACIONES_DEL_ANEXO_3}
     <p>Atentamente,</p>
     <p>${lugarYFecha(fecha)}</p>
