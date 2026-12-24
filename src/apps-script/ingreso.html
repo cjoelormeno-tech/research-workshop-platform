@@ -401,6 +401,8 @@
             boton.disabled = false
             if (resultado.sesion) {
               sesion = resultado.sesion
+              // Ya preinscrito, no le quedan pasos (o solo subir su comprobante): puede terminar.
+              botonTerminar.hidden = !resultado.preinscrito
               // El documento y la fecha son la llave del egresado: en una computadora
               // compartida no deben quedar escritos para quien llegue después.
               formulario.reset()

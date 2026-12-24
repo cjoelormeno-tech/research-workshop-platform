@@ -1399,7 +1399,7 @@ Criterios de aceptación:
 - [x] mientras le quedan pasos (datos, DJ y documentos), el egresado no ve "Terminar"
 - [x] al confirmar la preinscripción, aparece "Terminar" (la cubre la prueba de H8 del
       botón "Terminar", que lo espera visible después de pedir el recibo)
-- [ ] al volver a entrar ya preinscrito, aparece "Terminar"
+- [x] al volver a entrar ya preinscrito, aparece "Terminar"
 - [ ] "Terminar" cierra la sesión y muestra una pantalla de agradecimiento sin datos del
       egresado
 - [ ] "Volver al inicio" deja el ingreso vacío, listo para otra persona

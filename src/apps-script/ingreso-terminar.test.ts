@@ -8,8 +8,10 @@ import type { JSDOM } from 'jsdom'
 import {
   abrirPaginaConServidor,
   aceptar,
+  BIENVENIDA,
   confirmar,
   ingresar,
+  servidorEnMemoria,
   servidorHastaLosDocumentos,
 } from '../test/pagina-de-ingreso.ts'
 
@@ -30,5 +32,18 @@ test('mientras le quedan pasos (datos, DJ y documentos), el egresado no ve "Term
     { enSusDatos, enLaDeclaracion, enLosDocumentos: seVeTerminar(dom) },
     { enSusDatos: false, enLaDeclaracion: false, enLosDocumentos: false },
   )
+  dom.window.close()
+})
+
+test('al volver a entrar ya preinscrito, aparece "Terminar"', () => {
+  // Con el recibo por llegar, el comprobante en revisión o ya inscrito: ya no tiene pasos
+  // en esta visita, o solo subir la captura de su pago.
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({ ingresarALaApp: () => ({ ...BIENVENIDA, preinscrito: true }) }),
+  )
+
+  ingresar(dom, '00000000', '15/03/1990')
+
+  assert.equal(seVeTerminar(dom), true)
   dom.window.close()
 })
