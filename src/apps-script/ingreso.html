@@ -306,6 +306,7 @@
       const formularioDelComprobante = document.getElementById('formulario-de-comprobante-de-pago')
       const mensajeDelComprobante = document.getElementById('mensaje-de-comprobante-de-pago')
       const botonTerminar = document.getElementById('terminar')
+      const seccionDeAgradecimiento = document.getElementById('agradecimiento')
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -406,7 +407,13 @@
         sesion = null
         ocultarLosPasos()
         borrarLoDelEgresado()
-        document.getElementById('agradecimiento').hidden = false
+        seccionDeAgradecimiento.hidden = false
+      })
+
+      // Vacío, listo para otra persona: borrarLoDelEgresado ya limpió el ingreso.
+      document.getElementById('volver-al-inicio').addEventListener('click', () => {
+        seccionDeAgradecimiento.hidden = true
+        formulario.hidden = false
       })
 
       formulario.addEventListener('submit', (evento) => {

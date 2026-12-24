@@ -1402,7 +1402,7 @@ Criterios de aceptación:
 - [x] al volver a entrar ya preinscrito, aparece "Terminar"
 - [x] "Terminar" cierra la sesión y muestra una pantalla de agradecimiento sin datos del
       egresado (cambia la prueba de H8 del botón "Terminar", que volvía al ingreso)
-- [ ] "Volver al inicio" deja el ingreso vacío, listo para otra persona
+- [x] "Volver al inicio" deja el ingreso vacío, listo para otra persona
 - [ ] ya preinscrito, el cambio de correo o celular es un enlace pequeño arriba y el
       formulario aparece al pulsarlo
 - [ ] al ingresar, aparece el aviso "procesando" hasta que responde el servidor

@@ -13,6 +13,8 @@ import {
   ingresar,
   servidorEnMemoria,
   servidorHastaLosDocumentos,
+  textoDe,
+  valorDe,
 } from '../test/pagina-de-ingreso.ts'
 
 function seVeTerminar(dom: JSDOM): boolean {
@@ -45,5 +47,26 @@ test('al volver a entrar ya preinscrito, aparece "Terminar"', () => {
   ingresar(dom, '00000000', '15/03/1990')
 
   assert.equal(seVeTerminar(dom), true)
+  dom.window.close()
+})
+
+test('"Volver al inicio" deja el ingreso vacío, listo para otra persona', () => {
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => ({ ...BIENVENIDA, preinscrito: true }),
+      cerrarSesion: () => ({ cerrado: true }),
+    }),
+  )
+  const { document } = dom.window
+  ingresar(dom, '00000000', '15/03/1990')
+  document.querySelector<HTMLButtonElement>('#terminar')?.click()
+
+  document.querySelector<HTMLButtonElement>('#volver-al-inicio')?.click()
+
+  const ingreso = document.querySelector<HTMLFormElement>('#formulario-de-ingreso')
+  assert.equal(document.querySelector<HTMLElement>('#agradecimiento')?.hidden, true)
+  assert.equal(ingreso?.hidden, false)
+  assert.deepEqual([valorDe(dom, 'documento'), valorDe(dom, 'fecha-de-nacimiento')], ['', ''])
+  assert.equal(textoDe(dom, 'mensaje'), '')
   dom.window.close()
 })
