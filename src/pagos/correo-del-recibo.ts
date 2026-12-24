@@ -1,9 +1,13 @@
 // El correo del recibo (borrador B2, aprobado por Joel el 19/12, P15), con las formas de
 // pago de P10. El recibo y la guía de pagos van adjuntos.
-import { BOTON_DE_WHATSAPP, correoConParrafos, ENLACE_DE_WHATSAPP } from '../correos/correo.ts'
+import {
+  BOTON_DE_WHATSAPP,
+  botonDelCorreo,
+  correoConParrafos,
+  ENLACE_DE_WHATSAPP,
+} from '../correos/correo.ts'
 import type { Correo } from '../correos/correo.ts'
 import type { FechasEnPalabras } from '../calendario/fecha-en-palabras.ts'
-import { comoTexto } from '../html/como-texto.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 import { COSTO_DEL_TALLER } from '../preinscripcion/costo-del-taller.ts'
 
@@ -17,10 +21,7 @@ export function correoDelRecibo(
   urlDeLaApp: string,
   reemplazaAlAnterior: boolean,
 ): Correo {
-  const botonParaSubir =
-    `<p><a href="${comoTexto(urlDeLaApp)}" style="display:inline-block;padding:10px 18px;` +
-    'background:#bc1714;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold">' +
-    'Subir mi comprobante</a></p>'
+  const botonParaSubir = botonDelCorreo(urlDeLaApp, 'Subir mi comprobante')
   return correoConParrafos({
     to: correoPersonal,
     subject: ASUNTO,

@@ -2355,8 +2355,8 @@ de prueba con la cuenta de Pagos.
   antes de que H11 agregue otro formulario.
 - (H9b, revisión) `pagos@usmpvirtual.edu.pe` está escrito en el correo B3 y en el aviso de
   H2: dejarlo en una constante si aparece una tercera vez. (H11: ya aparece en el T3.)
-- (H11, revisión) El botón rojo ya está en tres correos (recibo, aviso a Pagos y B4):
-  extraer `botonDelCorreo(url, texto)`.
+- (Hecho en H18, con la nota de H10 de arriba) El botón rojo ya está en tres correos
+  (recibo, aviso a Pagos y B4): extraer `botonDelCorreo(url, texto)`.
 - (H11, revisión) `pagos.html` copia la lista de motivos de `motivo-no-valido.ts` (y el
   largo de 200): que `abrirPanelDePagos` se los entregue a la página.
 - (H11, revisión) `marcarComprobanteValido` y `marcarComprobanteNoValido` repiten el

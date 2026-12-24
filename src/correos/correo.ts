@@ -10,6 +10,15 @@ export const BOTON_DE_WHATSAPP =
   'background:#25d366;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold">' +
   'Escríbenos por WhatsApp</a></p>'
 
+// El botón rojo de la marca que lleva a la app o al panel (H8 en adelante).
+export function botonDelCorreo(url: string, texto: string): string {
+  return (
+    `<p><a href="${comoTexto(url)}" style="display:inline-block;padding:10px 18px;` +
+    'background:#bc1714;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold">' +
+    `${comoTexto(texto)}</a></p>`
+  )
+}
+
 // Como lo recibe MailApp.sendEmail(mensaje). body es el mismo texto, para los programas de
 // correo que no muestran HTML.
 export type Correo = {
