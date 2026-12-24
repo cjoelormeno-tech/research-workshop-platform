@@ -11,9 +11,6 @@ import type { MedidasDeLaImagen } from './medidas-de-la-imagen.ts'
 // La ciudad del Anexo 3, donde está USMP Virtual.
 const LUGAR = 'San Isidro'
 const ZONA_HORARIA_DE_LIMA = 'America/Lima'
-// Unos 6 cm en la hoja. Va como atributo y no como estilo: el conversor de Apps Script
-// entiende pocos estilos. Sin alto, la firma conserva su proporción.
-const ANCHO_DE_LA_FIRMA_EN_PIXELES = 240
 // Unos 5 × 2 cm: lo que deja la hoja para que la DJ quepa en una sola con la firma.
 const RECUADRO_DE_LA_FIRMA: MedidasDeLaImagen = { ancho: 200, alto: 70 }
 
@@ -77,9 +74,10 @@ export function declaracionParaImprimir({
 }
 
 // La firma entra entera en el recuadro, con su proporción. Va como atributos y no como
-// estilos: el conversor de Apps Script entiende pocos estilos.
+// estilos: el conversor de Apps Script entiende pocos estilos. Sin medidas, solo el
+// ancho: sin alto, la firma conserva su proporción.
 function medidaEnLaHoja(medidas: MedidasDeLaImagen | undefined): string {
-  if (!medidas) return `width="${ANCHO_DE_LA_FIRMA_EN_PIXELES}"`
+  if (!medidas) return `width="${RECUADRO_DE_LA_FIRMA.ancho}"`
   const escala = Math.min(
     RECUADRO_DE_LA_FIRMA.ancho / medidas.ancho,
     RECUADRO_DE_LA_FIRMA.alto / medidas.alto,

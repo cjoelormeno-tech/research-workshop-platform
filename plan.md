@@ -1369,7 +1369,7 @@ Criterios de aceptación:
 - [x] "Atentamente," va a la izquierda y el lugar y la fecha a la derecha, en la misma línea
 - [x] lee el ancho y el alto de una firma PNG o JPG
 - [x] achica la firma para que entre en un recuadro de 200 × 70 píxeles sin deformarla
-- [ ] sin medidas (un archivo que no se pudo leer), la firma va con el ancho del recuadro
+- [x] sin medidas (un archivo que no se pudo leer), la firma va con el ancho del recuadro
 - [ ] descargarDeclaracion pone la firma de la DJ con su medida en el recuadro
 - [ ] la DJ usa la letra Poppins incrustada, con Arial de respaldo, en tamaño pequeño
 
