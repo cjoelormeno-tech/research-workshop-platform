@@ -3,6 +3,12 @@
 export type MedidasDeLaImagen = { readonly ancho: number; readonly alto: number }
 
 export function medidasDeLaImagen(bytes: Uint8Array): MedidasDeLaImagen | undefined {
+  const medidas = medidasDeLaCabecera(bytes)
+  // Con 0, la DJ calcularía un tamaño imposible: mejor como si no se pudiera leer.
+  return medidas && medidas.ancho > 0 && medidas.alto > 0 ? medidas : undefined
+}
+
+function medidasDeLaCabecera(bytes: Uint8Array): MedidasDeLaImagen | undefined {
   const imagen = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   if (esPng(bytes)) return { ancho: imagen.getUint32(16), alto: imagen.getUint32(20) }
   if (esJpg(bytes)) return medidasDelJpg(bytes, imagen)

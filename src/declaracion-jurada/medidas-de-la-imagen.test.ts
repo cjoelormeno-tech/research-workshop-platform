@@ -37,6 +37,23 @@ test('un JPG con tablas antes del cuadro lee las medidas del cuadro', () => {
   }
 })
 
+test('una imagen que dice medir 0 píxeles de ancho o de alto no tiene medidas', () => {
+  // Con 0, la DJ calcularía un tamaño imposible (NaN) y la firma no se vería.
+  const png = (ancho: number, alto: number) => {
+    const copia = Uint8Array.from(FOTO_PNG)
+    new DataView(copia.buffer).setUint32(16, ancho)
+    new DataView(copia.buffer).setUint32(20, alto)
+    return copia
+  }
+  assert.equal(medidasDeLaImagen(png(0, 30)), undefined)
+  assert.equal(medidasDeLaImagen(png(40, 0)), undefined)
+  // Un JPG puede decir alto 0 y darlo más adelante (marca DNL).
+  const cuadro = FOTO_JPG.findIndex((byte, i) => byte === 0xff && FOTO_JPG[i + 1] === 0xc0)
+  const jpg = Uint8Array.from(FOTO_JPG)
+  new DataView(jpg.buffer).setUint16(cuadro + 5, 0)
+  assert.equal(medidasDeLaImagen(jpg), undefined)
+})
+
 test('un JPG cortado o sin cuadro no tiene medidas', () => {
   // Cortado justo antes de las medidas del cuadro (0xFF 0xC0, largo, precisión, alto, ancho).
   const cuadro = FOTO_JPG.findIndex((byte, i) => byte === 0xff && FOTO_JPG[i + 1] === 0xc0)
