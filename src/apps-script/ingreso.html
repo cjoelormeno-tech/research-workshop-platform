@@ -132,7 +132,7 @@
           placeholder="dd/mm/aaaa"
           autocomplete="off"
         />
-        <button type="submit">Ingresar</button>
+        <button class="principal" type="submit">Ingresar</button>
       </form>
       <p id="mensaje" aria-live="polite"></p>
       <!-- H17: ya preinscrito, cambiar el correo o el celular es algo secundario: un enlace
@@ -208,7 +208,7 @@
         <!-- ANEXO_3 -->
         <form id="formulario-de-declaracion">
           <label class="casilla"><input id="acepto" name="acepto" type="checkbox" /> Acepto</label>
-          <button type="submit">Aceptar y continuar</button>
+          <button class="principal" type="submit">Aceptar y continuar</button>
         </form>
         <p id="mensaje-de-declaracion" aria-live="polite"></p>
       </section>
@@ -272,7 +272,7 @@
             <label for="direccion-fiscal">Dirección fiscal</label>
             <input id="direccion-fiscal" name="direccionFiscal" type="text" maxlength="150" />
           </div>
-          <button type="submit">Documentación lista, emitir recibo</button>
+          <button class="principal" type="submit">Documentación lista, emitir recibo</button>
         </form>
         <p id="mensaje-de-recibo" aria-live="polite"></p>
       </section>
@@ -295,7 +295,7 @@
             type="file"
             accept="image/png,image/jpeg"
           />
-          <button type="submit">Subir mi comprobante</button>
+          <button class="principal" type="submit">Subir mi comprobante</button>
         </form>
         <p id="mensaje-de-comprobante-de-pago" aria-live="polite"></p>
       </section>
@@ -305,7 +305,7 @@
       <section id="agradecimiento" hidden>
         <h2>¡Gracias!</h2>
         <p>Cerraste tu sesión. Te escribiremos a tu correo con cada avance de tu inscripción.</p>
-        <button id="volver-al-inicio" type="button">Volver al inicio</button>
+        <button id="volver-al-inicio" class="principal" type="button">Volver al inicio</button>
       </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
@@ -381,6 +381,14 @@
         document.getElementById('celular-registrado').textContent = datos.celular || SIN_REGISTRAR
         seccionDeDatos.hidden = Boolean(preinscrito)
         enlaceDeContacto.hidden = !preinscrito
+        // Ya preinscrito, cambiar su contacto es algo secundario (Hick, Von Restorff).
+        botonDeDatos.classList.toggle('principal', !preinscrito)
+      }
+
+      // "Terminar" resalta cuando no queda la captura del pago por subir.
+      function resaltarTerminarSiEsLoUnico() {
+        const quedaElComprobante = !seccionDelComprobante.hidden && !formularioDelComprobante.hidden
+        botonTerminar.classList.toggle('principal', !quedaElComprobante)
       }
 
       enlaceDeContacto.addEventListener('click', () => {
@@ -506,6 +514,7 @@
               formulario.reset()
               mostrarDatosParaConfirmar(resultado.datos, resultado.preinscrito)
               mostrarSubidaDelComprobante(resultado.puedeSubirComprobanteDePago)
+              resaltarTerminarSiEsLoUnico()
             }
           })
           .withFailureHandler(() => {
@@ -631,6 +640,7 @@
         evento.preventDefault()
         subirArchivo(formularioDelComprobante, mensajeDelComprobante, 'subirComprobanteDePago', {}, () => {
           formularioDelComprobante.hidden = true
+          resaltarTerminarSiEsLoUnico()
         })
       })
 
@@ -683,6 +693,7 @@
         mensajeDePreinscripcion.textContent = mensajeDelServidor
         seccionDePreinscripcion.hidden = false
         botonTerminar.hidden = false
+        resaltarTerminarSiEsLoUnico()
       }
 
       // Los datos de la empresa se ven solo con factura.

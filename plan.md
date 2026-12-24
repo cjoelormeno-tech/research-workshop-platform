@@ -1409,7 +1409,7 @@ Criterios de aceptación:
 - [x] al ingresar, aparece el aviso "procesando" hasta que responde el servidor
 - [x] cada paso muestra el aviso "procesando" hasta que responde el servidor, también si
       falla la conexión
-- [ ] cada pantalla tiene un solo botón principal
+- [x] cada pantalla tiene un solo botón principal
 - [ ] la página usa la letra Poppins incrustada y el rojo de la marca en el botón principal
 - [ ] WhatsApp es un enlace secundario, no un botón grande
 
