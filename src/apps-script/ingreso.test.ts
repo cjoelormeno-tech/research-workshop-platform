@@ -1041,13 +1041,14 @@ test('cuando el servidor responde o falla, la página permite volver a intentar'
   dom.window.close()
 })
 
-test('la página muestra un botón de WhatsApp que abre un chat con Ventas', () => {
+test('la página muestra un enlace de WhatsApp que abre un chat con Ventas', () => {
   const dom = abrirPaginaDeIngreso(() => ({ reconocido: false, mensaje: '' }))
 
   const boton = dom.window.document.querySelector<HTMLAnchorElement>('a#whatsapp')
 
   assert.equal(boton?.href, 'https://wa.me/51963896895')
-  assert.equal(boton?.textContent?.trim(), 'Escríbenos por WhatsApp')
+  // H17: un enlace secundario (ingreso-diseno.test.ts).
+  assert.equal(boton?.textContent?.trim(), '¿Dudas? Escríbenos por WhatsApp')
   // La app corre dentro de un marco: el chat se abre en otra pestaña sin sacar al egresado.
   assert.equal(boton?.target, '_blank')
   assert.equal(boton?.rel, 'noopener noreferrer')

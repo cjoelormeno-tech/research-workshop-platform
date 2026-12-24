@@ -1412,7 +1412,8 @@ Criterios de aceptación:
 - [x] cada pantalla tiene un solo botón principal
 - [x] la página usa la letra Poppins incrustada y el rojo de la marca en el botón principal
       (cambia la prueba del empaquetado: la página ya no es solo ingreso.html con el Anexo 3)
-- [ ] WhatsApp es un enlace secundario, no un botón grande
+- [x] WhatsApp es un enlace secundario, no un botón grande (cambia el texto que esperaba la
+      prueba de H2 del botón de WhatsApp)
 
 Demostración: recorrer en Chromium a 360 px y en escritorio el ingreso, los datos, la DJ,
 los documentos, la preinscripción y "Terminar"; luego, en la copia de prueba.

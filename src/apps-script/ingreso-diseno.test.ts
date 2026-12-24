@@ -104,3 +104,16 @@ test('la página usa la letra Poppins incrustada y el rojo de la marca en el bot
   assert.equal(getComputedStyle(secundario).backgroundColor, 'rgb(255, 255, 255)')
   dom.window.close()
 })
+
+test('WhatsApp es un enlace secundario, no un botón grande', () => {
+  const dom = abrirPaginaConServidor(servidorEnMemoria({}))
+  const { document, getComputedStyle } = dom.window
+
+  // Sigue siendo el único canal de atención (Joel, 12/12), pero no compite con la acción
+  // principal: un enlace pequeño al pie, sin fondo de color.
+  const whatsapp = document.querySelector<HTMLAnchorElement>('#whatsapp')!
+  assert.equal(whatsapp.href, 'https://wa.me/51963896895')
+  assert.equal(whatsapp.textContent?.trim(), '¿Dudas? Escríbenos por WhatsApp')
+  assert.equal(getComputedStyle(whatsapp).backgroundColor, 'rgba(0, 0, 0, 0)')
+  dom.window.close()
+})
