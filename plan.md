@@ -1396,8 +1396,9 @@ Criterios de aceptación:
   secundarios.
 
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
-- [ ] mientras le quedan pasos (datos, DJ y documentos), el egresado no ve "Terminar"
-- [ ] al confirmar la preinscripción, aparece "Terminar"
+- [x] mientras le quedan pasos (datos, DJ y documentos), el egresado no ve "Terminar"
+- [x] al confirmar la preinscripción, aparece "Terminar" (la cubre la prueba de H8 del
+      botón "Terminar", que lo espera visible después de pedir el recibo)
 - [ ] al volver a entrar ya preinscrito, aparece "Terminar"
 - [ ] "Terminar" cierra la sesión y muestra una pantalla de agradecimiento sin datos del
       egresado

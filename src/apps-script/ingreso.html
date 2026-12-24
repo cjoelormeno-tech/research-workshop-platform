@@ -401,7 +401,6 @@
             boton.disabled = false
             if (resultado.sesion) {
               sesion = resultado.sesion
-              botonTerminar.hidden = false
               // El documento y la fecha son la llave del egresado: en una computadora
               // compartida no deben quedar escritos para quien llegue después.
               formulario.reset()
@@ -573,11 +572,13 @@
         })
       })
 
-      // Ya preinscrito: los documentos dejan de verse y queda el mensaje del servidor.
+      // Ya preinscrito: los documentos dejan de verse y queda el mensaje del servidor. No le
+      // queda nada por hacer en esta visita: recién ahora puede terminar (Joel, 24/12).
       function mostrarPreinscripcionConfirmada(mensajeDelServidor) {
         seccionDeDocumentos.hidden = true
         mensajeDePreinscripcion.textContent = mensajeDelServidor
         seccionDePreinscripcion.hidden = false
+        botonTerminar.hidden = false
       }
 
       // Los datos de la empresa se ven solo con factura.
