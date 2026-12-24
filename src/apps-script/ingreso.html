@@ -58,6 +58,34 @@
         border-radius: 0.5rem;
         cursor: pointer;
       }
+      #procesando:not([hidden]) {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.85);
+      }
+      .ruedita {
+        width: 3rem;
+        height: 3rem;
+        border: 0.3rem solid #f6f3f2;
+        border-top-color: #bc1714;
+        border-radius: 50%;
+        animation: girar 0.8s linear infinite;
+      }
+      @keyframes girar {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      /* Quien pidió menos movimiento en su equipo ve la rueda quieta y el texto. */
+      @media (prefers-reduced-motion: reduce) {
+        .ruedita {
+          animation: none;
+        }
+      }
       button.enlace {
         width: auto;
         margin-top: 0;
@@ -284,6 +312,11 @@
         Escríbenos por WhatsApp
       </a>
     </main>
+    <!-- H17: el aviso de "procesando". role="status" lo lee el lector de pantalla. -->
+    <div id="procesando" role="status" hidden>
+      <div class="ruedita" aria-hidden="true"></div>
+      <p id="texto-procesando"></p>
+    </div>
     <script>
       const formulario = document.getElementById('formulario-de-ingreso')
       const boton = formulario.querySelector('button')
@@ -322,6 +355,8 @@
       const mensajeDelComprobante = document.getElementById('mensaje-de-comprobante-de-pago')
       const botonTerminar = document.getElementById('terminar')
       const seccionDeAgradecimiento = document.getElementById('agradecimiento')
+      const avisoDeProcesando = document.getElementById('procesando')
+      const textoDeProcesando = document.getElementById('texto-procesando')
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -438,14 +473,27 @@
         formulario.hidden = false
       })
 
+      // H17: mientras se espera al servidor, un aviso animado encima de la página (Joel,
+      // 24/12, punto 3). El texto también queda en el mensaje del paso.
+      function mostrarProcesando(texto) {
+        textoDeProcesando.textContent = texto
+        avisoDeProcesando.hidden = false
+      }
+
+      function ocultarProcesando() {
+        avisoDeProcesando.hidden = true
+      }
+
       formulario.addEventListener('submit', (evento) => {
         evento.preventDefault()
         // Un segundo envío mientras se espera gastaría otro intento.
         if (boton.disabled) return
         boton.disabled = true
         mensaje.textContent = 'Revisando tus datos…'
+        mostrarProcesando('Revisando tus datos…')
         google.script.run
           .withSuccessHandler((resultado) => {
+            ocultarProcesando()
             // textContent, nunca innerHTML: el mensaje se muestra tal cual, sin interpretar HTML.
             mensaje.textContent = resultado.mensaje
             boton.disabled = false
@@ -461,6 +509,7 @@
             }
           })
           .withFailureHandler(() => {
+            ocultarProcesando()
             mensaje.textContent = MENSAJE_SIN_CONEXION
             boton.disabled = false
           })

@@ -1406,7 +1406,7 @@ Criterios de aceptación:
 - [x] ya preinscrito, el cambio de correo o celular es un enlace pequeño arriba y el
       formulario aparece al pulsarlo (cambia la prueba de H8 del preinscrito, que mostraba
       el formulario al entrar)
-- [ ] al ingresar, aparece el aviso "procesando" hasta que responde el servidor
+- [x] al ingresar, aparece el aviso "procesando" hasta que responde el servidor
 - [ ] cada paso muestra el aviso "procesando" hasta que responde el servidor, también si
       falla la conexión
 - [ ] cada pantalla tiene un solo botón principal
