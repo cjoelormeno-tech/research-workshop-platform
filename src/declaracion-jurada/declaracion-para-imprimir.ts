@@ -33,8 +33,8 @@ export type DeclaracionParaImprimir = {
   }
   // El logo de USMP Virtual (Joel, 24/12: como en los anexos del documento del taller).
   readonly logo?: { readonly tipo: string; readonly base64: string }
-  // La letra de USMP Virtual, normal y negrita, en woff2 y en base64. Sin ella, Arial.
-  readonly poppins?: LetraPoppins
+  // La letra de USMP Virtual, normal y negrita, en woff2 y en base64.
+  readonly poppins: LetraPoppins
 }
 
 type LetraPoppins = { readonly normal: string; readonly negrita: string }
@@ -54,7 +54,7 @@ export function declaracionParaImprimir({
     <meta charset="utf-8" />
     <title>Declaración jurada</title>
     <style>
-      ${poppins ? letraIncrustada(poppins) : ''}
+      ${letraIncrustada(poppins)}
       body {
         font-family: 'Poppins', Arial, sans-serif;
         font-size: ${TAMANO_DE_LA_LETRA};
