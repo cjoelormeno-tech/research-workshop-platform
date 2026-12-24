@@ -131,3 +131,38 @@ test('"Terminar" deja el recibo como al inicio: con boleta y sin los campos de f
   assert.deepEqual({ elegido, factura }, { elegido: 'boleta', factura: true })
   dom.window.close()
 })
+
+test('si la sesión vence, la página borra lo del egresado antes de volver al ingreso', () => {
+  // Revisión de seguridad (24/12): la siguiente persona veía el RUC y la razón social del
+  // anterior al llegar a "Pide tu recibo". Un RUC que empieza con 10 lleva el DNI.
+  const VENCIDA = { sesionVencida: true, mensaje: 'Tu sesión venció. Vuelve a ingresar.' }
+  let pedidos = 0
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => CONFIRMACION_CON_DJ,
+      aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+      confirmarPreinscripcion: () => (pedidos++ === 0 ? VENCIDA : PREINSCRIPCION_CONFIRMADA),
+    }),
+  )
+  const { document } = dom.window
+  llegarALosDocumentos(dom)
+  elegirComprobante(dom, 'factura')
+  escribir(dom, 'ruc', '10000000001')
+  escribir(dom, 'razon-social', 'Egresada de Prueba Ficticia')
+  pedirElRecibo(dom)
+  const alVencer = textoDe(dom, 'mensaje')
+
+  llegarALosDocumentos(dom)
+
+  assert.equal(alVencer, VENCIDA.mensaje)
+  assert.deepEqual(
+    {
+      ruc: valorDe(dom, 'ruc'),
+      razonSocial: valorDe(dom, 'razon-social'),
+      factura: document.querySelector<HTMLElement>('#datos-de-la-factura')?.hidden,
+    },
+    { ruc: '', razonSocial: '', factura: true },
+  )
+  dom.window.close()
+})

@@ -520,9 +520,11 @@
         botonTerminar.hidden = true
       }
 
-      // Sin sesión vigente, el egresado vuelve a ingresar con su documento y su fecha.
+      // Sin sesión vigente, el egresado vuelve a ingresar con su documento y su fecha. Quizá
+      // no vuelva él: no queda nada suyo a la vista ni escrito.
       function volverAlIngreso(mensajeDelServidor) {
         ocultarLosPasos()
+        borrarLoDelEgresado()
         formulario.hidden = false
         mensaje.textContent = mensajeDelServidor
       }
