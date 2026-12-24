@@ -63,6 +63,8 @@ export function declaracionParaImprimir({
       h1 { font-size: 1.25em; }
       p { margin: 0 0 0.5em; }
       ol, ul { margin: 0 0 0.6em; }
+      #datos-del-egresado { margin-bottom: 0.8em; }
+      #datos-del-egresado p { margin: 0 0 0.1em; }
     </style>
   </head>
   <body>

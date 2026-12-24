@@ -166,6 +166,18 @@ test('la DJ para imprimir lleva el logo arriba a la derecha, como imagen dentro 
   assert.equal(logo?.querySelector('img')?.getAttribute('src'), 'data:image/png;base64,iVBORw0KGgo=')
 })
 
+test('los cinco datos del egresado van juntos, con menos espacio entre sí que los párrafos del Anexo 3', () => {
+  const { document, getComputedStyle } = new JSDOM(imprimir()).window
+
+  // Ley de proximidad: lo que va junto se ve junto. Y la hoja gana espacio para la firma.
+  const espacioDebajo = (parrafo: Element | null | undefined) =>
+    parseFloat(parrafo ? getComputedStyle(parrafo).marginBottom : 'NaN')
+  const unDato = document.querySelector('#datos-del-egresado p')
+  const parrafoDelAnexo = document.querySelector('#datos-del-egresado + p')
+  assert.match(parrafoDelAnexo?.textContent ?? '', /^Ante Ud\./)
+  assert.ok(espacioDebajo(unDato) < espacioDebajo(parrafoDelAnexo))
+})
+
 test('el logo de la DJ va a 150 píxeles de ancho, para no ocupar la hoja', () => {
   const html = imprimir({ logo: { tipo: 'image/png', base64: 'iVBORw0KGgo=' } })
 
