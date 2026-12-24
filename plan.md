@@ -2358,6 +2358,14 @@ Pruebas:
 - (H11, revisión, comentario ya corregido) La regla "empieza con letra o número" del texto
   de "Otro" no evita fórmulas (la hoja guarda `otro: ...`) y rechaza textos como "¿Monto…?":
   preguntar a Joel si se quita.
+- (H16, revisión) `leerElLogo` ya sirve a los correos y a la DJ pero sigue en `correo.ts`:
+  moverlo a `compartido.ts`.
+- (H16, revisión de seguridad) El logo de `ID_LOGO_CORREO` se incrusta sin revisar que sea
+  PNG o JPG ni su peso: si la propiedad apuntara por error a otro archivo, iría en cada DJ
+  y en cada correo. Revisarlo como `revisarArchivo`, con un peso máximo; si no cumple,
+  sale sin logo y se registra el motivo.
+- (H16, revisión) Un JPG con bytes de relleno 0xFF entre marcas (los permite la norma) no
+  da medidas y la firma va con el ancho del recuadro: inofensivo, y raro en fotos.
 
 ## Preguntas abiertas para el cliente
 
