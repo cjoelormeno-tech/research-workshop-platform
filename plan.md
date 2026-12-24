@@ -1431,9 +1431,11 @@ protegen.
       vista
 - [x] si la sesión vence, la página borra lo del egresado antes de volver al ingreso (quien
       entre después no ve su RUC ni su razón social)
-- [ ] "Terminar" se despide y borra todo aunque la llamada para cerrar la sesión falle al
-      instante
-- [ ] (respaldo) un preinscrito que espera su recibo ve "Terminar" como botón principal
+- [x] (respaldo) un preinscrito que espera su recibo ve "Terminar" como botón principal
+
+Quedan para después (bajo, sin datos a la vista; ver "Ordenamientos pendientes"): que
+"Terminar" limpie antes de llamar a cerrarSesion, que las respuestas tardías tras
+"Terminar" se descarten y que el aviso de "procesando" bloquee también el teclado.
 
 Demostración: recorrer en Chromium a 360 px y en escritorio el ingreso, los datos, la DJ,
 los documentos, la preinscripción y "Terminar"; luego, en la copia de prueba.
@@ -2367,6 +2369,16 @@ Pruebas:
   arranque (cuenta, permiso y solicitud): extraerlo.
 - (H11, revisión) `subirComprobanteDePago` lee "Validaciones de pago" dos veces antes del
   candado: leerla una vez.
+- (H17, revisión de seguridad, bajo) "Terminar" llama a cerrarSesion antes de limpiar: si
+  la llamada lanzara un error al instante (una función que falta en el servidor), no
+  limpiaría. Con el paquete completo no pasa; limpiar primero cuando se toque ese código.
+- (H17, revisiones, bajo) Una respuesta del servidor que llega después de "Terminar" se
+  muestra igual (hoy solo textos genéricos): ignorarla si la sesión cambió desde el envío.
+  El aviso de "procesando" para el ratón pero no el teclado, y con dos envíos a la vez el
+  primero que responde lo oculta: poner `inert` en `<main>` mientras se ve, o contar las
+  llamadas pendientes.
+- (H16 y H17) El armado del `@font-face` de Poppins está en la DJ (`letraIncrustada`) y en
+  `empaquetar.ts` (`letraPoppins`): unificarlo cuando ambas ramas estén en main.
 - (H11, revisión, comentario ya corregido) La regla "empieza con letra o número" del texto
   de "Otro" no evita fórmulas (la hoja guarda `otro: ...`) y rechaza textos como "¿Monto…?":
   preguntar a Joel si se quita.

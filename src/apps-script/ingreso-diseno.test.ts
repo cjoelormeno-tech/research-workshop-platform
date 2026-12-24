@@ -53,6 +53,13 @@ test('cada pantalla tiene un solo botón principal', async () => {
   pantallas.agradecimiento = principalesALaVista(nuevo)
   nuevo.window.close()
 
+  const esperandoSuRecibo = abrirPaginaConServidor(
+    servidorEnMemoria({ ingresarALaApp: () => ({ ...BIENVENIDA, preinscrito: true }), ...SERVIDOR_COMPLETO }),
+  )
+  ingresar(esperandoSuRecibo, '00000000', '15/03/1990')
+  pantallas.esperandoSuRecibo = principalesALaVista(esperandoSuRecibo)
+  esperandoSuRecibo.window.close()
+
   const conRecibo = abrirPaginaConServidor(
     servidorEnMemoria({
       ingresarALaApp: () => ({ ...BIENVENIDA, preinscrito: true, puedeSubirComprobanteDePago: true }),
@@ -77,6 +84,8 @@ test('cada pantalla tiene un solo botón principal', async () => {
     documentos: ['Documentación lista, emitir recibo'],
     preinscripcionConfirmada: ['Terminar'],
     agradecimiento: ['Volver al inicio'],
+    // La pantalla más común de un preinscrito: sin nada por hacer hasta que llegue el recibo.
+    esperandoSuRecibo: ['Terminar'],
     // Ya preinscrito, cambiar su contacto es algo secundario (Joel, 24/12, punto 6), y
     // "Terminar" resalta cuando ya no queda la captura del pago por subir.
     conRecibo: ['Subir mi comprobante'],
