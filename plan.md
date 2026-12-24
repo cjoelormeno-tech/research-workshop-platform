@@ -1366,7 +1366,7 @@ Criterios de aceptación:
       también se arma la DJ, y ahora registran "la DJ salió sin el logo")
 - [x] el título va centrado y en mayúsculas, como en el anexo
 - [x] los datos del egresado van en líneas, en el orden del Anexo 3
-- [ ] "Atentamente," va a la izquierda y el lugar y la fecha a la derecha, en la misma línea
+- [x] "Atentamente," va a la izquierda y el lugar y la fecha a la derecha, en la misma línea
 - [ ] lee el ancho y el alto de una firma PNG o JPG
 - [ ] achica la firma para que entre en un recuadro de 200 × 70 píxeles sin deformarla
 - [ ] sin medidas (un archivo que no se pudo leer), la firma va con el ancho del recuadro

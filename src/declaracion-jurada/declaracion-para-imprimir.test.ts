@@ -84,6 +84,17 @@ test('la DJ para imprimir termina con "Atentamente," y la fecha "San Isidro, ...
   )
 })
 
+test('"Atentamente," va a la izquierda y el lugar y la fecha a la derecha, en la misma línea', () => {
+  const html = imprimir()
+
+  // Como en el Anexo 3. Una tabla, que el convertidor de Apps Script sí respeta.
+  const celdas = new JSDOM(html).window.document.querySelectorAll('#cierre td')
+  assert.equal(celdas.length, 2)
+  assert.equal(celdas[0]?.textContent, 'Atentamente,')
+  assert.equal(celdas[1]?.textContent, 'San Isidro, 21 de diciembre de 2026')
+  assert.equal((celdas[1] as HTMLElement | undefined)?.style.textAlign, 'right')
+})
+
 test('coloca la firma en el lugar de la firma, como imagen dentro del documento', () => {
   const html = imprimir({ firma: { tipo: 'image/jpeg', base64: '/9j/4AAQ' } })
 

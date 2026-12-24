@@ -51,8 +51,12 @@ export function declaracionParaImprimir({
       <p>Teléfono: ${comoTexto(egresado.celular)}</p>
     </div>
     ${DECLARACIONES_DEL_ANEXO_3}
-    <p>Atentamente,</p>
-    <p>${lugarYFecha(fecha)}</p>
+    <table id="cierre" style="width: 100%">
+      <tr>
+        <td>Atentamente,</td>
+        <td style="text-align: right">${lugarYFecha(fecha)}</td>
+      </tr>
+    </table>
     <div id="firma">
       <img
         src="data:${comoTexto(firma.tipo)};base64,${comoTexto(firma.base64)}"
