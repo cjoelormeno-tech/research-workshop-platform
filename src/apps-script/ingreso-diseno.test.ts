@@ -1,5 +1,6 @@
 // H17 en la página: el diseño con la guía de USMP Virtual (Joel, 24/12).
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 
 import type { JSDOM } from 'jsdom'
@@ -82,4 +83,24 @@ test('cada pantalla tiene un solo botón principal', async () => {
     cambiandoSuContacto: ['Subir mi comprobante'],
     comprobanteSubido: ['Terminar'],
   })
+})
+
+test('la página usa la letra Poppins incrustada y el rojo de la marca en el botón principal', async () => {
+  const dom = abrirPaginaConServidor(servidorEnMemoria({}))
+  const { document, getComputedStyle } = dom.window
+
+  // La misma letra de la landing, dentro de la página: no se descarga de otro sitio.
+  const estilos = [...document.querySelectorAll('style')].map((estilo) => estilo.textContent).join('\n')
+  for (const peso of [400, 700]) {
+    const ruta = new URL(`../landing/fuentes/poppins-latin-${peso}-normal.woff2`, import.meta.url)
+    const letra = (await readFile(ruta)).toString('base64')
+    assert.ok(estilos.includes(`url(data:font/woff2;base64,${letra})`), `falta Poppins ${peso}`)
+  }
+  assert.match(getComputedStyle(document.body).fontFamily, /^Poppins,/)
+  // El rojo de USMP Virtual (#bc1714) solo en el principal; el secundario va en blanco.
+  const principal = document.querySelector('button.principal')!
+  const secundario = document.querySelector('#formulario-de-identidad button')!
+  assert.equal(getComputedStyle(principal).backgroundColor, 'rgb(188, 23, 20)')
+  assert.equal(getComputedStyle(secundario).backgroundColor, 'rgb(255, 255, 255)')
+  dom.window.close()
 })

@@ -1410,7 +1410,8 @@ Criterios de aceptación:
 - [x] cada paso muestra el aviso "procesando" hasta que responde el servidor, también si
       falla la conexión
 - [x] cada pantalla tiene un solo botón principal
-- [ ] la página usa la letra Poppins incrustada y el rojo de la marca en el botón principal
+- [x] la página usa la letra Poppins incrustada y el rojo de la marca en el botón principal
+      (cambia la prueba del empaquetado: la página ya no es solo ingreso.html con el Anexo 3)
 - [ ] WhatsApp es un enlace secundario, no un botón grande
 
 Demostración: recorrer en Chromium a 360 px y en escritorio el ingreso, los datos, la DJ,

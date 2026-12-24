@@ -35,6 +35,9 @@ const ARCHIVOS_TAL_CUAL = ['appsscript.json', 'pagos.html'] as const
 const PAGINA_DE_INGRESO = 'ingreso.html'
 // La marca de la página donde va el texto del Anexo 3.
 const MARCA_DEL_ANEXO_3 = '<!-- ANEXO_3 -->'
+// La marca de los estilos donde va la letra Poppins de la landing (H17), en base64.
+const MARCA_DE_LA_LETRA = '/* POPPINS */'
+const CARPETA_DE_LAS_FUENTES = new URL('../landing/fuentes/', import.meta.url)
 
 const CARPETA_APPS_SCRIPT = new URL('../apps-script/', import.meta.url)
 const ENTRADA = fileURLToPath(new URL('punto-de-entrada.ts', CARPETA_APPS_SCRIPT))
@@ -53,10 +56,30 @@ export async function empaquetar(): Promise<Record<string, string>> {
   }
 }
 
-// La página de ingreso con el texto del Anexo 3 en la DJ: el mismo del PDF (H7).
+// La página de ingreso con el texto del Anexo 3 en la DJ: el mismo del PDF (H7). Y la
+// letra Poppins dentro de la página (H17): no se descarga de otro sitio.
 export async function paginaDeIngreso(): Promise<string> {
   const pagina = await readFile(new URL(PAGINA_DE_INGRESO, CARPETA_APPS_SCRIPT), 'utf8')
-  return pagina.replace(MARCA_DEL_ANEXO_3, () => DECLARACIONES_DEL_ANEXO_3)
+  const letra = await letraPoppins()
+  return pagina
+    .replace(MARCA_DEL_ANEXO_3, () => DECLARACIONES_DEL_ANEXO_3)
+    .replace(MARCA_DE_LA_LETRA, () => letra)
+}
+
+async function letraPoppins(): Promise<string> {
+  const reglas = await Promise.all(
+    [400, 700].map(async (peso) => {
+      const archivo = new URL(`poppins-latin-${peso}-normal.woff2`, CARPETA_DE_LAS_FUENTES)
+      const base64 = (await readFile(archivo)).toString('base64')
+      return `@font-face {
+        font-family: 'Poppins';
+        font-weight: ${peso};
+        font-display: swap;
+        src: url(data:font/woff2;base64,${base64}) format('woff2');
+      }`
+    }),
+  )
+  return reglas.join('\n')
 }
 
 // clasp sube todo lo que hay en la carpeta: se vacía antes, para no subir restos

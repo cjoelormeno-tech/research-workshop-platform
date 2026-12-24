@@ -4,24 +4,44 @@
     <base target="_top" />
     <meta charset="utf-8" />
     <style>
+      /* H17: la guía de diseño de USMP Virtual. Letra Poppins (la de la landing; al
+         empaquetar va aquí en base64), rojo #bc1714 solo para la acción principal, texto
+         #1f1f1f y fondo suave #f6f3f2. Espacios en múltiplos de 8 px (0,5rem). */
+      /* POPPINS */
       body {
         margin: 0;
-        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         font-size: 1rem;
         line-height: 1.5;
-        color: #1f2937;
-        background: #f3f4f6;
+        color: #1f1f1f;
+        background: #f6f3f2;
       }
       main {
-        max-width: 28rem;
-        margin: 2rem auto;
+        box-sizing: border-box;
+        max-width: 30rem;
+        margin: 1.5rem auto;
         padding: 1.5rem;
         background: #ffffff;
+        border-top: 0.5rem solid #bc1714;
         border-radius: 0.75rem;
+        box-shadow: 0 1px 3px rgba(31, 31, 31, 0.12);
+      }
+      /* En el celular, la tarjeta ocupa toda la pantalla (mobile first). */
+      @media (max-width: 30rem) {
+        main {
+          margin: 0;
+          min-height: 100vh;
+          border-radius: 0;
+        }
       }
       h1 {
-        font-size: 1.25rem;
         margin-top: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+      }
+      h2 {
+        font-size: 1.125rem;
+        font-weight: 600;
       }
       label {
         display: block;
@@ -33,9 +53,16 @@
         width: 100%;
         margin-top: 0.25rem;
         padding: 0.75rem;
-        font-size: 1rem;
-        border: 1px solid #9ca3af;
+        font: inherit;
+        border: 1px solid #8a8a8a;
         border-radius: 0.5rem;
+      }
+      /* Foco visible para quien navega con el teclado. */
+      input:focus-visible,
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #ff4222;
+        outline-offset: 2px;
       }
       .casilla {
         display: flex;
@@ -46,17 +73,33 @@
         width: auto;
         margin: 0;
       }
+      /* Ley de Fitts: botones de 44 px o más y a todo el ancho. Von Restorff: solo el
+         principal va relleno de rojo; los secundarios, en blanco con borde rojo. */
       button {
+        box-sizing: border-box;
         width: 100%;
+        min-height: 2.75rem;
         margin-top: 1.5rem;
-        padding: 0.75rem;
-        font-size: 1rem;
+        padding: 0.75rem 1rem;
+        font: inherit;
         font-weight: 600;
-        color: #ffffff;
-        background: #1d4ed8;
-        border: 0;
+        color: #bc1714;
+        background: #ffffff;
+        border: 2px solid #bc1714;
         border-radius: 0.5rem;
         cursor: pointer;
+      }
+      button.principal {
+        color: #ffffff;
+        background: #bc1714;
+      }
+      button.principal:hover {
+        background: #8c1714;
+        border-color: #8c1714;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: progress;
       }
       #procesando:not([hidden]) {
         position: fixed;
@@ -88,19 +131,21 @@
       }
       button.enlace {
         width: auto;
-        margin-top: 0;
-        padding: 0;
+        min-height: 0;
+        margin-top: 0.5rem;
+        padding: 0.5rem 0;
         font-weight: 400;
-        color: inherit;
+        color: #8c1714;
         text-decoration: underline;
         background: none;
+        border: 0;
       }
-      #mensaje:not(:empty),
-      #mensaje-de-datos:not(:empty),
-      #mensaje-de-declaracion:not(:empty) {
-        margin-top: 1.5rem;
-        padding: 0.75rem;
-        background: #eff6ff;
+      /* Todos los mensajes, iguales (Nielsen 4, consistencia). */
+      [aria-live]:not(:empty) {
+        margin-top: 1rem;
+        padding: 0.75rem 1rem;
+        background: #f6f3f2;
+        border-left: 4px solid #bc1714;
         border-radius: 0.5rem;
       }
       #whatsapp {

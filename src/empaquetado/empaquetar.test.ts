@@ -40,10 +40,15 @@ test('el paquete incluye la página de ingreso, con el texto del Anexo 3 en la D
   const archivos = await empaquetar()
 
   const pagina = readFileSync(new URL('../apps-script/ingreso.html', import.meta.url), 'utf8')
-  assert.equal(
-    archivos['ingreso.html'],
-    pagina.replace('<!-- ANEXO_3 -->', () => DECLARACIONES_DEL_ANEXO_3),
-  )
+  const paquete = archivos['ingreso.html'] ?? ''
+  // Las dos marcas se reemplazan: el Anexo 3 (H7) y la letra Poppins (H17, que revisa
+  // ingreso-diseno.test.ts). Lo demás queda como en ingreso.html.
+  assert.ok(paquete.includes(DECLARACIONES_DEL_ANEXO_3))
+  assert.equal(paquete.match(/@font-face \{/g)?.length, 2)
+  const [antes, despues] = pagina.split('<!-- ANEXO_3 -->')
+  assert.ok(paquete.endsWith(despues ?? 'falta la marca del Anexo 3'))
+  assert.ok(paquete.startsWith((antes ?? '').split('/* POPPINS */')[0] ?? ''))
+  assert.ok(!paquete.includes('<!-- ANEXO_3 -->') && !paquete.includes('/* POPPINS */'))
   assert.deepEqual(JSON.parse(archivos['appsscript.json'] ?? 'null'), {
     timeZone: 'America/Lima',
     runtimeVersion: 'V8',
