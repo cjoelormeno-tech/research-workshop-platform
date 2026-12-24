@@ -16,6 +16,7 @@ import {
   hojasDe,
   PDF_CON_CONTRASENA,
   pdfFicticio,
+  pngLiso,
 } from '../test/archivos-ficticios.ts'
 
 type Contexto = Awaited<ReturnType<typeof cargarPaquete>>
@@ -208,7 +209,22 @@ test('descargarDeclaracion arma la DJ con la firma vigente y los datos que el eg
   )
 })
 
-const LOGO_FICTICIO = [-119, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('logo ficticio')]
+test('descargarDeclaracion pone la firma de la DJ con su medida en el recuadro', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  contexto.subirDocumento({ sesion, cual: 'documentoDeIdentidad', contenido: enBase64(PDF_FICTICIO) })
+  // Una firma de 600 × 300 píxeles: el alto la limita a 70 píxeles (H16).
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64([...pngLiso(600, 300)]) })
+
+  await contexto.descargarDeclaracion({ sesion })
+
+  const html = htmlDelPdf(google.archivosEnDrive.at(-1)?.bytes ?? [])
+  const firma = new JSDOM(html).window.document.querySelector('#firma img')
+  assert.deepEqual([firma?.getAttribute('width'), firma?.getAttribute('height')], ['140', '70'])
+})
+
+const LOGO_FICTICIO = [-119,0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('logo ficticio')]
 
 test('descargarDeclaracion pone en la DJ el logo de la propiedad ID_LOGO_CORREO', async () => {
   const google = googleEnMemoria()

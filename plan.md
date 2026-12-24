@@ -1370,7 +1370,7 @@ Criterios de aceptación:
 - [x] lee el ancho y el alto de una firma PNG o JPG
 - [x] achica la firma para que entre en un recuadro de 200 × 70 píxeles sin deformarla
 - [x] sin medidas (un archivo que no se pudo leer), la firma va con el ancho del recuadro
-- [ ] descargarDeclaracion pone la firma de la DJ con su medida en el recuadro
+- [x] descargarDeclaracion pone la firma de la DJ con su medida en el recuadro
 - [ ] la DJ usa la letra Poppins incrustada, con Arial de respaldo, en tamaño pequeño
 
 Demostración: armar en esta computadora la DJ de una egresada ficticia con una firma alta

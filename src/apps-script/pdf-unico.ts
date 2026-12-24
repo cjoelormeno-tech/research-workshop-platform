@@ -6,6 +6,8 @@ import {
 } from '../declaracion-jurada/declaracion-con-documento.ts'
 import type { DocumentoDeIdentidad } from '../declaracion-jurada/declaracion-con-documento.ts'
 import { declaracionParaImprimir } from '../declaracion-jurada/declaracion-para-imprimir.ts'
+import { medidasDeLaImagen } from '../declaracion-jurada/medidas-de-la-imagen.ts'
+import type { MedidasDeLaImagen } from '../declaracion-jurada/medidas-de-la-imagen.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
@@ -33,7 +35,7 @@ export async function guardarElPdfUnico(
   const html = declaracionParaImprimir({
     egresado,
     fecha: new Date(),
-    firma: comoImagen(firma),
+    firma: { ...comoImagen(firma), ...medidasDeLaFirma(firma) },
     ...(logo ? { logo: comoImagen(logo) } : {}),
   })
   const declaracion = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
@@ -55,6 +57,13 @@ export async function guardarElPdfUnico(
 // Una imagen de Drive, para ponerla dentro de la DJ.
 function comoImagen(blob: GoogleAppsScript.Base.Blob): { tipo: string; base64: string } {
   return { tipo: blob.getContentType() ?? '', base64: Utilities.base64Encode(blob.getBytes()) }
+}
+
+// Para achicar la firma sin deformarla (H16). Apps Script da los bytes con signo (de -128
+// a 127): Uint8Array los pasa a sin signo.
+function medidasDeLaFirma(blob: GoogleAppsScript.Base.Blob): { medidas?: MedidasDeLaImagen } {
+  const medidas = medidasDeLaImagen(Uint8Array.from(blob.getBytes()))
+  return medidas ? { medidas } : {}
 }
 
 // La DJ con el documento de identidad. Si el documento no se puede leer (dañado, o un PDF
