@@ -141,6 +141,17 @@ test('achica la firma para que entre en un recuadro de 200 × 70 píxeles sin de
   assert.deepEqual(medidaDeLaFirma(800, 100), ['200', '25'])
 })
 
+test('una firma girada va solo con un ancho que entra en el recuadro de pie o acostada', () => {
+  // Una foto vertical de celular: se guardó de 4032 × 3024 y pide verse girada. No se sabe
+  // si el conversor de Apps Script la endereza: con solo el ancho conserva su proporción, y
+  // 52 píxeles de ancho dan 69 de alto de pie o 39 acostada.
+  const html = imprimir({ firma: { ...FIRMA, medidas: { ancho: 4032, alto: 3024, girada: true } } })
+
+  const firma = new JSDOM(html).window.document.querySelector('#firma img')
+  assert.equal(firma?.getAttribute('width'), '52')
+  assert.equal(firma?.hasAttribute('height'), false)
+})
+
 test('la DJ usa la letra Poppins incrustada, con Arial de respaldo, en tamaño pequeño', () => {
   const { document, getComputedStyle } = new JSDOM(imprimir()).window
 

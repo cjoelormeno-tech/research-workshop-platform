@@ -119,11 +119,19 @@ function letraIncrustada({ normal, negrita }: LetraPoppins): string {
 // ancho: sin alto, la firma conserva su proporción.
 function medidaEnLaHoja(medidas: MedidasDeLaImagen | undefined): string {
   if (!medidas) return `width="${RECUADRO_DE_LA_FIRMA.ancho}"`
+  if (medidas.girada) return `width="${anchoDeFirmaGirada(medidas)}"`
   const escala = Math.min(
     RECUADRO_DE_LA_FIRMA.ancho / medidas.ancho,
     RECUADRO_DE_LA_FIRMA.alto / medidas.alto,
   )
   return `width="${Math.round(medidas.ancho * escala)}" height="${Math.round(medidas.alto * escala)}"`
+}
+
+// No se sabe si el conversor endereza una foto girada (EXIF): el ancho que la deja dentro
+// del recuadro tanto de pie como acostada. Hacia abajo, para no pasarse del alto.
+function anchoDeFirmaGirada({ ancho, alto }: MedidasDeLaImagen): number {
+  const { ancho: anchoMaximo, alto: altoMaximo } = RECUADRO_DE_LA_FIRMA
+  return Math.floor(Math.min(anchoMaximo, (altoMaximo * ancho) / alto, (altoMaximo * alto) / ancho))
 }
 
 function imagenDelLogo(logo: { readonly tipo: string; readonly base64: string }): string {
