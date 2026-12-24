@@ -8,11 +8,13 @@ import type { JSDOM } from 'jsdom'
 import { elegirArchivo, esperarHasta } from '../test/archivos-en-la-pagina.ts'
 import {
   abrirPaginaConServidor,
+  aceptar,
   BIENVENIDA,
   ingresar,
   confirmar,
   CONFIRMACION_CON_DJ,
   DECLARACION_ACEPTADA,
+  pedirElRecibo,
   servidorEnMemoria,
 } from '../test/pagina-de-ingreso.ts'
 
@@ -44,10 +46,9 @@ test('cada pantalla tiene un solo botón principal', async () => {
   pantallas.datos = principalesALaVista(nuevo)
   confirmar(nuevo)
   pantallas.declaracion = principalesALaVista(nuevo)
-  nuevo.window.document.querySelector<HTMLInputElement>('#acepto')!.checked = true
-  nuevo.window.document.querySelector<HTMLFormElement>('#formulario-de-declaracion')!.requestSubmit()
+  aceptar(nuevo, true)
   pantallas.documentos = principalesALaVista(nuevo)
-  nuevo.window.document.querySelector<HTMLFormElement>('#formulario-de-recibo')!.requestSubmit()
+  pedirElRecibo(nuevo)
   pantallas.preinscripcionConfirmada = principalesALaVista(nuevo)
   nuevo.window.document.querySelector<HTMLButtonElement>('#terminar')!.click()
   pantallas.agradecimiento = principalesALaVista(nuevo)
