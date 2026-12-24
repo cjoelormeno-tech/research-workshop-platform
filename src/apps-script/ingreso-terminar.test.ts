@@ -121,3 +121,13 @@ test('"Terminar" deja vacíos los campos que escribió el egresado y no deja a l
   assert.equal(preinscrito.window.document.querySelector<HTMLElement>('#cambiar-contacto')?.hidden, true)
   preinscrito.window.close()
 })
+
+test('"Terminar" deja el recibo como al inicio: con boleta y sin los campos de factura a la vista', () => {
+  const dom = terminarDespuesDePedirFactura()
+  const { document } = dom.window
+
+  const elegido = document.querySelector<HTMLInputElement>('#formulario-de-recibo input:checked')?.value
+  const factura = document.querySelector<HTMLElement>('#datos-de-la-factura')?.hidden
+  assert.deepEqual({ elegido, factura }, { elegido: 'boleta', factura: true })
+  dom.window.close()
+})

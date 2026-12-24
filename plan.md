@@ -1427,7 +1427,7 @@ protegen.
 - [x] (respaldo) al ingresar, el aviso de "procesando" se va también si falla la conexión
 - [x] (respaldo) "Terminar" deja vacíos los campos que escribió el egresado (sus datos y la
       factura) y no deja a la vista el enlace de cambio de correo o celular
-- [ ] "Terminar" deja el recibo como al inicio: con boleta y sin los campos de factura a la
+- [x] "Terminar" deja el recibo como al inicio: con boleta y sin los campos de factura a la
       vista
 - [ ] si la sesión vence, la página borra lo del egresado antes de volver al ingreso (quien
       entre después no ve su RUC ni su razón social)

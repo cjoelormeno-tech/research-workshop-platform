@@ -536,6 +536,8 @@
         )
         for (const elemento of conSusDatos) elemento.textContent = ''
         for (const formularioDeLaPagina of document.forms) formularioDeLaPagina.reset()
+        // reset() vuelve a marcar "Boleta" sin avisar el cambio: la factura se oculta aquí.
+        datosDeLaFactura.hidden = true
       }
 
       // El servidor borra la sesión; la página no espera su respuesta para despedirse.
