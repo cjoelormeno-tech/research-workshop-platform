@@ -1407,7 +1407,7 @@ Criterios de aceptación:
       formulario aparece al pulsarlo (cambia la prueba de H8 del preinscrito, que mostraba
       el formulario al entrar)
 - [x] al ingresar, aparece el aviso "procesando" hasta que responde el servidor
-- [ ] cada paso muestra el aviso "procesando" hasta que responde el servidor, también si
+- [x] cada paso muestra el aviso "procesando" hasta que responde el servidor, también si
       falla la conexión
 - [ ] cada pantalla tiene un solo botón principal
 - [ ] la página usa la letra Poppins incrustada y el rojo de la marca en el botón principal
