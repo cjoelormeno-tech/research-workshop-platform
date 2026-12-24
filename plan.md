@@ -1368,6 +1368,52 @@ texto, Sheets lo guarda como número y la app lo lee como otro documento (rellen
 dígitos). Conviene tratar un ID numérico en "Deudas" como error de configuración, como ya
 se hace en "Accesos", y pedir en el README formato de texto para esa columna.
 
+## Historia actual: H17 Ajustes de la app del egresado (prueba completa del 24/12)
+
+Como egresado, quiero una página clara y con la marca de USMP Virtual, que me diga cuándo
+está trabajando y que me deje terminar solo cuando ya no me queda nada por hacer, para
+inscribirme sin dudas desde el celular o la computadora.
+
+Joel (24/12) pidió, tras la prueba completa: "Terminar" visible solo al final y, al
+pulsarlo, una pantalla de agradecimiento con un botón para volver al acceso (punto 2); un
+aviso animado de "procesando" en cada botón (punto 3); y, ya preinscrito, "Actualiza tu
+correo o tu celular" como un enlace pequeño arriba (punto 6). Además, el diseño con la guía
+de USMP Virtual (skill `diseno-ux-usmp-virtual`): Poppins y la paleta del proyecto, una sola
+acción principal por pantalla, botón principal grande y a todo el ancho, WhatsApp como algo
+secundario y estados de carga y de error.
+
+Criterios de aceptación:
+- Dado un egresado que todavía tiene pasos por hacer (datos, DJ, documentos), cuando
+  avanza, entonces no ve "Terminar". (Lectura del hilo, 24/12: "Terminar" aparece cuando no
+  queda nada por hacer en la visita: preinscrito, con el comprobante subido o inscrito.)
+- Dado un egresado preinscrito, cuando pulsa "Terminar", entonces la página cierra su
+  sesión, muestra "Gracias" sin ninguno de sus datos y ofrece "Volver al inicio".
+- Dado un egresado preinscrito, cuando entra, entonces ve su estado y un enlace pequeño para
+  actualizar su correo o su celular; el formulario aparece solo si lo pulsa.
+- Dado cualquier botón que espera al servidor, cuando se pulsa, entonces aparece un aviso
+  animado de "procesando" hasta que llega la respuesta (o el aviso de sin conexión).
+- En cada pantalla hay un solo botón principal (rojo de la marca); los demás son
+  secundarios.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+- [ ] mientras le quedan pasos (datos, DJ y documentos), el egresado no ve "Terminar"
+- [ ] al confirmar la preinscripción, aparece "Terminar"
+- [ ] al volver a entrar ya preinscrito, aparece "Terminar"
+- [ ] "Terminar" cierra la sesión y muestra una pantalla de agradecimiento sin datos del
+      egresado
+- [ ] "Volver al inicio" deja el ingreso vacío, listo para otra persona
+- [ ] ya preinscrito, el cambio de correo o celular es un enlace pequeño arriba y el
+      formulario aparece al pulsarlo
+- [ ] al ingresar, aparece el aviso "procesando" hasta que responde el servidor
+- [ ] cada paso muestra el aviso "procesando" hasta que responde el servidor, también si
+      falla la conexión
+- [ ] cada pantalla tiene un solo botón principal
+- [ ] la página usa la letra Poppins incrustada y el rojo de la marca en el botón principal
+- [ ] WhatsApp es un enlace secundario, no un botón grande
+
+Demostración: recorrer en Chromium a 360 px y en escritorio el ingreso, los datos, la DJ,
+los documentos, la preinscripción y "Terminar"; luego, en la copia de prueba.
+
 ## Próximas historias (por prioridad)
 
 ### Para el lanzamiento del 21/12
