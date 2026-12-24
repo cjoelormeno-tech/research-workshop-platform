@@ -31,8 +31,8 @@ const enBase64 = (bytes: number[]) => Buffer.from(bytes).toString('base64')
 const sinSigno = (bytes: readonly number[]) => Uint8Array.from(bytes, (byte) => byte & 0xff)
 
 // Como en la página: entra, confirma sus datos y acepta la DJ. Devuelve el código de sesión.
-function aceptarLaDeclaracion(contexto: Contexto): string {
-  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+function aceptarLaDeclaracion(contexto: Contexto, datos = DATOS_CORRECTOS): string {
+  const { sesion } = contexto.ingresarALaApp(datos)
   contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS })
   contexto.aceptarDeclaracion({ sesion, acepto: true })
   return sesion
@@ -74,8 +74,8 @@ test('confirmarPreinscripcion no confirma si falta un paso y dice cuál falta', 
 })
 
 // Como en la página: entra, confirma sus datos, acepta la DJ y sube sus dos archivos.
-function completarLosPasos(contexto: Contexto): string {
-  const sesion = aceptarLaDeclaracion(contexto)
+function completarLosPasos(contexto: Contexto, datos = DATOS_CORRECTOS): string {
+  const sesion = aceptarLaDeclaracion(contexto, datos)
   subirElDocumentoDeIdentidad(contexto, sesion)
   subirLaFirma(contexto, sesion)
   return sesion
