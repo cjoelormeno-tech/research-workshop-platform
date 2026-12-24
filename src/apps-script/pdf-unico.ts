@@ -10,6 +10,7 @@ import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { abrirPreinscripciones } from './compartido.ts'
+import { leerElLogo } from './correo.ts'
 import { guardarEnLugarDelAnterior } from './paso-subir-documentos.ts'
 
 const TIPO_PDF = 'application/pdf'
@@ -28,10 +29,12 @@ export async function guardarElPdfUnico(
   { idDeLaFirma, idDelDocumentoDeIdentidad }: ArchivosVigentes,
 ): Promise<GoogleAppsScript.Byte[] | null> {
   const firma = DriveApp.getFileById(idDeLaFirma).getBlob()
+  const logo = leerElLogo('la DJ')
   const html = declaracionParaImprimir({
     egresado,
     fecha: new Date(),
-    firma: { tipo: firma.getContentType() ?? '', base64: Utilities.base64Encode(firma.getBytes()) },
+    firma: comoImagen(firma),
+    ...(logo ? { logo: comoImagen(logo) } : {}),
   })
   const declaracion = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
   // La carpeta guarda la DJ que se firmó al confirmar la preinscripción (H8): después ya no
@@ -47,6 +50,11 @@ export async function guardarElPdfUnico(
   )
   if (guardado === 'llegoAlTope') return null
   return declaracion
+}
+
+// Una imagen de Drive, para ponerla dentro de la DJ.
+function comoImagen(blob: GoogleAppsScript.Base.Blob): { tipo: string; base64: string } {
+  return { tipo: blob.getContentType() ?? '', base64: Utilities.base64Encode(blob.getBytes()) }
 }
 
 // La DJ con el documento de identidad. Si el documento no se puede leer (dañado, o un PDF

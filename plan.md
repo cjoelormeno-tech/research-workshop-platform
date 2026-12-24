@@ -1360,9 +1360,10 @@ Criterios de aceptación:
       documento
 - [x] sin logo, la DJ se arma igual, sin imagen de logo (la cubre la prueba de los
       caracteres especiales, que exige una sola imagen sin logo: falló con el logo vacío)
-- [ ] descargarDeclaracion pone en la DJ el logo de la propiedad ID_LOGO_CORREO
-- [ ] sin la propiedad ID_LOGO_CORREO, descargarDeclaracion arma la DJ sin logo y lo
-      registra sin datos personales
+- [x] descargarDeclaracion pone en la DJ el logo de la propiedad ID_LOGO_CORREO
+- [x] sin la propiedad ID_LOGO_CORREO, descargarDeclaracion arma la DJ sin logo y lo
+      registra sin datos personales (lo cubren las dos pruebas del logo del T1: al confirmar
+      también se arma la DJ, y ahora registran "la DJ salió sin el logo")
 - [ ] el título va centrado y en mayúsculas, como en el anexo
 - [ ] los datos del egresado van en líneas, en el orden del Anexo 3
 - [ ] "Atentamente," va a la izquierda y el lugar y la fecha a la derecha, en la misma línea

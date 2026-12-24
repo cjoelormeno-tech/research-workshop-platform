@@ -207,6 +207,30 @@ test('descargarDeclaracion arma la DJ con la firma vigente y los datos que el eg
   )
 })
 
+const LOGO_FICTICIO = [-119, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('logo ficticio')]
+
+test('descargarDeclaracion pone en la DJ el logo de la propiedad ID_LOGO_CORREO', async () => {
+  const google = googleEnMemoria()
+  google.archivosEnDrive.push({
+    id: 'id-de-prueba-del-logo',
+    carpeta: 'id-de-prueba-de-la-carpeta-de-imagenes',
+    nombre: 'logo-usmp-virtual-rojo.png',
+    tipo: 'image/png',
+    bytes: LOGO_FICTICIO,
+  })
+  google.propiedades.setProperty('ID_LOGO_CORREO', 'id-de-prueba-del-logo')
+  const contexto = await cargarPaquete(google.globales)
+
+  await contexto.descargarDeclaracion({ sesion: subirLosDocumentos(contexto) })
+
+  // El último archivo guardado es el PDF único, con la DJ primero.
+  const html = htmlDelPdf(google.archivosEnDrive.at(-1)?.bytes ?? [])
+  assert.equal(
+    new JSDOM(html).window.document.querySelector('#logo img')?.getAttribute('src'),
+    `data:image/png;base64,${enBase64(LOGO_FICTICIO.map((byte) => byte & 0xff))}`,
+  )
+})
+
 test('volver a descargar manda a la papelera el PDF anterior', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
