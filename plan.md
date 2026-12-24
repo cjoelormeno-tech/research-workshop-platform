@@ -2224,6 +2224,72 @@ Pruebas:
 - **Hoy fuera del alcance:** sugerencia de grupos por tema de investigación, porque
   Gestión de la investigación no usa el sistema.
 
+## Historia actual: H18 Ajustes del panel de pagos (prueba completa del 24/12)
+
+Como asistente de pagos, quiero un panel que me lleve directo desde cada aviso, que me diga
+cuándo está trabajando, que filtre por estado y que muestre qué pasó con cada egresado,
+para atender cada preinscripción sin perderme.
+
+Joel (24/12) pidió, tras la prueba completa: botón al panel en todos los correos a Pagos
+(punto 1); aviso animado de "procesando" en cada botón (punto 3); filtros por estado y
+botón "Actualizar" (punto 4); el comprobante rechazado a la vista, con motivo y fecha,
+hasta que el egresado suba otro (punto 5); "Validado el" con la fecha en lugar de la
+columna "Aviso" de Inscritos (punto 7); y "Ver captura" con cursor de lupa y la imagen
+grande en una ventana centrada al hacer clic (punto 8). Además, la guía de diseño de USMP
+Virtual.
+
+Decisiones del hilo (24/12): el único correo a Pagos sin botón es "Recibo por emitir" (H8).
+"Aviso" era solo el mensaje tras "Marcar válido": ese mensaje pasa a la barra de arriba,
+que queda fija junto a los filtros y se ve con cualquier filtro. La letra Poppins y el
+logo del panel se incrustan como en H17: van cuando H17 esté en main, para no duplicar el
+empaquetado.
+
+Criterios de aceptación:
+- Dado un egresado que confirma su preinscripción, cuando Pagos recibe "Recibo por emitir",
+  entonces el correo trae el botón "Abrir el panel de pagos".
+- Dado cualquier botón del panel que espera al servidor, cuando se pulsa, entonces aparece
+  el aviso de "procesando" hasta que llega la respuesta.
+- Dado el panel abierto, cuando el asistente elige un estado, entonces ve solo esa lista,
+  y cada filtro dice cuántos hay; "Actualizar" vuelve a traer las listas sin perder el
+  filtro.
+- Dado un egresado con la captura marcada "no válida", cuando Pagos abre el panel, entonces
+  en "Con recibo emitido" ve "Comprobante rechazado", el motivo y la fecha, hasta que el
+  egresado sube otra.
+- Dado un inscrito, cuando Pagos abre el panel, entonces ve en "Validado el" la fecha en que
+  se validó su pago.
+- Dada una captura en revisión, cuando el asistente pulsa "Ver captura", entonces la ve en
+  miniatura con cursor de lupa, y al hacer clic se abre grande en una ventana centrada que
+  se cierra con "Cerrar" o con Escape.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+- [ ] el aviso "Recibo por emitir" lleva el botón "Abrir el panel de pagos" (antes, en un
+      commit estructural, extraer `botonDelCorreo`, que ya copian tres correos)
+- [ ] al confirmar la preinscripción, el aviso a Pagos lleva la dirección de la propiedad
+      URL_DEL_PANEL_DE_PAGOS
+- [ ] el panel envía con cada inscrito la fecha en que se validó su pago
+- [ ] el panel envía con cada egresado de "Con recibo emitido" el motivo y la fecha de su
+      última captura no válida, si no subió otra
+- [ ] en "Inscritos", la columna "Validado el" muestra la fecha (en lugar de "Aviso") y el
+      mensaje de "Marcar válido" queda en la barra de arriba
+- [ ] en "Con recibo emitido", el egresado con la captura rechazada muestra "Comprobante
+      rechazado", el motivo y la fecha
+- [ ] los filtros por estado muestran solo esa lista y dicen cuántos hay en cada una
+- [ ] "Actualizar" vuelve a pedir las listas al servidor y conserva el filtro elegido
+- [ ] con un filtro puesto, el mensaje de cada acción se ve en la barra de arriba aunque el
+      egresado pase a otra lista
+- [ ] cada botón del panel muestra el aviso de "procesando" hasta que responde el servidor,
+      también si falla la conexión (antes, en un commit estructural, juntar las llamadas al
+      servidor en una sola función)
+- [ ] la captura se ve en miniatura con cursor de lupa y, al hacer clic, se abre grande en
+      una ventana centrada
+- [ ] la ventana de la captura se cierra con "Cerrar" o con Escape
+- [ ] en el panel solo "Subir recibo" y "Marcar válido" van en rojo; las demás acciones son
+      secundarias (Von Restorff)
+- [ ] (cuando H17 esté en main) el panel usa Poppins y el logo de la cabecera, como la app
+
+Demostración: el panel en Chromium en escritorio con datos ficticios; luego, en la copia
+de prueba con la cuenta de Pagos.
+
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y
   `src/confirmar-datos/`, pasó a `src/hojas/`.
