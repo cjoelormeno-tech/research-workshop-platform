@@ -41,14 +41,19 @@ test('el paquete incluye la página de ingreso, con el texto del Anexo 3 en la D
 
   const pagina = readFileSync(new URL('../apps-script/ingreso.html', import.meta.url), 'utf8')
   const paquete = archivos['ingreso.html'] ?? ''
-  // Las dos marcas se reemplazan: el Anexo 3 (H7) y la letra Poppins (H17, que revisa
-  // ingreso-diseno.test.ts). Lo demás queda como en ingreso.html.
-  assert.ok(paquete.includes(DECLARACIONES_DEL_ANEXO_3))
+  // Las tres marcas se reemplazan: el Anexo 3 (H7), y la letra Poppins y el logo (H17, que
+  // revisa ingreso-diseno.test.ts). Lo demás queda como en ingreso.html: deshaciendo lo
+  // incrustado vuelve a ser la misma página.
+  const rutaDelLogo = new URL('../landing/imagenes/logo-usmp-virtual-blanco.png', import.meta.url)
+  const logo = (await readFile(rutaDelLogo)).toString('base64')
   assert.equal(paquete.match(/@font-face \{/g)?.length, 2)
-  const [antes, despues] = pagina.split('<!-- ANEXO_3 -->')
-  assert.ok(paquete.endsWith(despues ?? 'falta la marca del Anexo 3'))
-  assert.ok(paquete.startsWith((antes ?? '').split('/* POPPINS */')[0] ?? ''))
+  const sinLoIncrustado = paquete
+    .replace(DECLARACIONES_DEL_ANEXO_3, () => '<!-- ANEXO_3 -->')
+    .replace(/@font-face \{[^}]*\}\s*@font-face \{[^}]*\}/, () => '/* POPPINS */')
+    .replace(logo, () => 'LOGO_USMP_VIRTUAL')
+  assert.equal(sinLoIncrustado, pagina)
   assert.ok(!paquete.includes('<!-- ANEXO_3 -->') && !paquete.includes('/* POPPINS */'))
+  assert.ok(!paquete.includes('LOGO_USMP_VIRTUAL'))
   assert.deepEqual(JSON.parse(archivos['appsscript.json'] ?? 'null'), {
     timeZone: 'America/Lima',
     runtimeVersion: 'V8',
