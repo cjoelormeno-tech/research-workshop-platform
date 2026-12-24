@@ -94,6 +94,16 @@ export const TITULOS_DE_ACCESOS = [
 // La pestaña "Deudas" de BD_Inscripciones: H2 lee ID y Deuda; H9b agrega una fila por marca.
 export const TITULOS_DE_DEUDAS = ['ID', 'Deuda', 'ID de la captura', 'Fecha', 'Cuenta']
 
+// Como appendRow en Sheets: toma cada texto como si se escribiera a mano, aunque la columna
+// tenga formato de texto (prueba completa del 24/12: 00000001 quedó como el número 1). Un
+// texto que parece número se guarda como número, salvo que empiece con apóstrofo, que
+// obliga a guardarlo como texto y no queda en el valor.
+function comoLoGuardaAppendRow(valor: unknown): unknown {
+  if (typeof valor !== 'string') return valor
+  if (valor.startsWith("'")) return valor.slice(1)
+  return /^[+-]?\d+(\.\d+)?$/.test(valor) ? Number(valor) : valor
+}
+
 // Medianoche en Lima, como entrega Sheets las fechas de una hoja en America/Lima.
 function enLima(dia: string): Date {
   return new Date(`${dia}T00:00:00-05:00`)
@@ -441,7 +451,7 @@ export function googleEnMemoria(
   const hojaAlDia = { filasSinAplicar: 0 }
   const filasSinAplicarAlSoltarElCandado: number[] = []
   const agregarA = (filasDeLaHoja: unknown[][]) => (fila: unknown[]) => {
-    filasDeLaHoja.push(fila)
+    filasDeLaHoja.push(fila.map(comoLoGuardaAppendRow))
     hojaAlDia.filasSinAplicar += 1
   }
   const { releaseLock } = candado

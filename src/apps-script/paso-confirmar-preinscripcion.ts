@@ -10,6 +10,7 @@ import { leerFechasDeLaConvocatoriaVigente } from './calendario.ts'
 import {
   abrirPestana,
   abrirPreinscripciones,
+  agregarFilaComoTexto,
   egresadoAlDia,
   conElCandado,
   esTextoCorto,
@@ -196,7 +197,10 @@ function anotarSiEsNueva(
       vigentes.idDeLaFirma === archivosDelPdf.idDeLaFirma
     if (!sonLosDelPdf) return 'archivosCambiaron'
     const [titulos = []] = preinscripciones.getDataRange().getValues()
-    preinscripciones.appendRow(filaDeLaPreinscripcion(titulos, documento, new Date(), comprobante))
+    agregarFilaComoTexto(
+      preinscripciones,
+      filaDeLaPreinscripcion(titulos, documento, new Date(), comprobante),
+    )
     return 'anotada'
   })
 }

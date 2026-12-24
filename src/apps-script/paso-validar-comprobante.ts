@@ -15,6 +15,7 @@ import {
   abrirComprobantesDePago,
   abrirPreinscripciones,
   abrirValidacionesDePago,
+  agregarFilaComoTexto,
   conElCandado,
   egresadoAlDia,
   esTextoCorto,
@@ -180,7 +181,8 @@ function anotarLaRevision(
   }
   const [titulos = []] = validaciones.getDataRange().getValues()
   const { documento, idDelArchivo, esValido, motivo, cuenta } = revision
-  validaciones.appendRow(
+  agregarFilaComoTexto(
+    validaciones,
     filaDeLaValidacion(titulos, { documento, idDelArchivo, esValido, motivo, fecha: new Date(), cuenta }),
   )
   return { marcado: true, mensaje: revision.mensaje }

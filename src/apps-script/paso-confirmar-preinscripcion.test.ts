@@ -5,6 +5,7 @@ import { CARA_DEL_DNI, hojasDe, pdfFicticio } from '../test/archivos-ficticios.t
 import {
   comoLoRecibeElNavegador,
   FILAS_DE_PRUEBA_BD_CALENDARIO,
+  FILAS_DE_PRUEBA_BD_EGRESADOS,
   googleEnMemoria,
   htmlDelPdf,
   TITULOS_DE_PREINSCRIPCIONES,
@@ -552,6 +553,24 @@ test('al volver a entrar, ingresarALaApp dice que la preinscripción está confi
   // Puede actualizar su correo y su celular (Joel, 19/12, P6).
   assert.equal(typeof respuesta.sesion, 'string')
   assert.ok(respuesta.datos)
+})
+
+test('un egresado con carné con ceros a la izquierda confirma su preinscripción y, al volver a entrar, la ve confirmada', async () => {
+  // Prueba completa (24/12): appendRow guardó el documento 00000001 como el número 1. Un
+  // carné 001234567 quedaría 1234567, se leería como 01234567 y no se encontrarían sus pasos.
+  const carne = { documento: '001234567', fechaNacimiento: DATOS_CORRECTOS.fechaNacimiento }
+  const [titulos = [], egresada = []] = FILAS_DE_PRUEBA_BD_EGRESADOS
+  const google = googleEnMemoria([titulos, [carne.documento, ...egresada.slice(1)]])
+  const contexto = await cargarPaquete(google.globales)
+
+  const confirmacion = await contexto.confirmarPreinscripcion({
+    sesion: completarLosPasos(contexto, carne),
+    comprobante: 'boleta',
+  })
+  const reingreso = comoLoRecibeElNavegador(contexto.ingresarALaApp(carne)) as Record<string, unknown>
+
+  assert.equal((comoLoRecibeElNavegador(confirmacion) as Record<string, unknown>).confirmado, true)
+  assert.equal(reingreso.preinscrito, true)
 })
 
 test('ya preinscrito, confirmarDatos guarda el correo y el celular nuevos, pero no cambia los nombres', async () => {

@@ -1344,11 +1344,20 @@ perdería el "+" de un celular con código de país, y un texto que empiece con 
 fórmula.
 
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
-- [ ] un egresado con carné con ceros a la izquierda confirma su preinscripción y, al
+- [x] un egresado con carné con ceros a la izquierda confirma su preinscripción y, al
       volver a entrar, la ve confirmada (prueba a nivel de la app)
-- [ ] "Preinscripciones" guarda el documento 00000000 como texto, con sus ceros (la más
+- [x] "Preinscripciones" guarda el documento 00000000 como texto, con sus ceros (la más
       pequeña; el doble de Sheets guarda como número un texto que parece número, como
-      `appendRow`, salvo que empiece con apóstrofo)
+      `appendRow`, salvo que empiece con apóstrofo). La cubre la prueba que ya existía de
+      la boleta: con el doble fiel falló, junto con otras 16 que anotan filas, y pasan con
+      el arreglo.
+
+Arreglo: todas las filas que agrega la app pasan por `agregarFilaComoTexto`, que pone un
+apóstrofo delante de cada texto. Comprobado con la API de Sheets en una hoja temporal
+(24/12), que interpreta los valores como si se escribieran a mano: `00000001` queda 1 y
+`'00000001` queda el texto 00000001; `+51...` queda un número y `'+51...` el texto con el
+"+"; `'=1+1` queda texto, no fórmula; un apóstrofo solo deja la celda vacía. Falta verlo
+con `appendRow` en la copia de prueba cuando se suba esta versión.
 
 ## Próximas historias (por prioridad)
 

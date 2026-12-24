@@ -2,7 +2,12 @@
 import { MENSAJE_SIN_ACEPTAR, revisarAceptacion } from '../declaracion-jurada/declaracion-jurada.ts'
 import type { SolicitudDeAceptacion } from '../declaracion-jurada/declaracion-jurada.ts'
 import { filaDeLaDeclaracion } from '../declaracion-jurada/declaraciones-juradas.ts'
-import { abrirPestana, exigirHoraDeLima, PROPIEDAD_ID_BD_INSCRIPCIONES } from './compartido.ts'
+import {
+  abrirPestana,
+  agregarFilaComoTexto,
+  exigirHoraDeLima,
+  PROPIEDAD_ID_BD_INSCRIPCIONES,
+} from './compartido.ts'
 import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
@@ -61,7 +66,7 @@ function aceptarConLaSesion(leida: SolicitudDeAceptacionConSesion): RespuestaDeA
   )
   exigirHoraDeLima(pestana)
   const [titulos = []] = pestana.getDataRange().getValues()
-  pestana.appendRow(filaDeLaDeclaracion(titulos, documento, new Date()))
+  agregarFilaComoTexto(pestana, filaDeLaDeclaracion(titulos, documento, new Date()))
   cache.put(PREFIJO_DE_DECLARACION + sesion, DECLARACION_ACEPTADA, SEGUNDOS_DE_SESION)
   return { aceptado: true, mensaje: MENSAJE_DECLARACION_ACEPTADA }
 }
