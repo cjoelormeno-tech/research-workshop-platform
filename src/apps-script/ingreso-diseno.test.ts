@@ -117,3 +117,18 @@ test('WhatsApp es un enlace secundario, no un botón grande', () => {
   assert.equal(getComputedStyle(whatsapp).backgroundColor, 'rgba(0, 0, 0, 0)')
   dom.window.close()
 })
+
+test('la cabecera muestra el logo blanco de USMP Virtual sobre una franja roja, como la landing', async () => {
+  const dom = abrirPaginaConServidor(servidorEnMemoria({}))
+  const { document, getComputedStyle } = dom.window
+  const ruta = new URL('../landing/imagenes/logo-usmp-virtual-blanco.png', import.meta.url)
+  const logoDeLaLanding = (await readFile(ruta)).toString('base64')
+
+  // Va dentro de la página: Apps Script no sirve imágenes sueltas.
+  const logo = document.querySelector<HTMLImageElement>('header img')
+  assert.ok(logo, 'falta el logo en la cabecera')
+  assert.equal(logo.src, `data:image/png;base64,${logoDeLaLanding}`)
+  assert.equal(logo.alt, 'USMP Virtual')
+  assert.equal(getComputedStyle(logo.closest('header')!).backgroundColor, 'rgb(188, 23, 20)')
+  dom.window.close()
+})

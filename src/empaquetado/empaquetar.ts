@@ -38,6 +38,9 @@ const MARCA_DEL_ANEXO_3 = '<!-- ANEXO_3 -->'
 // La marca de los estilos donde va la letra Poppins de la landing (H17), en base64.
 const MARCA_DE_LA_LETRA = '/* POPPINS */'
 const CARPETA_DE_LAS_FUENTES = new URL('../landing/fuentes/', import.meta.url)
+// La marca de la cabecera donde va el logo blanco de la landing (H17), en base64.
+const MARCA_DEL_LOGO = 'LOGO_USMP_VIRTUAL'
+const LOGO_BLANCO = new URL('../landing/imagenes/logo-usmp-virtual-blanco.png', import.meta.url)
 
 const CARPETA_APPS_SCRIPT = new URL('../apps-script/', import.meta.url)
 const ENTRADA = fileURLToPath(new URL('punto-de-entrada.ts', CARPETA_APPS_SCRIPT))
@@ -57,13 +60,15 @@ export async function empaquetar(): Promise<Record<string, string>> {
 }
 
 // La página de ingreso con el texto del Anexo 3 en la DJ: el mismo del PDF (H7). Y la
-// letra Poppins dentro de la página (H17): no se descarga de otro sitio.
+// letra Poppins y el logo dentro de la página (H17): no se descargan de otro sitio.
 export async function paginaDeIngreso(): Promise<string> {
   const pagina = await readFile(new URL(PAGINA_DE_INGRESO, CARPETA_APPS_SCRIPT), 'utf8')
   const letra = await letraPoppins()
+  const logo = (await readFile(LOGO_BLANCO)).toString('base64')
   return pagina
     .replace(MARCA_DEL_ANEXO_3, () => DECLARACIONES_DEL_ANEXO_3)
     .replace(MARCA_DE_LA_LETRA, () => letra)
+    .replace(MARCA_DEL_LOGO, () => logo)
 }
 
 async function letraPoppins(): Promise<string> {

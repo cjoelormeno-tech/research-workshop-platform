@@ -21,10 +21,21 @@
         max-width: 30rem;
         margin: 1.5rem auto;
         padding: 1.5rem;
+        overflow: hidden;
         background: #ffffff;
-        border-top: 0.5rem solid #bc1714;
         border-radius: 0.75rem;
         box-shadow: 0 1px 3px rgba(31, 31, 31, 0.12);
+      }
+      /* La franja roja ocupa todo el ancho de la tarjeta, como la portada de la landing. */
+      .cabecera {
+        margin: -1.5rem -1.5rem 1.5rem;
+        padding: 1rem 1.5rem;
+        background: #bc1714;
+      }
+      .cabecera img {
+        display: block;
+        width: auto;
+        height: 2.5rem;
       }
       /* En el celular, la tarjeta ocupa toda la pantalla (mobile first). */
       @media (max-width: 30rem) {
@@ -171,6 +182,11 @@
   </head>
   <body>
     <main>
+      <!-- H17: el logo blanco de la landing, sobre la franja roja. Va dentro de la página:
+           la marca del src se reemplaza al empaquetar. -->
+      <header class="cabecera">
+        <img src="data:image/png;base64,LOGO_USMP_VIRTUAL" alt="USMP Virtual" width="600" height="167" />
+      </header>
       <h1>Inscripción al Taller Trabajo de Investigación</h1>
       <form id="formulario-de-ingreso">
         <label for="documento">Número de documento (DNI, carné de extranjería o pasaporte)</label>
