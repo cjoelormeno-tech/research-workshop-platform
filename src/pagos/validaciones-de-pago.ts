@@ -35,8 +35,13 @@ export type Validaciones = {
   // Los documentos de los egresados con una captura revisada como "válido", con la fecha
   // en que se validó (H18: "Validado el" en el panel).
   readonly inscritos: ReadonlyMap<string, Date>
-  // El motivo de la última captura "no válida" de cada egresado, como lo lee él.
-  readonly motivosNoValidos: ReadonlyMap<string, string>
+  // La última captura "no válida" de cada egresado.
+  readonly rechazos: ReadonlyMap<string, RechazoDeCaptura>
+}
+
+export type RechazoDeCaptura = {
+  // Por qué no fue válida, como lo lee el egresado.
+  readonly motivo: string
 }
 
 // La pestaña se crea a mano: exige todas las columnas, para que un título mal escrito se
@@ -53,10 +58,10 @@ export function leerValidaciones(hoja: Hoja): Validaciones {
     inscritos: new Map(
       validas.map((fila) => [documentoDeLaCelda(fila[documento]), new Date(fila[fecha] as Date)]),
     ),
-    motivosNoValidos: new Map(
+    rechazos: new Map(
       noValidas.map((fila) => [
         documentoDeLaCelda(fila[documento]),
-        motivoParaElEgresado(String(fila[motivo])),
+        { motivo: motivoParaElEgresado(String(fila[motivo])) },
       ]),
     ),
   }

@@ -73,7 +73,7 @@ function conLaPreinscripcion(resultado: ResultadoDeIngreso, documento: string): 
   const propiedades = PropertiesService.getScriptProperties()
   const preinscripciones = abrirPreinscripciones(propiedades)
   if (!estaPreinscrito(preinscripciones, documento)) return resultado
-  const { revisadas, inscritos, motivosNoValidos } = leerValidaciones(
+  const { revisadas, inscritos, rechazos } = leerValidaciones(
     abrirValidacionesDePago(propiedades),
   )
   // H11: Pagos validó su pago.
@@ -95,7 +95,7 @@ function conLaPreinscripcion(resultado: ResultadoDeIngreso, documento: string): 
   // H10: con el recibo, el siguiente paso es subir la captura del pago. H11: si Pagos no
   // pudo validar la anterior, sube otra y ve por qué.
   if (recibosVigentes(abrirRecibos(propiedades)).has(documento)) {
-    const motivo = motivosNoValidos.get(documento)
+    const motivo = rechazos.get(documento)?.motivo
     return {
       ...resultado,
       preinscrito: true,
