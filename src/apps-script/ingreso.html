@@ -373,14 +373,18 @@
         seccionDelComprobante.hidden = !puedeSubirlo
       }
 
-      // Sin sesión vigente, el egresado vuelve a ingresar con su documento y su fecha.
-      function volverAlIngreso(mensajeDelServidor) {
+      function ocultarLosPasos() {
         seccionDeDatos.hidden = true
         seccionDeDeclaracion.hidden = true
         seccionDeDocumentos.hidden = true
         seccionDePreinscripcion.hidden = true
         seccionDelComprobante.hidden = true
         botonTerminar.hidden = true
+      }
+
+      // Sin sesión vigente, el egresado vuelve a ingresar con su documento y su fecha.
+      function volverAlIngreso(mensajeDelServidor) {
+        ocultarLosPasos()
         formulario.hidden = false
         mensaje.textContent = mensajeDelServidor
       }
@@ -400,12 +404,7 @@
       botonTerminar.addEventListener('click', () => {
         google.script.run.cerrarSesion({ sesion })
         sesion = null
-        seccionDeDatos.hidden = true
-        seccionDeDeclaracion.hidden = true
-        seccionDeDocumentos.hidden = true
-        seccionDePreinscripcion.hidden = true
-        seccionDelComprobante.hidden = true
-        botonTerminar.hidden = true
+        ocultarLosPasos()
         borrarLoDelEgresado()
         document.getElementById('agradecimiento').hidden = false
       })
