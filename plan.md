@@ -1334,6 +1334,46 @@ Demostración: en la copia de prueba, subir un documento ficticio en PDF de dos 
 una firma, descargar la DJ y ver en Drive el PDF con la DJ en la hoja 1 y las dos caras en
 la hoja 2; luego repetir con una foto del documento.
 
+## Historia actual: H16 Mi DJ en PDF en una sola hoja, con el aspecto de los anexos
+
+Como egresado, quiero que mi DJ en PDF se vea como los formatos de USMP Virtual y quepa en
+una hoja con mi firma, para presentarla sin que la firma quede sola en otra página.
+
+Pedido de Joel tras la prueba completa (24/12): misma estructura visual que los anexos del
+documento del taller (logo de USMP Virtual, Poppins, mismo orden de párrafos), todo en una
+sola hoja con la firma; se puede reducir la letra. Es el Anexo 3 (DJ de participación); el
+Anexo 2 es la renuncia a la coautoría (lectura de trabajo, por confirmar con Joel). Se
+conservan el texto y las correcciones ya decididas, sin huella (Joel, 14/12).
+
+Criterios de aceptación:
+- Dado que descargo mi DJ, entonces lleva el logo de USMP Virtual arriba a la derecha y el
+  título centrado, como los anexos.
+- Los datos van en líneas, en el orden del Anexo 3: nombre, documento, maestría, correo y
+  teléfono ("Dirección" es el correo, Joel 13/12).
+- Todo cabe en una hoja con la firma: letra más pequeña y la firma dentro de un recuadro
+  fijo, sin deformarla.
+- La letra es Poppins, la del proyecto. El PDF lo arma el convertidor de Apps Script: si no
+  acepta la letra incrustada, sale en Arial, la del anexo oficial.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+- [ ] la DJ para imprimir lleva el logo arriba a la derecha, como imagen dentro del
+      documento
+- [ ] sin logo, la DJ se arma igual, sin imagen de logo
+- [ ] descargarDeclaracion pone en la DJ el logo de la propiedad ID_LOGO_CORREO
+- [ ] sin la propiedad ID_LOGO_CORREO, descargarDeclaracion arma la DJ sin logo y lo
+      registra sin datos personales
+- [ ] el título va centrado y en mayúsculas, como en el anexo
+- [ ] los datos del egresado van en líneas, en el orden del Anexo 3
+- [ ] "Atentamente," va a la izquierda y el lugar y la fecha a la derecha, en la misma línea
+- [ ] lee el ancho y el alto de una firma PNG o JPG
+- [ ] achica la firma para que entre en un recuadro de 200 × 70 píxeles sin deformarla
+- [ ] sin medidas (un archivo que no se pudo leer), la firma va con el ancho del recuadro
+- [ ] la DJ usa la letra Poppins incrustada, con Arial de respaldo, en tamaño pequeño
+
+Demostración: armar en esta computadora la DJ de una egresada ficticia con una firma alta
+(foto vertical) y comprobar que el PDF tiene una sola hoja; luego, en la copia de prueba,
+descargar la DJ y verla en una hoja.
+
 ## Arreglo actual: guardar los documentos como texto (prueba completa del 24/12)
 
 En la prueba completa, el documento 00000001 quedó como el número 1 en "Datos
