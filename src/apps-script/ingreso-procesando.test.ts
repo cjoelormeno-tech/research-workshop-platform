@@ -54,3 +54,18 @@ test('cada paso muestra el aviso "procesando" hasta que responde el servidor, ta
   )
   dom.window.close()
 })
+
+test('el aviso de "procesando" se lee sobre una tarjeta blanca, no encima del texto de la pantalla', () => {
+  const servidor = servidorQueTarda('ingresarALaApp')
+  const dom = abrirPaginaConServidor(servidor.run)
+  const { document, getComputedStyle } = dom.window
+
+  ingresar(dom, '00000000', '15/03/1990')
+
+  // A 360 px el texto del aviso caía encima del mensaje de la pantalla y no se leía.
+  const aviso = document.querySelector<HTMLElement>('#procesando')!
+  const tarjeta = document.querySelector<HTMLElement>('#texto-procesando')!.parentElement!
+  assert.notEqual(tarjeta, aviso)
+  assert.equal(getComputedStyle(tarjeta).backgroundColor, 'rgb(255, 255, 255)')
+  dom.window.close()
+})

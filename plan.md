@@ -1414,6 +1414,10 @@ Criterios de aceptación:
       (cambia la prueba del empaquetado: la página ya no es solo ingreso.html con el Anexo 3)
 - [x] WhatsApp es un enlace secundario, no un botón grande (cambia el texto que esperaba la
       prueba de H2 del botón de WhatsApp)
+- [x] el aviso de "procesando" se lee sobre una tarjeta blanca, no encima del texto de la
+      pantalla (visto en la demostración a 360 px)
+- [ ] la cabecera muestra el logo blanco de USMP Virtual sobre una franja roja, como la
+      landing (guía de diseño: logo en la cabecera)
 
 Demostración: recorrer en Chromium a 360 px y en escritorio el ingreso, los datos, la DJ,
 los documentos, la preinscripción y "Terminar"; luego, en la copia de prueba.
