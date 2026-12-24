@@ -74,6 +74,9 @@ type ConRecibo = Preinscrito & { readonly numeroDeRecibo: string }
 // idDelArchivo: la página lo devuelve al marcar la captura, y el servidor no marca otra.
 type EnRevision = ConRecibo & { readonly subidoEl: string; readonly idDelArchivo: string }
 
+// H18 (Joel, 24/12, punto 7): la fecha en que Pagos validó su pago.
+type Inscrito = ConRecibo & { readonly validadoEl: string }
+
 type Panel =
   | typeof SIN_ACCESO
   | {
@@ -84,7 +87,7 @@ type Panel =
       readonly enRevision: EnRevision[]
       readonly conDeuda: Preinscrito[]
       // H11: Pagos validó su pago.
-      readonly inscritos: ConRecibo[]
+      readonly inscritos: Inscrito[]
     }
 
 export function abrirPanelDePagos(): Panel {
@@ -309,7 +312,11 @@ function preinscritosDelPanel(propiedades: Propiedades) {
     conRecibo: sinRevision.filter((preinscrito) => !inscritos.has(preinscrito.documento)),
     enRevision: porFechaDeSubida(todosConRecibo, enRevision),
     conDeuda: sinRecibo.filter((preinscrito) => conDeuda.has(preinscrito.documento)),
-    inscritos: sinRevision.filter((preinscrito) => inscritos.has(preinscrito.documento)),
+    inscritos: sinRevision.flatMap((preinscrito): Inscrito[] => {
+      const validadoEn = inscritos.get(preinscrito.documento)
+      if (validadoEn === undefined) return []
+      return [{ ...preinscrito, validadoEl: diaMesYAnio(validadoEn, ZONA_HORARIA_DE_LIMA) }]
+    }),
   }
 }
 

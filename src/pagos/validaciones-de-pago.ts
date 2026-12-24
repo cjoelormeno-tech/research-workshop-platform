@@ -32,8 +32,9 @@ export type ValidacionDePago = {
 export type Validaciones = {
   // Los ID de las capturas que Pagos ya revisó: ya no están en revisión.
   readonly revisadas: ReadonlySet<string>
-  // Los documentos de los egresados con una captura revisada como "válido".
-  readonly inscritos: ReadonlySet<string>
+  // Los documentos de los egresados con una captura revisada como "válido", con la fecha
+  // en que se validó (H18: "Validado el" en el panel).
+  readonly inscritos: ReadonlyMap<string, Date>
   // El motivo de la última captura "no válida" de cada egresado, como lo lee él.
   readonly motivosNoValidos: ReadonlyMap<string, string>
 }
@@ -42,14 +43,16 @@ export type Validaciones = {
 // note antes de enviar el correo al egresado.
 export function leerValidaciones(hoja: Hoja): Validaciones {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
-  const [documento = 0, archivo = 0, resultado = 0, motivo = 0] = Object.values(TITULOS).map(
+  const [documento = 0, archivo = 0, resultado = 0, motivo = 0, fecha = 0] = Object.values(TITULOS).map(
     (titulo) => columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA),
   )
   const validas = filas.filter((fila) => fila[resultado] === VALIDO)
   const noValidas = filas.filter((fila) => fila[resultado] === NO_VALIDO)
   return {
     revisadas: new Set(filas.map((fila) => String(fila[archivo]))),
-    inscritos: new Set(validas.map((fila) => documentoDeLaCelda(fila[documento]))),
+    inscritos: new Map(
+      validas.map((fila) => [documentoDeLaCelda(fila[documento]), new Date(fila[fecha] as Date)]),
+    ),
     motivosNoValidos: new Map(
       noValidas.map((fila) => [
         documentoDeLaCelda(fila[documento]),
