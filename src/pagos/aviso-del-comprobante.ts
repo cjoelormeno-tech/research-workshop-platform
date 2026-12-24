@@ -1,11 +1,9 @@
 // El aviso a Pagos de que un egresado subió la captura de su pago (H10). Como el aviso de
 // H8, lleva el nombre y no el número de documento.
-import { botonDelCorreo, correoConParrafos } from '../correos/correo.ts'
+import { botonDelCorreo, correoConParrafos, TEXTO_DEL_BOTON_AL_PANEL } from '../correos/correo.ts'
 import type { Correo } from '../correos/correo.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
-
-const TEXTO_DEL_BOTON = 'Abrir el panel de pagos'
 
 export function avisoDelComprobanteDePago(
   egresado: Egresado,
@@ -14,7 +12,7 @@ export function avisoDelComprobanteDePago(
   urlDelPanel: string,
 ): Correo {
   const nombre = nombreCompleto(egresado)
-  const boton = botonDelCorreo(urlDelPanel, TEXTO_DEL_BOTON)
+  const boton = botonDelCorreo(urlDelPanel, TEXTO_DEL_BOTON_AL_PANEL)
   return correoConParrafos({
     to: correoDePagos,
     subject: `Comprobante por validar: ${nombre}`,
@@ -24,6 +22,6 @@ export function avisoDelComprobanteDePago(
         'panel de pagos en un plazo máximo de 1 día hábil.',
     ],
     htmlFinal: [boton],
-    textoFinal: [`${TEXTO_DEL_BOTON}: ${urlDelPanel}`],
+    textoFinal: [`${TEXTO_DEL_BOTON_AL_PANEL}: ${urlDelPanel}`],
   })
 }

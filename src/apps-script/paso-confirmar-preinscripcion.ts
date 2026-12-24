@@ -16,11 +16,11 @@ import {
   esTextoCorto,
   PROPIEDAD_CORREO_PAGOS,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
+  PROPIEDAD_URL_DEL_PANEL_DE_PAGOS,
   propiedadObligatoria,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
 import { enviarSinDetenerse } from './correo.ts'
-import { PROPIEDAD_URL_DEL_PANEL_DE_PAGOS } from './paso-comprobante-de-pago.ts'
 import { PESTANA_DOCUMENTOS_SUBIDOS, SUBIDAS_MAXIMAS_EN_24_HORAS } from './paso-subir-documentos.ts'
 import { guardarElPdfUnico } from './pdf-unico.ts'
 import type { ArchivosVigentes } from './pdf-unico.ts'

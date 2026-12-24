@@ -10,6 +10,9 @@ export const BOTON_DE_WHATSAPP =
   'background:#25d366;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold">' +
   'Escríbenos por WhatsApp</a></p>'
 
+// Los avisos a Pagos llevan este botón al panel (H10, y H18 en "Recibo por emitir").
+export const TEXTO_DEL_BOTON_AL_PANEL = 'Abrir el panel de pagos'
+
 // El botón rojo de la marca que lleva a la app o al panel (H8 en adelante).
 export function botonDelCorreo(url: string, texto: string): string {
   return (
