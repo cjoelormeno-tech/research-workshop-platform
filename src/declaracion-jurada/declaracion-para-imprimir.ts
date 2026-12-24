@@ -6,6 +6,7 @@ import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 import { NOMBRE_DEL_PROGRAMA_DEL_PILOTO } from '../ingreso/requisitos.ts'
 import { DECLARACIONES_DEL_ANEXO_3 } from './anexo-3.ts'
 import { nombreCompleto } from './declaracion-jurada.ts'
+import type { MedidasDeLaImagen } from './medidas-de-la-imagen.ts'
 
 // La ciudad del Anexo 3, donde está USMP Virtual.
 const LUGAR = 'San Isidro'
@@ -13,6 +14,8 @@ const ZONA_HORARIA_DE_LIMA = 'America/Lima'
 // Unos 6 cm en la hoja. Va como atributo y no como estilo: el conversor de Apps Script
 // entiende pocos estilos. Sin alto, la firma conserva su proporción.
 const ANCHO_DE_LA_FIRMA_EN_PIXELES = 240
+// Unos 5 × 2 cm: lo que deja la hoja para que la DJ quepa en una sola con la firma.
+const RECUADRO_DE_LA_FIRMA: MedidasDeLaImagen = { ancho: 200, alto: 70 }
 
 export type DeclaracionParaImprimir = {
   // Con lo que corrigió en "Confirma tus datos" (H4).
@@ -21,7 +24,11 @@ export type DeclaracionParaImprimir = {
   readonly fecha: Date
   // La imagen de la firma que subió (H6): su tipo (image/png o image/jpeg) y su
   // contenido en base64.
-  readonly firma: { readonly tipo: string; readonly base64: string }
+  readonly firma: {
+    readonly tipo: string
+    readonly base64: string
+    readonly medidas?: MedidasDeLaImagen
+  }
   // El logo de USMP Virtual (Joel, 24/12: como en los anexos del documento del taller).
   readonly logo?: { readonly tipo: string; readonly base64: string }
 }
@@ -60,13 +67,24 @@ export function declaracionParaImprimir({
     <div id="firma">
       <img
         src="data:${comoTexto(firma.tipo)};base64,${comoTexto(firma.base64)}"
-        width="${ANCHO_DE_LA_FIRMA_EN_PIXELES}"
+        ${medidaEnLaHoja(firma.medidas)}
         alt=""
       />
       <p>Firma</p>
     </div>
   </body>
 </html>`
+}
+
+// La firma entra entera en el recuadro, con su proporción. Va como atributos y no como
+// estilos: el conversor de Apps Script entiende pocos estilos.
+function medidaEnLaHoja(medidas: MedidasDeLaImagen | undefined): string {
+  if (!medidas) return `width="${ANCHO_DE_LA_FIRMA_EN_PIXELES}"`
+  const escala = Math.min(
+    RECUADRO_DE_LA_FIRMA.ancho / medidas.ancho,
+    RECUADRO_DE_LA_FIRMA.alto / medidas.alto,
+  )
+  return `width="${Math.round(medidas.ancho * escala)}" height="${Math.round(medidas.alto * escala)}"`
 }
 
 function imagenDelLogo(logo: { readonly tipo: string; readonly base64: string }): string {

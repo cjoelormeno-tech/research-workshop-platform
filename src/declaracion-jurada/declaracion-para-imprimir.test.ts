@@ -118,6 +118,20 @@ test('la firma no pasa del ancho del lugar de la firma', () => {
   assert.equal(firma?.hasAttribute('height'), false)
 })
 
+test('achica la firma para que entre en un recuadro de 200 × 70 píxeles sin deformarla', () => {
+  // Para que la DJ quepa en una hoja con la firma (Joel, 24/12).
+  const medidaDeLaFirma = (ancho: number, alto: number) => {
+    const html = imprimir({ firma: { ...FIRMA, medidas: { ancho, alto } } })
+    const firma = new JSDOM(html).window.document.querySelector('#firma img')
+    return [firma?.getAttribute('width'), firma?.getAttribute('height')]
+  }
+
+  // Una foto cuadrada o alta la limita el alto; una firma larga, el ancho.
+  assert.deepEqual(medidaDeLaFirma(3000, 3000), ['70', '70'])
+  assert.deepEqual(medidaDeLaFirma(1200, 4000), ['21', '70'])
+  assert.deepEqual(medidaDeLaFirma(800, 100), ['200', '25'])
+})
+
 test('la DJ para imprimir lleva el logo arriba a la derecha, como imagen dentro del documento', () => {
   const html = imprimir({ logo: { tipo: 'image/png', base64: 'iVBORw0KGgo=' } })
 
