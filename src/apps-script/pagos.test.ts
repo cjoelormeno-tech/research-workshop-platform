@@ -156,8 +156,9 @@ test('la página del panel muestra a quienes ya tienen recibo, con el número vi
   const { document } = dom.window
 
   assert.equal(document.querySelector<HTMLElement>('#con-recibo')?.hidden, false)
+  // H18: con la columna "Captura del pago".
   assert.deepEqual(filasDe(dom, 'con-recibo'), [
-    ['00000003', 'Egresada Tres Ficticia', '21 de diciembre de 2026', 'Boleta', 'B001-0000001'],
+    ['00000003', 'Egresada Tres Ficticia', '21 de diciembre de 2026', 'Boleta', 'B001-0000001', 'Aún no la sube'],
   ])
   const formulario = document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000003')!
   assert.equal(formulario.querySelector('button')?.textContent, 'Reemplazar recibo')
@@ -176,6 +177,43 @@ test('la página del panel muestra a quienes ya tienen recibo, con el número vi
       reciboVigente: 'B001-0000001',
     },
   ])
+  dom.window.close()
+})
+
+test('en "Con recibo emitido", el egresado con la captura rechazada muestra "Comprobante rechazado", la fecha y el motivo', () => {
+  // Joel (24/12, punto 5): hasta que suba otra captura.
+  const conRecibo = {
+    documento: '00000003',
+    nombre: 'Egresado Tres Ficticio',
+    preinscritoEl: '21 de diciembre de 2026',
+    comprobante: { tipo: 'boleta' },
+    numeroDeRecibo: 'B001-0000003',
+  }
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () =>
+        panelCon({
+          conRecibo: [
+            {
+              ...conRecibo,
+              rechazadoEl: '22 de diciembre de 2026',
+              motivoDelRechazo: 'La captura no muestra el monto',
+            },
+            { ...conRecibo, documento: '00000004', nombre: 'Egresada Cuatro Ficticia' },
+          ],
+        }),
+    }),
+  )
+
+  const titulos = [...dom.window.document.querySelectorAll('#con-recibo th')].map((titulo) => titulo.textContent)
+  assert.deepEqual(titulos.slice(4, 6), ['Recibo vigente', 'Captura del pago'])
+  assert.deepEqual(
+    filasDe(dom, 'con-recibo').map((fila) => fila[5]),
+    [
+      'Comprobante rechazado el 22 de diciembre de 2026\nMotivo: La captura no muestra el monto',
+      'Aún no la sube',
+    ],
+  )
   dom.window.close()
 })
 
@@ -607,7 +645,7 @@ test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mens
 
   assert.deepEqual(filasDe(dom, 'pendientes'), [])
   assert.deepEqual(filasDe(dom, 'con-recibo'), [
-    ['00000001', 'Egresado Uno Ficticio', '21 de diciembre de 2026', 'Boleta', 'B001-0000001'],
+    ['00000001', 'Egresado Uno Ficticio', '21 de diciembre de 2026', 'Boleta', 'B001-0000001', 'Aún no la sube'],
   ])
   assert.equal(textoDe(dom, 'mensaje-del-panel'), 'Egresado Uno Ficticio: El recibo quedó emitido.')
   dom.window.close()

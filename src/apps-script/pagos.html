@@ -112,6 +112,7 @@
               <th>Preinscrito el</th>
               <th>Comprobante</th>
               <th>Recibo vigente</th>
+              <th>Captura del pago</th>
               <th>Reemplazar</th>
             </tr>
           </thead>
@@ -509,6 +510,16 @@
         return formulario
       }
 
+      // H18 (Joel, 24/12, punto 5): la captura que Pagos rechazó queda a la vista, con la
+      // fecha y el motivo, hasta que el egresado sube otra (y pasa a "en revisión").
+      function estadoDeLaCaptura(conRecibo) {
+        if (!conRecibo.rechazadoEl) return 'Aún no la sube'
+        return [
+          'Comprobante rechazado el ' + conRecibo.rechazadoEl,
+          'Motivo: ' + conRecibo.motivoDelRechazo,
+        ].join('\n')
+      }
+
       function celdasDelPreinscrito(preinscrito) {
         return [
           celda(preinscrito.documento),
@@ -567,7 +578,11 @@
             mostrarLista(
               seccionConRecibo,
               respuesta.conRecibo.map((conRecibo) =>
-                filaDelPreinscrito(conRecibo, [celda(conRecibo.numeroDeRecibo)], 'Reemplazar recibo'),
+                filaDelPreinscrito(
+                  conRecibo,
+                  [celda(conRecibo.numeroDeRecibo), celda(estadoDeLaCaptura(conRecibo))],
+                  'Reemplazar recibo',
+                ),
               ),
             )
             // H10: con el comprobante subido, sin formulario para reemplazar el recibo.
