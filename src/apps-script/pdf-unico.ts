@@ -9,6 +9,8 @@ import { declaracionParaImprimir } from '../declaracion-jurada/declaracion-para-
 import { medidasDeLaImagen } from '../declaracion-jurada/medidas-de-la-imagen.ts'
 import type { MedidasDeLaImagen } from '../declaracion-jurada/medidas-de-la-imagen.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
+import poppinsNegrita from '../landing/fuentes/poppins-latin-700-normal.woff2'
+import poppinsNormal from '../landing/fuentes/poppins-latin-400-normal.woff2'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { abrirPreinscripciones } from './compartido.ts'
@@ -37,6 +39,7 @@ export async function guardarElPdfUnico(
     fecha: new Date(),
     firma: { ...comoImagen(firma), ...medidasDeLaFirma(firma) },
     ...(logo ? { logo: comoImagen(logo) } : {}),
+    poppins: { normal: poppinsNormal, negrita: poppinsNegrita },
   })
   const declaracion = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
   // La carpeta guarda la DJ que se firmó al confirmar la preinscripción (H8): después ya no

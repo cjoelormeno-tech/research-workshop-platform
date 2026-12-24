@@ -1373,7 +1373,7 @@ Criterios de aceptación:
 - [x] descargarDeclaracion pone la firma de la DJ con su medida en el recuadro
 - [x] la DJ usa la letra Poppins incrustada, con Arial de respaldo, en tamaño pequeño
 - [x] el logo de la DJ va a 150 píxeles de ancho, para no ocupar la hoja
-- [ ] el empaquetado lleva la letra Poppins a la DJ que se descarga
+- [x] el empaquetado lleva la letra Poppins a la DJ que se descarga
 
 Demostración: armar en esta computadora la DJ de una egresada ficticia con una firma alta
 (foto vertical) y comprobar que el PDF tiene una sola hoja; luego, en la copia de prueba,

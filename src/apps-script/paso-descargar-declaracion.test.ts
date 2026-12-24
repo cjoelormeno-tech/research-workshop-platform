@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 
 import { JSDOM } from 'jsdom'
@@ -225,6 +226,22 @@ test('descargarDeclaracion pone la firma de la DJ con su medida en el recuadro',
 })
 
 const LOGO_FICTICIO = [-119,0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('logo ficticio')]
+
+test('el empaquetado lleva la letra Poppins a la DJ que se descarga', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  await contexto.descargarDeclaracion({ sesion: subirLosDocumentos(contexto) })
+
+  // La misma letra de la landing (H3), normal y negrita.
+  const html = htmlDelPdf(google.archivosEnDrive.at(-1)?.bytes ?? [])
+  const estilos = new JSDOM(html).window.document.querySelector('style')?.textContent ?? ''
+  for (const peso of [400, 700]) {
+    const ruta = new URL(`../landing/fuentes/poppins-latin-${peso}-normal.woff2`, import.meta.url)
+    const letra = (await readFile(ruta)).toString('base64')
+    assert.ok(estilos.includes(`url(data:font/woff2;base64,${letra})`), `falta Poppins ${peso}`)
+  }
+})
 
 test('descargarDeclaracion pone en la DJ el logo de la propiedad ID_LOGO_CORREO', async () => {
   const google = googleEnMemoria()
