@@ -2,34 +2,22 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import type { JSDOM } from 'jsdom'
-
 import {
   abrirPaginaConServidor,
   BIENVENIDA,
   CONFIRMACION_CON_DJ,
   confirmar,
   DECLARACION_ACEPTADA,
+  elegirComprobante,
+  escribir,
   ingresar,
   llegarALosDocumentos,
+  pedirElRecibo,
+  PREINSCRIPCION_CONFIRMADA,
   servidorEnMemoria,
+  servidorHastaElRecibo,
   textoDe,
 } from '../test/pagina-de-ingreso.ts'
-import type { Responder } from '../test/pagina-de-ingreso.ts'
-
-// Un servidor en el que el egresado llega a los documentos y pide su recibo.
-function servidorHastaElRecibo(confirmarPreinscripcion: Responder) {
-  return servidorEnMemoria({
-    ingresarALaApp: () => BIENVENIDA,
-    confirmarDatos: () => CONFIRMACION_CON_DJ,
-    aceptarDeclaracion: () => DECLARACION_ACEPTADA,
-    confirmarPreinscripcion,
-  })
-}
-
-function pedirElRecibo(dom: JSDOM): void {
-  dom.window.document.querySelector<HTMLFormElement>('#formulario-de-recibo')!.requestSubmit()
-}
 
 test('en el paso de documentos, la página ofrece boleta o factura y el botón "Documentación lista, emitir recibo"', () => {
   const recibidos: unknown[] = []
@@ -62,18 +50,6 @@ test('en el paso de documentos, la página ofrece boleta o factura y el botón "
   ])
   dom.window.close()
 })
-
-function elegirComprobante(dom: JSDOM, valor: 'boleta' | 'factura'): void {
-  const opcion = dom.window.document.querySelector<HTMLInputElement>(
-    `#formulario-de-recibo input[value="${valor}"]`,
-  )!
-  opcion.checked = true
-  opcion.dispatchEvent(new dom.window.Event('change', { bubbles: true }))
-}
-
-function escribir(dom: JSDOM, id: string, valor: string): void {
-  dom.window.document.querySelector<HTMLInputElement>(`#${id}`)!.value = valor
-}
 
 test('con factura, la página pide RUC, razón social y dirección fiscal y los envía', () => {
   const recibidos: unknown[] = []
@@ -111,13 +87,6 @@ test('con factura, la página pide RUC, razón social y dirección fiscal y los 
   ])
   dom.window.close()
 })
-
-// Lo que responde confirmarPreinscripcion cuando confirma (H8).
-const PREINSCRIPCION_CONFIRMADA = {
-  confirmado: true,
-  mensaje:
-    'Confirmamos tu preinscripción. En un plazo máximo de 1 día hábil te enviaremos a tu correo tu recibo de pago.',
-}
 
 test('"Terminar" cierra la sesión y muestra una pantalla de agradecimiento sin datos del egresado', () => {
   // En una computadora compartida, quien llegue después no ve ni usa lo del egresado anterior.
