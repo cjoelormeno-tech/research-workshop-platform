@@ -119,7 +119,7 @@ const PREINSCRIPCION_CONFIRMADA = {
     'Confirmamos tu preinscripción. En un plazo máximo de 1 día hábil te enviaremos a tu correo tu recibo de pago.',
 }
 
-test('el botón "Terminar" cierra la sesión también en el servidor y vuelve al ingreso', () => {
+test('"Terminar" cierra la sesión y muestra una pantalla de agradecimiento sin datos del egresado', () => {
   // En una computadora compartida, quien llegue después no ve ni usa lo del egresado anterior.
   const cerradas: unknown[] = []
   const dom = abrirPaginaConServidor(
@@ -150,11 +150,12 @@ test('el botón "Terminar" cierra la sesión también en el servidor y vuelve al
     ocultas.map((id) => document.querySelector<HTMLElement>(`#${id}`)?.hidden),
     [true, true, true, true],
   )
-  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-ingreso')?.hidden, false)
-  assert.equal(
-    textoDe(dom, 'mensaje'),
-    'Cerraste tu sesión. Para volver, ingresa con tu documento y tu fecha de nacimiento.',
-  )
+  // H17 (Joel, 24/12, punto 2): en lugar del ingreso, una pantalla de agradecimiento.
+  const agradecimiento = document.querySelector<HTMLElement>('#agradecimiento')
+  assert.equal(agradecimiento?.hidden, false)
+  assert.equal(agradecimiento?.querySelector('h2')?.textContent, '¡Gracias!')
+  assert.doesNotMatch(document.body.textContent ?? '', /Egresada de Prueba|example\.com|sesion-ficticia/)
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-ingreso')?.hidden, true)
   dom.window.close()
 })
 

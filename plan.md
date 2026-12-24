@@ -1400,8 +1400,8 @@ Criterios de aceptación:
 - [x] al confirmar la preinscripción, aparece "Terminar" (la cubre la prueba de H8 del
       botón "Terminar", que lo espera visible después de pedir el recibo)
 - [x] al volver a entrar ya preinscrito, aparece "Terminar"
-- [ ] "Terminar" cierra la sesión y muestra una pantalla de agradecimiento sin datos del
-      egresado
+- [x] "Terminar" cierra la sesión y muestra una pantalla de agradecimiento sin datos del
+      egresado (cambia la prueba de H8 del botón "Terminar", que volvía al ingreso)
 - [ ] "Volver al inicio" deja el ingreso vacío, listo para otra persona
 - [ ] ya preinscrito, el cambio de correo o celular es un enlace pequeño arriba y el
       formulario aparece al pulsarlo

@@ -259,6 +259,12 @@
       </section>
       <!-- H8: en una computadora compartida, el egresado cierra su sesión al terminar. -->
       <button id="terminar" type="button" hidden>Terminar</button>
+      <!-- H17: al terminar, un agradecimiento sin datos del egresado (Joel, 24/12, punto 2). -->
+      <section id="agradecimiento" hidden>
+        <h2>¡Gracias!</h2>
+        <p>Cerraste tu sesión. Te escribiremos a tu correo con cada avance de tu inscripción.</p>
+        <button id="volver-al-inicio" type="button">Volver al inicio</button>
+      </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
         Escríbenos por WhatsApp
@@ -300,8 +306,6 @@
       const formularioDelComprobante = document.getElementById('formulario-de-comprobante-de-pago')
       const mensajeDelComprobante = document.getElementById('mensaje-de-comprobante-de-pago')
       const botonTerminar = document.getElementById('terminar')
-      const MENSAJE_SESION_CERRADA =
-        'Cerraste tu sesión. Para volver, ingresa con tu documento y tu fecha de nacimiento.'
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -381,11 +385,29 @@
         mensaje.textContent = mensajeDelServidor
       }
 
-      // El servidor borra la sesión; la página no espera su respuesta para volver al ingreso.
+      // En una computadora compartida, quien llegue después no ve nada del egresado: ni sus
+      // mensajes, ni su DJ, ni lo que escribió.
+      function borrarLoDelEgresado() {
+        const conSusDatos = document.querySelectorAll(
+          '[aria-live], #dj-nombre, #dj-documento, #dj-maestria, #dj-correo, #dj-celular, ' +
+            '#correo-registrado, #celular-registrado',
+        )
+        for (const elemento of conSusDatos) elemento.textContent = ''
+        for (const formularioDeLaPagina of document.forms) formularioDeLaPagina.reset()
+      }
+
+      // El servidor borra la sesión; la página no espera su respuesta para despedirse.
       botonTerminar.addEventListener('click', () => {
         google.script.run.cerrarSesion({ sesion })
         sesion = null
-        volverAlIngreso(MENSAJE_SESION_CERRADA)
+        seccionDeDatos.hidden = true
+        seccionDeDeclaracion.hidden = true
+        seccionDeDocumentos.hidden = true
+        seccionDePreinscripcion.hidden = true
+        seccionDelComprobante.hidden = true
+        botonTerminar.hidden = true
+        borrarLoDelEgresado()
+        document.getElementById('agradecimiento').hidden = false
       })
 
       formulario.addEventListener('submit', (evento) => {
