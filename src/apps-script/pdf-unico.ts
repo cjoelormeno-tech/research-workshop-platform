@@ -37,7 +37,7 @@ export async function guardarElPdfUnico(
   const html = declaracionParaImprimir({
     egresado,
     fecha: new Date(),
-    firma: { ...comoImagen(firma), ...medidasDeLaFirma(firma) },
+    firma: conSusMedidas(firma),
     ...(logo ? { logo: comoImagen(logo) } : {}),
     poppins: { normal: poppinsNormal, negrita: poppinsNegrita },
   })
@@ -58,15 +58,21 @@ export async function guardarElPdfUnico(
 }
 
 // Una imagen de Drive, para ponerla dentro de la DJ.
-function comoImagen(blob: GoogleAppsScript.Base.Blob): { tipo: string; base64: string } {
-  return { tipo: blob.getContentType() ?? '', base64: Utilities.base64Encode(blob.getBytes()) }
+function comoImagen(
+  blob: GoogleAppsScript.Base.Blob,
+  bytes: GoogleAppsScript.Byte[] = blob.getBytes(),
+): { tipo: string; base64: string } {
+  return { tipo: blob.getContentType() ?? '', base64: Utilities.base64Encode(bytes) }
 }
 
-// Para achicar la firma sin deformarla (H16). Apps Script da los bytes con signo (de -128
-// a 127): Uint8Array los pasa a sin signo.
-function medidasDeLaFirma(blob: GoogleAppsScript.Base.Blob): { medidas?: MedidasDeLaImagen } {
-  const medidas = medidasDeLaImagen(Uint8Array.from(blob.getBytes()))
-  return medidas ? { medidas } : {}
+// La firma con sus medidas, para achicarla sin deformarla (H16). Puede pesar hasta 10 MB:
+// sus bytes se leen una sola vez.
+function conSusMedidas(blob: GoogleAppsScript.Base.Blob): ReturnType<typeof comoImagen> & {
+  medidas?: MedidasDeLaImagen
+} {
+  const bytes = blob.getBytes()
+  const medidas = medidasDeLaImagen(sinSigno(bytes))
+  return { ...comoImagen(blob, bytes), ...(medidas ? { medidas } : {}) }
 }
 
 // La DJ con el documento de identidad. Si el documento no se puede leer (dañado, o un PDF
