@@ -2262,10 +2262,11 @@ Criterios de aceptación:
   se cierra con "Cerrar" o con Escape.
 
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
-- [ ] el aviso "Recibo por emitir" lleva el botón "Abrir el panel de pagos" (antes, en un
+- [x] el aviso "Recibo por emitir" lleva el botón "Abrir el panel de pagos" (antes, en un
       commit estructural, extraer `botonDelCorreo`, que ya copian tres correos)
-- [ ] al confirmar la preinscripción, el aviso a Pagos lleva la dirección de la propiedad
-      URL_DEL_PANEL_DE_PAGOS
+- [x] al confirmar la preinscripción, el aviso a Pagos lleva la dirección de la propiedad
+      URL_DEL_PANEL_DE_PAGOS (una sola prueba cubre las dos; el doble de Google trae la
+      propiedad, que ahora también pide la confirmación)
 - [ ] el panel envía con cada inscrito la fecha en que se validó su pago
 - [ ] el panel envía con cada egresado de "Con recibo emitido" el motivo y la fecha de su
       última captura no válida, si no subió otra

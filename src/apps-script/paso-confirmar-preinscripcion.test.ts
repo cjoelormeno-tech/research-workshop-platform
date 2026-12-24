@@ -332,6 +332,20 @@ test('avisa a Pagos que hay un recibo por emitir, con el nombre y el comprobante
   }
 })
 
+test('el aviso "Recibo por emitir" lleva el botón "Abrir el panel de pagos", con la dirección de URL_DEL_PANEL_DE_PAGOS', async () => {
+  // Joel (24/12, punto 1): todos los correos a Pagos llevan el botón directo al panel.
+  const google = googleEnMemoria()
+  google.propiedades.setProperty('URL_DEL_PANEL_DE_PAGOS', 'https://example.com/exec?vista=pagos')
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+
+  await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  const aviso = google.correosEnviados.find((correo) => correo.to === 'pagos@example.com')
+  assert.match(aviso?.htmlBody ?? '', /<a href="https:\/\/example\.com\/exec\?vista=pagos"[^>]*>Abrir el panel de pagos<\/a>/)
+  assert.ok(aviso?.body.includes('Abrir el panel de pagos: https://example.com/exec?vista=pagos'), aviso?.body)
+})
+
 test('confirmar dos veces no repite la fila ni los correos', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
