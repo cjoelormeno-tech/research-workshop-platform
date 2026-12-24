@@ -1356,9 +1356,10 @@ Criterios de aceptación:
   acepta la letra incrustada, sale en Arial, la del anexo oficial.
 
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
-- [ ] la DJ para imprimir lleva el logo arriba a la derecha, como imagen dentro del
+- [x] la DJ para imprimir lleva el logo arriba a la derecha, como imagen dentro del
       documento
-- [ ] sin logo, la DJ se arma igual, sin imagen de logo
+- [x] sin logo, la DJ se arma igual, sin imagen de logo (la cubre la prueba de los
+      caracteres especiales, que exige una sola imagen sin logo: falló con el logo vacío)
 - [ ] descargarDeclaracion pone en la DJ el logo de la propiedad ID_LOGO_CORREO
 - [ ] sin la propiedad ID_LOGO_CORREO, descargarDeclaracion arma la DJ sin logo y lo
       registra sin datos personales

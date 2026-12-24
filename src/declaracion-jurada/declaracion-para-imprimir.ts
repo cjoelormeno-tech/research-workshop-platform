@@ -22,6 +22,8 @@ export type DeclaracionParaImprimir = {
   // La imagen de la firma que subió (H6): su tipo (image/png o image/jpeg) y su
   // contenido en base64.
   readonly firma: { readonly tipo: string; readonly base64: string }
+  // El logo de USMP Virtual (Joel, 24/12: como en los anexos del documento del taller).
+  readonly logo?: { readonly tipo: string; readonly base64: string }
 }
 
 // Una página web que Apps Script convierte en PDF. A diferencia de la pantalla, lleva
@@ -30,6 +32,7 @@ export function declaracionParaImprimir({
   egresado,
   fecha,
   firma,
+  logo,
 }: DeclaracionParaImprimir): string {
   return `<!DOCTYPE html>
 <html lang="es">
@@ -38,6 +41,7 @@ export function declaracionParaImprimir({
     <title>Declaración jurada</title>
   </head>
   <body>
+    ${logo ? imagenDelLogo(logo) : ''}
     <h1>Declaración jurada de participación del taller de investigación</h1>
     <p>
       Yo, ${comoTexto(nombreCompleto(egresado))}, identificado(a) con documento N.º
@@ -58,6 +62,12 @@ export function declaracionParaImprimir({
     </div>
   </body>
 </html>`
+}
+
+function imagenDelLogo(logo: { readonly tipo: string; readonly base64: string }): string {
+  return `<div id="logo" style="text-align: right">
+      <img src="data:${comoTexto(logo.tipo)};base64,${comoTexto(logo.base64)}" alt="" />
+    </div>`
 }
 
 // "San Isidro, 21 de diciembre de 2026": el día en Lima.

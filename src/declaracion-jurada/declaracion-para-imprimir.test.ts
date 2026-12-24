@@ -95,6 +95,17 @@ test('la firma no pasa del ancho del lugar de la firma', () => {
   assert.equal(firma?.hasAttribute('height'), false)
 })
 
+test('la DJ para imprimir lleva el logo arriba a la derecha, como imagen dentro del documento', () => {
+  const html = imprimir({ logo: { tipo: 'image/png', base64: 'iVBORw0KGgo=' } })
+
+  const { document } = new JSDOM(html).window
+  const logo = document.getElementById('logo')
+  // Como en los anexos del documento del taller (Joel, 24/12): antes del título, a la derecha.
+  assert.equal(document.body.firstElementChild, logo)
+  assert.equal(logo?.style.textAlign, 'right')
+  assert.equal(logo?.querySelector('img')?.getAttribute('src'), 'data:image/png;base64,iVBORw0KGgo=')
+})
+
 test('los datos del egresado no cambian el documento: "<", "&" y las comillas se escriben como texto', () => {
   const html = imprimir({
     egresado: { ...EGRESADA, nombres: 'Ana <img src="x"> & Lu', apellidoPaterno: "D'Ángelo" },
