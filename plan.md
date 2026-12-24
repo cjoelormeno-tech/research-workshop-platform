@@ -755,7 +755,8 @@ Antes de publicar (no entra en esta historia):
   como 001234567 en el número 1234567: sus correcciones se aplicarían a otra persona.
   Agregar una protección en el código que no escriba si esas columnas no tienen formato de
   texto, y probarlo en la copia con un carné ficticio con ceros a la izquierda (hallazgo de
-  revisor-seguridad).
+  revisor-seguridad). (24/12: el formato no basta, porque `appendRow` no lo respeta; lo
+  resolvió el arreglo "guardar los documentos como texto", que no depende del formato.)
 - Limitar cuántas veces se pueden confirmar datos en una misma sesión (por ejemplo, 5),
   para que nadie llene la pestaña ni vuelva lenta la app (revisor-seguridad).
 - Proteger la pestaña "Datos actualizados" para que solo la edite la cuenta dueña de la
@@ -777,7 +778,8 @@ Antes de publicar (no entra en esta historia):
 - Comprobar en la copia que un celular con código de país (+51...) se guarda con el signo
   "+" en "Datos actualizados". Al escribir "+51..." con la API de Sheets en una columna con
   formato de texto, Sheets lo tomó como una fórmula y mostró el número sin el "+" (13/12).
-  Si `appendRow` hace lo mismo, guardar ese dato de forma que quede como texto.
+  Si `appendRow` hace lo mismo, guardar ese dato de forma que quede como texto. (24/12:
+  resuelto con el arreglo "guardar los documentos como texto"; falta verlo en la copia.)
 
 Demostración: en la copia de prueba, entrar con un egresado ficticio, cambiar su correo, ver
 la fila nueva en "Datos actualizados" y, al volver a entrar, el correo nuevo oculto.
