@@ -2491,7 +2491,7 @@ los estados (fechas de respaldo y "Pronto anunciaremos las nuevas fechas") y Jak
 - [x] si abre "Inscríbete" en otra pestaña (Ctrl, Cmd o la rueda del ratón), el botón no cambia
 - [x] al volver atrás a la landing, los botones vuelven a decir "Inscríbete"
 - [x] con "menos movimiento" en el equipo, la ruedita del botón queda quieta
-- [ ] el botón blanco de la portada cambia de color al pasar el ratón, como los demás
+- [x] el botón blanco de la portada cambia de color al pasar el ratón, como los demás
 - [ ] (estructural) docs/principios-ux.md con la sección de la landing
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")

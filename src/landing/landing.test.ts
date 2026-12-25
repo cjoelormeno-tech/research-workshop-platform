@@ -627,6 +627,19 @@ test('con "menos movimiento" en el equipo, la ruedita del botón "Inscríbete" q
   assert.equal(ruedita?.style.animation, 'none')
 })
 
+test('el botón blanco de la portada cambia de color al pasar el ratón, como los demás', () => {
+  const documento = abrirLanding()
+
+  // Los botones rojos se oscurecen; el blanco de la portada pasa al gris claro de la paleta
+  // (el rojo del texto sobre ese gris contrasta 5,8:1). Antes la regla de la portada tapaba
+  // la de los demás botones y no cambiaba.
+  assert.equal(reglaDeEstilo(documento, '.boton:hover')?.style.background, 'var(--rojo-oscuro)')
+  assert.equal(
+    reglaDeEstilo(documento, '.portada .boton:hover')?.style.backgroundColor,
+    'var(--fondo-suave)',
+  )
+})
+
 test('explica que el recibo llega por correo después de confirmar la preinscripción y que el pago vence el 03/02/2027', () => {
   const documento = abrirLanding()
 
