@@ -643,6 +643,34 @@ test('en "Inscritos", la columna "Validado el" muestra la fecha, y el mensaje de
   dom.window.close()
 })
 
+test('con un filtro puesto, el mensaje de cada acción se ve en la barra de arriba aunque el egresado pase a otra lista', () => {
+  // H18: la barra (filtros, "Actualizar" y mensaje) queda fija arriba al bajar por las listas.
+  let validado = false
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () =>
+        panelCon({ enRevision: validado ? [] : PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision }),
+      marcarComprobanteValido: () => {
+        validado = true
+        return { marcado: true, mensaje: VALIDADO }
+      },
+    }),
+  )
+  const { document } = dom.window
+  filtro(dom, 'Comprobante en revisión').click()
+
+  document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!.click()
+
+  const barra = document.querySelector('#mensaje-del-panel')?.closest<HTMLElement>('.barra-del-panel')
+  assert.ok(barra, 'el mensaje no está en la barra de arriba')
+  assert.equal(dom.window.getComputedStyle(barra).position, 'sticky')
+  assert.ok(barra.contains(document.querySelector('#filtros')))
+  assert.ok(barra.contains(document.querySelector('#actualizar')))
+  assert.deepEqual(listasALaVista(dom), ['en-revision'])
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), `Egresada Cinco Ficticia: ${VALIDADO}`)
+  dom.window.close()
+})
+
 test('tras marcar válido o no válido, el egresado cambia de lista con el mensaje a la vista', () => {
   // Válido: pasa a "Inscritos". No válido: vuelve a "Con recibo emitido" hasta que suba otra.
   const conRecibo = {

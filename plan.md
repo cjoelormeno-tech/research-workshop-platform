@@ -2279,8 +2279,8 @@ Criterios de aceptación:
       "Aún no la sube": cambian dos pruebas de H9 que esperaban la fila sin esa columna)
 - [x] los filtros por estado muestran solo esa lista y dicen cuántos hay en cada una
 - [x] "Actualizar" vuelve a pedir las listas al servidor y conserva el filtro elegido
-- [ ] con un filtro puesto, el mensaje de cada acción se ve en la barra de arriba aunque el
-      egresado pase a otra lista
+- [x] con un filtro puesto, el mensaje de cada acción se ve en la barra de arriba aunque el
+      egresado pase a otra lista (la barra queda fija arriba al bajar por las listas)
 - [ ] cada botón del panel muestra el aviso de "procesando" hasta que responde el servidor,
       también si falla la conexión (antes, en un commit estructural, juntar las llamadas al
       servidor en una sola función)

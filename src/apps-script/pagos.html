@@ -26,6 +26,13 @@
       h2 {
         font-size: 1.1rem;
       }
+      .barra-del-panel {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding-bottom: 0.5rem;
+        background: #ffffff;
+      }
       #mensaje-del-panel:not(:empty),
       td p:not(:empty) {
         margin-top: 1rem;
@@ -85,9 +92,12 @@
     <main>
       <h1>Panel de pagos</h1>
       <!-- H18 (Joel, 24/12, punto 4): un botón por lista, con cuántos hay. -->
-      <nav id="filtros" aria-label="Filtrar por estado" hidden></nav>
-      <button id="actualizar" type="button" hidden>Actualizar</button>
-      <p id="mensaje-del-panel" role="status"></p>
+      <!-- Queda fija arriba al bajar por las listas: el mensaje de cada acción siempre a la vista. -->
+      <div class="barra-del-panel">
+        <nav id="filtros" aria-label="Filtrar por estado" hidden></nav>
+        <button id="actualizar" type="button" hidden>Actualizar</button>
+        <p id="mensaje-del-panel" role="status"></p>
+      </div>
       <section id="pendientes" hidden>
         <h2>Preinscritos que esperan su recibo</h2>
         <table>
