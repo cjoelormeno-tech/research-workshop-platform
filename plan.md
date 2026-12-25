@@ -2457,7 +2457,7 @@ Con H17 en main, el panel usa la misma letra y el mismo logo que la app del egre
 docs/principios-ux.md suma las secciones de la app y del panel.
 
 - [x] (estructural) docs/principios-ux.md con las tablas de la app (PR #29) y del panel (PR #30)
-- [ ] (estructural) el empaquetado trata pagos.html como ingreso.html (sin cambiar su contenido)
+- [x] (estructural) el empaquetado trata pagos.html como ingreso.html (sin cambiar su contenido)
 - [ ] el panel usa la letra Poppins incrustada, también en los botones
 - [ ] la cabecera del panel muestra el logo blanco de USMP Virtual sobre la franja roja
 

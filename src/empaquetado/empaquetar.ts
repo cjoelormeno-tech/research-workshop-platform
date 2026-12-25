@@ -30,9 +30,11 @@ const PUNTOS_DE_ENTRADA = [
 ] as const
 // Una variable (no una función): el navegador no la puede llamar.
 const NOMBRE_DEL_PAQUETE = 'App_'
-// Se copian tal cual: el manifiesto de Apps Script y la página del panel de pagos (H9).
-const ARCHIVOS_TAL_CUAL = ['appsscript.json', 'pagos.html'] as const
+// Se copia tal cual: el manifiesto de Apps Script.
+const ARCHIVOS_TAL_CUAL = ['appsscript.json'] as const
 const PAGINA_DE_INGRESO = 'ingreso.html'
+// Las páginas reciben lo incrustado de la marca: la del egresado y la del panel (H9).
+const PAGINAS = [PAGINA_DE_INGRESO, 'pagos.html'] as const
 // La marca de la página donde va el texto del Anexo 3.
 const MARCA_DEL_ANEXO_3 = '<!-- ANEXO_3 -->'
 // La marca de los estilos donde va la letra Poppins de la landing (H17), en base64.
@@ -52,17 +54,24 @@ export async function empaquetar(): Promise<Record<string, string>> {
       await readFile(new URL(nombre, CARPETA_APPS_SCRIPT), 'utf8'),
     ]),
   )
+  const paginas = await Promise.all(
+    PAGINAS.map(async (nombre) => [nombre, await paginaConLaMarca(nombre)]),
+  )
   return {
     'Codigo.js': await empaquetarElCodigo(),
-    [PAGINA_DE_INGRESO]: await paginaDeIngreso(),
+    ...Object.fromEntries(paginas),
     ...Object.fromEntries(copias),
   }
 }
 
-// La página de ingreso con el texto del Anexo 3 en la DJ: el mismo del PDF (H7). Y la
-// letra Poppins y el logo dentro de la página (H17): no se descargan de otro sitio.
 export async function paginaDeIngreso(): Promise<string> {
-  const pagina = await readFile(new URL(PAGINA_DE_INGRESO, CARPETA_APPS_SCRIPT), 'utf8')
+  return paginaConLaMarca(PAGINA_DE_INGRESO)
+}
+
+// Cada página con lo que lleva incrustado: el texto del Anexo 3 en la DJ, el mismo del PDF
+// (H7), y la letra Poppins y el logo (H17): no se descargan de otro sitio.
+async function paginaConLaMarca(nombre: string): Promise<string> {
+  const pagina = await readFile(new URL(nombre, CARPETA_APPS_SCRIPT), 'utf8')
   const letra = await letraPoppins()
   const logo = (await readFile(LOGO_BLANCO)).toString('base64')
   return pagina
