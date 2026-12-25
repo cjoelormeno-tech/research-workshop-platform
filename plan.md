@@ -2458,7 +2458,8 @@ docs/principios-ux.md suma las secciones de la app y del panel.
 
 - [x] (estructural) docs/principios-ux.md con las tablas de la app (PR #29) y del panel (PR #30)
 - [x] (estructural) el empaquetado trata pagos.html como ingreso.html (sin cambiar su contenido)
-- [ ] el panel usa la letra Poppins incrustada, también en los botones
+- [x] el panel usa la letra Poppins incrustada, también en los botones (jsdom hereda la letra
+      en los botones, así que la prueba revisa la regla `font-family: inherit`)
 - [ ] la cabecera del panel muestra el logo blanco de USMP Virtual sobre la franja roja
 
 Pendientes que no entran en H18: `inert` en el panel mientras la ventana de la captura o
