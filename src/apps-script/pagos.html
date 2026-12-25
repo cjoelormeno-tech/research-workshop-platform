@@ -925,8 +925,10 @@
             alTerminar()
           },
           () => {
-            mensajeDelPanel.textContent =
-              'No pudimos abrir el panel. Revisa tu conexión y vuelve a cargar la página.'
+            // Ya abierto, el panel tiene "Actualizar": no hace falta recargar la página.
+            mensajeDelPanel.textContent = botonActualizar.hidden
+              ? 'No pudimos abrir el panel. Revisa tu conexión y vuelve a cargar la página.'
+              : 'No pudimos actualizar el panel. Revisa tu conexión y pulsa "Actualizar".'
           },
         )
       }

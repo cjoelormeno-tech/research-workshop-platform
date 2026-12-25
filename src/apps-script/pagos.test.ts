@@ -936,6 +936,21 @@ test('si la cuenta pierde el acceso con el panel abierto, "Actualizar" retira la
   dom.window.close()
 })
 
+test('si "Actualizar" falla, el mensaje pide pulsar "Actualizar" en lugar de recargar la página', () => {
+  const listas = servidorQueTarda('abrirPanelDePagos')
+  const dom = abrirPanelConServidor(listas.run)
+  listas.llamadas[0]?.responder(PANEL_CON_DOS_PENDIENTES)
+
+  dom.window.document.querySelector<HTMLButtonElement>('#actualizar')!.click()
+  listas.llamadas[1]?.fallar(new Error('Sin conexión'))
+
+  assert.equal(
+    textoDe(dom, 'mensaje-del-panel'),
+    'No pudimos actualizar el panel. Revisa tu conexión y pulsa "Actualizar".',
+  )
+  dom.window.close()
+})
+
 test('una respuesta vieja del panel no reemplaza a una más nueva', () => {
   // Si la primera llamada responde última, volvería a mostrar a quien ya se validó.
   const listas = servidorQueTarda('abrirPanelDePagos')

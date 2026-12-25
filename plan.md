@@ -2305,7 +2305,7 @@ De las revisiones de código y de seguridad (25/12, ambas aprobadas sin crítico
 - [x] una respuesta vieja del panel no reemplaza a una más nueva
 - [x] al recargar las listas, la ventana de la captura se cierra (su miniatura ya no existe)
 - [x] si la cuenta pierde el acceso con el panel abierto, "Actualizar" retira las listas
-- [ ] si "Actualizar" falla, el mensaje pide pulsar "Actualizar" (no recargar la página)
+- [x] si "Actualizar" falla, el mensaje pide pulsar "Actualizar" (no recargar la página)
 - [ ] los filtros y "Actualizar" van en una sola fila que se desplaza de lado, así la barra
       fija no tapa las listas (medido: hasta 71 % de la pantalla)
 - [ ] una fecha dañada en "Validaciones de pago" no tumba el panel: esa fecha queda vacía
