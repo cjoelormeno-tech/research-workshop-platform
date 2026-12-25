@@ -243,6 +243,26 @@ test('el filtro elegido se distingue de los demás sin usar el rojo de las accio
   dom.window.close()
 })
 
+test('el panel usa la paleta del proyecto (texto #1f1f1f, fondo #f6f3f2), sin los azules de H9', () => {
+  // Guía de diseño de USMP Virtual: los colores de la marca, los mismos de la app del egresado.
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      marcarComprobanteValido: () => ({ marcado: true, mensaje: VALIDADO }),
+    }),
+  )
+  const { document, getComputedStyle } = dom.window
+  document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!.click()
+
+  const cuerpo = getComputedStyle(document.body)
+  const mensaje = getComputedStyle(document.querySelector('#mensaje-del-panel')!)
+  assert.deepEqual(
+    { texto: cuerpo.color, fondo: cuerpo.backgroundColor, mensaje: mensaje.backgroundColor },
+    { texto: 'rgb(31, 31, 31)', fondo: 'rgb(246, 243, 242)', mensaje: 'rgb(246, 243, 242)' },
+  )
+  dom.window.close()
+})
+
 test('"Actualizar" vuelve a pedir las listas al servidor y conserva el filtro elegido', () => {
   // Joel (24/12, punto 4): ver lo que subieron los egresados sin recargar la página.
   const [enRevision] = PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision
