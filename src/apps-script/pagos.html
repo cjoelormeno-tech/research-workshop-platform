@@ -260,6 +260,7 @@
     <!-- H18 (Joel, 24/12, punto 8): la captura en grande, en una ventana centrada. -->
     <div id="ventana-de-la-captura" role="dialog" aria-modal="true" aria-label="Captura del pago" hidden>
       <img alt="" />
+      <button id="cerrar-la-captura" type="button">Cerrar</button>
     </div>
     <!-- H18 (Joel, 24/12, punto 3): el aviso de "procesando", como en la app del egresado.
          role="status" lo lee el lector de pantalla. -->
@@ -517,13 +518,29 @@
       // H11: el servidor lee la captura de la carpeta privada y la página la muestra solo
       // como imagen, sin abrir el archivo.
       const ventanaDeLaCaptura = document.querySelector('#ventana-de-la-captura')
+      const botonCerrarLaCaptura = document.querySelector('#cerrar-la-captura')
+      // La miniatura que abrió la ventana: el foco vuelve a ella al cerrarla.
+      let miniaturaAbierta = null
 
-      function abrirLaCaptura(src, alt) {
+      function abrirLaCaptura(miniatura, src, alt) {
         const imagen = ventanaDeLaCaptura.querySelector('img')
         imagen.src = src
         imagen.alt = alt
+        miniaturaAbierta = miniatura
         ventanaDeLaCaptura.hidden = false
+        botonCerrarLaCaptura.focus()
       }
+
+      function cerrarLaCaptura() {
+        if (ventanaDeLaCaptura.hidden) return
+        ventanaDeLaCaptura.hidden = true
+        miniaturaAbierta?.focus()
+      }
+
+      botonCerrarLaCaptura.addEventListener('click', cerrarLaCaptura)
+      document.addEventListener('keydown', (evento) => {
+        if (evento.key === 'Escape') cerrarLaCaptura()
+      })
 
       // H18: la captura en miniatura; al hacer clic, en grande.
       function miniaturaDeLaCaptura(imagen, nombre) {
@@ -533,7 +550,7 @@
         miniatura.setAttribute('aria-label', 'Ver la captura en grande')
         miniatura.append(imagen)
         miniatura.addEventListener('click', () =>
-          abrirLaCaptura(imagen.src, 'Captura del pago de ' + nombre),
+          abrirLaCaptura(miniatura, imagen.src, 'Captura del pago de ' + nombre),
         )
         return miniatura
       }

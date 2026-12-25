@@ -2286,7 +2286,9 @@ Criterios de aceptación:
       servidor en una sola función: llamarAlServidor; también al abrir y con "Actualizar")
 - [x] la captura se ve en miniatura con cursor de lupa y, al hacer clic, se abre grande en
       una ventana centrada
-- [ ] la ventana de la captura se cierra con "Cerrar" o con Escape
+- [x] la ventana de la captura se cierra con "Cerrar" o con Escape (el foco va a "Cerrar" al
+      abrir y vuelve a la miniatura al cerrar; que Tab no salga de la ventana queda con el
+      `inert` de los ordenamientos pendientes)
 - [ ] en el panel solo "Subir recibo" y "Marcar válido" van en rojo; las demás acciones son
       secundarias (Von Restorff)
 - [ ] (cuando H17 esté en main) el panel usa Poppins y el logo de la cabecera, como la app

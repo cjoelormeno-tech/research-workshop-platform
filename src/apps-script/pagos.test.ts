@@ -417,6 +417,35 @@ test('la captura se ve en miniatura con cursor de lupa y, al hacer clic, se abre
   dom.window.close()
 })
 
+test('la ventana de la captura se cierra con "Cerrar" o con Escape', () => {
+  // Nielsen 3: control y libertad. El foco va a "Cerrar" al abrir y vuelve a la miniatura.
+  const dom = panelConLaCapturaALaVista()
+  const { document, KeyboardEvent } = dom.window
+  const miniatura = document.querySelector<HTMLButtonElement>('#en-revision .miniatura')!
+  const ventana = document.querySelector<HTMLElement>('#ventana-de-la-captura')!
+  const cerrar = document.querySelector<HTMLButtonElement>('#cerrar-la-captura')
+  assert.ok(cerrar, 'falta el botón "Cerrar" de la ventana')
+
+  miniatura.click()
+  const focoAlAbrir = document.activeElement?.id
+  cerrar.click()
+  const conCerrar = { cerrada: ventana.hidden, foco: document.activeElement === miniatura }
+  miniatura.click()
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  const conEscape = { cerrada: ventana.hidden, foco: document.activeElement === miniatura }
+
+  assert.equal(cerrar.textContent, 'Cerrar')
+  assert.deepEqual(
+    { focoAlAbrir, conCerrar, conEscape },
+    {
+      focoAlAbrir: 'cerrar-la-captura',
+      conCerrar: { cerrada: true, foco: true },
+      conEscape: { cerrada: true, foco: true },
+    },
+  )
+  dom.window.close()
+})
+
 test('si la captura no se puede ver (ya revisada, no es una imagen o sin conexión), la página lo dice', async () => {
   const yaRevisada = 'Ese egresado ya no tiene una captura en revisión. Vuelve a cargar la página.'
   const dom = abrirPanelConServidor(
