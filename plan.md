@@ -2445,8 +2445,8 @@ De las revisiones de código y de seguridad (25/12, ambas aprobadas sin crítico
 - [x] (estructural) las cinco acciones que cambian al egresado de lista comparten una función
       (enviarLaAccion)
 - [x] (estructural) preinscritosDelPanel en funciones más pequeñas
-- [ ] (cuando H17 esté en main) el panel usa Poppins y el logo de la cabecera, como la app:
-      pasa a H18b, abajo
+- [x] (cuando H17 esté en main) el panel usa Poppins y el logo de la cabecera, como la app:
+      hecho en H18b, abajo
 
 Demostración: el panel en Chromium en escritorio con datos ficticios; luego, en la copia
 de prueba con la cuenta de Pagos.
@@ -2460,7 +2460,7 @@ docs/principios-ux.md suma las secciones de la app y del panel.
 - [x] (estructural) el empaquetado trata pagos.html como ingreso.html (sin cambiar su contenido)
 - [x] el panel usa la letra Poppins incrustada, también en los botones (jsdom hereda la letra
       en los botones, así que la prueba revisa la regla `font-family: inherit`)
-- [ ] la cabecera del panel muestra el logo blanco de USMP Virtual sobre la franja roja
+- [x] la cabecera del panel muestra el logo blanco de USMP Virtual sobre la franja roja
 
 Pendientes que no entran en H18: `inert` en el panel mientras la ventana de la captura o
 el aviso de "procesando" están abiertos (hoy Tab llega a los botones de atrás); que

@@ -332,6 +332,22 @@ test('el panel usa la letra Poppins incrustada, también en los botones', async 
   dom.window.close()
 })
 
+test('la cabecera del panel muestra el logo blanco de USMP Virtual sobre la franja roja', async () => {
+  // H18b: como la app del egresado y la landing. Va dentro de la página: Apps Script no
+  // sirve imágenes sueltas.
+  const dom = abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES }))
+  const { document, getComputedStyle } = dom.window
+  const ruta = new URL('../landing/imagenes/logo-usmp-virtual-blanco.png', import.meta.url)
+  const logoDeLaLanding = (await readFile(ruta)).toString('base64')
+
+  const logo = document.querySelector<HTMLImageElement>('header img')
+  assert.ok(logo, 'falta el logo en la cabecera')
+  assert.equal(logo.src, `data:image/png;base64,${logoDeLaLanding}`)
+  assert.equal(logo.alt, 'USMP Virtual')
+  assert.equal(getComputedStyle(logo.closest('header')!).backgroundColor, 'rgb(188, 23, 20)')
+  dom.window.close()
+})
+
 test('"Actualizar" vuelve a pedir las listas al servidor y conserva el filtro elegido', () => {
   // Joel (24/12, punto 4): ver lo que subieron los egresados sin recargar la página.
   const [enRevision] = PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision

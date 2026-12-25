@@ -24,6 +24,19 @@
         background: #ffffff;
         border-radius: 0.75rem;
       }
+      /* La franja roja ocupa todo el ancho de la tarjeta, como en la app. Sin overflow en
+         main: la barra fija de los filtros dejaría de quedar arriba. */
+      .cabecera {
+        margin: -1.5rem -1.5rem 1.5rem;
+        padding: 1rem 1.5rem;
+        background: #bc1714;
+        border-radius: 0.75rem 0.75rem 0 0;
+      }
+      .cabecera img {
+        width: auto;
+        height: 2.5rem;
+        margin: 0;
+      }
       h1 {
         font-size: 1.25rem;
         margin-top: 0;
@@ -222,6 +235,11 @@
   </head>
   <body>
     <main>
+      <!-- H18b: el logo blanco de la landing, sobre la franja roja, como en la app. Va dentro
+           de la página: la marca del src se reemplaza al empaquetar. -->
+      <header class="cabecera">
+        <img src="data:image/png;base64,LOGO_USMP_VIRTUAL" alt="USMP Virtual" width="600" height="167" />
+      </header>
       <h1>Panel de pagos</h1>
       <!-- H18 (Joel, 24/12, punto 4): un botón por lista, con cuántos hay. -->
       <!-- Queda fija arriba al bajar por las listas: el mensaje de cada acción siempre a la vista. -->
