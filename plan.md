@@ -2297,10 +2297,30 @@ Criterios de aceptación:
       títulos de la tabla (estado vacío; salió en la demostración con un filtro puesto)
 - [x] en celular, cada tabla se desplaza de lado dentro de su lista y la página no se sale de
       la pantalla (salió en la demostración a 360 px: faltaba la etiqueta viewport)
+
+De las revisiones de código y de seguridad (25/12, ambas aprobadas sin críticos):
+- [ ] cada miniatura dice de quién es la captura al lector de pantalla
+- [ ] el aviso de "procesando" sigue a la vista mientras quede una llamada en curso
+      (con el teclado se pueden cruzar dos llamadas)
+- [ ] una respuesta vieja del panel no reemplaza a una más nueva
+- [ ] al recargar las listas, la ventana de la captura se cierra (su miniatura ya no existe)
+- [ ] si la cuenta pierde el acceso con el panel abierto, "Actualizar" retira las listas
+- [ ] si "Actualizar" falla, el mensaje pide pulsar "Actualizar" (no recargar la página)
+- [ ] los filtros y "Actualizar" van en una sola fila que se desplaza de lado, así la barra
+      fija no tapa las listas (medido: hasta 71 % de la pantalla)
+- [ ] una fecha dañada en "Validaciones de pago" no tumba el panel: esa fecha queda vacía
+- [ ] el botón del correo escapa las comillas y el & de la dirección (prueba de guarda)
+- [ ] (estructural) las cinco acciones que cambian al egresado de lista comparten una función
+- [ ] (estructural) preinscritosDelPanel en funciones más pequeñas
 - [ ] (cuando H17 esté en main) el panel usa Poppins y el logo de la cabecera, como la app
 
 Demostración: el panel en Chromium en escritorio con datos ficticios; luego, en la copia
 de prueba con la cuenta de Pagos.
+
+Pendientes que no entran en H18: `inert` en el panel mientras la ventana de la captura o
+el aviso de "procesando" están abiertos (hoy Tab llega a los botones de atrás); que
+URL_DEL_PANEL_DE_PAGOS empiece con https:// (la configura el dueño de la app; hoy se escapa
+pero no se revisa el esquema).
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y
