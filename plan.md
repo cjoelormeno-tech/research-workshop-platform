@@ -2284,7 +2284,7 @@ Criterios de aceptación:
 - [x] cada botón del panel muestra el aviso de "procesando" hasta que responde el servidor,
       también si falla la conexión (antes, en un commit estructural, juntar las llamadas al
       servidor en una sola función: llamarAlServidor; también al abrir y con "Actualizar")
-- [ ] la captura se ve en miniatura con cursor de lupa y, al hacer clic, se abre grande en
+- [x] la captura se ve en miniatura con cursor de lupa y, al hacer clic, se abre grande en
       una ventana centrada
 - [ ] la ventana de la captura se cierra con "Cerrar" o con Escape
 - [ ] en el panel solo "Subir recibo" y "Marcar válido" van en rojo; las demás acciones son

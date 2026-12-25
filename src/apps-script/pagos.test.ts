@@ -375,6 +375,48 @@ test('la página del panel muestra "Ver captura" y la captura como imagen', asyn
   dom.window.close()
 })
 
+// El panel con la captura de 00000005 ya traída del servidor.
+function panelConLaCapturaALaVista(): JSDOM {
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      verComprobanteDePago: () => ({ visto: true, tipo: 'image/png', contenido: enBase64(CAPTURA_DEL_PAGO) }),
+    }),
+  )
+  dom.window.document.querySelector<HTMLButtonElement>('#ver-captura-00000005')!.click()
+  return dom
+}
+
+test('la captura se ve en miniatura con cursor de lupa y, al hacer clic, se abre grande en una ventana centrada', () => {
+  // Joel (24/12, punto 8). Ley de Jakob: el patrón conocido de las galerías de fotos.
+  const dom = panelConLaCapturaALaVista()
+  const { document } = dom.window
+  const miniatura = document.querySelector<HTMLButtonElement>('#en-revision .miniatura')
+  assert.ok(miniatura, 'falta la miniatura de la captura')
+  const ventana = document.querySelector<HTMLElement>('#ventana-de-la-captura')
+  assert.ok(ventana, 'falta la ventana de la captura')
+  const cerradaAlInicio = ventana.hidden
+
+  miniatura.click()
+
+  const estilo = dom.window.getComputedStyle(miniatura)
+  const estiloDeLaVentana = dom.window.getComputedStyle(ventana)
+  assert.equal(estilo.cursor, 'zoom-in')
+  assert.equal(miniatura.getAttribute('aria-label'), 'Ver la captura en grande')
+  assert.deepEqual(
+    { cerradaAlInicio, abierta: !ventana.hidden, rol: ventana.getAttribute('role'), modal: ventana.getAttribute('aria-modal') },
+    { cerradaAlInicio: true, abierta: true, rol: 'dialog', modal: 'true' },
+  )
+  assert.deepEqual(
+    [estiloDeLaVentana.position, estiloDeLaVentana.alignItems, estiloDeLaVentana.justifyContent],
+    ['fixed', 'center', 'center'],
+  )
+  const grande = ventana.querySelector('img')
+  assert.equal(grande?.getAttribute('src'), `data:image/png;base64,${enBase64(CAPTURA_DEL_PAGO)}`)
+  assert.equal(grande?.getAttribute('alt'), 'Captura del pago de Egresada Cinco Ficticia')
+  dom.window.close()
+})
+
 test('si la captura no se puede ver (ya revisada, no es una imagen o sin conexión), la página lo dice', async () => {
   const yaRevisada = 'Ese egresado ya no tiene una captura en revisión. Vuelve a cargar la página.'
   const dom = abrirPanelConServidor(

@@ -111,6 +111,34 @@
           animation: none;
         }
       }
+      /* La miniatura invita a verla en grande (cursor de lupa). */
+      button.miniatura {
+        padding: 0;
+        background: none;
+        border: 1px solid #e5e7eb;
+        cursor: zoom-in;
+      }
+      .miniatura img {
+        max-width: 8rem;
+        margin: 0;
+      }
+      #ventana-de-la-captura:not([hidden]) {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background: rgba(31, 31, 31, 0.6);
+      }
+      #ventana-de-la-captura img {
+        max-width: 90vw;
+        max-height: 80vh;
+        margin: 0;
+        background: #ffffff;
+      }
       img {
         display: block;
         max-width: 100%;
@@ -229,6 +257,10 @@
         </table>
       </section>
     </main>
+    <!-- H18 (Joel, 24/12, punto 8): la captura en grande, en una ventana centrada. -->
+    <div id="ventana-de-la-captura" role="dialog" aria-modal="true" aria-label="Captura del pago" hidden>
+      <img alt="" />
+    </div>
     <!-- H18 (Joel, 24/12, punto 3): el aviso de "procesando", como en la app del egresado.
          role="status" lo lee el lector de pantalla. -->
     <div id="procesando" role="status" hidden>
@@ -484,7 +516,29 @@
 
       // H11: el servidor lee la captura de la carpeta privada y la página la muestra solo
       // como imagen, sin abrir el archivo.
-      function celdaDeLaCaptura(documento) {
+      const ventanaDeLaCaptura = document.querySelector('#ventana-de-la-captura')
+
+      function abrirLaCaptura(src, alt) {
+        const imagen = ventanaDeLaCaptura.querySelector('img')
+        imagen.src = src
+        imagen.alt = alt
+        ventanaDeLaCaptura.hidden = false
+      }
+
+      // H18: la captura en miniatura; al hacer clic, en grande.
+      function miniaturaDeLaCaptura(imagen, nombre) {
+        const miniatura = document.createElement('button')
+        miniatura.type = 'button'
+        miniatura.className = 'miniatura'
+        miniatura.setAttribute('aria-label', 'Ver la captura en grande')
+        miniatura.append(imagen)
+        miniatura.addEventListener('click', () =>
+          abrirLaCaptura(imagen.src, 'Captura del pago de ' + nombre),
+        )
+        return miniatura
+      }
+
+      function celdaDeLaCaptura(documento, nombre) {
         const boton = document.createElement('button')
         boton.id = 'ver-captura-' + documento
         boton.type = 'button'
@@ -505,7 +559,7 @@
               const imagen = document.createElement('img')
               imagen.alt = 'Captura del pago'
               imagen.src = 'data:' + respuesta.tipo + ';base64,' + respuesta.contenido
-              captura.replaceChildren(imagen)
+              captura.replaceChildren(miniaturaDeLaCaptura(imagen, nombre))
             },
             () => {
               mensaje.textContent =
@@ -733,7 +787,7 @@
                   ...celdasDelPreinscrito(enRevision),
                   celda(enRevision.numeroDeRecibo),
                   celda(enRevision.subidoEl),
-                  celdaDeLaCaptura(enRevision.documento),
+                  celdaDeLaCaptura(enRevision.documento, enRevision.nombre),
                   celdaDeLaRevision(enRevision),
                 )
                 return fila
