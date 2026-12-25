@@ -5,6 +5,7 @@ import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import type { ComprobanteEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { leerValidaciones } from '../pagos/validaciones-de-pago.ts'
+import type { RechazoDeCaptura } from '../pagos/validaciones-de-pago.ts'
 import { correoDelRecibo } from '../pagos/correo-del-recibo.ts'
 import { filaDelRecibo, recibosVigentes } from '../pagos/recibos.ts'
 import { EMPIEZA_CON_LETRA_O_NUMERO } from '../preinscripcion/comprobante.ts'
@@ -315,23 +316,32 @@ function preinscritosDelPanel(propiedades: Propiedades) {
     pendientes: sinRecibo.filter((preinscrito) => !conDeuda.has(preinscrito.documento)),
     conRecibo: sinRevision
       .filter((preinscrito) => !inscritos.has(preinscrito.documento))
-      .map((preinscrito): ConReciboYSuRechazo => {
-        const rechazo = rechazos.get(preinscrito.documento)
-        if (rechazo === undefined) return preinscrito
-        return {
-          ...preinscrito,
-          rechazadoEl: diaMesYAnio(rechazo.fecha, ZONA_HORARIA_DE_LIMA),
-          motivoDelRechazo: rechazo.motivo,
-        }
-      }),
+      .map((preinscrito) => conSuRechazo(preinscrito, rechazos)),
     enRevision: porFechaDeSubida(todosConRecibo, enRevision),
     conDeuda: sinRecibo.filter((preinscrito) => conDeuda.has(preinscrito.documento)),
-    inscritos: sinRevision.flatMap((preinscrito): Inscrito[] => {
-      const validadoEn = inscritos.get(preinscrito.documento)
-      if (validadoEn === undefined) return []
-      return [{ ...preinscrito, validadoEl: diaMesYAnio(validadoEn, ZONA_HORARIA_DE_LIMA) }]
-    }),
+    inscritos: sinRevision.flatMap((preinscrito) => conLaFechaDeValidacion(preinscrito, inscritos)),
   }
+}
+
+// H18: con la captura rechazada, la fecha y el motivo, hasta que el egresado suba otra.
+function conSuRechazo(
+  preinscrito: ConRecibo,
+  rechazos: ReadonlyMap<string, RechazoDeCaptura>,
+): ConReciboYSuRechazo {
+  const rechazo = rechazos.get(preinscrito.documento)
+  if (rechazo === undefined) return preinscrito
+  return {
+    ...preinscrito,
+    rechazadoEl: diaMesYAnio(rechazo.fecha, ZONA_HORARIA_DE_LIMA),
+    motivoDelRechazo: rechazo.motivo,
+  }
+}
+
+// H18: el inscrito con la fecha en que se validó su pago; vacío si no está inscrito.
+function conLaFechaDeValidacion(preinscrito: ConRecibo, inscritos: ReadonlyMap<string, Date>): Inscrito[] {
+  const validadoEn = inscritos.get(preinscrito.documento)
+  if (validadoEn === undefined) return []
+  return [{ ...preinscrito, validadoEl: diaMesYAnio(validadoEn, ZONA_HORARIA_DE_LIMA) }]
 }
 
 // H11: Pagos revisa las capturas en el orden en que llegaron, la más antigua primero.

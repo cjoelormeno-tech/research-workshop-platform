@@ -2311,7 +2311,7 @@ De las revisiones de código y de seguridad (25/12, ambas aprobadas sin crítico
 - [ ] una fecha dañada en "Validaciones de pago" no tumba el panel: esa fecha queda vacía
 - [ ] el botón del correo escapa las comillas y el & de la dirección (prueba de guarda)
 - [ ] (estructural) las cinco acciones que cambian al egresado de lista comparten una función
-- [ ] (estructural) preinscritosDelPanel en funciones más pequeñas
+- [x] (estructural) preinscritosDelPanel en funciones más pequeñas
 - [ ] (cuando H17 esté en main) el panel usa Poppins y el logo de la cabecera, como la app
 
 Demostración: el panel en Chromium en escritorio con datos ficticios; luego, en la copia
