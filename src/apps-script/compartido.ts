@@ -16,6 +16,9 @@ export const PROPIEDAD_ID_BD_INSCRIPCIONES = 'ID_BD_INSCRIPCIONES'
 // El correo de Pagos, para sus avisos (H8 y H10): va en las propiedades del script, no en el
 // repositorio.
 export const PROPIEDAD_CORREO_PAGOS = 'CORREO_PAGOS'
+// La dirección del panel de pagos, para el botón de esos avisos (la de la app con
+// ?vista=pagos, o la de su implementación solo para el dominio, si hace falta el plan B de H9).
+export const PROPIEDAD_URL_DEL_PANEL_DE_PAGOS = 'URL_DEL_PANEL_DE_PAGOS'
 // Una fila por egresado que confirmó su preinscripción (H8).
 const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'

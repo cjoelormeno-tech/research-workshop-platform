@@ -13,6 +13,7 @@ import {
   egresadoAlDia,
   conElCandado,
   PROPIEDAD_CORREO_PAGOS,
+  PROPIEDAD_URL_DEL_PANEL_DE_PAGOS,
   propiedadObligatoria,
 } from './compartido.ts'
 import { enviarSinDetenerse } from './correo.ts'
@@ -26,9 +27,6 @@ import {
 import type { RespuestaDeSubida } from './paso-subir-documentos.ts'
 import { documentoDeLaSesion, esCodigoDeSesion, MENSAJE_SESION_VENCIDA } from './sesion.ts'
 
-// La dirección del panel de pagos (la de la app con ?vista=pagos, o la de su implementación
-// solo para el dominio, si hace falta el plan B de H9).
-const PROPIEDAD_URL_DEL_PANEL_DE_PAGOS = 'URL_DEL_PANEL_DE_PAGOS'
 // Así empieza el nombre de cada captura de pago en la carpeta privada.
 export const PREFIJO_DE_LA_CAPTURA = 'comprobante-'
 const MENSAJE_SIN_RECIBO =

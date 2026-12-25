@@ -76,6 +76,19 @@ function filasDe(dom: JSDOM, seccion: string): string[][] {
   )
 }
 
+// Las listas del panel que se ven: sin el atributo hidden.
+function listasALaVista(dom: JSDOM): string[] {
+  const secciones = dom.window.document.querySelectorAll<HTMLElement>('main section')
+  return [...secciones].filter((seccion) => !seccion.hidden).map((seccion) => seccion.id)
+}
+
+function filtro(dom: JSDOM, texto: string): HTMLButtonElement {
+  const botones = [...dom.window.document.querySelectorAll<HTMLButtonElement>('#filtros button')]
+  const boton = botones.find((candidato) => candidato.textContent?.startsWith(texto))
+  assert.ok(boton, `falta el filtro "${texto}"`)
+  return boton
+}
+
 test('la página del panel muestra "Sin acceso" a una cuenta no autorizada', () => {
   const dom = abrirPanelConServidor(
     servidorEnMemoria({ abrirPanelDePagos: () => ({ autorizado: false, mensaje: 'Sin acceso' }) }),
@@ -126,7 +139,8 @@ test('la página del panel lista a los pendientes y sube el recibo con su númer
       reciboVigente: '',
     },
   ])
-  assert.equal(textoDe(dom, 'mensaje-del-recibo-00000002'), 'El recibo quedó emitido.')
+  // H18: el mensaje queda arriba, con el nombre: el egresado ya pasó a otra lista.
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), 'Egresada Dos Ficticia: El recibo quedó emitido.')
   dom.window.close()
 })
 
@@ -155,8 +169,9 @@ test('la página del panel muestra a quienes ya tienen recibo, con el número vi
   const { document } = dom.window
 
   assert.equal(document.querySelector<HTMLElement>('#con-recibo')?.hidden, false)
+  // H18: con la columna "Captura del pago".
   assert.deepEqual(filasDe(dom, 'con-recibo'), [
-    ['00000003', 'Egresada Tres Ficticia', '21 de diciembre de 2026', 'Boleta', 'B001-0000001'],
+    ['00000003', 'Egresada Tres Ficticia', '21 de diciembre de 2026', 'Boleta', 'B001-0000001', 'Aún no la sube'],
   ])
   const formulario = document.querySelector<HTMLFormElement>('#formulario-del-recibo-00000003')!
   assert.equal(formulario.querySelector('button')?.textContent, 'Reemplazar recibo')
@@ -175,6 +190,213 @@ test('la página del panel muestra a quienes ya tienen recibo, con el número vi
       reciboVigente: 'B001-0000001',
     },
   ])
+  dom.window.close()
+})
+
+test('los filtros por estado muestran solo esa lista y dicen cuántos hay en cada una', () => {
+  // Joel (24/12, punto 4). Nielsen 7: flexibilidad para el que atiende muchos egresados.
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () =>
+        panelCon({
+          pendientes: PANEL_CON_DOS_PENDIENTES.pendientes,
+          enRevision: PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision,
+        }),
+    }),
+  )
+  const { document } = dom.window
+  const textos = [...document.querySelectorAll('#filtros button')].map((boton) => boton.textContent)
+  const alAbrir = listasALaVista(dom)
+
+  filtro(dom, 'Comprobante en revisión').click()
+  const enRevision = listasALaVista(dom)
+  const elegido = filtro(dom, 'Comprobante en revisión').getAttribute('aria-pressed')
+  filtro(dom, 'Todos').click()
+
+  assert.deepEqual(textos, [
+    'Todos (3)',
+    'Esperan su recibo (2)',
+    'Con recibo emitido (0)',
+    'Comprobante en revisión (1)',
+    'Con deuda (0)',
+    'Inscritos (0)',
+  ])
+  const todas = ['pendientes', 'con-recibo', 'en-revision', 'con-deuda', 'inscritos']
+  assert.deepEqual({ alAbrir, enRevision, elegido }, { alAbrir: todas, enRevision: ['en-revision'], elegido: 'true' })
+  assert.deepEqual(listasALaVista(dom), todas)
+  assert.equal(filtro(dom, 'Comprobante en revisión').getAttribute('aria-pressed'), 'false')
+  dom.window.close()
+})
+
+test('el filtro elegido se distingue de los demás sin usar el rojo de las acciones principales', () => {
+  // Nielsen 1: se ve qué lista está a la vista. Von Restorff: el rojo queda para las acciones.
+  const dom = abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES }))
+  const { getComputedStyle } = dom.window
+
+  filtro(dom, 'Esperan su recibo').click()
+
+  const elegido = getComputedStyle(filtro(dom, 'Esperan su recibo'))
+  const otro = getComputedStyle(filtro(dom, 'Todos'))
+  assert.notEqual(elegido.backgroundColor, otro.backgroundColor)
+  assert.notEqual(elegido.backgroundColor, 'rgb(188, 23, 20)')
+  assert.deepEqual([elegido.backgroundColor, elegido.color], ['rgb(31, 31, 31)', 'rgb(255, 255, 255)'])
+  dom.window.close()
+})
+
+test('el panel usa la paleta del proyecto (texto #1f1f1f, fondo #f6f3f2), sin los azules de H9', () => {
+  // Guía de diseño de USMP Virtual: los colores de la marca, los mismos de la app del egresado.
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      marcarComprobanteValido: () => ({ marcado: true, mensaje: VALIDADO }),
+    }),
+  )
+  const { document, getComputedStyle } = dom.window
+  document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!.click()
+
+  const cuerpo = getComputedStyle(document.body)
+  const mensaje = getComputedStyle(document.querySelector('#mensaje-del-panel')!)
+  assert.deepEqual(
+    { texto: cuerpo.color, fondo: cuerpo.backgroundColor, mensaje: mensaje.backgroundColor },
+    { texto: 'rgb(31, 31, 31)', fondo: 'rgb(246, 243, 242)', mensaje: 'rgb(246, 243, 242)' },
+  )
+  dom.window.close()
+})
+
+test('una lista vacía dice que no hay egresados en ella, en lugar de quedar solo con los títulos de la tabla', () => {
+  // Guía de diseño: cada pantalla tiene su estado vacío.
+  const dom = abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES }))
+  const { document } = dom.window
+  const seVe = (selector: string) => {
+    const elemento = document.querySelector<HTMLElement>(selector)
+    assert.ok(elemento, `falta ${selector}`)
+    return !elemento.hidden
+  }
+
+  assert.deepEqual(
+    {
+      vacia: [seVe('#en-revision .lista-vacia'), seVe('#en-revision table')],
+      conEgresados: [seVe('#pendientes .lista-vacia'), seVe('#pendientes table')],
+    },
+    { vacia: [true, false], conEgresados: [false, true] },
+  )
+  assert.equal(document.querySelector('#en-revision .lista-vacia')?.textContent, 'No hay egresados en esta lista.')
+  dom.window.close()
+})
+
+test('en celular, cada tabla se desplaza de lado dentro de su lista y la página no se sale de la pantalla', () => {
+  // Mobile first: sin la etiqueta viewport, el celular dibuja la página a 980 px y la achica.
+  const dom = abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES }))
+  const { document, getComputedStyle } = dom.window
+  const tablas = [...document.querySelectorAll('main section table')]
+
+  const contenedores = tablas.map((tabla) => {
+    const contenedor = tabla.parentElement!
+    return [contenedor.closest('section')?.id, getComputedStyle(contenedor).overflowX]
+  })
+
+  assert.equal(
+    document.querySelector('meta[name="viewport"]')?.getAttribute('content'),
+    'width=device-width, initial-scale=1',
+  )
+  assert.deepEqual(contenedores, [
+    ['pendientes', 'auto'],
+    ['con-recibo', 'auto'],
+    ['en-revision', 'auto'],
+    ['con-deuda', 'auto'],
+    ['inscritos', 'auto'],
+  ])
+  dom.window.close()
+})
+
+test('"Actualizar" vuelve a pedir las listas al servidor y conserva el filtro elegido', () => {
+  // Joel (24/12, punto 4): ver lo que subieron los egresados sin recargar la página.
+  const [enRevision] = PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision
+  let pedidos = 0
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => {
+        pedidos++
+        const otra = { ...enRevision, documento: '00000007', nombre: 'Egresado Siete Ficticio' }
+        return panelCon({ enRevision: pedidos === 1 ? [enRevision] : [enRevision, otra] })
+      },
+    }),
+  )
+  const { document } = dom.window
+  filtro(dom, 'Comprobante en revisión').click()
+
+  document.querySelector<HTMLButtonElement>('#actualizar')!.click()
+
+  assert.equal(pedidos, 2)
+  assert.deepEqual(listasALaVista(dom), ['en-revision'])
+  assert.equal(filasDe(dom, 'en-revision').length, 2)
+  assert.equal(filtro(dom, 'Comprobante en revisión').textContent, 'Comprobante en revisión (2)')
+  assert.equal(filtro(dom, 'Comprobante en revisión').getAttribute('aria-pressed'), 'true')
+  dom.window.close()
+})
+
+test('si la fecha del rechazo llegó vacía (celda dañada), el panel dice igual "Comprobante rechazado" y el motivo', () => {
+  // La fecha vacía no debe confundirse con "Aún no la sube".
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () =>
+        panelCon({
+          conRecibo: [
+            {
+              documento: '00000003',
+              nombre: 'Egresado Tres Ficticio',
+              preinscritoEl: '21 de diciembre de 2026',
+              comprobante: { tipo: 'boleta' },
+              numeroDeRecibo: 'B001-0000003',
+              rechazadoEl: '',
+              motivoDelRechazo: 'Monto incompleto',
+            },
+          ],
+        }),
+    }),
+  )
+
+  assert.deepEqual(
+    filasDe(dom, 'con-recibo').map((fila) => fila[5]),
+    ['Comprobante rechazado\nMotivo: Monto incompleto'],
+  )
+  dom.window.close()
+})
+
+test('en "Con recibo emitido", el egresado con la captura rechazada muestra "Comprobante rechazado", la fecha y el motivo', () => {
+  // Joel (24/12, punto 5): hasta que suba otra captura.
+  const conRecibo = {
+    documento: '00000003',
+    nombre: 'Egresado Tres Ficticio',
+    preinscritoEl: '21 de diciembre de 2026',
+    comprobante: { tipo: 'boleta' },
+    numeroDeRecibo: 'B001-0000003',
+  }
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () =>
+        panelCon({
+          conRecibo: [
+            {
+              ...conRecibo,
+              rechazadoEl: '22 de diciembre de 2026',
+              motivoDelRechazo: 'La captura no muestra el monto',
+            },
+            { ...conRecibo, documento: '00000004', nombre: 'Egresada Cuatro Ficticia' },
+          ],
+        }),
+    }),
+  )
+
+  const titulos = [...dom.window.document.querySelectorAll('#con-recibo th')].map((titulo) => titulo.textContent)
+  assert.deepEqual(titulos.slice(4, 6), ['Recibo vigente', 'Captura del pago'])
+  assert.deepEqual(
+    filasDe(dom, 'con-recibo').map((fila) => fila[5]),
+    [
+      'Comprobante rechazado el 22 de diciembre de 2026\nMotivo: La captura no muestra el monto',
+      'Aún no la sube',
+    ],
+  )
   dom.window.close()
 })
 
@@ -262,6 +484,92 @@ test('la página del panel muestra "Ver captura" y la captura como imagen', asyn
   dom.window.close()
 })
 
+// El panel con la captura de 00000005 ya traída del servidor.
+function panelConLaCapturaALaVista(): JSDOM {
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      verComprobanteDePago: () => ({ visto: true, tipo: 'image/png', contenido: enBase64(CAPTURA_DEL_PAGO) }),
+    }),
+  )
+  dom.window.document.querySelector<HTMLButtonElement>('#ver-captura-00000005')!.click()
+  return dom
+}
+
+test('la captura se ve en miniatura con cursor de lupa y, al hacer clic, se abre grande en una ventana centrada', () => {
+  // Joel (24/12, punto 8). Ley de Jakob: el patrón conocido de las galerías de fotos.
+  const dom = panelConLaCapturaALaVista()
+  const { document } = dom.window
+  const miniatura = document.querySelector<HTMLButtonElement>('#en-revision .miniatura')
+  assert.ok(miniatura, 'falta la miniatura de la captura')
+  const ventana = document.querySelector<HTMLElement>('#ventana-de-la-captura')
+  assert.ok(ventana, 'falta la ventana de la captura')
+  const cerradaAlInicio = ventana.hidden
+
+  miniatura.click()
+
+  const estilo = dom.window.getComputedStyle(miniatura)
+  const estiloDeLaVentana = dom.window.getComputedStyle(ventana)
+  assert.equal(estilo.cursor, 'zoom-in')
+  // Con varias capturas en revisión, el lector de pantalla dice de quién es cada una.
+  assert.equal(miniatura.getAttribute('aria-label'), 'Ver en grande la captura de Egresada Cinco Ficticia')
+  assert.deepEqual(
+    { cerradaAlInicio, abierta: !ventana.hidden, rol: ventana.getAttribute('role'), modal: ventana.getAttribute('aria-modal') },
+    { cerradaAlInicio: true, abierta: true, rol: 'dialog', modal: 'true' },
+  )
+  assert.deepEqual(
+    [estiloDeLaVentana.position, estiloDeLaVentana.alignItems, estiloDeLaVentana.justifyContent],
+    ['fixed', 'center', 'center'],
+  )
+  const grande = ventana.querySelector('img')
+  assert.equal(grande?.getAttribute('src'), `data:image/png;base64,${enBase64(CAPTURA_DEL_PAGO)}`)
+  assert.equal(grande?.getAttribute('alt'), 'Captura del pago de Egresada Cinco Ficticia')
+  dom.window.close()
+})
+
+test('la ventana de la captura se cierra con "Cerrar" o con Escape', () => {
+  // Nielsen 3: control y libertad. El foco va a "Cerrar" al abrir y vuelve a la miniatura.
+  const dom = panelConLaCapturaALaVista()
+  const { document, KeyboardEvent } = dom.window
+  const miniatura = document.querySelector<HTMLButtonElement>('#en-revision .miniatura')!
+  const ventana = document.querySelector<HTMLElement>('#ventana-de-la-captura')!
+  const cerrar = document.querySelector<HTMLButtonElement>('#cerrar-la-captura')
+  assert.ok(cerrar, 'falta el botón "Cerrar" de la ventana')
+
+  miniatura.click()
+  const focoAlAbrir = document.activeElement?.id
+  cerrar.click()
+  const conCerrar = { cerrada: ventana.hidden, foco: document.activeElement === miniatura }
+  miniatura.click()
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  const conEscape = { cerrada: ventana.hidden, foco: document.activeElement === miniatura }
+
+  assert.equal(cerrar.textContent, 'Cerrar')
+  assert.deepEqual(
+    { focoAlAbrir, conCerrar, conEscape },
+    {
+      focoAlAbrir: 'cerrar-la-captura',
+      conCerrar: { cerrada: true, foco: true },
+      conEscape: { cerrada: true, foco: true },
+    },
+  )
+  dom.window.close()
+})
+
+test('al recargar las listas, la ventana de la captura se cierra', () => {
+  // La miniatura que la abrió ya no existe: el foco no tendría adónde volver.
+  const dom = panelConLaCapturaALaVista()
+  const { document, KeyboardEvent } = dom.window
+  document.querySelector<HTMLButtonElement>('#en-revision .miniatura')!.click()
+  // Con el teclado, "Actualizar" se alcanza con la ventana abierta (sin inert).
+  document.querySelector<HTMLButtonElement>('#actualizar')!.click()
+
+  assert.equal(document.querySelector<HTMLElement>('#ventana-de-la-captura')?.hidden, true)
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  assert.equal(document.querySelector<HTMLElement>('#ventana-de-la-captura')?.hidden, true)
+  dom.window.close()
+})
+
 test('si la captura no se puede ver (ya revisada, no es una imagen o sin conexión), la página lo dice', async () => {
   const yaRevisada = 'Ese egresado ya no tiene una captura en revisión. Vuelve a cargar la página.'
   const dom = abrirPanelConServidor(
@@ -335,7 +643,7 @@ test('la página del panel deja marcar válida la captura que vio el asistente',
   assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
     { documento: '00000005', idDelArchivo: 'id-de-la-captura-ficticia' },
   ])
-  assert.equal(textoDe(dom, 'mensaje-de-la-revision-00000005'), VALIDADO)
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), `Egresada Cinco Ficticia: ${VALIDADO}`)
   dom.window.close()
 })
 
@@ -426,7 +734,7 @@ test('la página del panel deja marcar no válida la captura con la lista de mot
       detalle: 'El depósito es de otra persona',
     },
   ])
-  assert.equal(textoDe(dom, 'mensaje-del-recibo-00000005'), AVISADO_PARA_OTRA_CAPTURA)
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), `Egresada Cinco Ficticia: ${AVISADO_PARA_OTRA_CAPTURA}`)
   dom.window.close()
 })
 
@@ -474,6 +782,7 @@ test('la página del panel lista a los inscritos, sin formulario', () => {
               preinscritoEl: '21 de diciembre de 2026',
               comprobante: { tipo: 'boleta' },
               numeroDeRecibo: 'B001-0000006',
+              validadoEl: '22 de diciembre de 2026',
             },
           ],
         }),
@@ -483,11 +792,254 @@ test('la página del panel lista a los inscritos, sin formulario', () => {
 
   assert.equal(document.querySelector<HTMLElement>('#inscritos')?.hidden, false)
   assert.equal(document.querySelector('#inscritos h2')?.textContent, 'Inscritos')
+  // H18: con la fecha de la validación ("Validado el").
   assert.deepEqual(filasDe(dom, 'inscritos'), [
-    ['00000006', 'Egresado Seis Ficticio', '21 de diciembre de 2026', 'Boleta', 'B001-0000006'],
+    ['00000006', 'Egresado Seis Ficticio', '21 de diciembre de 2026', 'Boleta', 'B001-0000006', '22 de diciembre de 2026'],
   ])
   assert.equal(document.querySelector('#inscritos form'), null)
   assert.equal(document.querySelector('#inscritos button'), null)
+  dom.window.close()
+})
+
+test('en "Inscritos", la columna "Validado el" muestra la fecha, y el mensaje de "Marcar válido" queda arriba con el nombre del egresado', () => {
+  // Joel (24/12, punto 7): la columna "Aviso" salía vacía al recargar la página.
+  let validado = false
+  const inscrito = {
+    documento: '00000005',
+    nombre: 'Egresada Cinco Ficticia',
+    preinscritoEl: '21 de diciembre de 2026',
+    comprobante: { tipo: 'boleta' },
+    numeroDeRecibo: 'B001-0000005',
+    validadoEl: '23 de diciembre de 2026',
+  }
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () =>
+        panelCon({
+          enRevision: validado ? [] : PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision,
+          inscritos: validado ? [inscrito] : [],
+        }),
+      marcarComprobanteValido: () => {
+        validado = true
+        return { marcado: true, mensaje: VALIDADO }
+      },
+    }),
+  )
+  const { document } = dom.window
+
+  document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!.click()
+
+  const titulos = [...document.querySelectorAll('#inscritos th')].map((titulo) => titulo.textContent)
+  assert.equal(titulos.at(-1), 'Validado el')
+  assert.deepEqual(filasDe(dom, 'inscritos'), [
+    ['00000005', 'Egresada Cinco Ficticia', '21 de diciembre de 2026', 'Boleta', 'B001-0000005', '23 de diciembre de 2026'],
+  ])
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), `Egresada Cinco Ficticia: ${VALIDADO}`)
+  dom.window.close()
+})
+
+function seVeProcesando(dom: JSDOM): boolean {
+  const aviso = dom.window.document.querySelector<HTMLElement>('#procesando')
+  assert.ok(aviso, 'falta el aviso de "procesando"')
+  return !aviso.hidden
+}
+
+test('cada botón del panel muestra el aviso de "procesando" hasta que responde el servidor, también si falla la conexión', () => {
+  // Joel (24/12, punto 3). Nielsen 1: visibilidad del estado del sistema.
+  const marcar = servidorQueTarda('marcarComprobanteValido', {
+    abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+  })
+  const dom = abrirPanelConServidor(marcar.run)
+  const { document } = dom.window
+  const boton = document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!
+  const antes = seVeProcesando(dom)
+
+  boton.click()
+  const alMarcar = seVeProcesando(dom)
+  const texto = document.querySelector('#procesando')?.textContent?.trim()
+  const rol = document.querySelector('#procesando')?.getAttribute('role')
+  marcar.llamadas[0]?.responder({ marcado: false, mensaje: 'Otro asistente ya revisó esta captura.' })
+  const alResponder = seVeProcesando(dom)
+  boton.click()
+  marcar.llamadas[1]?.fallar(new Error('Sin conexión'))
+  const alFallar = seVeProcesando(dom)
+
+  assert.deepEqual(
+    { antes, alMarcar, texto, rol, alResponder, alFallar },
+    { antes: false, alMarcar: true, texto: 'Procesando…', rol: 'status', alResponder: false, alFallar: false },
+  )
+  dom.window.close()
+
+  // También al abrir el panel y con "Actualizar".
+  const listas = servidorQueTarda('abrirPanelDePagos')
+  const panel = abrirPanelConServidor(listas.run)
+  const alAbrir = seVeProcesando(panel)
+  listas.llamadas[0]?.responder(PANEL_CON_DOS_PENDIENTES)
+  const abierto = seVeProcesando(panel)
+  panel.window.document.querySelector<HTMLButtonElement>('#actualizar')!.click()
+  const alActualizar = seVeProcesando(panel)
+  listas.llamadas[1]?.fallar(new Error('Sin conexión'))
+
+  assert.deepEqual({ alAbrir, abierto, alActualizar }, { alAbrir: true, abierto: false, alActualizar: true })
+  assert.equal(seVeProcesando(panel), false)
+  panel.window.close()
+})
+
+test('en el panel solo "Subir recibo" y "Marcar válido" van en rojo; las demás acciones son secundarias', () => {
+  // Von Restorff: lo que avanza la inscripción resalta; si todo resalta, nada resalta.
+  const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () =>
+        panelCon({
+          pendientes: [pendiente],
+          conRecibo: [{ ...pendiente, documento: '00000003', numeroDeRecibo: 'B001-0000003' }],
+          enRevision: PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision,
+          conDeuda: [{ ...pendiente, documento: '00000004' }],
+        }),
+    }),
+  )
+  const { document, getComputedStyle } = dom.window
+  const ROJO = 'rgb(188, 23, 20)'
+  const BLANCO = 'rgb(255, 255, 255)'
+  const acciones = [...document.querySelectorAll<HTMLButtonElement>('main section button, #actualizar')]
+  const texto = (boton: HTMLButtonElement) => boton.textContent ?? ''
+
+  const enRojo = acciones.filter((boton) => getComputedStyle(boton).backgroundColor === ROJO).map(texto)
+  const secundarias = acciones.filter((boton) => getComputedStyle(boton).backgroundColor !== ROJO)
+
+  assert.deepEqual(enRojo, ['Subir recibo', 'Marcar válido'])
+  assert.deepEqual(secundarias.map(texto).sort(), [
+    'Actualizar',
+    'Marcar con deuda',
+    'Marcar no válido',
+    'Marcar sin deuda',
+    'Reemplazar recibo',
+    'Ver captura',
+  ])
+  for (const boton of secundarias) {
+    const estilo = getComputedStyle(boton)
+    assert.deepEqual([texto(boton), estilo.backgroundColor, estilo.color], [texto(boton), BLANCO, ROJO])
+  }
+  dom.window.close()
+})
+
+test('el aviso de "procesando" sigue a la vista mientras quede una llamada en curso', () => {
+  // Con el teclado, Enter dos veces en "Actualizar" cruza dos llamadas.
+  const listas = servidorQueTarda('abrirPanelDePagos')
+  const dom = abrirPanelConServidor(listas.run)
+  listas.llamadas[0]?.responder(PANEL_CON_DOS_PENDIENTES)
+  const actualizar = dom.window.document.querySelector<HTMLButtonElement>('#actualizar')!
+
+  actualizar.click()
+  actualizar.click()
+  listas.llamadas[1]?.responder(PANEL_CON_DOS_PENDIENTES)
+  const conUnaEnCurso = seVeProcesando(dom)
+  listas.llamadas[2]?.fallar(new Error('Sin conexión'))
+
+  assert.equal(conUnaEnCurso, true)
+  assert.equal(seVeProcesando(dom), false)
+  dom.window.close()
+})
+
+test('si la cuenta pierde el acceso con el panel abierto, "Actualizar" retira las listas', () => {
+  // Revisión de seguridad: nada nuevo sale del servidor, pero tampoco debe quedar lo anterior.
+  let conAcceso = true
+  const sinAcceso = 'Esta cuenta no tiene acceso al panel de pagos.'
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => (conAcceso ? PANEL_CON_DOS_PENDIENTES : { autorizado: false, mensaje: sinAcceso }),
+    }),
+  )
+  const { document } = dom.window
+  conAcceso = false
+
+  document.querySelector<HTMLButtonElement>('#actualizar')!.click()
+
+  assert.deepEqual(listasALaVista(dom), [])
+  assert.equal(document.querySelector('#pendientes tbody')?.children.length, 0)
+  assert.equal(document.querySelector<HTMLElement>('#filtros')?.hidden, true)
+  assert.equal(document.querySelector<HTMLElement>('#actualizar')?.hidden, true)
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), sinAcceso)
+  dom.window.close()
+})
+
+test('si "Actualizar" falla, el mensaje pide pulsar "Actualizar" en lugar de recargar la página', () => {
+  const listas = servidorQueTarda('abrirPanelDePagos')
+  const dom = abrirPanelConServidor(listas.run)
+  listas.llamadas[0]?.responder(PANEL_CON_DOS_PENDIENTES)
+
+  dom.window.document.querySelector<HTMLButtonElement>('#actualizar')!.click()
+  listas.llamadas[1]?.fallar(new Error('Sin conexión'))
+
+  assert.equal(
+    textoDe(dom, 'mensaje-del-panel'),
+    'No pudimos actualizar el panel. Revisa tu conexión y pulsa "Actualizar".',
+  )
+  dom.window.close()
+})
+
+test('una respuesta vieja del panel no reemplaza a una más nueva', () => {
+  // Si la primera llamada responde última, volvería a mostrar a quien ya se validó.
+  const listas = servidorQueTarda('abrirPanelDePagos')
+  const dom = abrirPanelConServidor(listas.run)
+  listas.llamadas[0]?.responder(PANEL_CON_UNA_CAPTURA_EN_REVISION)
+  const actualizar = dom.window.document.querySelector<HTMLButtonElement>('#actualizar')!
+
+  actualizar.click()
+  actualizar.click()
+  listas.llamadas[2]?.responder(panelCon({}))
+  listas.llamadas[1]?.responder(PANEL_CON_UNA_CAPTURA_EN_REVISION)
+
+  assert.deepEqual(filasDe(dom, 'en-revision'), [])
+  assert.equal(filtro(dom, 'Comprobante en revisión').textContent, 'Comprobante en revisión (0)')
+  dom.window.close()
+})
+
+test('los filtros y "Actualizar" van en una sola fila que se desplaza de lado', () => {
+  // Revisión de código: en varias filas, la barra fija tapaba hasta el 71 % de la pantalla.
+  const dom = abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES }))
+  const { document, getComputedStyle } = dom.window
+  const filtros = document.querySelector<HTMLElement>('#filtros')!
+  const fila = filtros.parentElement!
+
+  assert.equal(document.querySelector('#actualizar')?.parentElement, fila)
+  assert.deepEqual(
+    [getComputedStyle(fila).display, getComputedStyle(fila).alignItems],
+    ['flex', 'center'],
+  )
+  assert.deepEqual(
+    [getComputedStyle(filtros).display, getComputedStyle(filtros).flexWrap, getComputedStyle(filtros).overflowX],
+    ['flex', 'nowrap', 'auto'],
+  )
+  dom.window.close()
+})
+
+test('con un filtro puesto, el mensaje de cada acción se ve en la barra de arriba aunque el egresado pase a otra lista', () => {
+  // H18: la barra (filtros, "Actualizar" y mensaje) queda fija arriba al bajar por las listas.
+  let validado = false
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () =>
+        panelCon({ enRevision: validado ? [] : PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision }),
+      marcarComprobanteValido: () => {
+        validado = true
+        return { marcado: true, mensaje: VALIDADO }
+      },
+    }),
+  )
+  const { document } = dom.window
+  filtro(dom, 'Comprobante en revisión').click()
+
+  document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!.click()
+
+  const barra = document.querySelector('#mensaje-del-panel')?.closest<HTMLElement>('.barra-del-panel')
+  assert.ok(barra, 'el mensaje no está en la barra de arriba')
+  assert.equal(dom.window.getComputedStyle(barra).position, 'sticky')
+  assert.ok(barra.contains(document.querySelector('#filtros')))
+  assert.ok(barra.contains(document.querySelector('#actualizar')))
+  assert.deepEqual(listasALaVista(dom), ['en-revision'])
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), `Egresada Cinco Ficticia: ${VALIDADO}`)
   dom.window.close()
 })
 
@@ -523,7 +1075,7 @@ test('tras marcar válido o no válido, el egresado cambia de lista con el mensa
 
   assert.deepEqual(filasDe(alValidar, 'en-revision'), [])
   assert.equal(filasDe(alValidar, 'inscritos').length, 1)
-  assert.equal(textoDe(alValidar, 'mensaje-de-la-revision-00000005'), VALIDADO)
+  assert.equal(textoDe(alValidar, 'mensaje-del-panel'), `Egresada Cinco Ficticia: ${VALIDADO}`)
   alValidar.window.close()
 
   resultado = 'en revisión'
@@ -535,7 +1087,10 @@ test('tras marcar válido o no válido, el egresado cambia de lista con el mensa
 
   assert.deepEqual(filasDe(alRechazar, 'en-revision'), [])
   assert.equal(filasDe(alRechazar, 'con-recibo').length, 1)
-  assert.equal(textoDe(alRechazar, 'mensaje-del-recibo-00000005'), AVISADO_PARA_OTRA_CAPTURA)
+  assert.equal(
+    textoDe(alRechazar, 'mensaje-del-panel'),
+    `Egresada Cinco Ficticia: ${AVISADO_PARA_OTRA_CAPTURA}`,
+  )
   alRechazar.window.close()
 })
 
@@ -564,9 +1119,9 @@ test('tras emitir el recibo, el egresado pasa a "Con recibo emitido" con el mens
 
   assert.deepEqual(filasDe(dom, 'pendientes'), [])
   assert.deepEqual(filasDe(dom, 'con-recibo'), [
-    ['00000001', 'Egresado Uno Ficticio', '21 de diciembre de 2026', 'Boleta', 'B001-0000001'],
+    ['00000001', 'Egresado Uno Ficticio', '21 de diciembre de 2026', 'Boleta', 'B001-0000001', 'Aún no la sube'],
   ])
-  assert.equal(textoDe(dom, 'mensaje-del-recibo-00000001'), 'El recibo quedó emitido.')
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), 'Egresado Uno Ficticio: El recibo quedó emitido.')
   dom.window.close()
 })
 
@@ -593,7 +1148,10 @@ test('la página del panel deja marcar "con deuda" con la captura desde la lista
   assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
     { documento: '00000001', contenido: enBase64(CAPTURA_DE_LA_DEUDA) },
   ])
-  assert.equal(textoDe(dom, 'mensaje-de-la-deuda-00000001'), 'Le avisamos al egresado de su deuda.')
+  assert.equal(
+    textoDe(dom, 'mensaje-del-panel'),
+    'Egresado Uno Ficticio: Le avisamos al egresado de su deuda.',
+  )
   dom.window.close()
 })
 
@@ -818,8 +1376,8 @@ test('la página del panel lista a los egresados con deuda y deja marcarlos "sin
 
   assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [{ documento: '00000004' }])
   assert.equal(
-    textoDe(dom, 'mensaje-de-la-deuda-00000004'),
-    'El egresado volvió a la lista de pendientes de recibo.',
+    textoDe(dom, 'mensaje-del-panel'),
+    'Egresado Cuatro Ficticio: El egresado volvió a la lista de pendientes de recibo.',
   )
   dom.window.close()
 })
@@ -851,15 +1409,18 @@ test('tras marcar "con deuda" o "sin deuda", el egresado cambia de lista con el 
   await esperarHasta(() => filasDe(dom, 'con-deuda').length === 1)
 
   assert.deepEqual(filasDe(dom, 'pendientes'), [])
-  assert.equal(textoDe(dom, 'mensaje-de-la-deuda-00000001'), 'Le avisamos al egresado de su deuda.')
+  assert.equal(
+    textoDe(dom, 'mensaje-del-panel'),
+    'Egresado Uno Ficticio: Le avisamos al egresado de su deuda.',
+  )
 
   document.querySelector<HTMLButtonElement>('#marcar-sin-deuda-00000001')!.click()
 
   assert.deepEqual(filasDe(dom, 'con-deuda'), [])
   assert.equal(filasDe(dom, 'pendientes').length, 1)
   assert.equal(
-    textoDe(dom, 'mensaje-de-la-deuda-00000001'),
-    'El egresado volvió a la lista de pendientes de recibo.',
+    textoDe(dom, 'mensaje-del-panel'),
+    'Egresado Uno Ficticio: El egresado volvió a la lista de pendientes de recibo.',
   )
   dom.window.close()
 })

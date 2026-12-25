@@ -3,17 +3,20 @@
   <head>
     <base target="_top" />
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
       body {
         margin: 0;
         font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         font-size: 1rem;
         line-height: 1.5;
-        color: #1f2937;
-        background: #f3f4f6;
+        color: #1f1f1f;
+        background: #f6f3f2;
       }
+      /* Pagos trabaja en escritorio: a 1280 px caben los seis filtros y las tablas de siete
+         columnas sin apretarse. */
       main {
-        max-width: 60rem;
+        max-width: 76rem;
         margin: 2rem auto;
         padding: 1.5rem;
         background: #ffffff;
@@ -26,12 +29,24 @@
       h2 {
         font-size: 1.1rem;
       }
+      .barra-del-panel {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding-bottom: 0.5rem;
+        background: #ffffff;
+      }
       #mensaje-del-panel:not(:empty),
       td p:not(:empty) {
         margin-top: 1rem;
         padding: 0.75rem;
-        background: #eff6ff;
+        background: #f6f3f2;
+        border-left: 4px solid #8c1714;
         border-radius: 0.5rem;
+      }
+      /* En celular la tabla se desplaza de lado dentro de su lista; la página no se sale. */
+      .tabla {
+        overflow-x: auto;
       }
       table {
         width: 100%;
@@ -42,7 +57,7 @@
         padding: 0.75rem 0.5rem;
         text-align: left;
         vertical-align: top;
-        border-bottom: 1px solid #e5e7eb;
+        border-bottom: 1px solid #e5e5e5;
       }
       /* El comprobante con factura va en varias líneas. */
       td {
@@ -60,33 +75,161 @@
         margin-top: 0.25rem;
         padding: 0.5rem;
         font-size: 1rem;
-        border: 1px solid #9ca3af;
+        border: 1px solid #8a8a8a;
         border-radius: 0.5rem;
+      }
+      #procesando:not([hidden]) {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(31, 31, 31, 0.35);
+      }
+      .tarjeta-de-procesando {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 1.5rem 2rem;
+        background: #ffffff;
+        border-radius: 0.75rem;
+        box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.2);
+      }
+      .tarjeta-de-procesando p {
+        margin: 1rem 0 0;
+        font-weight: 600;
+      }
+      .ruedita {
+        width: 3rem;
+        height: 3rem;
+        border: 0.3rem solid #f6f3f2;
+        border-top-color: #bc1714;
+        border-radius: 50%;
+        animation: girar 0.8s linear infinite;
+      }
+      @keyframes girar {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      /* Quien pidió menos movimiento en su equipo ve la rueda quieta y el texto. */
+      @media (prefers-reduced-motion: reduce) {
+        .ruedita {
+          animation: none;
+        }
+      }
+      /* La miniatura invita a verla en grande (cursor de lupa). */
+      button.miniatura {
+        padding: 0;
+        background: none;
+        border: 1px solid #e5e5e5;
+        cursor: zoom-in;
+      }
+      .miniatura img {
+        max-width: 8rem;
+        margin: 0;
+      }
+      #ventana-de-la-captura:not([hidden]) {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background: rgba(31, 31, 31, 0.6);
+      }
+      #ventana-de-la-captura img {
+        max-width: 90vw;
+        max-height: 80vh;
+        margin: 0;
+        background: #ffffff;
       }
       img {
         display: block;
         max-width: 100%;
         margin-top: 0.75rem;
       }
+      /* Von Restorff: solo lo que avanza la inscripción ("Subir recibo", "Marcar válido")
+         va relleno de rojo; las demás acciones, en blanco con borde rojo. */
       button {
+        min-height: 2.75rem;
         margin-top: 0.75rem;
         padding: 0.5rem 1rem;
         font-size: 1rem;
         font-weight: 600;
-        color: #ffffff;
-        background: #1d4ed8;
-        border: 0;
+        color: #bc1714;
+        background: #ffffff;
+        border: 2px solid #bc1714;
         border-radius: 0.5rem;
         cursor: pointer;
+      }
+      button.principal {
+        color: #ffffff;
+        background: #bc1714;
+      }
+      button.principal:hover {
+        background: #8c1714;
+        border-color: #8c1714;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: progress;
+      }
+      /* El filtro elegido se distingue con el oscuro del texto: el rojo queda para las acciones. */
+      /* Una sola fila: los filtros se desplazan de lado y "Actualizar" queda al final, así
+         la barra fija no tapa las listas. */
+      .fila-de-filtros {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      #filtros:not([hidden]) {
+        display: flex;
+        flex: 1;
+        flex-wrap: nowrap;
+        gap: 0.5rem;
+        min-width: 0;
+        padding: 0.25rem 0;
+        overflow-x: auto;
+      }
+      .fila-de-filtros button {
+        flex-shrink: 0;
+        margin-top: 0;
+        padding: 0.5rem 0.75rem;
+        white-space: nowrap;
+      }
+      #filtros button[aria-pressed='true'] {
+        color: #ffffff;
+        background: #1f1f1f;
+        border-color: #1f1f1f;
+      }
+      /* Foco visible para quien navega con el teclado. */
+      input:focus-visible,
+      select:focus-visible,
+      button:focus-visible {
+        outline: 3px solid #ff4222;
+        outline-offset: 2px;
       }
     </style>
   </head>
   <body>
     <main>
       <h1>Panel de pagos</h1>
-      <p id="mensaje-del-panel" role="status"></p>
+      <!-- H18 (Joel, 24/12, punto 4): un botón por lista, con cuántos hay. -->
+      <!-- Queda fija arriba al bajar por las listas: el mensaje de cada acción siempre a la vista. -->
+      <div class="barra-del-panel">
+        <div class="fila-de-filtros">
+          <nav id="filtros" aria-label="Filtrar por estado" hidden></nav>
+          <button id="actualizar" type="button" hidden>Actualizar</button>
+        </div>
+        <p id="mensaje-del-panel" role="status"></p>
+      </div>
       <section id="pendientes" hidden>
         <h2>Preinscritos que esperan su recibo</h2>
+        <div class="tabla">
         <table>
           <thead>
             <tr>
@@ -100,10 +243,12 @@
           </thead>
           <tbody></tbody>
         </table>
+        </div>
       </section>
       <section id="con-recibo" hidden>
         <h2>Con recibo emitido</h2>
         <p>Si un recibo salió mal, sube el correcto: le llega al egresado como reemplazo.</p>
+        <div class="tabla">
         <table>
           <thead>
             <tr>
@@ -112,15 +257,18 @@
               <th>Preinscrito el</th>
               <th>Comprobante</th>
               <th>Recibo vigente</th>
+              <th>Captura del pago</th>
               <th>Reemplazar</th>
             </tr>
           </thead>
           <tbody></tbody>
         </table>
+        </div>
       </section>
       <section id="en-revision" hidden>
         <h2>Comprobante en revisión</h2>
         <p>Subieron la captura de su pago: su recibo ya no se reemplaza.</p>
+        <div class="tabla">
         <table>
           <thead>
             <tr>
@@ -136,6 +284,7 @@
           </thead>
           <tbody></tbody>
         </table>
+        </div>
       </section>
       <section id="con-deuda" hidden>
         <h2>Con deuda</h2>
@@ -143,6 +292,7 @@
           Esperan su recibo hasta regularizar la deuda. Cuando la regularicen, márcalos "sin
           deuda" y vuelven a la lista de pendientes.
         </p>
+        <div class="tabla">
         <table>
           <thead>
             <tr>
@@ -155,10 +305,12 @@
           </thead>
           <tbody></tbody>
         </table>
+        </div>
       </section>
       <section id="inscritos" hidden>
         <h2>Inscritos</h2>
         <p>Su pago está validado y recibieron el correo con los próximos pasos.</p>
+        <div class="tabla">
         <table>
           <thead>
             <tr>
@@ -167,13 +319,27 @@
               <th>Preinscrito el</th>
               <th>Comprobante</th>
               <th>Recibo</th>
-              <th>Aviso</th>
+              <th>Validado el</th>
             </tr>
           </thead>
           <tbody></tbody>
         </table>
+        </div>
       </section>
     </main>
+    <!-- H18 (Joel, 24/12, punto 8): la captura en grande, en una ventana centrada. -->
+    <div id="ventana-de-la-captura" role="dialog" aria-modal="true" aria-label="Captura del pago" hidden>
+      <img alt="" />
+      <button id="cerrar-la-captura" type="button">Cerrar</button>
+    </div>
+    <!-- H18 (Joel, 24/12, punto 3): el aviso de "procesando", como en la app del egresado.
+         role="status" lo lee el lector de pantalla. -->
+    <div id="procesando" role="status" hidden>
+      <div class="tarjeta-de-procesando">
+        <div class="ruedita" aria-hidden="true"></div>
+        <p>Procesando…</p>
+      </div>
+    </div>
     <script>
       // H9: la cuenta la revisa el servidor; la página solo muestra lo que responde.
       const mensajeDelPanel = document.querySelector('#mensaje-del-panel')
@@ -182,6 +348,71 @@
       const seccionEnRevision = document.querySelector('#en-revision')
       const seccionConDeuda = document.querySelector('#con-deuda')
       const seccionDeInscritos = document.querySelector('#inscritos')
+      const secciones = [
+        seccionDePendientes,
+        seccionConRecibo,
+        seccionEnRevision,
+        seccionConDeuda,
+        seccionDeInscritos,
+      ]
+      const filtros = document.querySelector('#filtros')
+      const botonActualizar = document.querySelector('#actualizar')
+      // Los nombres de los filtros son los de cada lista (reconocer antes que recordar).
+      const FILTROS = [
+        ['todos', 'Todos'],
+        ['pendientes', 'Esperan su recibo'],
+        ['con-recibo', 'Con recibo emitido'],
+        ['en-revision', 'Comprobante en revisión'],
+        ['con-deuda', 'Con deuda'],
+        ['inscritos', 'Inscritos'],
+      ]
+      let filtroElegido = 'todos'
+
+      const avisoDeProcesando = document.querySelector('#procesando')
+      // Con el teclado se pueden cruzar llamadas: el aviso se quita cuando termina la última.
+      let llamadasEnCurso = 0
+
+      function terminarUnaLlamada() {
+        llamadasEnCurso--
+        avisoDeProcesando.hidden = llamadasEnCurso === 0
+      }
+
+      // Todas las llamadas al servidor pasan por aquí: el aviso de "procesando" se ve
+      // hasta que el servidor responde, o hasta que falla la conexión.
+      function llamarAlServidor(funcion, datos, alResponder, alFallar) {
+        llamadasEnCurso++
+        avisoDeProcesando.hidden = false
+        google.script.run
+          .withSuccessHandler((respuesta) => {
+            terminarUnaLlamada()
+            alResponder(respuesta)
+          })
+          .withFailureHandler((error) => {
+            terminarUnaLlamada()
+            alFallar(error)
+          })
+          [funcion](datos)
+      }
+
+      // Las acciones del asistente que, si salen bien, cambian al egresado de lista: el
+      // mensaje va junto al botón, que se reactiva, y si salió bien (exito es el campo de la
+      // respuesta que lo dice), arriba con su nombre, porque su fila deja de existir.
+      function enviarLaAccion({ boton, mensaje, nombre, funcion, datos, exito, sinConexion }) {
+        llamarAlServidor(
+          funcion,
+          datos,
+          (respuesta) => {
+            mensaje.textContent = respuesta.mensaje
+            boton.disabled = false
+            if (!respuesta[exito]) return
+            recargarConElMensaje(nombre, respuesta.mensaje)
+          },
+          () => {
+            mensaje.textContent = sinConexion
+            boton.disabled = false
+          },
+        )
+      }
 
       // Los datos vienen de las hojas, y la razón social la escribió el egresado: van
       // siempre como texto (textContent), nunca como HTML.
@@ -223,7 +454,7 @@
       // El recibo que el asistente emitió en SAP, con su número.
       // reciboVigente es el número que ve el asistente (vacío si está pendiente): el servidor
       // no sube nada si otro asistente lo cambió mientras tanto.
-      function formularioDelRecibo(documento, reciboVigente, textoDelBoton) {
+      function formularioDelRecibo(documento, nombre, reciboVigente, textoDelBoton) {
         const formulario = document.createElement('form')
         formulario.id = 'formulario-del-recibo-' + documento
         const [etiquetaDelNumero, numero] = campo(
@@ -239,6 +470,9 @@
         archivo.accept = '.pdf,.png,.jpg,.jpeg'
         const boton = document.createElement('button')
         boton.textContent = textoDelBoton
+        // Von Restorff: emitir el primer recibo avanza la inscripción y va en rojo;
+        // reemplazarlo es secundario.
+        if (!reciboVigente) boton.className = 'principal'
         const mensaje = mensajeDeEstado('mensaje-del-recibo-' + documento)
         formulario.append(etiquetaDelNumero, numero, etiquetaDelArchivo, archivo, boton, mensaje)
         formulario.addEventListener('submit', (evento) => {
@@ -260,20 +494,16 @@
             // lector.result es "data:<tipo>;base64,<contenido>": va solo el contenido, y el
             // servidor reconoce el formato.
             const contenido = String(lector.result).split(',')[1] || ''
-            google.script.run
-              .withSuccessHandler((respuesta) => {
-                mensaje.textContent = respuesta.mensaje
-                boton.disabled = false
-                if (!respuesta.subido) return
-                // Ya emitido, el egresado pasa a "Con recibo emitido".
-                recargarConElMensaje('mensaje-del-recibo-' + documento, respuesta.mensaje)
-              })
-              .withFailureHandler(() => {
-                mensaje.textContent =
-                  'No pudimos subir el recibo. Revisa tu conexión e inténtalo de nuevo.'
-                boton.disabled = false
-              })
-              .subirRecibo({ documento, numeroDeRecibo: numero.value, contenido, reciboVigente })
+            // Ya emitido, el egresado pasa a "Con recibo emitido".
+            enviarLaAccion({
+              boton,
+              mensaje,
+              nombre,
+              funcion: 'subirRecibo',
+              datos: { documento, numeroDeRecibo: numero.value, contenido, reciboVigente },
+              exito: 'subido',
+              sinConexion: 'No pudimos subir el recibo. Revisa tu conexión e inténtalo de nuevo.',
+            })
           })
           lector.addEventListener('error', () => {
             mensaje.textContent =
@@ -287,7 +517,7 @@
 
       // H9b: si el asistente encuentra una deuda en SAP, la marca con la captura y el
       // egresado recibe el aviso.
-      function formularioDeLaDeuda(documento) {
+      function formularioDeLaDeuda(documento, nombre) {
         const formulario = document.createElement('form')
         formulario.id = 'formulario-de-la-deuda-' + documento
         const [etiqueta, archivo] = campo(
@@ -312,20 +542,16 @@
           const lector = new FileReader()
           lector.addEventListener('load', () => {
             const contenido = String(lector.result).split(',')[1] || ''
-            google.script.run
-              .withSuccessHandler((respuesta) => {
-                mensaje.textContent = respuesta.mensaje
-                boton.disabled = false
-                if (!respuesta.marcado) return
-                // Marcado, el egresado pasa a "Con deuda".
-                recargarConElMensaje('mensaje-de-la-deuda-' + documento, respuesta.mensaje)
-              })
-              .withFailureHandler(() => {
-                mensaje.textContent =
-                  'No pudimos marcar la deuda. Revisa tu conexión e inténtalo de nuevo.'
-                boton.disabled = false
-              })
-              .marcarDeuda({ documento, contenido })
+            // Marcado, el egresado pasa a "Con deuda".
+            enviarLaAccion({
+              boton,
+              mensaje,
+              nombre,
+              funcion: 'marcarDeuda',
+              datos: { documento, contenido },
+              exito: 'marcado',
+              sinConexion: 'No pudimos marcar la deuda. Revisa tu conexión e inténtalo de nuevo.',
+            })
           })
           lector.addEventListener('error', () => {
             mensaje.textContent =
@@ -337,10 +563,10 @@
         return formulario
       }
 
-      function celdaDeLaDeuda(documento) {
+      function celdaDeLaDeuda(pendiente) {
         const td = document.createElement('td')
         td.className = 'accion'
-        td.append(formularioDeLaDeuda(documento))
+        td.append(formularioDeLaDeuda(pendiente.documento, pendiente.nombre))
         return td
       }
 
@@ -353,20 +579,17 @@
         const mensaje = mensajeDeEstado('mensaje-de-la-deuda-' + preinscrito.documento)
         boton.addEventListener('click', () => {
           boton.disabled = true
-          google.script.run
-            .withSuccessHandler((respuesta) => {
-              mensaje.textContent = respuesta.mensaje
-              boton.disabled = false
-              if (!respuesta.marcado) return
-              // Vuelve a la lista de pendientes.
-              recargarConElMensaje('mensaje-de-la-deuda-' + preinscrito.documento, respuesta.mensaje)
-            })
-            .withFailureHandler(() => {
-              mensaje.textContent =
-                'No pudimos marcar al egresado sin deuda. Revisa tu conexión e inténtalo de nuevo.'
-              boton.disabled = false
-            })
-            .marcarSinDeuda({ documento: preinscrito.documento })
+          // Vuelve a la lista de pendientes.
+          enviarLaAccion({
+            boton,
+            mensaje,
+            nombre: preinscrito.nombre,
+            funcion: 'marcarSinDeuda',
+            datos: { documento: preinscrito.documento },
+            exito: 'marcado',
+            sinConexion:
+              'No pudimos marcar al egresado sin deuda. Revisa tu conexión e inténtalo de nuevo.',
+          })
         })
         const accion = document.createElement('td')
         accion.className = 'accion'
@@ -378,7 +601,45 @@
 
       // H11: el servidor lee la captura de la carpeta privada y la página la muestra solo
       // como imagen, sin abrir el archivo.
-      function celdaDeLaCaptura(documento) {
+      const ventanaDeLaCaptura = document.querySelector('#ventana-de-la-captura')
+      const botonCerrarLaCaptura = document.querySelector('#cerrar-la-captura')
+      // La miniatura que abrió la ventana: el foco vuelve a ella al cerrarla.
+      let miniaturaAbierta = null
+
+      function abrirLaCaptura(miniatura, src, alt) {
+        const imagen = ventanaDeLaCaptura.querySelector('img')
+        imagen.src = src
+        imagen.alt = alt
+        miniaturaAbierta = miniatura
+        ventanaDeLaCaptura.hidden = false
+        botonCerrarLaCaptura.focus()
+      }
+
+      function cerrarLaCaptura() {
+        if (ventanaDeLaCaptura.hidden) return
+        ventanaDeLaCaptura.hidden = true
+        miniaturaAbierta?.focus()
+      }
+
+      botonCerrarLaCaptura.addEventListener('click', cerrarLaCaptura)
+      document.addEventListener('keydown', (evento) => {
+        if (evento.key === 'Escape') cerrarLaCaptura()
+      })
+
+      // H18: la captura en miniatura; al hacer clic, en grande.
+      function miniaturaDeLaCaptura(imagen, nombre) {
+        const miniatura = document.createElement('button')
+        miniatura.type = 'button'
+        miniatura.className = 'miniatura'
+        miniatura.setAttribute('aria-label', 'Ver en grande la captura de ' + nombre)
+        miniatura.append(imagen)
+        miniatura.addEventListener('click', () =>
+          abrirLaCaptura(miniatura, imagen.src, 'Captura del pago de ' + nombre),
+        )
+        return miniatura
+      }
+
+      function celdaDeLaCaptura(documento, nombre) {
         const boton = document.createElement('button')
         boton.id = 'ver-captura-' + documento
         boton.type = 'button'
@@ -386,8 +647,10 @@
         const captura = document.createElement('div')
         const mensaje = mensajeDeEstado('mensaje-de-la-captura-' + documento)
         boton.addEventListener('click', () => {
-          google.script.run
-            .withSuccessHandler((respuesta) => {
+          llamarAlServidor(
+            'verComprobanteDePago',
+            { documento },
+            (respuesta) => {
               if (!respuesta.visto) {
                 mensaje.textContent = respuesta.mensaje
                 return
@@ -397,13 +660,13 @@
               const imagen = document.createElement('img')
               imagen.alt = 'Captura del pago'
               imagen.src = 'data:' + respuesta.tipo + ';base64,' + respuesta.contenido
-              captura.replaceChildren(imagen)
-            })
-            .withFailureHandler(() => {
+              captura.replaceChildren(miniaturaDeLaCaptura(imagen, nombre))
+            },
+            () => {
               mensaje.textContent =
                 'No pudimos traer la captura. Revisa tu conexión e inténtalo de nuevo.'
-            })
-            .verComprobanteDePago({ documento })
+            },
+          )
         })
         const td = document.createElement('td')
         td.className = 'accion'
@@ -411,34 +674,32 @@
         return td
       }
 
+      // "Marcar válido" y "Marcar no válido" fallan con el mismo mensaje.
+      const CAPTURA_SIN_CONEXION =
+        'No pudimos marcar la captura. Revisa tu conexión e inténtalo de nuevo.'
+
       // H11: el asistente marca la captura que vio (idDelArchivo): si otro asistente ya la
       // revisó o el egresado subió otra, el servidor no la marca.
       function celdaDeLaRevision(enRevision) {
         const boton = document.createElement('button')
         boton.id = 'marcar-valido-' + enRevision.documento
         boton.type = 'button'
+        boton.className = 'principal'
         boton.textContent = 'Marcar válido'
         const mensaje = mensajeDeEstado('mensaje-de-la-revision-' + enRevision.documento)
         boton.addEventListener('click', () => {
           // Un doble clic enviaría dos correos T3 al egresado.
           boton.disabled = true
-          google.script.run
-            .withSuccessHandler((respuesta) => {
-              mensaje.textContent = respuesta.mensaje
-              boton.disabled = false
-              if (!respuesta.marcado) return
-              // Validado, el egresado pasa a "Inscritos".
-              recargarConElMensaje(mensaje.id, respuesta.mensaje)
-            })
-            .withFailureHandler(() => {
-              mensaje.textContent =
-                'No pudimos marcar la captura. Revisa tu conexión e inténtalo de nuevo.'
-              boton.disabled = false
-            })
-            .marcarComprobanteValido({
-              documento: enRevision.documento,
-              idDelArchivo: enRevision.idDelArchivo,
-            })
+          // Validado, el egresado pasa a "Inscritos".
+          enviarLaAccion({
+            boton,
+            mensaje,
+            nombre: enRevision.nombre,
+            funcion: 'marcarComprobanteValido',
+            datos: { documento: enRevision.documento, idDelArchivo: enRevision.idDelArchivo },
+            exito: 'marcado',
+            sinConexion: CAPTURA_SIN_CONEXION,
+          })
         })
         const td = document.createElement('td')
         td.className = 'accion'
@@ -486,27 +747,34 @@
           // Un doble clic enviaría dos correos al egresado.
           if (boton.disabled) return
           boton.disabled = true
-          google.script.run
-            .withSuccessHandler((respuesta) => {
-              mensaje.textContent = respuesta.mensaje
-              boton.disabled = false
-              if (!respuesta.marcado) return
-              // Vuelve a "Con recibo emitido" hasta que suba otra captura.
-              recargarConElMensaje('mensaje-del-recibo-' + enRevision.documento, respuesta.mensaje)
-            })
-            .withFailureHandler(() => {
-              mensaje.textContent =
-                'No pudimos marcar la captura. Revisa tu conexión e inténtalo de nuevo.'
-              boton.disabled = false
-            })
-            .marcarComprobanteNoValido({
+          // Vuelve a "Con recibo emitido" hasta que suba otra captura.
+          enviarLaAccion({
+            boton,
+            mensaje,
+            nombre: enRevision.nombre,
+            funcion: 'marcarComprobanteNoValido',
+            datos: {
               documento: enRevision.documento,
               idDelArchivo: enRevision.idDelArchivo,
               motivo: motivo.value,
               detalle: detalle.value,
-            })
+            },
+            exito: 'marcado',
+            sinConexion: CAPTURA_SIN_CONEXION,
+          })
         })
         return formulario
+      }
+
+      // H18 (Joel, 24/12, punto 5): la captura que Pagos rechazó queda a la vista, con la
+      // fecha y el motivo, hasta que el egresado sube otra (y pasa a "en revisión").
+      function estadoDeLaCaptura(conRecibo) {
+        // Sin rechazo, el servidor no envía esos datos; con la fecha dañada, la envía vacía.
+        if (conRecibo.rechazadoEl === undefined) return 'Aún no la sube'
+        const rechazado = conRecibo.rechazadoEl
+          ? 'Comprobante rechazado el ' + conRecibo.rechazadoEl
+          : 'Comprobante rechazado'
+        return [rechazado, 'Motivo: ' + conRecibo.motivoDelRechazo].join('\n')
       }
 
       function celdasDelPreinscrito(preinscrito) {
@@ -524,30 +792,97 @@
         const recibo = document.createElement('td')
         recibo.className = 'accion'
         recibo.append(
-          formularioDelRecibo(preinscrito.documento, preinscrito.numeroDeRecibo || '', textoDelBoton),
+          formularioDelRecibo(
+            preinscrito.documento,
+            preinscrito.nombre,
+            preinscrito.numeroDeRecibo || '',
+            textoDelBoton,
+          ),
         )
         fila.append(...celdasDelPreinscrito(preinscrito), ...celdasDelRecibo, recibo)
         return fila
       }
 
-      function mostrarLista(seccion, filas) {
-        seccion.querySelector('tbody').replaceChildren(...filas)
-        seccion.hidden = false
+      // Estado vacío: en lugar de una tabla solo con títulos, un aviso en cada lista.
+      for (const seccion of secciones) {
+        const vacia = document.createElement('p')
+        vacia.className = 'lista-vacia'
+        vacia.textContent = 'No hay egresados en esta lista.'
+        vacia.hidden = true
+        seccion.append(vacia)
       }
 
-      // Tras una acción, el egresado cambia de lista: el mensaje sigue a la vista en su nueva
-      // fila.
-      function recargarConElMensaje(idDelMensaje, mensaje) {
+      function mostrarLista(seccion, filas) {
+        seccion.querySelector('tbody').replaceChildren(...filas)
+        seccion.querySelector('table').hidden = filas.length === 0
+        seccion.querySelector('.lista-vacia').hidden = filas.length > 0
+      }
+
+      // Con "Todos", todas las listas; con otro filtro, solo la suya.
+      function aplicarFiltro() {
+        for (const seccion of secciones) {
+          seccion.hidden = filtroElegido !== 'todos' && filtroElegido !== seccion.id
+        }
+        for (const boton of filtros.querySelectorAll('button')) {
+          boton.setAttribute('aria-pressed', String(boton.dataset.filtro === filtroElegido))
+        }
+      }
+
+      // cuantos: por lista, cuántos egresados tiene.
+      function mostrarFiltros(cuantos) {
+        const total = Object.values(cuantos).reduce((suma, cantidad) => suma + cantidad, 0)
+        filtros.replaceChildren(
+          ...FILTROS.map(([id, texto]) => {
+            const boton = document.createElement('button')
+            boton.type = 'button'
+            boton.dataset.filtro = id
+            boton.textContent = texto + ' (' + (id === 'todos' ? total : cuantos[id]) + ')'
+            boton.addEventListener('click', () => {
+              filtroElegido = id
+              aplicarFiltro()
+            })
+            return boton
+          }),
+        )
+        filtros.hidden = false
+        botonActualizar.hidden = false
+      }
+
+      // Tras una acción, el egresado cambia de lista: el mensaje queda arriba, con su nombre
+      // (H18: la columna "Aviso" de Inscritos salía vacía al recargar).
+      function recargarConElMensaje(nombre, mensaje) {
         cargarPanel(() => {
-          document.getElementById(idDelMensaje).textContent = mensaje
+          mensajeDelPanel.textContent = [nombre, mensaje].filter(Boolean).join(': ')
         })
       }
 
+      // Si la cuenta perdió el acceso con la página abierta, no queda a la vista nada de antes.
+      function retirarLasListas() {
+        for (const seccion of secciones) {
+          seccion.querySelector('tbody').replaceChildren()
+          seccion.hidden = true
+        }
+        filtros.hidden = true
+        botonActualizar.hidden = true
+      }
+
+      // El último pedido de las listas: la respuesta de uno anterior que llegue tarde se
+      // descarta, porque mostraría lo que ya cambió.
+      let ultimoPedido = 0
+
       // Pide las listas al servidor y las muestra; alTerminar corre después de mostrarlas.
       function cargarPanel(alTerminar) {
-        google.script.run
-          .withSuccessHandler((respuesta) => {
+        const pedido = ++ultimoPedido
+        // Las listas se rehacen: la miniatura que abrió la ventana dejará de existir.
+        ventanaDeLaCaptura.hidden = true
+        miniaturaAbierta = null
+        llamarAlServidor(
+          'abrirPanelDePagos',
+          undefined,
+          (respuesta) => {
+            if (pedido !== ultimoPedido) return
             if (!respuesta.autorizado) {
+              retirarLasListas()
               mensajeDelPanel.textContent = respuesta.mensaje
               return
             }
@@ -555,14 +890,18 @@
               seccionDePendientes,
               respuesta.pendientes.map((pendiente) => {
                 const fila = filaDelPreinscrito(pendiente, [], 'Subir recibo')
-                fila.append(celdaDeLaDeuda(pendiente.documento))
+                fila.append(celdaDeLaDeuda(pendiente))
                 return fila
               }),
             )
             mostrarLista(
               seccionConRecibo,
               respuesta.conRecibo.map((conRecibo) =>
-                filaDelPreinscrito(conRecibo, [celda(conRecibo.numeroDeRecibo)], 'Reemplazar recibo'),
+                filaDelPreinscrito(
+                  conRecibo,
+                  [celda(conRecibo.numeroDeRecibo), celda(estadoDeLaCaptura(conRecibo))],
+                  'Reemplazar recibo',
+                ),
               ),
             )
             // H10: con el comprobante subido, sin formulario para reemplazar el recibo.
@@ -574,34 +913,48 @@
                   ...celdasDelPreinscrito(enRevision),
                   celda(enRevision.numeroDeRecibo),
                   celda(enRevision.subidoEl),
-                  celdaDeLaCaptura(enRevision.documento),
+                  celdaDeLaCaptura(enRevision.documento, enRevision.nombre),
                   celdaDeLaRevision(enRevision),
                 )
                 return fila
               }),
             )
             mostrarLista(seccionConDeuda, respuesta.conDeuda.map(filaConDeuda))
-            // H11: con el pago validado, sin acciones.
+            // H11: con el pago validado, sin acciones. H18: con la fecha de la validación.
             mostrarLista(
               seccionDeInscritos,
               respuesta.inscritos.map((inscrito) => {
-                // Recién validado, aquí sigue a la vista el mensaje de "Marcar válido".
-                const aviso = document.createElement('td')
-                aviso.className = 'accion'
-                aviso.append(mensajeDeEstado('mensaje-de-la-revision-' + inscrito.documento))
                 const fila = document.createElement('tr')
-                fila.append(...celdasDelPreinscrito(inscrito), celda(inscrito.numeroDeRecibo), aviso)
+                fila.append(
+                  ...celdasDelPreinscrito(inscrito),
+                  celda(inscrito.numeroDeRecibo),
+                  celda(inscrito.validadoEl),
+                )
                 return fila
               }),
             )
+            mostrarFiltros({
+              pendientes: respuesta.pendientes.length,
+              'con-recibo': respuesta.conRecibo.length,
+              'en-revision': respuesta.enRevision.length,
+              'con-deuda': respuesta.conDeuda.length,
+              inscritos: respuesta.inscritos.length,
+            })
+            aplicarFiltro()
             alTerminar()
-          })
-          .withFailureHandler(() => {
-            mensajeDelPanel.textContent =
-              'No pudimos abrir el panel. Revisa tu conexión y vuelve a cargar la página.'
-          })
-          .abrirPanelDePagos()
+          },
+          () => {
+            // Ya abierto, el panel tiene "Actualizar": no hace falta recargar la página.
+            mensajeDelPanel.textContent = botonActualizar.hidden
+              ? 'No pudimos abrir el panel. Revisa tu conexión y vuelve a cargar la página.'
+              : 'No pudimos actualizar el panel. Revisa tu conexión y pulsa "Actualizar".'
+          },
+        )
       }
+
+      // H18: trae lo que cambió desde que se abrió la página (otro asistente, una captura
+      // nueva), sin perder el filtro elegido.
+      botonActualizar.addEventListener('click', () => cargarPanel(() => {}))
 
       cargarPanel(() => {})
     </script>

@@ -16,6 +16,7 @@ import {
   esTextoCorto,
   PROPIEDAD_CORREO_PAGOS,
   PROPIEDAD_ID_BD_INSCRIPCIONES,
+  PROPIEDAD_URL_DEL_PANEL_DE_PAGOS,
   propiedadObligatoria,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
@@ -109,6 +110,7 @@ async function confirmarConLaSesion(
   const fechas = leerFechasDeLaConvocatoriaVigente()
   if (!fechas) return { confirmado: false, mensaje: MENSAJE_INSCRIPCION_CERRADA }
   const correoDePagos = propiedadObligatoria(propiedades, PROPIEDAD_CORREO_PAGOS)
+  const urlDelPanel = propiedadObligatoria(propiedades, PROPIEDAD_URL_DEL_PANEL_DE_PAGOS)
   const egresado = egresadoAlDia(propiedades, documento)
   // Joel (14/12): al confirmar, la carpeta privada guarda la DJ firmada con el documento,
   // aunque el egresado no la haya descargado.
@@ -131,7 +133,10 @@ async function confirmarConLaSesion(
       correoDeConfirmacion(egresado, fechas.cierreDeInscripciones),
       'el correo de confirmación al egresado',
     )
-    enviarSinDetenerse(avisoAPagos(egresado, revision.comprobante, correoDePagos), 'el aviso a Pagos')
+    enviarSinDetenerse(
+      avisoAPagos(egresado, revision.comprobante, correoDePagos, urlDelPanel),
+      'el aviso a Pagos',
+    )
   }
   return { confirmado: true, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
 }

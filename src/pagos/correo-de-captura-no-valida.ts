@@ -1,9 +1,13 @@
 // El correo de captura no válida (borrador B4, aprobado por Joel el 19/12, P22): Pagos no
 // pudo validar la captura del pago, y el egresado sube otra.
-import { BOTON_DE_WHATSAPP, correoConParrafos, ENLACE_DE_WHATSAPP } from '../correos/correo.ts'
+import {
+  BOTON_DE_WHATSAPP,
+  botonDelCorreo,
+  correoConParrafos,
+  ENLACE_DE_WHATSAPP,
+} from '../correos/correo.ts'
 import type { Correo } from '../correos/correo.ts'
 import type { FechasEnPalabras } from '../calendario/fecha-en-palabras.ts'
-import { comoTexto } from '../html/como-texto.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
 
 const ASUNTO = 'Necesitamos que vuelvas a subir tu comprobante'
@@ -17,10 +21,7 @@ export function correoDeCapturaNoValida(
   motivo: string,
   urlDeLaApp: string,
 ): Correo {
-  const boton =
-    `<p><a href="${comoTexto(urlDeLaApp)}" style="display:inline-block;padding:10px 18px;` +
-    'background:#bc1714;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold">' +
-    `${TEXTO_DEL_BOTON}</a></p>`
+  const boton = botonDelCorreo(urlDeLaApp, TEXTO_DEL_BOTON)
   return correoConParrafos({
     to: correoPersonal,
     subject: ASUNTO,

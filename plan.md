@@ -2354,6 +2354,107 @@ Pruebas:
 - **Hoy fuera del alcance:** sugerencia de grupos por tema de investigación, porque
   Gestión de la investigación no usa el sistema.
 
+## Historia actual: H18 Ajustes del panel de pagos (prueba completa del 24/12)
+
+Como asistente de pagos, quiero un panel que me lleve directo desde cada aviso, que me diga
+cuándo está trabajando, que filtre por estado y que muestre qué pasó con cada egresado,
+para atender cada preinscripción sin perderme.
+
+Joel (24/12) pidió, tras la prueba completa: botón al panel en todos los correos a Pagos
+(punto 1); aviso animado de "procesando" en cada botón (punto 3); filtros por estado y
+botón "Actualizar" (punto 4); el comprobante rechazado a la vista, con motivo y fecha,
+hasta que el egresado suba otro (punto 5); "Validado el" con la fecha en lugar de la
+columna "Aviso" de Inscritos (punto 7); y "Ver captura" con cursor de lupa y la imagen
+grande en una ventana centrada al hacer clic (punto 8). Además, la guía de diseño de USMP
+Virtual.
+
+Decisiones del hilo (24/12): el único correo a Pagos sin botón es "Recibo por emitir" (H8).
+"Aviso" era solo el mensaje tras "Marcar válido": ese mensaje pasa a la barra de arriba,
+que queda fija junto a los filtros y se ve con cualquier filtro. La letra Poppins y el
+logo del panel se incrustan como en H17: van cuando H17 esté en main, para no duplicar el
+empaquetado.
+
+Criterios de aceptación:
+- Dado un egresado que confirma su preinscripción, cuando Pagos recibe "Recibo por emitir",
+  entonces el correo trae el botón "Abrir el panel de pagos".
+- Dado cualquier botón del panel que espera al servidor, cuando se pulsa, entonces aparece
+  el aviso de "procesando" hasta que llega la respuesta.
+- Dado el panel abierto, cuando el asistente elige un estado, entonces ve solo esa lista,
+  y cada filtro dice cuántos hay; "Actualizar" vuelve a traer las listas sin perder el
+  filtro.
+- Dado un egresado con la captura marcada "no válida", cuando Pagos abre el panel, entonces
+  en "Con recibo emitido" ve "Comprobante rechazado", el motivo y la fecha, hasta que el
+  egresado sube otra.
+- Dado un inscrito, cuando Pagos abre el panel, entonces ve en "Validado el" la fecha en que
+  se validó su pago.
+- Dada una captura en revisión, cuando el asistente pulsa "Ver captura", entonces la ve en
+  miniatura con cursor de lupa, y al hacer clic se abre grande en una ventana centrada que
+  se cierra con "Cerrar" o con Escape.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+- [x] el aviso "Recibo por emitir" lleva el botón "Abrir el panel de pagos" (antes, en un
+      commit estructural, extraer `botonDelCorreo`, que ya copian tres correos)
+- [x] al confirmar la preinscripción, el aviso a Pagos lleva la dirección de la propiedad
+      URL_DEL_PANEL_DE_PAGOS (una sola prueba cubre las dos; el doble de Google trae la
+      propiedad, que ahora también pide la confirmación)
+- [x] el panel envía con cada inscrito la fecha en que se validó su pago
+- [x] el panel envía con cada egresado de "Con recibo emitido" el motivo y la fecha de su
+      última captura no válida, si no subió otra
+- [x] en "Inscritos", la columna "Validado el" muestra la fecha (en lugar de "Aviso") y el
+      mensaje de "Marcar válido" queda en la barra de arriba. Como lo arma la misma función,
+      el mensaje de toda acción que cambia al egresado de lista queda arriba con su nombre
+      (cambian ocho pruebas de H9 a H11, que lo esperaban en la fila nueva)
+- [x] en "Con recibo emitido", el egresado con la captura rechazada muestra "Comprobante
+      rechazado", el motivo y la fecha (columna nueva "Captura del pago"; sin rechazo dice
+      "Aún no la sube": cambian dos pruebas de H9 que esperaban la fila sin esa columna)
+- [x] los filtros por estado muestran solo esa lista y dicen cuántos hay en cada una
+- [x] "Actualizar" vuelve a pedir las listas al servidor y conserva el filtro elegido
+- [x] con un filtro puesto, el mensaje de cada acción se ve en la barra de arriba aunque el
+      egresado pase a otra lista (la barra queda fija arriba al bajar por las listas)
+- [x] cada botón del panel muestra el aviso de "procesando" hasta que responde el servidor,
+      también si falla la conexión (antes, en un commit estructural, juntar las llamadas al
+      servidor en una sola función: llamarAlServidor; también al abrir y con "Actualizar")
+- [x] la captura se ve en miniatura con cursor de lupa y, al hacer clic, se abre grande en
+      una ventana centrada
+- [x] la ventana de la captura se cierra con "Cerrar" o con Escape (el foco va a "Cerrar" al
+      abrir y vuelve a la miniatura al cerrar; que Tab no salga de la ventana queda con el
+      `inert` de los ordenamientos pendientes)
+- [x] en el panel solo "Subir recibo" y "Marcar válido" van en rojo; las demás acciones son
+      secundarias (Von Restorff)
+- [x] el filtro elegido se distingue de los demás sin usar el rojo de las acciones principales
+- [x] el panel usa la paleta del proyecto (texto #1f1f1f, fondo #f6f3f2), sin los azules de H9
+- [x] una lista vacía dice que no hay egresados en ella, en lugar de quedar solo con los
+      títulos de la tabla (estado vacío; salió en la demostración con un filtro puesto)
+- [x] en celular, cada tabla se desplaza de lado dentro de su lista y la página no se sale de
+      la pantalla (salió en la demostración a 360 px: faltaba la etiqueta viewport)
+
+De las revisiones de código y de seguridad (25/12, ambas aprobadas sin críticos):
+- [x] cada miniatura dice de quién es la captura al lector de pantalla
+- [x] el aviso de "procesando" sigue a la vista mientras quede una llamada en curso
+      (con el teclado se pueden cruzar dos llamadas)
+- [x] una respuesta vieja del panel no reemplaza a una más nueva
+- [x] al recargar las listas, la ventana de la captura se cierra (su miniatura ya no existe)
+- [x] si la cuenta pierde el acceso con el panel abierto, "Actualizar" retira las listas
+- [x] si "Actualizar" falla, el mensaje pide pulsar "Actualizar" (no recargar la página)
+- [x] los filtros y "Actualizar" van en una sola fila que se desplaza de lado, así la barra
+      fija no tapa las listas (medido: hasta 71 % de la pantalla)
+- [x] una fecha dañada en "Validaciones de pago" no tumba el panel: esa fecha queda vacía
+      (y la página dice igual "Comprobante rechazado", sin fecha)
+- [x] el botón del correo escapa las comillas y el & de la dirección (prueba de guarda: falla
+      si se quita el escape de la dirección)
+- [x] (estructural) las cinco acciones que cambian al egresado de lista comparten una función
+      (enviarLaAccion)
+- [x] (estructural) preinscritosDelPanel en funciones más pequeñas
+- [ ] (cuando H17 esté en main) el panel usa Poppins y el logo de la cabecera, como la app
+
+Demostración: el panel en Chromium en escritorio con datos ficticios; luego, en la copia
+de prueba con la cuenta de Pagos.
+
+Pendientes que no entran en H18: `inert` en el panel mientras la ventana de la captura o
+el aviso de "procesando" están abiertos (hoy Tab llega a los botones de atrás); que
+URL_DEL_PANEL_DE_PAGOS empiece con https:// (la configura el dueño de la app; hoy se escapa
+pero no se revisa el esquema).
+
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y
   `src/confirmar-datos/`, pasó a `src/hojas/`.
@@ -2419,8 +2520,8 @@ Pruebas:
   antes de que H11 agregue otro formulario.
 - (H9b, revisión) `pagos@usmpvirtual.edu.pe` está escrito en el correo B3 y en el aviso de
   H2: dejarlo en una constante si aparece una tercera vez. (H11: ya aparece en el T3.)
-- (H11, revisión) El botón rojo ya está en tres correos (recibo, aviso a Pagos y B4):
-  extraer `botonDelCorreo(url, texto)`.
+- (Hecho en H18, con la nota de H10 de arriba) El botón rojo ya está en tres correos
+  (recibo, aviso a Pagos y B4): extraer `botonDelCorreo(url, texto)`.
 - (H11, revisión) `pagos.html` copia la lista de motivos de `motivo-no-valido.ts` (y el
   largo de 200): que `abrirPanelDePagos` se los entregue a la página.
 - (H11, revisión) `marcarComprobanteValido` y `marcarComprobanteNoValido` repiten el

@@ -410,6 +410,8 @@ export function googleEnMemoria(
       ID_CARPETA_DOCUMENTOS: ID_DE_LA_CARPETA_DE_DOCUMENTOS,
       SECRETO_INTENTOS: SECRETO_DE_PRUEBA,
       CORREO_PAGOS: 'pagos@example.com',
+      // H18: el aviso "Recibo por emitir" lleva el botón al panel.
+      URL_DEL_PANEL_DE_PAGOS: 'https://example.com/exec?vista=pagos',
       CUENTAS_DE_PAGOS: 'pagos@example.com,supervision@example.com',
       ID_ACCESOS_A_CANVAS: ID_DE_ACCESOS_A_CANVAS,
     },

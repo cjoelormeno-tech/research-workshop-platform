@@ -188,6 +188,92 @@ test('el inscrito sale de "en revisión" y el panel lo lista en "Inscritos"', as
   )
 })
 
+test('el panel envía con cada inscrito la fecha en que se validó su pago', async () => {
+  // Joel (24/12, punto 7): "Validado el" en lugar de la columna "Aviso", que salía vacía.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  google.filasDeValidacionesDePago.push([
+    '00000000',
+    'id-de-una-captura-ficticia',
+    'válido',
+    '',
+    // 11:00 en Lima.
+    new Date('2026-12-23T16:00:00Z'),
+    'pagos@example.com',
+  ])
+  const contexto = await cargarPaquete(google.globales)
+
+  const { inscritos } = comoLoRecibeElNavegador(contexto.abrirPanelDePagos()) as {
+    inscritos: { documento: string; validadoEl?: string }[]
+  }
+
+  assert.deepEqual(
+    inscritos.map(({ documento, validadoEl }) => ({ documento, validadoEl })),
+    [{ documento: '00000000', validadoEl: '23 de diciembre de 2026' }],
+  )
+})
+
+test('el panel envía con cada egresado de "Con recibo emitido" el motivo y la fecha de su última captura no válida, si no subió otra', async () => {
+  // Joel (24/12, punto 5): Pagos ve que la rechazó, por qué y cuándo, hasta que suba otra.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  google.filasDeValidacionesDePago.push([
+    '00000000',
+    'id-de-una-captura-ficticia',
+    'no válido',
+    'otro: La captura no muestra el monto',
+    new Date('2026-12-22T16:00:00Z'),
+    'pagos@example.com',
+  ])
+  const contexto = await cargarPaquete(google.globales)
+
+  const { conRecibo } = comoLoRecibeElNavegador(contexto.abrirPanelDePagos()) as {
+    conRecibo: { documento: string; rechazadoEl?: string; motivoDelRechazo?: string }[]
+  }
+
+  assert.deepEqual(
+    conRecibo.map(({ documento, rechazadoEl, motivoDelRechazo }) => ({ documento, rechazadoEl, motivoDelRechazo })),
+    [
+      {
+        documento: '00000000',
+        rechazadoEl: '22 de diciembre de 2026',
+        motivoDelRechazo: 'La captura no muestra el monto',
+      },
+      // Sin captura rechazada, sin esos datos.
+      { documento: '00000002', rechazadoEl: undefined, motivoDelRechazo: undefined },
+    ],
+  )
+})
+
+test('una fecha dañada en "Validaciones de pago" no tumba el panel: esa fecha queda vacía', async () => {
+  // Revisión de seguridad: una celda "Fecha" vacía o con texto dejaba el panel sin abrir
+  // para todos los asistentes.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  conLaCapturaDe(google, '00000002', 'id-de-otra-captura-ficticia')
+  google.filasDeValidacionesDePago.push(
+    ['00000000', 'id-de-una-captura-ficticia', 'válido', '', 'ayer', 'pagos@example.com'],
+    ['00000002', 'id-de-otra-captura-ficticia', 'no válido', 'monto incompleto', '', 'pagos@example.com'],
+  )
+  const contexto = await cargarPaquete(google.globales)
+
+  const { autorizado, inscritos, conRecibo } = comoLoRecibeElNavegador(contexto.abrirPanelDePagos()) as {
+    autorizado: boolean
+    inscritos: { documento: string; validadoEl?: string }[]
+    conRecibo: { documento: string; rechazadoEl?: string }[]
+  }
+
+  assert.equal(autorizado, true)
+  assert.deepEqual(
+    inscritos.map(({ documento, validadoEl }) => ({ documento, validadoEl })),
+    [{ documento: '00000000', validadoEl: '' }],
+  )
+  assert.deepEqual(
+    conRecibo.map(({ documento, rechazadoEl }) => ({ documento, rechazadoEl })),
+    [{ documento: '00000002', rechazadoEl: '' }],
+  )
+})
+
 test('marcar válido envía el correo T3 con los próximos pasos', async () => {
   // Borrador B5 (Joel, 19/12, P23), con la frase de P11 y los grupos de P43.
   const google = googleConDosRecibos()

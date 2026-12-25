@@ -5,6 +5,7 @@ import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import type { ComprobanteEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { leerValidaciones } from '../pagos/validaciones-de-pago.ts'
+import type { RechazoDeCaptura } from '../pagos/validaciones-de-pago.ts'
 import { correoDelRecibo } from '../pagos/correo-del-recibo.ts'
 import { filaDelRecibo, recibosVigentes } from '../pagos/recibos.ts'
 import { EMPIEZA_CON_LETRA_O_NUMERO } from '../preinscripcion/comprobante.ts'
@@ -71,20 +72,27 @@ type Preinscrito = {
 
 type ConRecibo = Preinscrito & { readonly numeroDeRecibo: string }
 
+// H18 (Joel, 24/12, punto 5): en "Con recibo emitido", la captura que Pagos rechazó, hasta
+// que el egresado sube otra.
+type ConReciboYSuRechazo = ConRecibo & { readonly rechazadoEl?: string; readonly motivoDelRechazo?: string }
+
 // idDelArchivo: la página lo devuelve al marcar la captura, y el servidor no marca otra.
 type EnRevision = ConRecibo & { readonly subidoEl: string; readonly idDelArchivo: string }
+
+// H18 (Joel, 24/12, punto 7): la fecha en que Pagos validó su pago.
+type Inscrito = ConRecibo & { readonly validadoEl: string }
 
 type Panel =
   | typeof SIN_ACCESO
   | {
       readonly autorizado: true
       readonly pendientes: Preinscrito[]
-      readonly conRecibo: ConRecibo[]
+      readonly conRecibo: ConReciboYSuRechazo[]
       // H10: los que subieron su comprobante y esperan que Pagos lo valide.
       readonly enRevision: EnRevision[]
       readonly conDeuda: Preinscrito[]
       // H11: Pagos validó su pago.
-      readonly inscritos: ConRecibo[]
+      readonly inscritos: Inscrito[]
     }
 
 export function abrirPanelDePagos(): Panel {
@@ -300,17 +308,46 @@ function preinscritosDelPanel(propiedades: Propiedades) {
     return numeroDeRecibo === undefined ? [] : [{ ...preinscrito, numeroDeRecibo }]
   })
   // H11: lo que Pagos ya revisó sale de "en revisión"; con "válido", el egresado queda inscrito.
-  const { revisadas, inscritos } = leerValidaciones(abrirValidacionesDePago(propiedades))
+  const { revisadas, inscritos, rechazos } = leerValidaciones(abrirValidacionesDePago(propiedades))
   // H10: con el comprobante subido, el recibo ya no se reemplaza (Joel, 19/12, P13).
   const enRevision = comprobantesEnRevision(abrirComprobantesDePago(propiedades), revisadas)
   const sinRevision = todosConRecibo.filter((preinscrito) => !enRevision.has(preinscrito.documento))
   return {
     pendientes: sinRecibo.filter((preinscrito) => !conDeuda.has(preinscrito.documento)),
-    conRecibo: sinRevision.filter((preinscrito) => !inscritos.has(preinscrito.documento)),
+    conRecibo: sinRevision
+      .filter((preinscrito) => !inscritos.has(preinscrito.documento))
+      .map((preinscrito) => conSuRechazo(preinscrito, rechazos)),
     enRevision: porFechaDeSubida(todosConRecibo, enRevision),
     conDeuda: sinRecibo.filter((preinscrito) => conDeuda.has(preinscrito.documento)),
-    inscritos: sinRevision.filter((preinscrito) => inscritos.has(preinscrito.documento)),
+    inscritos: sinRevision.flatMap((preinscrito) => conLaFechaDeValidacion(preinscrito, inscritos)),
   }
+}
+
+// H18: con la captura rechazada, la fecha y el motivo, hasta que el egresado suba otra.
+function conSuRechazo(
+  preinscrito: ConRecibo,
+  rechazos: ReadonlyMap<string, RechazoDeCaptura>,
+): ConReciboYSuRechazo {
+  const rechazo = rechazos.get(preinscrito.documento)
+  if (rechazo === undefined) return preinscrito
+  return {
+    ...preinscrito,
+    rechazadoEl: fechaDeLaRevision(rechazo.fecha),
+    motivoDelRechazo: rechazo.motivo,
+  }
+}
+
+// H18: el inscrito con la fecha en que se validó su pago; vacío si no está inscrito.
+function conLaFechaDeValidacion(preinscrito: ConRecibo, inscritos: ReadonlyMap<string, Date>): Inscrito[] {
+  const validadoEn = inscritos.get(preinscrito.documento)
+  if (validadoEn === undefined) return []
+  return [{ ...preinscrito, validadoEl: fechaDeLaRevision(validadoEn) }]
+}
+
+// Una celda "Fecha" de "Validaciones de pago" vacía o con texto queda vacía en el panel,
+// en lugar de dejarlo sin abrir para todos los asistentes.
+function fechaDeLaRevision(fecha: Date): string {
+  return Number.isNaN(fecha.getTime()) ? '' : diaMesYAnio(fecha, ZONA_HORARIA_DE_LIMA)
 }
 
 // H11: Pagos revisa las capturas en el orden en que llegaron, la más antigua primero.
