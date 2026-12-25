@@ -1,5 +1,6 @@
 // La página del panel de pagos (H9): lo que ve y hace el asistente de pagos.
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 
 import type { JSDOM } from 'jsdom'
@@ -306,6 +307,44 @@ test('en celular, cada tabla se desplaza de lado dentro de su lista y la página
     ['con-deuda', 'auto'],
     ['inscritos', 'auto'],
   ])
+  dom.window.close()
+})
+
+test('el panel usa la letra Poppins incrustada, también en los botones', async () => {
+  // H18b: la misma letra de la app del egresado y de la landing, dentro de la página.
+  const dom = abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES }))
+  const { document, getComputedStyle } = dom.window
+
+  const estilos = [...document.querySelectorAll('style')].map((estilo) => estilo.textContent).join('\n')
+  for (const peso of [400, 700]) {
+    const ruta = new URL(`../landing/fuentes/poppins-latin-${peso}-normal.woff2`, import.meta.url)
+    const letra = (await readFile(ruta)).toString('base64')
+    assert.ok(estilos.includes(`url(data:font/woff2;base64,${letra})`), `falta Poppins ${peso}`)
+  }
+  assert.match(getComputedStyle(document.body).fontFamily, /^Poppins,/)
+  // Los navegadores no heredan la letra en los botones ni en los campos: la regla debe
+  // pedirlo (jsdom sí la hereda, así que se revisa la regla y no el estilo calculado).
+  const reglas = [...document.styleSheets].flatMap((hoja) => [...hoja.cssRules]) as CSSStyleRule[]
+  const conLaLetraHeredada = reglas
+    .filter((regla) => regla.style?.fontFamily === 'inherit')
+    .map((regla) => regla.selectorText.replace(/\s+/g, ' '))
+  assert.deepEqual(conLaLetraHeredada, ['input, select', 'button'])
+  dom.window.close()
+})
+
+test('la cabecera del panel muestra el logo blanco de USMP Virtual sobre la franja roja', async () => {
+  // H18b: como la app del egresado y la landing. Va dentro de la página: Apps Script no
+  // sirve imágenes sueltas.
+  const dom = abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES }))
+  const { document, getComputedStyle } = dom.window
+  const ruta = new URL('../landing/imagenes/logo-usmp-virtual-blanco.png', import.meta.url)
+  const logoDeLaLanding = (await readFile(ruta)).toString('base64')
+
+  const logo = document.querySelector<HTMLImageElement>('header img')
+  assert.ok(logo, 'falta el logo en la cabecera')
+  assert.equal(logo.src, `data:image/png;base64,${logoDeLaLanding}`)
+  assert.equal(logo.alt, 'USMP Virtual')
+  assert.equal(getComputedStyle(logo.closest('header')!).backgroundColor, 'rgb(188, 23, 20)')
   dom.window.close()
 })
 
