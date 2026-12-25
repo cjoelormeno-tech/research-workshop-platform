@@ -394,6 +394,26 @@
           [funcion](datos)
       }
 
+      // Las acciones del asistente que, si salen bien, cambian al egresado de lista: el
+      // mensaje va junto al botón, que se reactiva, y si salió bien (exito es el campo de la
+      // respuesta que lo dice), arriba con su nombre, porque su fila deja de existir.
+      function enviarLaAccion({ boton, mensaje, nombre, funcion, datos, exito, sinConexion }) {
+        llamarAlServidor(
+          funcion,
+          datos,
+          (respuesta) => {
+            mensaje.textContent = respuesta.mensaje
+            boton.disabled = false
+            if (!respuesta[exito]) return
+            recargarConElMensaje(nombre, respuesta.mensaje)
+          },
+          () => {
+            mensaje.textContent = sinConexion
+            boton.disabled = false
+          },
+        )
+      }
+
       // Los datos vienen de las hojas, y la razón social la escribió el egresado: van
       // siempre como texto (textContent), nunca como HTML.
       function celda(texto) {
@@ -474,22 +494,16 @@
             // lector.result es "data:<tipo>;base64,<contenido>": va solo el contenido, y el
             // servidor reconoce el formato.
             const contenido = String(lector.result).split(',')[1] || ''
-            llamarAlServidor(
-              'subirRecibo',
-              { documento, numeroDeRecibo: numero.value, contenido, reciboVigente },
-              (respuesta) => {
-                mensaje.textContent = respuesta.mensaje
-                boton.disabled = false
-                if (!respuesta.subido) return
-                // Ya emitido, el egresado pasa a "Con recibo emitido".
-                recargarConElMensaje(nombre, respuesta.mensaje)
-              },
-              () => {
-                mensaje.textContent =
-                  'No pudimos subir el recibo. Revisa tu conexión e inténtalo de nuevo.'
-                boton.disabled = false
-              },
-            )
+            // Ya emitido, el egresado pasa a "Con recibo emitido".
+            enviarLaAccion({
+              boton,
+              mensaje,
+              nombre,
+              funcion: 'subirRecibo',
+              datos: { documento, numeroDeRecibo: numero.value, contenido, reciboVigente },
+              exito: 'subido',
+              sinConexion: 'No pudimos subir el recibo. Revisa tu conexión e inténtalo de nuevo.',
+            })
           })
           lector.addEventListener('error', () => {
             mensaje.textContent =
@@ -528,22 +542,16 @@
           const lector = new FileReader()
           lector.addEventListener('load', () => {
             const contenido = String(lector.result).split(',')[1] || ''
-            llamarAlServidor(
-              'marcarDeuda',
-              { documento, contenido },
-              (respuesta) => {
-                mensaje.textContent = respuesta.mensaje
-                boton.disabled = false
-                if (!respuesta.marcado) return
-                // Marcado, el egresado pasa a "Con deuda".
-                recargarConElMensaje(nombre, respuesta.mensaje)
-              },
-              () => {
-                mensaje.textContent =
-                  'No pudimos marcar la deuda. Revisa tu conexión e inténtalo de nuevo.'
-                boton.disabled = false
-              },
-            )
+            // Marcado, el egresado pasa a "Con deuda".
+            enviarLaAccion({
+              boton,
+              mensaje,
+              nombre,
+              funcion: 'marcarDeuda',
+              datos: { documento, contenido },
+              exito: 'marcado',
+              sinConexion: 'No pudimos marcar la deuda. Revisa tu conexión e inténtalo de nuevo.',
+            })
           })
           lector.addEventListener('error', () => {
             mensaje.textContent =
@@ -571,22 +579,17 @@
         const mensaje = mensajeDeEstado('mensaje-de-la-deuda-' + preinscrito.documento)
         boton.addEventListener('click', () => {
           boton.disabled = true
-          llamarAlServidor(
-            'marcarSinDeuda',
-            { documento: preinscrito.documento },
-            (respuesta) => {
-              mensaje.textContent = respuesta.mensaje
-              boton.disabled = false
-              if (!respuesta.marcado) return
-              // Vuelve a la lista de pendientes.
-              recargarConElMensaje(preinscrito.nombre, respuesta.mensaje)
-            },
-            () => {
-              mensaje.textContent =
-                'No pudimos marcar al egresado sin deuda. Revisa tu conexión e inténtalo de nuevo.'
-              boton.disabled = false
-            },
-          )
+          // Vuelve a la lista de pendientes.
+          enviarLaAccion({
+            boton,
+            mensaje,
+            nombre: preinscrito.nombre,
+            funcion: 'marcarSinDeuda',
+            datos: { documento: preinscrito.documento },
+            exito: 'marcado',
+            sinConexion:
+              'No pudimos marcar al egresado sin deuda. Revisa tu conexión e inténtalo de nuevo.',
+          })
         })
         const accion = document.createElement('td')
         accion.className = 'accion'
@@ -671,6 +674,10 @@
         return td
       }
 
+      // "Marcar válido" y "Marcar no válido" fallan con el mismo mensaje.
+      const CAPTURA_SIN_CONEXION =
+        'No pudimos marcar la captura. Revisa tu conexión e inténtalo de nuevo.'
+
       // H11: el asistente marca la captura que vio (idDelArchivo): si otro asistente ya la
       // revisó o el egresado subió otra, el servidor no la marca.
       function celdaDeLaRevision(enRevision) {
@@ -683,22 +690,16 @@
         boton.addEventListener('click', () => {
           // Un doble clic enviaría dos correos T3 al egresado.
           boton.disabled = true
-          llamarAlServidor(
-            'marcarComprobanteValido',
-            { documento: enRevision.documento, idDelArchivo: enRevision.idDelArchivo },
-            (respuesta) => {
-              mensaje.textContent = respuesta.mensaje
-              boton.disabled = false
-              if (!respuesta.marcado) return
-              // Validado, el egresado pasa a "Inscritos".
-              recargarConElMensaje(enRevision.nombre, respuesta.mensaje)
-            },
-            () => {
-              mensaje.textContent =
-                'No pudimos marcar la captura. Revisa tu conexión e inténtalo de nuevo.'
-              boton.disabled = false
-            },
-          )
+          // Validado, el egresado pasa a "Inscritos".
+          enviarLaAccion({
+            boton,
+            mensaje,
+            nombre: enRevision.nombre,
+            funcion: 'marcarComprobanteValido',
+            datos: { documento: enRevision.documento, idDelArchivo: enRevision.idDelArchivo },
+            exito: 'marcado',
+            sinConexion: CAPTURA_SIN_CONEXION,
+          })
         })
         const td = document.createElement('td')
         td.className = 'accion'
@@ -746,27 +747,21 @@
           // Un doble clic enviaría dos correos al egresado.
           if (boton.disabled) return
           boton.disabled = true
-          llamarAlServidor(
-            'marcarComprobanteNoValido',
-            {
+          // Vuelve a "Con recibo emitido" hasta que suba otra captura.
+          enviarLaAccion({
+            boton,
+            mensaje,
+            nombre: enRevision.nombre,
+            funcion: 'marcarComprobanteNoValido',
+            datos: {
               documento: enRevision.documento,
               idDelArchivo: enRevision.idDelArchivo,
               motivo: motivo.value,
               detalle: detalle.value,
             },
-            (respuesta) => {
-              mensaje.textContent = respuesta.mensaje
-              boton.disabled = false
-              if (!respuesta.marcado) return
-              // Vuelve a "Con recibo emitido" hasta que suba otra captura.
-              recargarConElMensaje(enRevision.nombre, respuesta.mensaje)
-            },
-            () => {
-              mensaje.textContent =
-                'No pudimos marcar la captura. Revisa tu conexión e inténtalo de nuevo.'
-              boton.disabled = false
-            },
-          )
+            exito: 'marcado',
+            sinConexion: CAPTURA_SIN_CONEXION,
+          })
         })
         return formulario
       }

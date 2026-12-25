@@ -2312,7 +2312,8 @@ De las revisiones de código y de seguridad (25/12, ambas aprobadas sin crítico
       (y la página dice igual "Comprobante rechazado", sin fecha)
 - [x] el botón del correo escapa las comillas y el & de la dirección (prueba de guarda: falla
       si se quita el escape de la dirección)
-- [ ] (estructural) las cinco acciones que cambian al egresado de lista comparten una función
+- [x] (estructural) las cinco acciones que cambian al egresado de lista comparten una función
+      (enviarLaAccion)
 - [x] (estructural) preinscritosDelPanel en funciones más pequeñas
 - [ ] (cuando H17 esté en main) el panel usa Poppins y el logo de la cabecera, como la app
 
