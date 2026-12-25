@@ -2303,7 +2303,7 @@ De las revisiones de código y de seguridad (25/12, ambas aprobadas sin crítico
 - [x] el aviso de "procesando" sigue a la vista mientras quede una llamada en curso
       (con el teclado se pueden cruzar dos llamadas)
 - [x] una respuesta vieja del panel no reemplaza a una más nueva
-- [ ] al recargar las listas, la ventana de la captura se cierra (su miniatura ya no existe)
+- [x] al recargar las listas, la ventana de la captura se cierra (su miniatura ya no existe)
 - [ ] si la cuenta pierde el acceso con el panel abierto, "Actualizar" retira las listas
 - [ ] si "Actualizar" falla, el mensaje pide pulsar "Actualizar" (no recargar la página)
 - [ ] los filtros y "Actualizar" van en una sola fila que se desplaza de lado, así la barra

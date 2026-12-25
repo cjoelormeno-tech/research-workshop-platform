@@ -528,6 +528,20 @@ test('la ventana de la captura se cierra con "Cerrar" o con Escape', () => {
   dom.window.close()
 })
 
+test('al recargar las listas, la ventana de la captura se cierra', () => {
+  // La miniatura que la abrió ya no existe: el foco no tendría adónde volver.
+  const dom = panelConLaCapturaALaVista()
+  const { document, KeyboardEvent } = dom.window
+  document.querySelector<HTMLButtonElement>('#en-revision .miniatura')!.click()
+  // Con el teclado, "Actualizar" se alcanza con la ventana abierta (sin inert).
+  document.querySelector<HTMLButtonElement>('#actualizar')!.click()
+
+  assert.equal(document.querySelector<HTMLElement>('#ventana-de-la-captura')?.hidden, true)
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  assert.equal(document.querySelector<HTMLElement>('#ventana-de-la-captura')?.hidden, true)
+  dom.window.close()
+})
+
 test('si la captura no se puede ver (ya revisada, no es una imagen o sin conexión), la página lo dice', async () => {
   const yaRevisada = 'Ese egresado ya no tiene una captura en revisión. Vuelve a cargar la página.'
   const dom = abrirPanelConServidor(

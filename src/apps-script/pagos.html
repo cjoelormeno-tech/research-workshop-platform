@@ -844,6 +844,9 @@
       // Pide las listas al servidor y las muestra; alTerminar corre después de mostrarlas.
       function cargarPanel(alTerminar) {
         const pedido = ++ultimoPedido
+        // Las listas se rehacen: la miniatura que abrió la ventana dejará de existir.
+        ventanaDeLaCaptura.hidden = true
+        miniaturaAbierta = null
         llamarAlServidor(
           'abrirPanelDePagos',
           undefined,
