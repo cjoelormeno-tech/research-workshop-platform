@@ -2300,7 +2300,7 @@ Criterios de aceptación:
 
 De las revisiones de código y de seguridad (25/12, ambas aprobadas sin críticos):
 - [x] cada miniatura dice de quién es la captura al lector de pantalla
-- [ ] el aviso de "procesando" sigue a la vista mientras quede una llamada en curso
+- [x] el aviso de "procesando" sigue a la vista mientras quede una llamada en curso
       (con el teclado se pueden cruzar dos llamadas)
 - [ ] una respuesta vieja del panel no reemplaza a una más nueva
 - [ ] al recargar las listas, la ventana de la captura se cierra (su miniatura ya no existe)

@@ -346,18 +346,26 @@
       let filtroElegido = 'todos'
 
       const avisoDeProcesando = document.querySelector('#procesando')
+      // Con el teclado se pueden cruzar llamadas: el aviso se quita cuando termina la última.
+      let llamadasEnCurso = 0
+
+      function terminarUnaLlamada() {
+        llamadasEnCurso--
+        avisoDeProcesando.hidden = llamadasEnCurso === 0
+      }
 
       // Todas las llamadas al servidor pasan por aquí: el aviso de "procesando" se ve
       // hasta que el servidor responde, o hasta que falla la conexión.
       function llamarAlServidor(funcion, datos, alResponder, alFallar) {
+        llamadasEnCurso++
         avisoDeProcesando.hidden = false
         google.script.run
           .withSuccessHandler((respuesta) => {
-            avisoDeProcesando.hidden = true
+            terminarUnaLlamada()
             alResponder(respuesta)
           })
           .withFailureHandler((error) => {
-            avisoDeProcesando.hidden = true
+            terminarUnaLlamada()
             alFallar(error)
           })
           [funcion](datos)
