@@ -187,6 +187,12 @@
           transform: rotate(360deg);
         }
       }
+      /* Quien pidió menos movimiento en su equipo ve la ruedita quieta y el texto. */
+      @media (prefers-reduced-motion: reduce) {
+        .boton.abriendo::before {
+          animation: none;
+        }
+      }
 
       /* Franja negra de datos clave */
       .franja {

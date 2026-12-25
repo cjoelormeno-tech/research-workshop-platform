@@ -609,6 +609,24 @@ test('al volver atrás a la landing, los botones vuelven a decir "Inscríbete"',
   )
 })
 
+test('con "menos movimiento" en el equipo, la ruedita del botón "Inscríbete" queda quieta', () => {
+  const documento = abrirLanding()
+
+  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
+  const menosMovimiento = reglas.find(
+    (regla): regla is CSSMediaRule =>
+      'media' in regla &&
+      (regla as CSSMediaRule).media.mediaText === '(prefers-reduced-motion: reduce)',
+  )
+  const ruedita = [...(menosMovimiento?.cssRules ?? [])].find(
+    (regla): regla is CSSStyleRule =>
+      'selectorText' in regla && regla.selectorText === '.boton.abriendo::before',
+  )
+
+  // Como en la app: se ve la ruedita quieta y el texto "Abriendo la inscripción…".
+  assert.equal(ruedita?.style.animation, 'none')
+})
+
 test('explica que el recibo llega por correo después de confirmar la preinscripción y que el pago vence el 03/02/2027', () => {
   const documento = abrirLanding()
 
