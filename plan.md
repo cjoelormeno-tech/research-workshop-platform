@@ -2293,6 +2293,10 @@ Criterios de aceptación:
       secundarias (Von Restorff)
 - [x] el filtro elegido se distingue de los demás sin usar el rojo de las acciones principales
 - [x] el panel usa la paleta del proyecto (texto #1f1f1f, fondo #f6f3f2), sin los azules de H9
+- [ ] una lista vacía dice que no hay egresados en ella, en lugar de quedar solo con los
+      títulos de la tabla (estado vacío; salió en la demostración con un filtro puesto)
+- [ ] en celular, cada tabla se desplaza de lado dentro de su lista y la página no se sale de
+      la pantalla (salió en la demostración a 360 px: faltaba la etiqueta viewport)
 - [ ] (cuando H17 esté en main) el panel usa Poppins y el logo de la cabecera, como la app
 
 Demostración: el panel en Chromium en escritorio con datos ficticios; luego, en la copia
