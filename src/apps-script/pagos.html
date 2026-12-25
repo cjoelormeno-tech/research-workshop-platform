@@ -216,6 +216,12 @@
       ]
       let filtroElegido = 'todos'
 
+      // Todas las llamadas al servidor pasan por aquí: lo común a cada una (como el aviso
+      // de "procesando") va en un solo lugar.
+      function llamarAlServidor(funcion, datos, alResponder, alFallar) {
+        google.script.run.withSuccessHandler(alResponder).withFailureHandler(alFallar)[funcion](datos)
+      }
+
       // Los datos vienen de las hojas, y la razón social la escribió el egresado: van
       // siempre como texto (textContent), nunca como HTML.
       function celda(texto) {
@@ -293,20 +299,22 @@
             // lector.result es "data:<tipo>;base64,<contenido>": va solo el contenido, y el
             // servidor reconoce el formato.
             const contenido = String(lector.result).split(',')[1] || ''
-            google.script.run
-              .withSuccessHandler((respuesta) => {
+            llamarAlServidor(
+              'subirRecibo',
+              { documento, numeroDeRecibo: numero.value, contenido, reciboVigente },
+              (respuesta) => {
                 mensaje.textContent = respuesta.mensaje
                 boton.disabled = false
                 if (!respuesta.subido) return
                 // Ya emitido, el egresado pasa a "Con recibo emitido".
                 recargarConElMensaje(nombre, respuesta.mensaje)
-              })
-              .withFailureHandler(() => {
+              },
+              () => {
                 mensaje.textContent =
                   'No pudimos subir el recibo. Revisa tu conexión e inténtalo de nuevo.'
                 boton.disabled = false
-              })
-              .subirRecibo({ documento, numeroDeRecibo: numero.value, contenido, reciboVigente })
+              },
+            )
           })
           lector.addEventListener('error', () => {
             mensaje.textContent =
@@ -345,20 +353,22 @@
           const lector = new FileReader()
           lector.addEventListener('load', () => {
             const contenido = String(lector.result).split(',')[1] || ''
-            google.script.run
-              .withSuccessHandler((respuesta) => {
+            llamarAlServidor(
+              'marcarDeuda',
+              { documento, contenido },
+              (respuesta) => {
                 mensaje.textContent = respuesta.mensaje
                 boton.disabled = false
                 if (!respuesta.marcado) return
                 // Marcado, el egresado pasa a "Con deuda".
                 recargarConElMensaje(nombre, respuesta.mensaje)
-              })
-              .withFailureHandler(() => {
+              },
+              () => {
                 mensaje.textContent =
                   'No pudimos marcar la deuda. Revisa tu conexión e inténtalo de nuevo.'
                 boton.disabled = false
-              })
-              .marcarDeuda({ documento, contenido })
+              },
+            )
           })
           lector.addEventListener('error', () => {
             mensaje.textContent =
@@ -386,20 +396,22 @@
         const mensaje = mensajeDeEstado('mensaje-de-la-deuda-' + preinscrito.documento)
         boton.addEventListener('click', () => {
           boton.disabled = true
-          google.script.run
-            .withSuccessHandler((respuesta) => {
+          llamarAlServidor(
+            'marcarSinDeuda',
+            { documento: preinscrito.documento },
+            (respuesta) => {
               mensaje.textContent = respuesta.mensaje
               boton.disabled = false
               if (!respuesta.marcado) return
               // Vuelve a la lista de pendientes.
               recargarConElMensaje(preinscrito.nombre, respuesta.mensaje)
-            })
-            .withFailureHandler(() => {
+            },
+            () => {
               mensaje.textContent =
                 'No pudimos marcar al egresado sin deuda. Revisa tu conexión e inténtalo de nuevo.'
               boton.disabled = false
-            })
-            .marcarSinDeuda({ documento: preinscrito.documento })
+            },
+          )
         })
         const accion = document.createElement('td')
         accion.className = 'accion'
@@ -419,8 +431,10 @@
         const captura = document.createElement('div')
         const mensaje = mensajeDeEstado('mensaje-de-la-captura-' + documento)
         boton.addEventListener('click', () => {
-          google.script.run
-            .withSuccessHandler((respuesta) => {
+          llamarAlServidor(
+            'verComprobanteDePago',
+            { documento },
+            (respuesta) => {
               if (!respuesta.visto) {
                 mensaje.textContent = respuesta.mensaje
                 return
@@ -431,12 +445,12 @@
               imagen.alt = 'Captura del pago'
               imagen.src = 'data:' + respuesta.tipo + ';base64,' + respuesta.contenido
               captura.replaceChildren(imagen)
-            })
-            .withFailureHandler(() => {
+            },
+            () => {
               mensaje.textContent =
                 'No pudimos traer la captura. Revisa tu conexión e inténtalo de nuevo.'
-            })
-            .verComprobanteDePago({ documento })
+            },
+          )
         })
         const td = document.createElement('td')
         td.className = 'accion'
@@ -455,23 +469,22 @@
         boton.addEventListener('click', () => {
           // Un doble clic enviaría dos correos T3 al egresado.
           boton.disabled = true
-          google.script.run
-            .withSuccessHandler((respuesta) => {
+          llamarAlServidor(
+            'marcarComprobanteValido',
+            { documento: enRevision.documento, idDelArchivo: enRevision.idDelArchivo },
+            (respuesta) => {
               mensaje.textContent = respuesta.mensaje
               boton.disabled = false
               if (!respuesta.marcado) return
               // Validado, el egresado pasa a "Inscritos".
               recargarConElMensaje(enRevision.nombre, respuesta.mensaje)
-            })
-            .withFailureHandler(() => {
+            },
+            () => {
               mensaje.textContent =
                 'No pudimos marcar la captura. Revisa tu conexión e inténtalo de nuevo.'
               boton.disabled = false
-            })
-            .marcarComprobanteValido({
-              documento: enRevision.documento,
-              idDelArchivo: enRevision.idDelArchivo,
-            })
+            },
+          )
         })
         const td = document.createElement('td')
         td.className = 'accion'
@@ -519,25 +532,27 @@
           // Un doble clic enviaría dos correos al egresado.
           if (boton.disabled) return
           boton.disabled = true
-          google.script.run
-            .withSuccessHandler((respuesta) => {
+          llamarAlServidor(
+            'marcarComprobanteNoValido',
+            {
+              documento: enRevision.documento,
+              idDelArchivo: enRevision.idDelArchivo,
+              motivo: motivo.value,
+              detalle: detalle.value,
+            },
+            (respuesta) => {
               mensaje.textContent = respuesta.mensaje
               boton.disabled = false
               if (!respuesta.marcado) return
               // Vuelve a "Con recibo emitido" hasta que suba otra captura.
               recargarConElMensaje(enRevision.nombre, respuesta.mensaje)
-            })
-            .withFailureHandler(() => {
+            },
+            () => {
               mensaje.textContent =
                 'No pudimos marcar la captura. Revisa tu conexión e inténtalo de nuevo.'
               boton.disabled = false
-            })
-            .marcarComprobanteNoValido({
-              documento: enRevision.documento,
-              idDelArchivo: enRevision.idDelArchivo,
-              motivo: motivo.value,
-              detalle: detalle.value,
-            })
+            },
+          )
         })
         return formulario
       }
@@ -622,8 +637,10 @@
 
       // Pide las listas al servidor y las muestra; alTerminar corre después de mostrarlas.
       function cargarPanel(alTerminar) {
-        google.script.run
-          .withSuccessHandler((respuesta) => {
+        llamarAlServidor(
+          'abrirPanelDePagos',
+          undefined,
+          (respuesta) => {
             if (!respuesta.autorizado) {
               mensajeDelPanel.textContent = respuesta.mensaje
               return
@@ -684,12 +701,12 @@
             })
             aplicarFiltro()
             alTerminar()
-          })
-          .withFailureHandler(() => {
+          },
+          () => {
             mensajeDelPanel.textContent =
               'No pudimos abrir el panel. Revisa tu conexión y vuelve a cargar la página.'
-          })
-          .abrirPanelDePagos()
+          },
+        )
       }
 
       // H18: trae lo que cambió desde que se abrió la página (otro asistente, una captura
