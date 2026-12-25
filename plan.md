@@ -2494,6 +2494,15 @@ los estados (fechas de respaldo y "Pronto anunciaremos las nuevas fechas") y Jak
 - [x] el botón blanco de la portada cambia de color al pasar el ratón, como los demás
 - [x] (estructural) docs/principios-ux.md con la sección de la landing
 
+Revisión de código (24/12): un ALTO y siete BAJOS, todos atendidos.
+- [x] (estructural) las pruebas que buscan una regla CSS usan reglaDeEstilo
+- [x] si pulsa "Inscríbete" antes de que la landing termine de cargar, el botón sigue diciendo
+      "Abriendo la inscripción…" (el navegador avisa con pageshow también en la primera carga)
+- [ ] Alt+clic (que descarga el enlace) tampoco cambia el botón (prueba de guarda)
+- [ ] la ruedita se ve y gira: la prueba revisa `content` y `@keyframes girar` (guarda)
+- [ ] (estructural) docs/principios-ux.md: un solo nombre para el naranja `#ff4222`, el
+      contraste de letra grande y "sigue la idea" del aviso de la app
+
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y
   `src/confirmar-datos/`, pasó a `src/hojas/`.

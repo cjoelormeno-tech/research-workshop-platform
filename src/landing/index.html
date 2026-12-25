@@ -912,9 +912,11 @@
       var textosDeLosBotones = botonesInscribete.map(function (boton) {
         return boton.textContent
       })
-      // Al volver atrás, el navegador puede mostrar la página tal como quedó: los botones
-      // vuelven a ser los de siempre.
-      window.addEventListener('pageshow', function () {
+      // Al volver atrás, el navegador puede mostrar la página tal como quedó (persisted): los
+      // botones vuelven a ser los de siempre. Al terminar la primera carga también avisa, y
+      // ahí no se toca nada: quizá ya pulsó "Inscríbete" y la app se está abriendo.
+      window.addEventListener('pageshow', function (evento) {
+        if (!evento.persisted) return
         botonesInscribete.forEach(function (boton, posicion) {
           boton.classList.remove('abriendo')
           boton.textContent = textosDeLosBotones[posicion]

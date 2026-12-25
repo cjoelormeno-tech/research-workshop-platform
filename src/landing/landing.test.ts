@@ -606,6 +606,24 @@ test('al volver atrás a la landing, los botones vuelven a decir "Inscríbete"',
   )
 })
 
+test('si pulsa "Inscríbete" antes de que la landing termine de cargar, el botón sigue diciendo "Abriendo la inscripción…"', async () => {
+  const documento = await abrirLandingConLaApp(async () => ({
+    ok: true,
+    json: async () => FECHAS_DE_OTRA_CONVOCATORIA,
+  }))
+  const ventana = documento.defaultView
+  assert.ok(ventana)
+  const [dePortada] = botonesInscribete(documento)
+  assert.ok(dePortada, 'la landing no tiene un botón "Inscríbete"')
+
+  pulsar(dePortada)
+  // En un celular lento, el navegador termina de cargar la página (y avisa con pageshow,
+  // sin "persisted") cuando la app ya se está abriendo.
+  ventana.dispatchEvent(new ventana.PageTransitionEvent('pageshow', { persisted: false }))
+
+  assert.equal(textoLimpio(dePortada), 'Abriendo la inscripción…')
+})
+
 test('con "menos movimiento" en el equipo, la ruedita del botón "Inscríbete" queda quieta', () => {
   const documento = abrirLanding()
 
