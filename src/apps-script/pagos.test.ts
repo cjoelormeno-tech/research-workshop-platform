@@ -643,6 +643,53 @@ test('en "Inscritos", la columna "Validado el" muestra la fecha, y el mensaje de
   dom.window.close()
 })
 
+function seVeProcesando(dom: JSDOM): boolean {
+  const aviso = dom.window.document.querySelector<HTMLElement>('#procesando')
+  assert.ok(aviso, 'falta el aviso de "procesando"')
+  return !aviso.hidden
+}
+
+test('cada botón del panel muestra el aviso de "procesando" hasta que responde el servidor, también si falla la conexión', () => {
+  // Joel (24/12, punto 3). Nielsen 1: visibilidad del estado del sistema.
+  const marcar = servidorQueTarda('marcarComprobanteValido', {
+    abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+  })
+  const dom = abrirPanelConServidor(marcar.run)
+  const { document } = dom.window
+  const boton = document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!
+  const antes = seVeProcesando(dom)
+
+  boton.click()
+  const alMarcar = seVeProcesando(dom)
+  const texto = document.querySelector('#procesando')?.textContent?.trim()
+  const rol = document.querySelector('#procesando')?.getAttribute('role')
+  marcar.llamadas[0]?.responder({ marcado: false, mensaje: 'Otro asistente ya revisó esta captura.' })
+  const alResponder = seVeProcesando(dom)
+  boton.click()
+  marcar.llamadas[1]?.fallar(new Error('Sin conexión'))
+  const alFallar = seVeProcesando(dom)
+
+  assert.deepEqual(
+    { antes, alMarcar, texto, rol, alResponder, alFallar },
+    { antes: false, alMarcar: true, texto: 'Procesando…', rol: 'status', alResponder: false, alFallar: false },
+  )
+  dom.window.close()
+
+  // También al abrir el panel y con "Actualizar".
+  const listas = servidorQueTarda('abrirPanelDePagos')
+  const panel = abrirPanelConServidor(listas.run)
+  const alAbrir = seVeProcesando(panel)
+  listas.llamadas[0]?.responder(PANEL_CON_DOS_PENDIENTES)
+  const abierto = seVeProcesando(panel)
+  panel.window.document.querySelector<HTMLButtonElement>('#actualizar')!.click()
+  const alActualizar = seVeProcesando(panel)
+  listas.llamadas[1]?.fallar(new Error('Sin conexión'))
+
+  assert.deepEqual({ alAbrir, abierto, alActualizar }, { alAbrir: true, abierto: false, alActualizar: true })
+  assert.equal(seVeProcesando(panel), false)
+  panel.window.close()
+})
+
 test('con un filtro puesto, el mensaje de cada acción se ve en la barra de arriba aunque el egresado pase a otra lista', () => {
   // H18: la barra (filtros, "Actualizar" y mensaje) queda fija arriba al bajar por las listas.
   let validado = false

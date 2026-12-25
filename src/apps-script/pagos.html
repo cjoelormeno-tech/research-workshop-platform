@@ -70,6 +70,47 @@
         border: 1px solid #9ca3af;
         border-radius: 0.5rem;
       }
+      #procesando:not([hidden]) {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(31, 31, 31, 0.35);
+      }
+      .tarjeta-de-procesando {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 1.5rem 2rem;
+        background: #ffffff;
+        border-radius: 0.75rem;
+        box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.2);
+      }
+      .tarjeta-de-procesando p {
+        margin: 1rem 0 0;
+        font-weight: 600;
+      }
+      .ruedita {
+        width: 3rem;
+        height: 3rem;
+        border: 0.3rem solid #f6f3f2;
+        border-top-color: #bc1714;
+        border-radius: 50%;
+        animation: girar 0.8s linear infinite;
+      }
+      @keyframes girar {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      /* Quien pidió menos movimiento en su equipo ve la rueda quieta y el texto. */
+      @media (prefers-reduced-motion: reduce) {
+        .ruedita {
+          animation: none;
+        }
+      }
       img {
         display: block;
         max-width: 100%;
@@ -188,6 +229,14 @@
         </table>
       </section>
     </main>
+    <!-- H18 (Joel, 24/12, punto 3): el aviso de "procesando", como en la app del egresado.
+         role="status" lo lee el lector de pantalla. -->
+    <div id="procesando" role="status" hidden>
+      <div class="tarjeta-de-procesando">
+        <div class="ruedita" aria-hidden="true"></div>
+        <p>Procesando…</p>
+      </div>
+    </div>
     <script>
       // H9: la cuenta la revisa el servidor; la página solo muestra lo que responde.
       const mensajeDelPanel = document.querySelector('#mensaje-del-panel')
@@ -216,10 +265,22 @@
       ]
       let filtroElegido = 'todos'
 
-      // Todas las llamadas al servidor pasan por aquí: lo común a cada una (como el aviso
-      // de "procesando") va en un solo lugar.
+      const avisoDeProcesando = document.querySelector('#procesando')
+
+      // Todas las llamadas al servidor pasan por aquí: el aviso de "procesando" se ve
+      // hasta que el servidor responde, o hasta que falla la conexión.
       function llamarAlServidor(funcion, datos, alResponder, alFallar) {
-        google.script.run.withSuccessHandler(alResponder).withFailureHandler(alFallar)[funcion](datos)
+        avisoDeProcesando.hidden = false
+        google.script.run
+          .withSuccessHandler((respuesta) => {
+            avisoDeProcesando.hidden = true
+            alResponder(respuesta)
+          })
+          .withFailureHandler((error) => {
+            avisoDeProcesando.hidden = true
+            alFallar(error)
+          })
+          [funcion](datos)
       }
 
       // Los datos vienen de las hojas, y la razón social la escribió el egresado: van

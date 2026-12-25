@@ -2281,9 +2281,9 @@ Criterios de aceptación:
 - [x] "Actualizar" vuelve a pedir las listas al servidor y conserva el filtro elegido
 - [x] con un filtro puesto, el mensaje de cada acción se ve en la barra de arriba aunque el
       egresado pase a otra lista (la barra queda fija arriba al bajar por las listas)
-- [ ] cada botón del panel muestra el aviso de "procesando" hasta que responde el servidor,
+- [x] cada botón del panel muestra el aviso de "procesando" hasta que responde el servidor,
       también si falla la conexión (antes, en un commit estructural, juntar las llamadas al
-      servidor en una sola función)
+      servidor en una sola función: llamarAlServidor; también al abrir y con "Actualizar")
 - [ ] la captura se ve en miniatura con cursor de lupa y, al hacer clic, se abre grande en
       una ventana centrada
 - [ ] la ventana de la captura se cierra con "Cerrar" o con Escape
