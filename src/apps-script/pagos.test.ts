@@ -900,6 +900,23 @@ test('el aviso de "procesando" sigue a la vista mientras quede una llamada en cu
   dom.window.close()
 })
 
+test('una respuesta vieja del panel no reemplaza a una más nueva', () => {
+  // Si la primera llamada responde última, volvería a mostrar a quien ya se validó.
+  const listas = servidorQueTarda('abrirPanelDePagos')
+  const dom = abrirPanelConServidor(listas.run)
+  listas.llamadas[0]?.responder(PANEL_CON_UNA_CAPTURA_EN_REVISION)
+  const actualizar = dom.window.document.querySelector<HTMLButtonElement>('#actualizar')!
+
+  actualizar.click()
+  actualizar.click()
+  listas.llamadas[2]?.responder(panelCon({}))
+  listas.llamadas[1]?.responder(PANEL_CON_UNA_CAPTURA_EN_REVISION)
+
+  assert.deepEqual(filasDe(dom, 'en-revision'), [])
+  assert.equal(filtro(dom, 'Comprobante en revisión').textContent, 'Comprobante en revisión (0)')
+  dom.window.close()
+})
+
 test('con un filtro puesto, el mensaje de cada acción se ve en la barra de arriba aunque el egresado pase a otra lista', () => {
   // H18: la barra (filtros, "Actualizar" y mensaje) queda fija arriba al bajar por las listas.
   let validado = false

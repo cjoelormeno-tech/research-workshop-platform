@@ -837,12 +837,18 @@
         })
       }
 
+      // El último pedido de las listas: la respuesta de uno anterior que llegue tarde se
+      // descarta, porque mostraría lo que ya cambió.
+      let ultimoPedido = 0
+
       // Pide las listas al servidor y las muestra; alTerminar corre después de mostrarlas.
       function cargarPanel(alTerminar) {
+        const pedido = ++ultimoPedido
         llamarAlServidor(
           'abrirPanelDePagos',
           undefined,
           (respuesta) => {
+            if (pedido !== ultimoPedido) return
             if (!respuesta.autorizado) {
               mensajeDelPanel.textContent = respuesta.mensaje
               return

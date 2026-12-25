@@ -2302,7 +2302,7 @@ De las revisiones de código y de seguridad (25/12, ambas aprobadas sin crítico
 - [x] cada miniatura dice de quién es la captura al lector de pantalla
 - [x] el aviso de "procesando" sigue a la vista mientras quede una llamada en curso
       (con el teclado se pueden cruzar dos llamadas)
-- [ ] una respuesta vieja del panel no reemplaza a una más nueva
+- [x] una respuesta vieja del panel no reemplaza a una más nueva
 - [ ] al recargar las listas, la ventana de la captura se cierra (su miniatura ya no existe)
 - [ ] si la cuenta pierde el acceso con el panel abierto, "Actualizar" retira las listas
 - [ ] si "Actualizar" falla, el mensaje pide pulsar "Actualizar" (no recargar la página)
