@@ -837,6 +837,16 @@
         })
       }
 
+      // Si la cuenta perdió el acceso con la página abierta, no queda a la vista nada de antes.
+      function retirarLasListas() {
+        for (const seccion of secciones) {
+          seccion.querySelector('tbody').replaceChildren()
+          seccion.hidden = true
+        }
+        filtros.hidden = true
+        botonActualizar.hidden = true
+      }
+
       // El último pedido de las listas: la respuesta de uno anterior que llegue tarde se
       // descarta, porque mostraría lo que ya cambió.
       let ultimoPedido = 0
@@ -853,6 +863,7 @@
           (respuesta) => {
             if (pedido !== ultimoPedido) return
             if (!respuesta.autorizado) {
+              retirarLasListas()
               mensajeDelPanel.textContent = respuesta.mensaje
               return
             }

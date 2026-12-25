@@ -914,6 +914,28 @@ test('el aviso de "procesando" sigue a la vista mientras quede una llamada en cu
   dom.window.close()
 })
 
+test('si la cuenta pierde el acceso con el panel abierto, "Actualizar" retira las listas', () => {
+  // Revisión de seguridad: nada nuevo sale del servidor, pero tampoco debe quedar lo anterior.
+  let conAcceso = true
+  const sinAcceso = 'Esta cuenta no tiene acceso al panel de pagos.'
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => (conAcceso ? PANEL_CON_DOS_PENDIENTES : { autorizado: false, mensaje: sinAcceso }),
+    }),
+  )
+  const { document } = dom.window
+  conAcceso = false
+
+  document.querySelector<HTMLButtonElement>('#actualizar')!.click()
+
+  assert.deepEqual(listasALaVista(dom), [])
+  assert.equal(document.querySelector('#pendientes tbody')?.children.length, 0)
+  assert.equal(document.querySelector<HTMLElement>('#filtros')?.hidden, true)
+  assert.equal(document.querySelector<HTMLElement>('#actualizar')?.hidden, true)
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), sinAcceso)
+  dom.window.close()
+})
+
 test('una respuesta vieja del panel no reemplaza a una más nueva', () => {
   // Si la primera llamada responde última, volvería a mostrar a quien ya se validó.
   const listas = servidorQueTarda('abrirPanelDePagos')

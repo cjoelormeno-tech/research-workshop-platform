@@ -2304,7 +2304,7 @@ De las revisiones de código y de seguridad (25/12, ambas aprobadas sin crítico
       (con el teclado se pueden cruzar dos llamadas)
 - [x] una respuesta vieja del panel no reemplaza a una más nueva
 - [x] al recargar las listas, la ventana de la captura se cierra (su miniatura ya no existe)
-- [ ] si la cuenta pierde el acceso con el panel abierto, "Actualizar" retira las listas
+- [x] si la cuenta pierde el acceso con el panel abierto, "Actualizar" retira las listas
 - [ ] si "Actualizar" falla, el mensaje pide pulsar "Actualizar" (no recargar la página)
 - [ ] los filtros y "Actualizar" van en una sola fila que se desplaza de lado, así la barra
       fija no tapa las listas (medido: hasta 71 % de la pantalla)
