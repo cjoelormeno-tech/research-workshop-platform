@@ -57,6 +57,15 @@ function elementoDeSeccion(documento: Document, titulo: string): Element | null 
   return encabezado?.parentElement
 }
 
+// La regla de la hoja de estilos con ese selector, para lo que jsdom no calcula
+// (::before, ::first-letter, :hover, :focus-visible).
+function reglaDeEstilo(documento: Document, selector: string): CSSStyleRule | undefined {
+  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
+  return reglas.find(
+    (regla): regla is CSSStyleRule => 'selectorText' in regla && regla.selectorText === selector,
+  )
+}
+
 // En kB de 1000 bytes, como muestran el peso las computadoras y el navegador.
 function verificarPeso(archivo: string, maximoEnKB: number): void {
   const pesoEnKB = statSync(new URL(archivo, import.meta.url)).size / 1000
@@ -127,11 +136,7 @@ test('al abrirse, la página pone en todos sus lugares las fechas que entrega la
   // Ninguna fecha del piloto queda en la página.
   assert.doesNotMatch(textoLimpio(documento.body) ?? '', /diciembre de 2026|febrero de 2027/)
   // La app escribe el día en minúscula; en la portada se ve con mayúscula inicial.
-  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
-  const mayusculaInicial = reglas.find(
-    (regla): regla is CSSStyleRule =>
-      'selectorText' in regla && regla.selectorText === '.fechas dd::first-letter',
-  )
+  const mayusculaInicial = reglaDeEstilo(documento, '.fechas dd::first-letter')
   assert.equal(mayusculaInicial?.style.textTransform, 'uppercase')
 })
 
@@ -546,14 +551,6 @@ function pulsar(boton: HTMLAnchorElement, teclas: MouseEventInit = {}): void {
   )
 }
 
-// La regla de la hoja de estilos con ese selector, para lo que jsdom no calcula (::before).
-function reglaDeEstilo(documento: Document, selector: string): CSSStyleRule | undefined {
-  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
-  return reglas.find(
-    (regla): regla is CSSStyleRule => 'selectorText' in regla && regla.selectorText === selector,
-  )
-}
-
 test('al pulsar "Inscríbete", el botón dice "Abriendo la inscripción…" con una ruedita que gira', async () => {
   const documento = await abrirLandingConLaApp(async () => ({
     ok: true,
@@ -790,11 +787,7 @@ test('las listas sin viñetas se siguen anunciando como listas en los lectores d
 test('el foco del botón flotante de WhatsApp se ve sobre la portada roja', () => {
   const documento = abrirLanding()
 
-  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
-  const foco = reglas.find(
-    (regla): regla is CSSStyleRule =>
-      'selectorText' in regla && regla.selectorText === '#whatsapp:focus-visible',
-  )
+  const foco = reglaDeEstilo(documento, '#whatsapp:focus-visible')
 
   // Contorno blanco con un anillo negro: se distingue sobre el rojo, el verde y el blanco
   // (el contorno naranja general apenas contrasta 1.85:1 con el rojo de la portada).
