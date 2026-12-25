@@ -40,6 +40,27 @@ hoja con la firma.
 
 Se completa con los ajustes de la app que Joel pidió el 24/12.
 
-## Panel de pagos
+## Panel de pagos (H18)
 
-Se completa con los ajustes del panel que Joel pidió el 24/12.
+Lo usa el asistente de pagos en escritorio para emitir recibos, marcar deudas y validar
+capturas. Joel (24/12) pidió filtros, "Actualizar", el aviso de "procesando", la captura en
+grande, el comprobante rechazado a la vista y "Validado el" en Inscritos.
+
+| Decisión | Principio | Por qué |
+|----------|-----------|---------|
+| Solo "Subir recibo" y "Marcar válido" van rellenos de rojo; las demás acciones, en blanco con borde rojo. | Efecto Von Restorff | Resalta lo que avanza la inscripción. Si todo resalta, nada resalta. |
+| El filtro elegido va en oscuro (`#1f1f1f`), no en rojo. | Nielsen 1 (estado visible) y Von Restorff | Se ve qué lista está a la vista sin competir con las acciones principales. |
+| Un filtro por lista, con los mismos nombres de las listas y cuántos egresados tiene cada una. | Nielsen 6 (reconocer antes que recordar) y Nielsen 7 (flexibilidad) | Pagos ve de un vistazo cuánto le queda por hacer y va directo a lo suyo. La guía pide filtros en todos los paneles internos. |
+| "Actualizar" trae lo nuevo sin perder el filtro elegido. | Nielsen 7 (flexibilidad) y Nielsen 3 (control) | Pagos ve las capturas nuevas o lo que hizo otro asistente sin recargar la página. |
+| Los filtros, "Actualizar" y el mensaje de cada acción van en una barra fija arriba, en una sola fila que se desplaza de lado. | Nielsen 1 y diseño minimalista | El resultado de cada acción sigue a la vista aunque el egresado cambie de lista. En varias filas, la barra tapaba hasta el 71 % de la pantalla. |
+| El mensaje de cada acción lleva el nombre del egresado: "Egresada …: Listo: …". | Nielsen 1 y Nielsen 2 (lenguaje del usuario) | La fila desaparece de la lista al cambiar de estado; el nombre dice a quién se refiere el mensaje. |
+| Cada llamada al servidor muestra la tarjeta de "Procesando…" con la ruedita roja, hasta que responde o falla. | Nielsen 1 (estado visible) | Todo clic muestra que el sistema trabaja. Es la misma tarjeta de la app del egresado (Nielsen 4, consistencia). |
+| La ruedita queda quieta si el equipo pide menos movimiento. | Accesibilidad | Respeta `prefers-reduced-motion`. |
+| Tras "Ver captura", una miniatura con cursor de lupa; al hacer clic, la captura en grande en una ventana centrada. | Ley de Jakob | Es el patrón conocido de las galerías de fotos. |
+| La ventana se cierra con "Cerrar" o con Escape; el foco va a "Cerrar" al abrirla y vuelve a la miniatura al cerrarla. | Nielsen 3 (control y libertad) y accesibilidad | Quien usa el teclado no pierde su lugar en la lista. |
+| "Con recibo emitido" muestra "Comprobante rechazado el …" con el motivo, o "Aún no la sube". | Nielsen 9 (errores claros) y ley de proximidad | El estado de la captura y su motivo van en la fila del egresado, hasta que suba otra. |
+| "Validado el" con la fecha en Inscritos, en lugar de la columna "Aviso". | Nielsen 1 y diseño minimalista | La columna "Aviso" salía vacía al recargar; la fecha siempre dice algo útil. |
+| Cada lista vacía dice "No hay egresados en esta lista.". | Estados vacíos (guía de diseño) | Antes quedaba solo la fila de títulos de la tabla. |
+| Botones de 44 px de alto y foco visible en rojo claro (`#ff4222`). | Ley de Fitts y accesibilidad | Botones fáciles de pulsar y de seguir con el teclado. |
+| En celular, cada tabla se desplaza de lado dentro de su lista. | Mobile first | La página entra en 360 px de ancho; en escritorio, a 1280 px, caben los seis filtros y las tablas. |
+| Texto `#1f1f1f` sobre fondo `#f6f3f2` y blanco, sin los azules de antes. | Marca USMP Virtual y accesibilidad | Los colores del proyecto, los mismos de la app del egresado, con contraste alto. Poppins y el logo llegan cuando la app del egresado esté en main. |
