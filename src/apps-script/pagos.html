@@ -597,7 +597,7 @@
         const miniatura = document.createElement('button')
         miniatura.type = 'button'
         miniatura.className = 'miniatura'
-        miniatura.setAttribute('aria-label', 'Ver la captura en grande')
+        miniatura.setAttribute('aria-label', 'Ver en grande la captura de ' + nombre)
         miniatura.append(imagen)
         miniatura.addEventListener('click', () =>
           abrirLaCaptura(miniatura, imagen.src, 'Captura del pago de ' + nombre),

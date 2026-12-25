@@ -2299,7 +2299,7 @@ Criterios de aceptación:
       la pantalla (salió en la demostración a 360 px: faltaba la etiqueta viewport)
 
 De las revisiones de código y de seguridad (25/12, ambas aprobadas sin críticos):
-- [ ] cada miniatura dice de quién es la captura al lector de pantalla
+- [x] cada miniatura dice de quién es la captura al lector de pantalla
 - [ ] el aviso de "procesando" sigue a la vista mientras quede una llamada en curso
       (con el teclado se pueden cruzar dos llamadas)
 - [ ] una respuesta vieja del panel no reemplaza a una más nueva

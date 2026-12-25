@@ -483,7 +483,8 @@ test('la captura se ve en miniatura con cursor de lupa y, al hacer clic, se abre
   const estilo = dom.window.getComputedStyle(miniatura)
   const estiloDeLaVentana = dom.window.getComputedStyle(ventana)
   assert.equal(estilo.cursor, 'zoom-in')
-  assert.equal(miniatura.getAttribute('aria-label'), 'Ver la captura en grande')
+  // Con varias capturas en revisión, el lector de pantalla dice de quién es cada una.
+  assert.equal(miniatura.getAttribute('aria-label'), 'Ver en grande la captura de Egresada Cinco Ficticia')
   assert.deepEqual(
     { cerradaAlInicio, abierta: !ventana.hidden, rol: ventana.getAttribute('role'), modal: ventana.getAttribute('aria-modal') },
     { cerradaAlInicio: true, abierta: true, rol: 'dialog', modal: 'true' },
