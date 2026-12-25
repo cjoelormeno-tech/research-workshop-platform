@@ -567,7 +567,7 @@ test('al pulsar "Inscríbete", el botón dice "Abriendo la inscripción…" con 
   assert.match(reglaDeEstilo(documento, '.boton.abriendo::before')?.style.animation ?? '', /girar/)
 })
 
-test('si abre "Inscríbete" en otra pestaña (Ctrl, Cmd o la rueda del ratón), el botón no cambia', async () => {
+test('si abre "Inscríbete" en otra pestaña o ventana, o lo descarga (Ctrl, Cmd, Mayús, Alt o la rueda del ratón), el botón no cambia', async () => {
   const documento = await abrirLandingConLaApp(async () => ({
     ok: true,
     json: async () => FECHAS_DE_OTRA_CONVOCATORIA,
@@ -579,6 +579,7 @@ test('si abre "Inscríbete" en otra pestaña (Ctrl, Cmd o la rueda del ratón), 
   pulsar(dePortada, { ctrlKey: true })
   pulsar(dePortada, { metaKey: true })
   pulsar(dePortada, { shiftKey: true })
+  pulsar(dePortada, { altKey: true })
   pulsar(dePortada, { button: 1 })
 
   assert.equal(textoLimpio(dePortada), 'Inscríbete')

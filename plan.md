@@ -2498,7 +2498,8 @@ Revisión de código (24/12): un ALTO y siete BAJOS, todos atendidos.
 - [x] (estructural) las pruebas que buscan una regla CSS usan reglaDeEstilo
 - [x] si pulsa "Inscríbete" antes de que la landing termine de cargar, el botón sigue diciendo
       "Abriendo la inscripción…" (el navegador avisa con pageshow también en la primera carga)
-- [ ] Alt+clic (que descarga el enlace) tampoco cambia el botón (prueba de guarda)
+- [x] Alt+clic (que descarga el enlace) tampoco cambia el botón (prueba de guarda: falla si
+      se quita `evento.altKey`)
 - [ ] la ruedita se ve y gira: la prueba revisa `content` y `@keyframes girar` (guarda)
 - [ ] (estructural) docs/principios-ux.md: un solo nombre para el naranja `#ff4222`, el
       contraste de letra grande y "sigue la idea" del aviso de la app
