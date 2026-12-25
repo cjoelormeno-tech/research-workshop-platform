@@ -228,6 +228,21 @@ test('los filtros por estado muestran solo esa lista y dicen cuántos hay en cad
   dom.window.close()
 })
 
+test('el filtro elegido se distingue de los demás sin usar el rojo de las acciones principales', () => {
+  // Nielsen 1: se ve qué lista está a la vista. Von Restorff: el rojo queda para las acciones.
+  const dom = abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES }))
+  const { getComputedStyle } = dom.window
+
+  filtro(dom, 'Esperan su recibo').click()
+
+  const elegido = getComputedStyle(filtro(dom, 'Esperan su recibo'))
+  const otro = getComputedStyle(filtro(dom, 'Todos'))
+  assert.notEqual(elegido.backgroundColor, otro.backgroundColor)
+  assert.notEqual(elegido.backgroundColor, 'rgb(188, 23, 20)')
+  assert.deepEqual([elegido.backgroundColor, elegido.color], ['rgb(31, 31, 31)', 'rgb(255, 255, 255)'])
+  dom.window.close()
+})
+
 test('"Actualizar" vuelve a pedir las listas al servidor y conserva el filtro elegido', () => {
   // Joel (24/12, punto 4): ver lo que subieron los egresados sin recargar la página.
   const [enRevision] = PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision

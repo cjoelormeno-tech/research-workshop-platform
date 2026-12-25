@@ -170,6 +170,15 @@
         opacity: 0.6;
         cursor: progress;
       }
+      /* El filtro elegido se distingue con el oscuro del texto: el rojo queda para las acciones. */
+      #filtros button {
+        margin-right: 0.5rem;
+      }
+      #filtros button[aria-pressed='true'] {
+        color: #ffffff;
+        background: #1f1f1f;
+        border-color: #1f1f1f;
+      }
       /* Foco visible para quien navega con el teclado. */
       input:focus-visible,
       select:focus-visible,
