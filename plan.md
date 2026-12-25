@@ -2502,7 +2502,7 @@ Revisión de código (24/12): un ALTO y siete BAJOS, todos atendidos.
       se quita `evento.altKey`)
 - [x] la ruedita se ve y gira: la prueba revisa `content` y `@keyframes girar` (guarda: falla
       si se quita cualquiera de los dos)
-- [ ] (estructural) docs/principios-ux.md: un solo nombre para el naranja `#ff4222`, el
+- [x] (estructural) docs/principios-ux.md: un solo nombre para el naranja `#ff4222`, el
       contraste de letra grande y "sigue la idea" del aviso de la app
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")

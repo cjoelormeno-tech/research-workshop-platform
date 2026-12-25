@@ -17,7 +17,7 @@ bonito". Se actualiza con cada cambio de interfaz.
 | Ley de Jakob | Usar formas que la persona ya conoce. |
 | Heurísticas de Nielsen | Diez reglas de usabilidad: estado visible, lenguaje del usuario, control, consistencia, prevención de errores, reconocer antes que recordar, flexibilidad, diseño minimalista, errores claros y ayuda breve. |
 | Accesibilidad (WCAG AA) | Contraste suficiente (4,5:1 en el texto), foco visible, teclado y etiquetas. |
-| Marca USMP Virtual | Letra Poppins, rojo `#bc1714` como único color de acento y el logo en cabeceras y PDF. |
+| Marca USMP Virtual | Letra Poppins, rojo `#bc1714` como color de la acción principal, naranja `#ff4222` solo como acento secundario (líneas, foco y contacto) y el logo en cabeceras y PDF. |
 
 ## Landing (H3 y H19)
 
@@ -31,7 +31,7 @@ botón de la portada al pasar el ratón. Sus textos e imágenes son los que apro
 |------|----------|-----------|---------|
 | Portada | Una sola acción, "Inscríbete": el único elemento blanco relleno sobre el rojo. | Ley de Hick y Von Restorff | Quien llega desde un enlace ve de inmediato qué hacer. |
 | Portada | El cierre de inscripciones y pagos y el inicio de asesoría van junto al botón, con la nota "Inscripción en línea 24/7, ingresando con tu número de documento". | Ley de proximidad y Nielsen 6 (reconocer antes que recordar) | Las fechas y lo que necesita para entrar están donde decide inscribirse. |
-| "Inscríbete" | Al pulsarlo, dice "Abriendo la inscripción…" con una ruedita hasta que abre la app, y al volver atrás vuelve a decir "Inscríbete". Si lo abre en otra pestaña, no cambia (H19). | Nielsen 1 (estado visible) y Nielsen 4 (consistencia) | La app puede tardar unos segundos en abrir: así no parece que no pasó nada y no lo pulsa otra vez. Es el mismo aviso de "procesando" de la app. Con "menos movimiento", la ruedita queda quieta. |
+| "Inscríbete" | Al pulsarlo, dice "Abriendo la inscripción…" con una ruedita hasta que abre la app, y al volver atrás vuelve a decir "Inscríbete". Si lo abre en otra pestaña, no cambia (H19). | Nielsen 1 (estado visible) y Nielsen 4 (consistencia) | La app puede tardar unos segundos en abrir: así no parece que no pasó nada y no lo pulsa otra vez. Sigue la idea del aviso de "procesando" de la app, dentro del propio botón. Con "menos movimiento", la ruedita queda quieta. |
 | Botones | Píldoras de 52 px de alto o más, a todo el ancho en el celular (hasta 352 px en escritorio). Todos cambian de color al pasar el ratón; el blanco de la portada pasa a gris claro (H19). | Ley de Fitts y Nielsen 4 (consistencia) | Son fáciles de tocar con el pulgar, y todos responden igual al ratón. |
 | "Inscríbete en línea" | Repite el botón "Inscríbete" después de los pasos. | Ley de Fitts | No hace falta volver arriba para inscribirse después de leer. |
 | "Inscríbete en línea" | Lo que hay que tener a la mano (DNI e imagen de la firma) y los cinco pasos numerados, con el plazo de pago en un recuadro negro. | Ley de Tesler y Nielsen 10 (ayuda breve) | El egresado llega a la app con todo listo y no descubre a la mitad que le falta su firma. |
@@ -39,9 +39,9 @@ botón de la portada al pasar el ratón. Sus textos e imágenes son los que apro
 | Preguntas frecuentes | Se abren y se cierran con "+" y "−", sin programas. | Ley de Jakob y Nielsen 8 | Es la forma conocida de las preguntas frecuentes, y la página no se alarga con respuestas que no busca. |
 | Contáctanos y WhatsApp flotante | WhatsApp, el único canal de atención (Joel, 12/12): el botón naranja "Más información" al final y el logo flotante, que abren el chat con un mensaje ya escrito sobre el taller. | Nielsen 10 (ayuda) y Ley de Tesler | La ayuda está siempre a mano y no hay que escribir desde cero. El naranja viene del arte del diseñador y va en la sección de contacto, lejos de "Inscríbete". |
 | Fechas | Llegan de BD_Calendario. Si la app no responde, quedan las escritas en la página; entre convocatorias, dice "Pronto anunciaremos las nuevas fechas" y no muestra "Inscríbete". | Estados de carga, error y vacío (guía de diseño) | Nunca se ve una fecha vacía ni un botón hacia una inscripción cerrada. |
-| Toda la página | Logo blanco de USMP Virtual arriba y en el pie, letra Poppins servida por el propio sitio, rojo y rojo oscuro, naranja solo como acento, negro y gris claro. | Marca USMP Virtual | Es la paleta de los recursos del diseñador (12/12), la misma que siguen la app y el panel. |
-| Toda la página | Contraste AA: blanco sobre rojo 6,4:1 y naranja sobre negro 6:1. El blanco sobre naranja va solo en letra grande y negrita (3,5:1, lo que pide AA para letra grande). Foco visible en naranja, y en blanco sobre el rojo y el negro. | Accesibilidad | Se lee bien y se puede recorrer con el teclado. |
-| Toda la página | Pensada primero para el celular (probada a 360 px), con el texto en un ancho de hasta 44rem en escritorio. Las listas sin viñetas se siguen anunciando como listas. | Mobile first y accesibilidad | El enlace circula por WhatsApp y por correo, que se abren sobre todo en el celular. |
+| Toda la página | Logo blanco de USMP Virtual arriba y en el pie, letra Poppins servida por el propio sitio, rojo y rojo oscuro, naranja `#ff4222` solo como acento secundario, negro y gris claro. | Marca USMP Virtual | Es la paleta de los recursos del diseñador (12/12), la misma que siguen la app y el panel. |
+| Toda la página | Contraste AA: blanco sobre rojo 6,4:1 y naranja sobre negro 6:1. El blanco sobre naranja va solo en letra grande y negrita (3,5:1; AA pide 3:1 en letra grande). Foco visible en naranja, y en blanco sobre el rojo y el negro. | Accesibilidad | Se lee bien y se puede recorrer con el teclado. |
+| Toda la página | Pensada primero para el celular (revisada a 360 px el 24/12), con el texto en un ancho de hasta 44rem en escritorio. Las listas sin viñetas se siguen anunciando como listas. | Mobile first y accesibilidad | El enlace circula por WhatsApp y por correo, que se abren sobre todo en el celular. |
 
 ## Declaración jurada en PDF (H16)
 
@@ -75,7 +75,7 @@ solo al final, el aviso de "procesando" y el cambio de contacto como enlace pequ
 | Ya preinscrito | "¿Cambió tu correo o tu celular? Actualízalo" como enlace pequeño arriba; el formulario aparece solo si lo pulsa. | Ley de Hick y Nielsen 8 (diseño minimalista) | Lo principal es su estado o subir su comprobante. |
 | Final | "Terminar" solo cuando no queda nada que hacer en la visita, y luego "¡Gracias!" con "Volver al inicio". | Nielsen 3 (control y libertad) | Cierra la visita con claridad y deja la página lista para otra persona: no queda a la vista nada del egresado. |
 | Todas | WhatsApp como enlace pequeño al pie. | Ley de Hick | Sigue a mano, pero no compite con la acción principal. |
-| Todas | Foco visible en rojo claro y contraste AA (blanco sobre rojo, unos 6,4:1). | Accesibilidad | Se puede usar con el teclado y se lee bien. |
+| Todas | Foco visible en naranja `#ff4222` y contraste AA (blanco sobre rojo, unos 6,4:1). | Accesibilidad | Se puede usar con el teclado y se lee bien. |
 
 ## Panel de pagos (H18)
 
@@ -98,7 +98,7 @@ grande, el comprobante rechazado a la vista y "Validado el" en Inscritos.
 | "Con recibo emitido" muestra "Comprobante rechazado el …" con el motivo, o "Aún no la sube". | Nielsen 9 (errores claros) y ley de proximidad | El estado de la captura y su motivo van en la fila del egresado, hasta que suba otra. |
 | "Validado el" con la fecha en Inscritos, en lugar de la columna "Aviso". | Nielsen 1 y diseño minimalista | La columna "Aviso" salía vacía al recargar; la fecha siempre dice algo útil. |
 | Cada lista vacía dice "No hay egresados en esta lista.". | Estados vacíos (guía de diseño) | Antes quedaba solo la fila de títulos de la tabla. |
-| Botones de 44 px de alto y foco visible en rojo claro (`#ff4222`). | Ley de Fitts y accesibilidad | Botones fáciles de pulsar y de seguir con el teclado. |
+| Botones de 44 px de alto y foco visible en naranja (`#ff4222`). | Ley de Fitts y accesibilidad | Botones fáciles de pulsar y de seguir con el teclado. |
 | En celular, cada tabla se desplaza de lado dentro de su lista. | Mobile first | La página entra en 360 px de ancho; en escritorio, a 1280 px, caben los seis filtros y las tablas. |
 | Texto `#1f1f1f` sobre fondo `#f6f3f2` y blanco, sin los azules de antes. | Marca USMP Virtual y accesibilidad | Los colores del proyecto, los mismos de la app del egresado, con contraste alto. |
 | Letra Poppins dentro de la página y el logo blanco de USMP Virtual en la franja roja de la cabecera (H18b). | Nielsen 4 (consistencia) y marca USMP Virtual | El panel se reconoce como parte del mismo sistema que la app del egresado y la landing. |
