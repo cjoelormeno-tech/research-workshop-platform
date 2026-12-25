@@ -144,16 +144,38 @@
         max-width: 100%;
         margin-top: 0.75rem;
       }
+      /* Von Restorff: solo lo que avanza la inscripción ("Subir recibo", "Marcar válido")
+         va relleno de rojo; las demás acciones, en blanco con borde rojo. */
       button {
+        min-height: 2.75rem;
         margin-top: 0.75rem;
         padding: 0.5rem 1rem;
         font-size: 1rem;
         font-weight: 600;
-        color: #ffffff;
-        background: #1d4ed8;
-        border: 0;
+        color: #bc1714;
+        background: #ffffff;
+        border: 2px solid #bc1714;
         border-radius: 0.5rem;
         cursor: pointer;
+      }
+      button.principal {
+        color: #ffffff;
+        background: #bc1714;
+      }
+      button.principal:hover {
+        background: #8c1714;
+        border-color: #8c1714;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: progress;
+      }
+      /* Foco visible para quien navega con el teclado. */
+      input:focus-visible,
+      select:focus-visible,
+      button:focus-visible {
+        outline: 3px solid #ff4222;
+        outline-offset: 2px;
       }
     </style>
   </head>
@@ -372,6 +394,9 @@
         archivo.accept = '.pdf,.png,.jpg,.jpeg'
         const boton = document.createElement('button')
         boton.textContent = textoDelBoton
+        // Von Restorff: emitir el primer recibo avanza la inscripción y va en rojo;
+        // reemplazarlo es secundario.
+        if (!reciboVigente) boton.className = 'principal'
         const mensaje = mensajeDeEstado('mensaje-del-recibo-' + documento)
         formulario.append(etiquetaDelNumero, numero, etiquetaDelArchivo, archivo, boton, mensaje)
         formulario.addEventListener('submit', (evento) => {
@@ -596,6 +621,7 @@
         const boton = document.createElement('button')
         boton.id = 'marcar-valido-' + enRevision.documento
         boton.type = 'button'
+        boton.className = 'principal'
         boton.textContent = 'Marcar válido'
         const mensaje = mensajeDeEstado('mensaje-de-la-revision-' + enRevision.documento)
         boton.addEventListener('click', () => {

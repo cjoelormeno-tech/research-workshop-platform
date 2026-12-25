@@ -761,6 +761,45 @@ test('cada botón del panel muestra el aviso de "procesando" hasta que responde 
   panel.window.close()
 })
 
+test('en el panel solo "Subir recibo" y "Marcar válido" van en rojo; las demás acciones son secundarias', () => {
+  // Von Restorff: lo que avanza la inscripción resalta; si todo resalta, nada resalta.
+  const [pendiente] = PANEL_CON_DOS_PENDIENTES.pendientes
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () =>
+        panelCon({
+          pendientes: [pendiente],
+          conRecibo: [{ ...pendiente, documento: '00000003', numeroDeRecibo: 'B001-0000003' }],
+          enRevision: PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision,
+          conDeuda: [{ ...pendiente, documento: '00000004' }],
+        }),
+    }),
+  )
+  const { document, getComputedStyle } = dom.window
+  const ROJO = 'rgb(188, 23, 20)'
+  const BLANCO = 'rgb(255, 255, 255)'
+  const acciones = [...document.querySelectorAll<HTMLButtonElement>('main section button, #actualizar')]
+  const texto = (boton: HTMLButtonElement) => boton.textContent ?? ''
+
+  const enRojo = acciones.filter((boton) => getComputedStyle(boton).backgroundColor === ROJO).map(texto)
+  const secundarias = acciones.filter((boton) => getComputedStyle(boton).backgroundColor !== ROJO)
+
+  assert.deepEqual(enRojo, ['Subir recibo', 'Marcar válido'])
+  assert.deepEqual(secundarias.map(texto).sort(), [
+    'Actualizar',
+    'Marcar con deuda',
+    'Marcar no válido',
+    'Marcar sin deuda',
+    'Reemplazar recibo',
+    'Ver captura',
+  ])
+  for (const boton of secundarias) {
+    const estilo = getComputedStyle(boton)
+    assert.deepEqual([texto(boton), estilo.backgroundColor, estilo.color], [texto(boton), BLANCO, ROJO])
+  }
+  dom.window.close()
+})
+
 test('con un filtro puesto, el mensaje de cada acción se ve en la barra de arriba aunque el egresado pase a otra lista', () => {
   // H18: la barra (filtros, "Actualizar" y mensaje) queda fija arriba al bajar por las listas.
   let validado = false

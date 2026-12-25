@@ -2289,7 +2289,7 @@ Criterios de aceptación:
 - [x] la ventana de la captura se cierra con "Cerrar" o con Escape (el foco va a "Cerrar" al
       abrir y vuelve a la miniatura al cerrar; que Tab no salga de la ventana queda con el
       `inert` de los ordenamientos pendientes)
-- [ ] en el panel solo "Subir recibo" y "Marcar válido" van en rojo; las demás acciones son
+- [x] en el panel solo "Subir recibo" y "Marcar válido" van en rojo; las demás acciones son
       secundarias (Von Restorff)
 - [ ] (cuando H17 esté en main) el panel usa Poppins y el logo de la cabecera, como la app
 
