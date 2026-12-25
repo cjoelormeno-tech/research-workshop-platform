@@ -894,12 +894,20 @@
       }
 
       // Al pulsar "Inscríbete", el botón avisa que está abriendo la inscripción: la app de
-      // Apps Script puede tardar unos segundos en abrir (H19, Nielsen 1).
+      // Apps Script puede tardar unos segundos en abrir (H19, Nielsen 1). Si la abre en otra
+      // pestaña o ventana, la landing sigue a la vista y el botón no cambia.
       var botonesInscribete = Array.prototype.slice.call(
         document.querySelectorAll('a[href="{{DIRECCION_DE_LA_APP}}"]'),
       )
       botonesInscribete.forEach(function (boton) {
-        boton.addEventListener('click', function () {
+        boton.addEventListener('click', function (evento) {
+          var abreEnOtroLugar =
+            evento.button !== 0 ||
+            evento.ctrlKey ||
+            evento.metaKey ||
+            evento.shiftKey ||
+            evento.altKey
+          if (abreEnOtroLugar) return
           boton.classList.add('abriendo')
           boton.textContent = 'Abriendo la inscripción…'
         })

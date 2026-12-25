@@ -2488,7 +2488,7 @@ los estados (fechas de respaldo y "Pronto anunciaremos las nuevas fechas") y Jak
 (preguntas plegables, WhatsApp flotante). No cambia ningún texto ni imagen aprobados.
 
 - [x] al pulsar "Inscríbete", el botón dice "Abriendo la inscripción…" con una ruedita que gira
-- [ ] si abre "Inscríbete" en otra pestaña (Ctrl, Cmd o la rueda del ratón), el botón no cambia
+- [x] si abre "Inscríbete" en otra pestaña (Ctrl, Cmd o la rueda del ratón), el botón no cambia
 - [ ] al volver atrás a la landing, los botones vuelven a decir "Inscríbete"
 - [ ] con "menos movimiento" en el equipo, la ruedita del botón queda quieta
 - [ ] el botón blanco de la portada cambia de color al pasar el ratón, como los demás

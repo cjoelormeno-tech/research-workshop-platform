@@ -570,6 +570,24 @@ test('al pulsar "Inscríbete", el botón dice "Abriendo la inscripción…" con 
   assert.match(reglaDeEstilo(documento, '.boton.abriendo::before')?.style.animation ?? '', /girar/)
 })
 
+test('si abre "Inscríbete" en otra pestaña (Ctrl, Cmd o la rueda del ratón), el botón no cambia', async () => {
+  const documento = await abrirLandingConLaApp(async () => ({
+    ok: true,
+    json: async () => FECHAS_DE_OTRA_CONVOCATORIA,
+  }))
+  const [dePortada] = botonesInscribete(documento)
+  assert.ok(dePortada, 'la landing no tiene un botón "Inscríbete"')
+
+  // La landing sigue a la vista: si el botón dijera "Abriendo…", se quedaría así.
+  pulsar(dePortada, { ctrlKey: true })
+  pulsar(dePortada, { metaKey: true })
+  pulsar(dePortada, { shiftKey: true })
+  pulsar(dePortada, { button: 1 })
+
+  assert.equal(textoLimpio(dePortada), 'Inscríbete')
+  assert.equal(dePortada.classList.contains('abriendo'), false)
+})
+
 test('explica que el recibo llega por correo después de confirmar la preinscripción y que el pago vence el 03/02/2027', () => {
   const documento = abrirLanding()
 
