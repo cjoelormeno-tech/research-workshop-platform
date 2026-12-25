@@ -6,10 +6,15 @@ import {
 } from '../declaracion-jurada/declaracion-con-documento.ts'
 import type { DocumentoDeIdentidad } from '../declaracion-jurada/declaracion-con-documento.ts'
 import { declaracionParaImprimir } from '../declaracion-jurada/declaracion-para-imprimir.ts'
+import { medidasDeLaImagen } from '../declaracion-jurada/medidas-de-la-imagen.ts'
+import type { MedidasDeLaImagen } from '../declaracion-jurada/medidas-de-la-imagen.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
+import poppinsNegrita from '../landing/fuentes/poppins-latin-700-normal.woff2'
+import poppinsNormal from '../landing/fuentes/poppins-latin-400-normal.woff2'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
 import { revisarArchivo } from '../subir-documentos/revisar-archivo.ts'
 import { abrirPreinscripciones } from './compartido.ts'
+import { leerElLogo } from './correo.ts'
 import { guardarEnLugarDelAnterior } from './paso-subir-documentos.ts'
 
 const TIPO_PDF = 'application/pdf'
@@ -28,10 +33,13 @@ export async function guardarElPdfUnico(
   { idDeLaFirma, idDelDocumentoDeIdentidad }: ArchivosVigentes,
 ): Promise<GoogleAppsScript.Byte[] | null> {
   const firma = DriveApp.getFileById(idDeLaFirma).getBlob()
+  const logo = leerElLogo('la DJ')
   const html = declaracionParaImprimir({
     egresado,
     fecha: new Date(),
-    firma: { tipo: firma.getContentType() ?? '', base64: Utilities.base64Encode(firma.getBytes()) },
+    firma: conSusMedidas(firma),
+    ...(logo ? { logo: comoImagen(logo) } : {}),
+    poppins: { normal: poppinsNormal, negrita: poppinsNegrita },
   })
   const declaracion = HtmlService.createHtmlOutput(html).getAs(TIPO_PDF).getBytes()
   // La carpeta guarda la DJ que se firmó al confirmar la preinscripción (H8): después ya no
@@ -47,6 +55,24 @@ export async function guardarElPdfUnico(
   )
   if (guardado === 'llegoAlTope') return null
   return declaracion
+}
+
+// Una imagen de Drive, para ponerla dentro de la DJ.
+function comoImagen(
+  blob: GoogleAppsScript.Base.Blob,
+  bytes: GoogleAppsScript.Byte[] = blob.getBytes(),
+): { tipo: string; base64: string } {
+  return { tipo: blob.getContentType() ?? '', base64: Utilities.base64Encode(bytes) }
+}
+
+// La firma con sus medidas, para achicarla sin deformarla (H16). Puede pesar hasta 10 MB:
+// sus bytes se leen una sola vez.
+function conSusMedidas(blob: GoogleAppsScript.Base.Blob): ReturnType<typeof comoImagen> & {
+  medidas?: MedidasDeLaImagen
+} {
+  const bytes = blob.getBytes()
+  const medidas = medidasDeLaImagen(sinSigno(bytes))
+  return { ...comoImagen(blob, bytes), ...(medidas ? { medidas } : {}) }
 }
 
 // La DJ con el documento de identidad. Si el documento no se puede leer (dañado, o un PDF

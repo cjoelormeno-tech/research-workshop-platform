@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 
 import { JSDOM } from 'jsdom'
@@ -16,6 +17,7 @@ import {
   hojasDe,
   PDF_CON_CONTRASENA,
   pdfFicticio,
+  pngLiso,
 } from '../test/archivos-ficticios.ts'
 
 type Contexto = Awaited<ReturnType<typeof cargarPaquete>>
@@ -197,13 +199,69 @@ test('descargarDeclaracion arma la DJ con la firma vigente y los datos que el eg
 
   const html = htmlDelPdf(google.archivosEnDrive[3]?.bytes ?? [])
   const { document } = new JSDOM(html).window
+  // Una línea por dato, en el orden del Anexo 3 (H16).
   assert.match(
-    document.body.textContent?.replace(/\s+/g, ' ') ?? '',
-    /Yo, Egresada de Prueba Ficticia Corregida, identificado\(a\) con documento N\.º 00000000, .* con correo electrónico egresada@example\.com y teléfono 900000456\./,
+    document.getElementById('datos-del-egresado')?.textContent?.replace(/\s+/g, ' ') ?? '',
+    /Yo, Egresada de Prueba Ficticia Corregida Identificado\(a\) con documento N\.º 00000000 .* Correo electrónico: egresada@example\.com Teléfono: 900000456/,
   )
   assert.equal(
     document.querySelector('#firma img')?.getAttribute('src'),
     `data:image/jpeg;base64,${enBase64(JPG_FICTICIO)}`,
+  )
+})
+
+test('descargarDeclaracion pone la firma de la DJ con su medida en el recuadro', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = aceptarLaDeclaracion(contexto)
+  contexto.subirDocumento({ sesion, cual: 'documentoDeIdentidad', contenido: enBase64(PDF_FICTICIO) })
+  // Una firma de 600 × 300 píxeles: el alto la limita a 70 píxeles (H16).
+  contexto.subirDocumento({ sesion, cual: 'firma', contenido: enBase64([...pngLiso(600, 300)]) })
+
+  await contexto.descargarDeclaracion({ sesion })
+
+  const html = htmlDelPdf(google.archivosEnDrive.at(-1)?.bytes ?? [])
+  const firma = new JSDOM(html).window.document.querySelector('#firma img')
+  assert.deepEqual([firma?.getAttribute('width'), firma?.getAttribute('height')], ['140', '70'])
+})
+
+const LOGO_FICTICIO = [-119,0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('logo ficticio')]
+
+test('el empaquetado lleva la letra Poppins a la DJ que se descarga', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+
+  await contexto.descargarDeclaracion({ sesion: subirLosDocumentos(contexto) })
+
+  // La misma letra de la landing (H3), normal y negrita.
+  const html = htmlDelPdf(google.archivosEnDrive.at(-1)?.bytes ?? [])
+  const estilos = new JSDOM(html).window.document.querySelector('style')?.textContent ?? ''
+  for (const peso of [400, 700]) {
+    const ruta = new URL(`../landing/fuentes/poppins-latin-${peso}-normal.woff2`, import.meta.url)
+    const letra = (await readFile(ruta)).toString('base64')
+    assert.ok(estilos.includes(`url(data:font/woff2;base64,${letra})`), `falta Poppins ${peso}`)
+  }
+})
+
+test('descargarDeclaracion pone en la DJ el logo de la propiedad ID_LOGO_CORREO', async () => {
+  const google = googleEnMemoria()
+  google.archivosEnDrive.push({
+    id: 'id-de-prueba-del-logo',
+    carpeta: 'id-de-prueba-de-la-carpeta-de-imagenes',
+    nombre: 'logo-usmp-virtual-rojo.png',
+    tipo: 'image/png',
+    bytes: LOGO_FICTICIO,
+  })
+  google.propiedades.setProperty('ID_LOGO_CORREO', 'id-de-prueba-del-logo')
+  const contexto = await cargarPaquete(google.globales)
+
+  await contexto.descargarDeclaracion({ sesion: subirLosDocumentos(contexto) })
+
+  // El último archivo guardado es el PDF único, con la DJ primero.
+  const html = htmlDelPdf(google.archivosEnDrive.at(-1)?.bytes ?? [])
+  assert.equal(
+    new JSDOM(html).window.document.querySelector('#logo img')?.getAttribute('src'),
+    `data:image/png;base64,${enBase64(LOGO_FICTICIO.map((byte) => byte & 0xff))}`,
   )
 })
 

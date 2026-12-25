@@ -77,6 +77,8 @@ async function empaquetarElCodigo(): Promise<string> {
     format: 'iife',
     globalName: NOMBRE_DEL_PAQUETE,
     target: 'es2019',
+    // La letra Poppins de la DJ (H16) va dentro del código, en base64.
+    loader: { '.woff2': 'base64' },
     write: false,
     footer: { js: PUNTOS_DE_ENTRADA.map(declararPuntoDeEntrada).join('\n') },
   })
