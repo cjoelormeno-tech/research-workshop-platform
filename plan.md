@@ -1426,6 +1426,78 @@ texto, Sheets lo guarda como número y la app lo lee como otro documento (rellen
 dígitos). Conviene tratar un ID numérico en "Deudas" como error de configuración, como ya
 se hace en "Accesos", y pedir en el README formato de texto para esa columna.
 
+## Historia actual: H17 Ajustes de la app del egresado (prueba completa del 24/12)
+
+Como egresado, quiero una página clara y con la marca de USMP Virtual, que me diga cuándo
+está trabajando y que me deje terminar solo cuando ya no me queda nada por hacer, para
+inscribirme sin dudas desde el celular o la computadora.
+
+Joel (24/12) pidió, tras la prueba completa: "Terminar" visible solo al final y, al
+pulsarlo, una pantalla de agradecimiento con un botón para volver al acceso (punto 2); un
+aviso animado de "procesando" en cada botón (punto 3); y, ya preinscrito, "Actualiza tu
+correo o tu celular" como un enlace pequeño arriba (punto 6). Además, el diseño con la guía
+de USMP Virtual (skill `diseno-ux-usmp-virtual`): Poppins y la paleta del proyecto, una sola
+acción principal por pantalla, botón principal grande y a todo el ancho, WhatsApp como algo
+secundario y estados de carga y de error.
+
+Criterios de aceptación:
+- Dado un egresado que todavía tiene pasos por hacer (datos, DJ, documentos), cuando
+  avanza, entonces no ve "Terminar". (Lectura del hilo, 24/12: "Terminar" aparece cuando no
+  queda nada por hacer en la visita: preinscrito, con el comprobante subido o inscrito.)
+- Dado un egresado preinscrito, cuando pulsa "Terminar", entonces la página cierra su
+  sesión, muestra "Gracias" sin ninguno de sus datos y ofrece "Volver al inicio".
+- Dado un egresado preinscrito, cuando entra, entonces ve su estado y un enlace pequeño para
+  actualizar su correo o su celular; el formulario aparece solo si lo pulsa.
+- Dado cualquier botón que espera al servidor, cuando se pulsa, entonces aparece un aviso
+  animado de "procesando" hasta que llega la respuesta (o el aviso de sin conexión).
+- En cada pantalla hay un solo botón principal (rojo de la marca); los demás son
+  secundarios.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+- [x] mientras le quedan pasos (datos, DJ y documentos), el egresado no ve "Terminar"
+- [x] al confirmar la preinscripción, aparece "Terminar" (la cubre la prueba de H8 del
+      botón "Terminar", que lo espera visible después de pedir el recibo)
+- [x] al volver a entrar ya preinscrito, aparece "Terminar"
+- [x] "Terminar" cierra la sesión y muestra una pantalla de agradecimiento sin datos del
+      egresado (cambia la prueba de H8 del botón "Terminar", que volvía al ingreso)
+- [x] "Volver al inicio" deja el ingreso vacío, listo para otra persona
+- [x] ya preinscrito, el cambio de correo o celular es un enlace pequeño arriba y el
+      formulario aparece al pulsarlo (cambia la prueba de H8 del preinscrito, que mostraba
+      el formulario al entrar)
+- [x] al ingresar, aparece el aviso "procesando" hasta que responde el servidor
+- [x] cada paso muestra el aviso "procesando" hasta que responde el servidor, también si
+      falla la conexión
+- [x] cada pantalla tiene un solo botón principal
+- [x] la página usa la letra Poppins incrustada y el rojo de la marca en el botón principal
+      (cambia la prueba del empaquetado: la página ya no es solo ingreso.html con el Anexo 3)
+- [x] WhatsApp es un enlace secundario, no un botón grande (cambia el texto que esperaba la
+      prueba de H2 del botón de WhatsApp)
+- [x] el aviso de "procesando" se lee sobre una tarjeta blanca, no encima del texto de la
+      pantalla (visto en la demostración a 360 px)
+- [x] la cabecera muestra el logo blanco de USMP Virtual sobre una franja roja, como la
+      landing (guía de diseño: logo en la cabecera). Las cuatro pruebas de "texto, sin
+      interpretar HTML" buscaban cualquier imagen en la página; ahora buscan la del ataque
+      (`img[onerror]`), porque el logo es una imagen legítima.
+
+De las revisiones (revisor-codigo y revisor-seguridad, 24/12; sin críticos). Las marcadas
+"respaldo" cubren código que ya funciona: se verifica que fallen quitando la línea que
+protegen.
+- [x] (respaldo) al ingresar, el aviso de "procesando" se va también si falla la conexión
+- [x] (respaldo) "Terminar" deja vacíos los campos que escribió el egresado (sus datos y la
+      factura) y no deja a la vista el enlace de cambio de correo o celular
+- [x] "Terminar" deja el recibo como al inicio: con boleta y sin los campos de factura a la
+      vista
+- [x] si la sesión vence, la página borra lo del egresado antes de volver al ingreso (quien
+      entre después no ve su RUC ni su razón social)
+- [x] (respaldo) un preinscrito que espera su recibo ve "Terminar" como botón principal
+
+Quedan para después (bajo, sin datos a la vista; ver "Ordenamientos pendientes"): que
+"Terminar" limpie antes de llamar a cerrarSesion, que las respuestas tardías tras
+"Terminar" se descarten y que el aviso de "procesando" bloquee también el teclado.
+
+Demostración: recorrer en Chromium a 360 px y en escritorio el ingreso, los datos, la DJ,
+los documentos, la preinscripción y "Terminar"; luego, en la copia de prueba.
+
 ## Próximas historias (por prioridad)
 
 ### Para el lanzamiento del 21/12
@@ -2355,6 +2427,16 @@ Pruebas:
   arranque (cuenta, permiso y solicitud): extraerlo.
 - (H11, revisión) `subirComprobanteDePago` lee "Validaciones de pago" dos veces antes del
   candado: leerla una vez.
+- (H17, revisión de seguridad, bajo) "Terminar" llama a cerrarSesion antes de limpiar: si
+  la llamada lanzara un error al instante (una función que falta en el servidor), no
+  limpiaría. Con el paquete completo no pasa; limpiar primero cuando se toque ese código.
+- (H17, revisiones, bajo) Una respuesta del servidor que llega después de "Terminar" se
+  muestra igual (hoy solo textos genéricos): ignorarla si la sesión cambió desde el envío.
+  El aviso de "procesando" para el ratón pero no el teclado, y con dos envíos a la vez el
+  primero que responde lo oculta: poner `inert` en `<main>` mientras se ve, o contar las
+  llamadas pendientes.
+- (H16 y H17) El armado del `@font-face` de Poppins está en la DJ (`letraIncrustada`) y en
+  `empaquetar.ts` (`letraPoppins`): unificarlo cuando ambas ramas estén en main.
 - (H11, revisión, comentario ya corregido) La regla "empieza con letra o número" del texto
   de "Otro" no evita fórmulas (la hoja guarda `otro: ...`) y rechaza textos como "¿Monto…?":
   preguntar a Joel si se quita.
@@ -2463,6 +2545,9 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 52. (H11, para Joel) ¿A quién le cargas los accesos en "Accesos": a todos los preinscritos,
     a los que tienen una captura en revisión, o a los que Pagos te avisa? Hoy el panel le
     dice a Pagos "Márcalo válido cuando estén", pero no avisa a nadie (revisión de código).
+53. (H17, para Joel, sin apuro) En una computadora compartida, la DJ descargada queda en la
+    carpeta de descargas. ¿La pantalla de "¡Gracias!" debería recordar que hay que borrarla?
+    (Revisión de seguridad.)
 
 ### Respondidas
 

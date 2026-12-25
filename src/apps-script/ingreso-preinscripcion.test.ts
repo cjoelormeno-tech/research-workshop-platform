@@ -2,34 +2,22 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import type { JSDOM } from 'jsdom'
-
 import {
   abrirPaginaConServidor,
   BIENVENIDA,
   CONFIRMACION_CON_DJ,
   confirmar,
   DECLARACION_ACEPTADA,
+  elegirComprobante,
+  escribir,
   ingresar,
   llegarALosDocumentos,
+  pedirElRecibo,
+  PREINSCRIPCION_CONFIRMADA,
   servidorEnMemoria,
+  servidorHastaElRecibo,
   textoDe,
 } from '../test/pagina-de-ingreso.ts'
-import type { Responder } from '../test/pagina-de-ingreso.ts'
-
-// Un servidor en el que el egresado llega a los documentos y pide su recibo.
-function servidorHastaElRecibo(confirmarPreinscripcion: Responder) {
-  return servidorEnMemoria({
-    ingresarALaApp: () => BIENVENIDA,
-    confirmarDatos: () => CONFIRMACION_CON_DJ,
-    aceptarDeclaracion: () => DECLARACION_ACEPTADA,
-    confirmarPreinscripcion,
-  })
-}
-
-function pedirElRecibo(dom: JSDOM): void {
-  dom.window.document.querySelector<HTMLFormElement>('#formulario-de-recibo')!.requestSubmit()
-}
 
 test('en el paso de documentos, la página ofrece boleta o factura y el botón "Documentación lista, emitir recibo"', () => {
   const recibidos: unknown[] = []
@@ -62,18 +50,6 @@ test('en el paso de documentos, la página ofrece boleta o factura y el botón "
   ])
   dom.window.close()
 })
-
-function elegirComprobante(dom: JSDOM, valor: 'boleta' | 'factura'): void {
-  const opcion = dom.window.document.querySelector<HTMLInputElement>(
-    `#formulario-de-recibo input[value="${valor}"]`,
-  )!
-  opcion.checked = true
-  opcion.dispatchEvent(new dom.window.Event('change', { bubbles: true }))
-}
-
-function escribir(dom: JSDOM, id: string, valor: string): void {
-  dom.window.document.querySelector<HTMLInputElement>(`#${id}`)!.value = valor
-}
 
 test('con factura, la página pide RUC, razón social y dirección fiscal y los envía', () => {
   const recibidos: unknown[] = []
@@ -112,14 +88,7 @@ test('con factura, la página pide RUC, razón social y dirección fiscal y los 
   dom.window.close()
 })
 
-// Lo que responde confirmarPreinscripcion cuando confirma (H8).
-const PREINSCRIPCION_CONFIRMADA = {
-  confirmado: true,
-  mensaje:
-    'Confirmamos tu preinscripción. En un plazo máximo de 1 día hábil te enviaremos a tu correo tu recibo de pago.',
-}
-
-test('el botón "Terminar" cierra la sesión también en el servidor y vuelve al ingreso', () => {
+test('"Terminar" cierra la sesión y muestra una pantalla de agradecimiento sin datos del egresado', () => {
   // En una computadora compartida, quien llegue después no ve ni usa lo del egresado anterior.
   const cerradas: unknown[] = []
   const dom = abrirPaginaConServidor(
@@ -150,11 +119,12 @@ test('el botón "Terminar" cierra la sesión también en el servidor y vuelve al
     ocultas.map((id) => document.querySelector<HTMLElement>(`#${id}`)?.hidden),
     [true, true, true, true],
   )
-  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-ingreso')?.hidden, false)
-  assert.equal(
-    textoDe(dom, 'mensaje'),
-    'Cerraste tu sesión. Para volver, ingresa con tu documento y tu fecha de nacimiento.',
-  )
+  // H17 (Joel, 24/12, punto 2): en lugar del ingreso, una pantalla de agradecimiento.
+  const agradecimiento = document.querySelector<HTMLElement>('#agradecimiento')
+  assert.equal(agradecimiento?.hidden, false)
+  assert.equal(agradecimiento?.querySelector('h2')?.textContent, '¡Gracias!')
+  assert.doesNotMatch(document.body.textContent ?? '', /Egresada de Prueba|example\.com|sesion-ficticia/)
+  assert.equal(document.querySelector<HTMLFormElement>('#formulario-de-ingreso')?.hidden, true)
   dom.window.close()
 })
 
@@ -180,20 +150,37 @@ test('al volver a entrar ya preinscrito, la página muestra el estado y solo el 
   const { document } = dom.window
   const seccion = document.querySelector<HTMLElement>('#confirmar-datos')
 
+  const enlace = document.querySelector<HTMLButtonElement>('#cambiar-contacto')
+  const antesDeIngresar = enlace?.hidden
+
   ingresar(dom, '00000000', '15/03/1990')
+  // H17 (Joel, 24/12, punto 6): primero su estado y un enlace pequeño arriba; el
+  // formulario, solo si lo pulsa.
   const alEntrar = {
     mensaje: textoDe(dom, 'mensaje'),
+    enlace: enlace?.hidden === false ? enlace.textContent?.trim() : undefined,
+    seccionOculta: seccion?.hidden,
+  }
+  enlace?.click()
+  const alPulsarElEnlace = {
     titulo: seccion?.querySelector('h2')?.textContent,
     nombresOcultos: document.querySelector<HTMLElement>('#campos-de-nombres')?.hidden,
     seccionOculta: seccion?.hidden,
+    enlaceOculto: enlace?.hidden,
   }
   confirmar(dom, { 'correo-personal': 'correo-nuevo@example.com' })
 
+  assert.equal(antesDeIngresar, true)
   assert.deepEqual(alEntrar, {
     mensaje: BIENVENIDA_PREINSCRITA.mensaje,
+    enlace: '¿Cambió tu correo o tu celular? Actualízalo',
+    seccionOculta: true,
+  })
+  assert.deepEqual(alPulsarElEnlace, {
     titulo: 'Actualiza tu correo o tu celular',
     nombresOcultos: true,
     seccionOculta: false,
+    enlaceOculto: true,
   })
   assert.equal(textoDe(dom, 'mensaje-de-datos'), 'Gracias. Guardamos tu correo y tu celular.')
   assert.equal(document.querySelector<HTMLElement>('#declaracion-jurada')?.hidden, true)

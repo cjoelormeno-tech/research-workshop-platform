@@ -169,3 +169,36 @@ export function llegarALosDocumentos(dom: JSDOM): void {
   confirmar(dom)
   aceptar(dom, true)
 }
+
+// H8: lo que responde confirmarPreinscripcion cuando confirma.
+export const PREINSCRIPCION_CONFIRMADA = {
+  confirmado: true,
+  mensaje:
+    'Confirmamos tu preinscripción. En un plazo máximo de 1 día hábil te enviaremos a tu correo tu recibo de pago.',
+}
+
+// H8: un servidor en el que el egresado llega a los documentos y pide su recibo.
+export function servidorHastaElRecibo(confirmarPreinscripcion: Responder) {
+  return servidorEnMemoria({
+    ingresarALaApp: () => BIENVENIDA,
+    confirmarDatos: () => CONFIRMACION_CON_DJ,
+    aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+    confirmarPreinscripcion,
+  })
+}
+
+export function pedirElRecibo(dom: JSDOM): void {
+  dom.window.document.querySelector<HTMLFormElement>('#formulario-de-recibo')!.requestSubmit()
+}
+
+export function elegirComprobante(dom: JSDOM, valor: 'boleta' | 'factura'): void {
+  const opcion = dom.window.document.querySelector<HTMLInputElement>(
+    `#formulario-de-recibo input[value="${valor}"]`,
+  )!
+  opcion.checked = true
+  opcion.dispatchEvent(new dom.window.Event('change', { bubbles: true }))
+}
+
+export function escribir(dom: JSDOM, id: string, valor: string): void {
+  dom.window.document.querySelector<HTMLInputElement>(`#${id}`)!.value = valor
+}

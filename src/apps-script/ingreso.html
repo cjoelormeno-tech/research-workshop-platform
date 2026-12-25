@@ -4,24 +4,55 @@
     <base target="_top" />
     <meta charset="utf-8" />
     <style>
+      /* H17: la guía de diseño de USMP Virtual. Letra Poppins (la de la landing; al
+         empaquetar va aquí en base64), rojo #bc1714 solo para la acción principal, texto
+         #1f1f1f y fondo suave #f6f3f2. Espacios en múltiplos de 8 px (0,5rem). */
+      /* POPPINS */
       body {
         margin: 0;
-        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         font-size: 1rem;
         line-height: 1.5;
-        color: #1f2937;
-        background: #f3f4f6;
+        color: #1f1f1f;
+        background: #f6f3f2;
       }
       main {
-        max-width: 28rem;
-        margin: 2rem auto;
+        box-sizing: border-box;
+        max-width: 30rem;
+        margin: 1.5rem auto;
         padding: 1.5rem;
+        overflow: hidden;
         background: #ffffff;
         border-radius: 0.75rem;
+        box-shadow: 0 1px 3px rgba(31, 31, 31, 0.12);
+      }
+      /* La franja roja ocupa todo el ancho de la tarjeta, como la portada de la landing. */
+      .cabecera {
+        margin: -1.5rem -1.5rem 1.5rem;
+        padding: 1rem 1.5rem;
+        background: #bc1714;
+      }
+      .cabecera img {
+        display: block;
+        width: auto;
+        height: 2.5rem;
+      }
+      /* En el celular, la tarjeta ocupa toda la pantalla (mobile first). */
+      @media (max-width: 30rem) {
+        main {
+          margin: 0;
+          min-height: 100vh;
+          border-radius: 0;
+        }
       }
       h1 {
-        font-size: 1.25rem;
         margin-top: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+      }
+      h2 {
+        font-size: 1.125rem;
+        font-weight: 600;
       }
       label {
         display: block;
@@ -33,9 +64,16 @@
         width: 100%;
         margin-top: 0.25rem;
         padding: 0.75rem;
-        font-size: 1rem;
-        border: 1px solid #9ca3af;
+        font: inherit;
+        border: 1px solid #8a8a8a;
         border-radius: 0.5rem;
+      }
+      /* Foco visible para quien navega con el teclado. */
+      input:focus-visible,
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #ff4222;
+        outline-offset: 2px;
       }
       .casilla {
         display: flex;
@@ -46,41 +84,109 @@
         width: auto;
         margin: 0;
       }
+      /* Ley de Fitts: botones de 44 px o más y a todo el ancho. Von Restorff: solo el
+         principal va relleno de rojo; los secundarios, en blanco con borde rojo. */
       button {
+        box-sizing: border-box;
         width: 100%;
+        min-height: 2.75rem;
         margin-top: 1.5rem;
-        padding: 0.75rem;
-        font-size: 1rem;
+        padding: 0.75rem 1rem;
+        font: inherit;
         font-weight: 600;
-        color: #ffffff;
-        background: #1d4ed8;
-        border: 0;
+        color: #bc1714;
+        background: #ffffff;
+        border: 2px solid #bc1714;
         border-radius: 0.5rem;
         cursor: pointer;
       }
-      #mensaje:not(:empty),
-      #mensaje-de-datos:not(:empty),
-      #mensaje-de-declaracion:not(:empty) {
-        margin-top: 1.5rem;
-        padding: 0.75rem;
-        background: #eff6ff;
+      button.principal {
+        color: #ffffff;
+        background: #bc1714;
+      }
+      button.principal:hover {
+        background: #8c1714;
+        border-color: #8c1714;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: progress;
+      }
+      #procesando:not([hidden]) {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(31, 31, 31, 0.35);
+      }
+      .tarjeta-de-procesando {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 1.5rem 2rem;
+        background: #ffffff;
+        border-radius: 0.75rem;
+        box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.2);
+      }
+      .tarjeta-de-procesando p {
+        margin: 1rem 0 0;
+        font-weight: 600;
+      }
+      .ruedita {
+        width: 3rem;
+        height: 3rem;
+        border: 0.3rem solid #f6f3f2;
+        border-top-color: #bc1714;
+        border-radius: 50%;
+        animation: girar 0.8s linear infinite;
+      }
+      @keyframes girar {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      /* Quien pidió menos movimiento en su equipo ve la rueda quieta y el texto. */
+      @media (prefers-reduced-motion: reduce) {
+        .ruedita {
+          animation: none;
+        }
+      }
+      button.enlace {
+        width: auto;
+        min-height: 0;
+        margin-top: 0.5rem;
+        padding: 0.5rem 0;
+        font-weight: 400;
+        color: #8c1714;
+        text-decoration: underline;
+        background: none;
+        border: 0;
+      }
+      /* Todos los mensajes, iguales (Nielsen 4, consistencia). */
+      [aria-live]:not(:empty) {
+        margin-top: 1rem;
+        padding: 0.75rem 1rem;
+        background: #f6f3f2;
+        border-left: 4px solid #bc1714;
         border-radius: 0.5rem;
       }
       #whatsapp {
         display: block;
-        margin-top: 1.5rem;
-        padding: 0.75rem;
-        font-weight: 600;
+        margin-top: 2rem;
+        padding: 0.75rem 0;
         text-align: center;
-        text-decoration: none;
-        color: #ffffff;
-        background: #15803d;
-        border-radius: 0.5rem;
+        color: #8c1714;
       }
     </style>
   </head>
   <body>
     <main>
+      <!-- H17: el logo blanco de la landing, sobre la franja roja. Va dentro de la página:
+           la marca del src se reemplaza al empaquetar. -->
+      <header class="cabecera">
+        <img src="data:image/png;base64,LOGO_USMP_VIRTUAL" alt="USMP Virtual" width="600" height="167" />
+      </header>
       <h1>Inscripción al Taller Trabajo de Investigación</h1>
       <form id="formulario-de-ingreso">
         <label for="documento">Número de documento (DNI, carné de extranjería o pasaporte)</label>
@@ -95,9 +201,14 @@
           placeholder="dd/mm/aaaa"
           autocomplete="off"
         />
-        <button type="submit">Ingresar</button>
+        <button class="principal" type="submit">Ingresar</button>
       </form>
       <p id="mensaje" aria-live="polite"></p>
+      <!-- H17: ya preinscrito, cambiar el correo o el celular es algo secundario: un enlace
+           pequeño arriba, y el formulario solo si lo pulsa (Joel, 24/12, punto 6). -->
+      <button id="cambiar-contacto" class="enlace" type="button" hidden>
+        ¿Cambió tu correo o tu celular? Actualízalo
+      </button>
       <!-- H4: después de entrar, el egresado confirma o corrige sus datos de contacto. -->
       <section id="confirmar-datos" hidden>
         <h2 id="titulo-de-datos">Confirma tus datos</h2>
@@ -166,7 +277,7 @@
         <!-- ANEXO_3 -->
         <form id="formulario-de-declaracion">
           <label class="casilla"><input id="acepto" name="acepto" type="checkbox" /> Acepto</label>
-          <button type="submit">Aceptar y continuar</button>
+          <button class="principal" type="submit">Aceptar y continuar</button>
         </form>
         <p id="mensaje-de-declaracion" aria-live="polite"></p>
       </section>
@@ -230,7 +341,7 @@
             <label for="direccion-fiscal">Dirección fiscal</label>
             <input id="direccion-fiscal" name="direccionFiscal" type="text" maxlength="150" />
           </div>
-          <button type="submit">Documentación lista, emitir recibo</button>
+          <button class="principal" type="submit">Documentación lista, emitir recibo</button>
         </form>
         <p id="mensaje-de-recibo" aria-live="polite"></p>
       </section>
@@ -253,28 +364,44 @@
             type="file"
             accept="image/png,image/jpeg"
           />
-          <button type="submit">Subir mi comprobante</button>
+          <button class="principal" type="submit">Subir mi comprobante</button>
         </form>
         <p id="mensaje-de-comprobante-de-pago" aria-live="polite"></p>
       </section>
       <!-- H8: en una computadora compartida, el egresado cierra su sesión al terminar. -->
       <button id="terminar" type="button" hidden>Terminar</button>
+      <!-- H17: al terminar, un agradecimiento sin datos del egresado (Joel, 24/12, punto 2). -->
+      <section id="agradecimiento" hidden>
+        <h2>¡Gracias!</h2>
+        <p>Cerraste tu sesión. Te escribiremos a tu correo con cada avance de tu inscripción.</p>
+        <button id="volver-al-inicio" class="principal" type="button">Volver al inicio</button>
+      </section>
       <!-- WhatsApp de Ventas, el único canal de atención (Joel, 12/12). -->
+      <!-- H17: un enlace pequeño al pie, que no compite con la acción principal (Hick). -->
       <a id="whatsapp" href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer">
-        Escríbenos por WhatsApp
+        ¿Dudas? Escríbenos por WhatsApp
       </a>
     </main>
+    <!-- H17: el aviso de "procesando". role="status" lo lee el lector de pantalla. -->
+    <div id="procesando" role="status" hidden>
+      <div class="tarjeta-de-procesando">
+        <div class="ruedita" aria-hidden="true"></div>
+        <p id="texto-procesando"></p>
+      </div>
+    </div>
     <script>
       const formulario = document.getElementById('formulario-de-ingreso')
       const boton = formulario.querySelector('button')
       const mensaje = document.getElementById('mensaje')
       const MENSAJE_SIN_CONEXION =
         'No pudimos conectarnos. Revisa tu conexión a internet e inténtalo de nuevo, o escríbenos por WhatsApp.'
+      const REVISANDO_SUS_DATOS = 'Revisando tus datos…'
       const seccionDeDatos = document.getElementById('confirmar-datos')
       const formularioDeDatos = document.getElementById('formulario-de-datos')
       const botonDeDatos = formularioDeDatos.querySelector('button')
       const mensajeDeDatos = document.getElementById('mensaje-de-datos')
       const SIN_REGISTRAR = 'ninguno; escríbelo para continuar'
+      const enlaceDeContacto = document.getElementById('cambiar-contacto')
       const seccionDeDeclaracion = document.getElementById('declaracion-jurada')
       const formularioDeDeclaracion = document.getElementById('formulario-de-declaracion')
       const mensajeDeDeclaracion = document.getElementById('mensaje-de-declaracion')
@@ -300,8 +427,9 @@
       const formularioDelComprobante = document.getElementById('formulario-de-comprobante-de-pago')
       const mensajeDelComprobante = document.getElementById('mensaje-de-comprobante-de-pago')
       const botonTerminar = document.getElementById('terminar')
-      const MENSAJE_SESION_CERRADA =
-        'Cerraste tu sesión. Para volver, ingresa con tu documento y tu fecha de nacimiento.'
+      const seccionDeAgradecimiento = document.getElementById('agradecimiento')
+      const avisoDeProcesando = document.getElementById('procesando')
+      const textoDeProcesando = document.getElementById('texto-procesando')
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
@@ -324,8 +452,22 @@
         document.getElementById('correo-registrado').textContent =
           datos.correoPersonal || SIN_REGISTRAR
         document.getElementById('celular-registrado').textContent = datos.celular || SIN_REGISTRAR
-        seccionDeDatos.hidden = false
+        seccionDeDatos.hidden = Boolean(preinscrito)
+        enlaceDeContacto.hidden = !preinscrito
+        // Ya preinscrito, cambiar su contacto es algo secundario (Hick, Von Restorff).
+        botonDeDatos.classList.toggle('principal', !preinscrito)
       }
+
+      // "Terminar" resalta cuando no queda la captura del pago por subir.
+      function resaltarTerminarSiEsLoUnico() {
+        const quedaElComprobante = !seccionDelComprobante.hidden && !formularioDelComprobante.hidden
+        botonTerminar.classList.toggle('principal', !quedaElComprobante)
+      }
+
+      enlaceDeContacto.addEventListener('click', () => {
+        enlaceDeContacto.hidden = true
+        seccionDeDatos.hidden = false
+      })
 
       // Con los datos confirmados, sigue la DJ: el documento, el correo y el celular ya
       // vienen ocultos.
@@ -369,47 +511,91 @@
         seccionDelComprobante.hidden = !puedeSubirlo
       }
 
-      // Sin sesión vigente, el egresado vuelve a ingresar con su documento y su fecha.
-      function volverAlIngreso(mensajeDelServidor) {
+      function ocultarLosPasos() {
+        enlaceDeContacto.hidden = true
         seccionDeDatos.hidden = true
         seccionDeDeclaracion.hidden = true
         seccionDeDocumentos.hidden = true
         seccionDePreinscripcion.hidden = true
         seccionDelComprobante.hidden = true
         botonTerminar.hidden = true
+      }
+
+      // Sin sesión vigente, el egresado vuelve a ingresar con su documento y su fecha. Quizá
+      // no vuelva él: no queda nada suyo a la vista ni escrito.
+      function volverAlIngreso(mensajeDelServidor) {
+        ocultarLosPasos()
+        borrarLoDelEgresado()
         formulario.hidden = false
         mensaje.textContent = mensajeDelServidor
       }
 
-      // El servidor borra la sesión; la página no espera su respuesta para volver al ingreso.
+      // En una computadora compartida, quien llegue después no ve nada del egresado: ni sus
+      // mensajes, ni su DJ, ni lo que escribió.
+      function borrarLoDelEgresado() {
+        const conSusDatos = document.querySelectorAll(
+          '[aria-live], #dj-nombre, #dj-documento, #dj-maestria, #dj-correo, #dj-celular, ' +
+            '#correo-registrado, #celular-registrado',
+        )
+        for (const elemento of conSusDatos) elemento.textContent = ''
+        for (const formularioDeLaPagina of document.forms) formularioDeLaPagina.reset()
+        // reset() vuelve a marcar "Boleta" sin avisar el cambio: la factura se oculta aquí.
+        datosDeLaFactura.hidden = true
+      }
+
+      // El servidor borra la sesión; la página no espera su respuesta para despedirse.
       botonTerminar.addEventListener('click', () => {
         google.script.run.cerrarSesion({ sesion })
         sesion = null
-        volverAlIngreso(MENSAJE_SESION_CERRADA)
+        ocultarLosPasos()
+        borrarLoDelEgresado()
+        seccionDeAgradecimiento.hidden = false
       })
+
+      // Vacío, listo para otra persona: borrarLoDelEgresado ya limpió el ingreso.
+      document.getElementById('volver-al-inicio').addEventListener('click', () => {
+        seccionDeAgradecimiento.hidden = true
+        formulario.hidden = false
+      })
+
+      // H17: mientras se espera al servidor, un aviso animado encima de la página (Joel,
+      // 24/12, punto 3).
+      function mostrarProcesando(texto) {
+        textoDeProcesando.textContent = texto
+        avisoDeProcesando.hidden = false
+      }
+
+      function ocultarProcesando() {
+        avisoDeProcesando.hidden = true
+      }
 
       formulario.addEventListener('submit', (evento) => {
         evento.preventDefault()
         // Un segundo envío mientras se espera gastaría otro intento.
         if (boton.disabled) return
         boton.disabled = true
-        mensaje.textContent = 'Revisando tus datos…'
+        mensaje.textContent = REVISANDO_SUS_DATOS
+        mostrarProcesando(REVISANDO_SUS_DATOS)
         google.script.run
           .withSuccessHandler((resultado) => {
+            ocultarProcesando()
             // textContent, nunca innerHTML: el mensaje se muestra tal cual, sin interpretar HTML.
             mensaje.textContent = resultado.mensaje
             boton.disabled = false
             if (resultado.sesion) {
               sesion = resultado.sesion
-              botonTerminar.hidden = false
+              // Ya preinscrito, no le quedan pasos (o solo subir su comprobante): puede terminar.
+              botonTerminar.hidden = !resultado.preinscrito
               // El documento y la fecha son la llave del egresado: en una computadora
               // compartida no deben quedar escritos para quien llegue después.
               formulario.reset()
               mostrarDatosParaConfirmar(resultado.datos, resultado.preinscrito)
               mostrarSubidaDelComprobante(resultado.puedeSubirComprobanteDePago)
+              resaltarTerminarSiEsLoUnico()
             }
           })
           .withFailureHandler(() => {
+            ocultarProcesando()
             mensaje.textContent = MENSAJE_SIN_CONEXION
             boton.disabled = false
           })
@@ -425,8 +611,10 @@
         // Un segundo envío mientras se espera guardaría lo mismo dos veces.
         if (botonDelPaso.disabled) return
         botonDelPaso.disabled = true
+        mostrarProcesando('Procesando…')
         const llamada = google.script.run
           .withSuccessHandler((respuesta) => {
+            ocultarProcesando()
             botonDelPaso.disabled = false
             if (respuesta.sesionVencida) {
               volverAlIngreso(respuesta.mensaje)
@@ -437,6 +625,7 @@
             alResponder(respuesta)
           })
           .withFailureHandler(() => {
+            ocultarProcesando()
             mensajeDelPaso.textContent = MENSAJE_SIN_CONEXION
             botonDelPaso.disabled = false
           })
@@ -528,6 +717,7 @@
         evento.preventDefault()
         subirArchivo(formularioDelComprobante, mensajeDelComprobante, 'subirComprobanteDePago', {}, () => {
           formularioDelComprobante.hidden = true
+          resaltarTerminarSiEsLoUnico()
         })
       })
 
@@ -573,11 +763,14 @@
         })
       })
 
-      // Ya preinscrito: los documentos dejan de verse y queda el mensaje del servidor.
+      // Ya preinscrito: los documentos dejan de verse y queda el mensaje del servidor. No le
+      // queda nada por hacer en esta visita: recién ahora puede terminar (Joel, 24/12).
       function mostrarPreinscripcionConfirmada(mensajeDelServidor) {
         seccionDeDocumentos.hidden = true
         mensajeDePreinscripcion.textContent = mensajeDelServidor
         seccionDePreinscripcion.hidden = false
+        botonTerminar.hidden = false
+        resaltarTerminarSiEsLoUnico()
       }
 
       // Los datos de la empresa se ven solo con factura.

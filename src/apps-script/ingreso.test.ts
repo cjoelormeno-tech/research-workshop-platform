@@ -86,7 +86,7 @@ test('la página muestra la respuesta de confirmarDatos como texto, sin interpre
 
   const { document } = dom.window
   assert.equal(document.querySelector('#mensaje-de-datos')?.textContent, mensajeConHtml)
-  assert.equal(document.querySelector('img'), null)
+  assert.equal(document.querySelector('img[onerror]'), null)
   dom.window.close()
 })
 
@@ -308,7 +308,7 @@ test('la página muestra la respuesta de aceptarDeclaracion como texto, sin inte
   aceptar(dom, true)
 
   assert.equal(textoDe(dom, 'mensaje-de-declaracion'), mensajeConHtml)
-  assert.equal(dom.window.document.querySelector('img'), null)
+  assert.equal(dom.window.document.querySelector('img[onerror]'), null)
   dom.window.close()
 })
 
@@ -576,7 +576,7 @@ test('la página muestra la respuesta de subirDocumento como texto, sin interpre
   await esperarHasta(() => llamadas === 1)
 
   assert.equal(textoDe(dom, 'mensaje-de-firma'), mensajeConHtml)
-  assert.equal(dom.window.document.querySelector('img'), null)
+  assert.equal(dom.window.document.querySelector('img[onerror]'), null)
   dom.window.close()
 })
 
@@ -1009,7 +1009,7 @@ test('la página muestra el mensaje del servidor como texto, sin interpretar HTM
 
   const { document } = dom.window
   assert.equal(document.querySelector('#mensaje')?.textContent, mensajeConHtml)
-  assert.equal(document.querySelector('img'), null)
+  assert.equal(document.querySelector('img[onerror]'), null)
   dom.window.close()
 })
 
@@ -1041,13 +1041,14 @@ test('cuando el servidor responde o falla, la página permite volver a intentar'
   dom.window.close()
 })
 
-test('la página muestra un botón de WhatsApp que abre un chat con Ventas', () => {
+test('la página muestra un enlace de WhatsApp que abre un chat con Ventas', () => {
   const dom = abrirPaginaDeIngreso(() => ({ reconocido: false, mensaje: '' }))
 
   const boton = dom.window.document.querySelector<HTMLAnchorElement>('a#whatsapp')
 
   assert.equal(boton?.href, 'https://wa.me/51963896895')
-  assert.equal(boton?.textContent?.trim(), 'Escríbenos por WhatsApp')
+  // H17: un enlace secundario (ingreso-diseno.test.ts).
+  assert.equal(boton?.textContent?.trim(), '¿Dudas? Escríbenos por WhatsApp')
   // La app corre dentro de un marco: el chat se abre en otra pestaña sin sacar al egresado.
   assert.equal(boton?.target, '_blank')
   assert.equal(boton?.rel, 'noopener noreferrer')
