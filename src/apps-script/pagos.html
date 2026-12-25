@@ -86,6 +86,7 @@
       <h1>Panel de pagos</h1>
       <!-- H18 (Joel, 24/12, punto 4): un botón por lista, con cuántos hay. -->
       <nav id="filtros" aria-label="Filtrar por estado" hidden></nav>
+      <button id="actualizar" type="button" hidden>Actualizar</button>
       <p id="mensaje-del-panel" role="status"></p>
       <section id="pendientes" hidden>
         <h2>Preinscritos que esperan su recibo</h2>
@@ -193,6 +194,7 @@
         seccionDeInscritos,
       ]
       const filtros = document.querySelector('#filtros')
+      const botonActualizar = document.querySelector('#actualizar')
       // Los nombres de los filtros son los de cada lista (reconocer antes que recordar).
       const FILTROS = [
         ['todos', 'Todos'],
@@ -597,6 +599,7 @@
           }),
         )
         filtros.hidden = false
+        botonActualizar.hidden = false
       }
 
       // Tras una acción, el egresado cambia de lista: el mensaje queda arriba, con su nombre
@@ -678,6 +681,10 @@
           })
           .abrirPanelDePagos()
       }
+
+      // H18: trae lo que cambió desde que se abrió la página (otro asistente, una captura
+      // nueva), sin perder el filtro elegido.
+      botonActualizar.addEventListener('click', () => cargarPanel(() => {}))
 
       cargarPanel(() => {})
     </script>

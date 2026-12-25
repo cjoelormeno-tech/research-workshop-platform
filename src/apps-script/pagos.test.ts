@@ -228,6 +228,32 @@ test('los filtros por estado muestran solo esa lista y dicen cuántos hay en cad
   dom.window.close()
 })
 
+test('"Actualizar" vuelve a pedir las listas al servidor y conserva el filtro elegido', () => {
+  // Joel (24/12, punto 4): ver lo que subieron los egresados sin recargar la página.
+  const [enRevision] = PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision
+  let pedidos = 0
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => {
+        pedidos++
+        const otra = { ...enRevision, documento: '00000007', nombre: 'Egresado Siete Ficticio' }
+        return panelCon({ enRevision: pedidos === 1 ? [enRevision] : [enRevision, otra] })
+      },
+    }),
+  )
+  const { document } = dom.window
+  filtro(dom, 'Comprobante en revisión').click()
+
+  document.querySelector<HTMLButtonElement>('#actualizar')!.click()
+
+  assert.equal(pedidos, 2)
+  assert.deepEqual(listasALaVista(dom), ['en-revision'])
+  assert.equal(filasDe(dom, 'en-revision').length, 2)
+  assert.equal(filtro(dom, 'Comprobante en revisión').textContent, 'Comprobante en revisión (2)')
+  assert.equal(filtro(dom, 'Comprobante en revisión').getAttribute('aria-pressed'), 'true')
+  dom.window.close()
+})
+
 test('en "Con recibo emitido", el egresado con la captura rechazada muestra "Comprobante rechazado", la fecha y el motivo', () => {
   // Joel (24/12, punto 5): hasta que suba otra captura.
   const conRecibo = {
