@@ -899,6 +899,17 @@
       var botonesInscribete = Array.prototype.slice.call(
         document.querySelectorAll('a[href="{{DIRECCION_DE_LA_APP}}"]'),
       )
+      var textosDeLosBotones = botonesInscribete.map(function (boton) {
+        return boton.textContent
+      })
+      // Al volver atrás, el navegador puede mostrar la página tal como quedó: los botones
+      // vuelven a ser los de siempre.
+      window.addEventListener('pageshow', function () {
+        botonesInscribete.forEach(function (boton, posicion) {
+          boton.classList.remove('abriendo')
+          boton.textContent = textosDeLosBotones[posicion]
+        })
+      })
       botonesInscribete.forEach(function (boton) {
         boton.addEventListener('click', function (evento) {
           var abreEnOtroLugar =

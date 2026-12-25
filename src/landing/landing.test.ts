@@ -588,6 +588,27 @@ test('si abre "Inscríbete" en otra pestaña (Ctrl, Cmd o la rueda del ratón), 
   assert.equal(dePortada.classList.contains('abriendo'), false)
 })
 
+test('al volver atrás a la landing, los botones vuelven a decir "Inscríbete"', async () => {
+  const documento = await abrirLandingConLaApp(async () => ({
+    ok: true,
+    json: async () => FECHAS_DE_OTRA_CONVOCATORIA,
+  }))
+  const ventana = documento.defaultView
+  assert.ok(ventana)
+  const botones = botonesInscribete(documento)
+  assert.equal(botones.length, 2)
+  for (const boton of botones) pulsar(boton)
+
+  // El navegador guarda la página tal como quedó y la muestra así al volver atrás.
+  ventana.dispatchEvent(new ventana.PageTransitionEvent('pageshow', { persisted: true }))
+
+  assert.deepEqual(botones.map(textoLimpio), ['Inscríbete', 'Inscríbete'])
+  assert.deepEqual(
+    botones.map((boton) => boton.classList.contains('abriendo')),
+    [false, false],
+  )
+})
+
 test('explica que el recibo llega por correo después de confirmar la preinscripción y que el pago vence el 03/02/2027', () => {
   const documento = abrirLanding()
 
