@@ -263,6 +263,27 @@ test('el panel usa la paleta del proyecto (texto #1f1f1f, fondo #f6f3f2), sin lo
   dom.window.close()
 })
 
+test('una lista vacía dice que no hay egresados en ella, en lugar de quedar solo con los títulos de la tabla', () => {
+  // Guía de diseño: cada pantalla tiene su estado vacío.
+  const dom = abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES }))
+  const { document } = dom.window
+  const seVe = (selector: string) => {
+    const elemento = document.querySelector<HTMLElement>(selector)
+    assert.ok(elemento, `falta ${selector}`)
+    return !elemento.hidden
+  }
+
+  assert.deepEqual(
+    {
+      vacia: [seVe('#en-revision .lista-vacia'), seVe('#en-revision table')],
+      conEgresados: [seVe('#pendientes .lista-vacia'), seVe('#pendientes table')],
+    },
+    { vacia: [true, false], conEgresados: [false, true] },
+  )
+  assert.equal(document.querySelector('#en-revision .lista-vacia')?.textContent, 'No hay egresados en esta lista.')
+  dom.window.close()
+})
+
 test('"Actualizar" vuelve a pedir las listas al servidor y conserva el filtro elegido', () => {
   // Joel (24/12, punto 4): ver lo que subieron los egresados sin recargar la página.
   const [enRevision] = PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision

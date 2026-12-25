@@ -761,8 +761,19 @@
         return fila
       }
 
+      // Estado vacío: en lugar de una tabla solo con títulos, un aviso en cada lista.
+      for (const seccion of secciones) {
+        const vacia = document.createElement('p')
+        vacia.className = 'lista-vacia'
+        vacia.textContent = 'No hay egresados en esta lista.'
+        vacia.hidden = true
+        seccion.append(vacia)
+      }
+
       function mostrarLista(seccion, filas) {
         seccion.querySelector('tbody').replaceChildren(...filas)
+        seccion.querySelector('table').hidden = filas.length === 0
+        seccion.querySelector('.lista-vacia').hidden = filas.length > 0
       }
 
       // Con "Todos", todas las listas; con otro filtro, solo la suya.
