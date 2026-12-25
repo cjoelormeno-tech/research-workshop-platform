@@ -335,6 +335,34 @@ test('"Actualizar" vuelve a pedir las listas al servidor y conserva el filtro el
   dom.window.close()
 })
 
+test('si la fecha del rechazo llegó vacía (celda dañada), el panel dice igual "Comprobante rechazado" y el motivo', () => {
+  // La fecha vacía no debe confundirse con "Aún no la sube".
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () =>
+        panelCon({
+          conRecibo: [
+            {
+              documento: '00000003',
+              nombre: 'Egresado Tres Ficticio',
+              preinscritoEl: '21 de diciembre de 2026',
+              comprobante: { tipo: 'boleta' },
+              numeroDeRecibo: 'B001-0000003',
+              rechazadoEl: '',
+              motivoDelRechazo: 'Monto incompleto',
+            },
+          ],
+        }),
+    }),
+  )
+
+  assert.deepEqual(
+    filasDe(dom, 'con-recibo').map((fila) => fila[5]),
+    ['Comprobante rechazado\nMotivo: Monto incompleto'],
+  )
+  dom.window.close()
+})
+
 test('en "Con recibo emitido", el egresado con la captura rechazada muestra "Comprobante rechazado", la fecha y el motivo', () => {
   // Joel (24/12, punto 5): hasta que suba otra captura.
   const conRecibo = {

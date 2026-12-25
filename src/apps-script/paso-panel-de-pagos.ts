@@ -332,7 +332,7 @@ function conSuRechazo(
   if (rechazo === undefined) return preinscrito
   return {
     ...preinscrito,
-    rechazadoEl: diaMesYAnio(rechazo.fecha, ZONA_HORARIA_DE_LIMA),
+    rechazadoEl: fechaDeLaRevision(rechazo.fecha),
     motivoDelRechazo: rechazo.motivo,
   }
 }
@@ -341,7 +341,13 @@ function conSuRechazo(
 function conLaFechaDeValidacion(preinscrito: ConRecibo, inscritos: ReadonlyMap<string, Date>): Inscrito[] {
   const validadoEn = inscritos.get(preinscrito.documento)
   if (validadoEn === undefined) return []
-  return [{ ...preinscrito, validadoEl: diaMesYAnio(validadoEn, ZONA_HORARIA_DE_LIMA) }]
+  return [{ ...preinscrito, validadoEl: fechaDeLaRevision(validadoEn) }]
+}
+
+// Una celda "Fecha" de "Validaciones de pago" vacía o con texto queda vacía en el panel,
+// en lugar de dejarlo sin abrir para todos los asistentes.
+function fechaDeLaRevision(fecha: Date): string {
+  return Number.isNaN(fecha.getTime()) ? '' : diaMesYAnio(fecha, ZONA_HORARIA_DE_LIMA)
 }
 
 // H11: Pagos revisa las capturas en el orden en que llegaron, la más antigua primero.

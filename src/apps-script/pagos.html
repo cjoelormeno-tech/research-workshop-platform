@@ -774,11 +774,12 @@
       // H18 (Joel, 24/12, punto 5): la captura que Pagos rechazó queda a la vista, con la
       // fecha y el motivo, hasta que el egresado sube otra (y pasa a "en revisión").
       function estadoDeLaCaptura(conRecibo) {
-        if (!conRecibo.rechazadoEl) return 'Aún no la sube'
-        return [
-          'Comprobante rechazado el ' + conRecibo.rechazadoEl,
-          'Motivo: ' + conRecibo.motivoDelRechazo,
-        ].join('\n')
+        // Sin rechazo, el servidor no envía esos datos; con la fecha dañada, la envía vacía.
+        if (conRecibo.rechazadoEl === undefined) return 'Aún no la sube'
+        const rechazado = conRecibo.rechazadoEl
+          ? 'Comprobante rechazado el ' + conRecibo.rechazadoEl
+          : 'Comprobante rechazado'
+        return [rechazado, 'Motivo: ' + conRecibo.motivoDelRechazo].join('\n')
       }
 
       function celdasDelPreinscrito(preinscrito) {

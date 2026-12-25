@@ -245,6 +245,35 @@ test('el panel envía con cada egresado de "Con recibo emitido" el motivo y la f
   )
 })
 
+test('una fecha dañada en "Validaciones de pago" no tumba el panel: esa fecha queda vacía', async () => {
+  // Revisión de seguridad: una celda "Fecha" vacía o con texto dejaba el panel sin abrir
+  // para todos los asistentes.
+  const google = googleConDosRecibos()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  conLaCapturaDe(google, '00000002', 'id-de-otra-captura-ficticia')
+  google.filasDeValidacionesDePago.push(
+    ['00000000', 'id-de-una-captura-ficticia', 'válido', '', 'ayer', 'pagos@example.com'],
+    ['00000002', 'id-de-otra-captura-ficticia', 'no válido', 'monto incompleto', '', 'pagos@example.com'],
+  )
+  const contexto = await cargarPaquete(google.globales)
+
+  const { autorizado, inscritos, conRecibo } = comoLoRecibeElNavegador(contexto.abrirPanelDePagos()) as {
+    autorizado: boolean
+    inscritos: { documento: string; validadoEl?: string }[]
+    conRecibo: { documento: string; rechazadoEl?: string }[]
+  }
+
+  assert.equal(autorizado, true)
+  assert.deepEqual(
+    inscritos.map(({ documento, validadoEl }) => ({ documento, validadoEl })),
+    [{ documento: '00000000', validadoEl: '' }],
+  )
+  assert.deepEqual(
+    conRecibo.map(({ documento, rechazadoEl }) => ({ documento, rechazadoEl })),
+    [{ documento: '00000002', rechazadoEl: '' }],
+  )
+})
+
 test('marcar válido envía el correo T3 con los próximos pasos', async () => {
   // Borrador B5 (Joel, 19/12, P23), con la frase de P11 y los grupos de P43.
   const google = googleConDosRecibos()
