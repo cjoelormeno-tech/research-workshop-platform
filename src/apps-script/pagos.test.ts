@@ -284,6 +284,31 @@ test('una lista vacía dice que no hay egresados en ella, en lugar de quedar sol
   dom.window.close()
 })
 
+test('en celular, cada tabla se desplaza de lado dentro de su lista y la página no se sale de la pantalla', () => {
+  // Mobile first: sin la etiqueta viewport, el celular dibuja la página a 980 px y la achica.
+  const dom = abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES }))
+  const { document, getComputedStyle } = dom.window
+  const tablas = [...document.querySelectorAll('main section table')]
+
+  const contenedores = tablas.map((tabla) => {
+    const contenedor = tabla.parentElement!
+    return [contenedor.closest('section')?.id, getComputedStyle(contenedor).overflowX]
+  })
+
+  assert.equal(
+    document.querySelector('meta[name="viewport"]')?.getAttribute('content'),
+    'width=device-width, initial-scale=1',
+  )
+  assert.deepEqual(contenedores, [
+    ['pendientes', 'auto'],
+    ['con-recibo', 'auto'],
+    ['en-revision', 'auto'],
+    ['con-deuda', 'auto'],
+    ['inscritos', 'auto'],
+  ])
+  dom.window.close()
+})
+
 test('"Actualizar" vuelve a pedir las listas al servidor y conserva el filtro elegido', () => {
   // Joel (24/12, punto 4): ver lo que subieron los egresados sin recargar la página.
   const [enRevision] = PANEL_CON_UNA_CAPTURA_EN_REVISION.enRevision

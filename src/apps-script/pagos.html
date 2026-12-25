@@ -3,6 +3,7 @@
   <head>
     <base target="_top" />
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
       body {
         margin: 0;
@@ -40,6 +41,10 @@
         background: #f6f3f2;
         border-left: 4px solid #8c1714;
         border-radius: 0.5rem;
+      }
+      /* En celular la tabla se desplaza de lado dentro de su lista; la página no se sale. */
+      .tabla {
+        overflow-x: auto;
       }
       table {
         width: 100%;
@@ -201,6 +206,7 @@
       </div>
       <section id="pendientes" hidden>
         <h2>Preinscritos que esperan su recibo</h2>
+        <div class="tabla">
         <table>
           <thead>
             <tr>
@@ -214,10 +220,12 @@
           </thead>
           <tbody></tbody>
         </table>
+        </div>
       </section>
       <section id="con-recibo" hidden>
         <h2>Con recibo emitido</h2>
         <p>Si un recibo salió mal, sube el correcto: le llega al egresado como reemplazo.</p>
+        <div class="tabla">
         <table>
           <thead>
             <tr>
@@ -232,10 +240,12 @@
           </thead>
           <tbody></tbody>
         </table>
+        </div>
       </section>
       <section id="en-revision" hidden>
         <h2>Comprobante en revisión</h2>
         <p>Subieron la captura de su pago: su recibo ya no se reemplaza.</p>
+        <div class="tabla">
         <table>
           <thead>
             <tr>
@@ -251,6 +261,7 @@
           </thead>
           <tbody></tbody>
         </table>
+        </div>
       </section>
       <section id="con-deuda" hidden>
         <h2>Con deuda</h2>
@@ -258,6 +269,7 @@
           Esperan su recibo hasta regularizar la deuda. Cuando la regularicen, márcalos "sin
           deuda" y vuelven a la lista de pendientes.
         </p>
+        <div class="tabla">
         <table>
           <thead>
             <tr>
@@ -270,10 +282,12 @@
           </thead>
           <tbody></tbody>
         </table>
+        </div>
       </section>
       <section id="inscritos" hidden>
         <h2>Inscritos</h2>
         <p>Su pago está validado y recibieron el correo con los próximos pasos.</p>
+        <div class="tabla">
         <table>
           <thead>
             <tr>
@@ -287,6 +301,7 @@
           </thead>
           <tbody></tbody>
         </table>
+        </div>
       </section>
     </main>
     <!-- H18 (Joel, 24/12, punto 8): la captura en grande, en una ventana centrada. -->
