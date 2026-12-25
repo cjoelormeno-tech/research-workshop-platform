@@ -13,8 +13,10 @@
         color: #1f1f1f;
         background: #f6f3f2;
       }
+      /* Pagos trabaja en escritorio: a 1280 px caben los seis filtros y las tablas de siete
+         columnas sin apretarse. */
       main {
-        max-width: 60rem;
+        max-width: 76rem;
         margin: 2rem auto;
         padding: 1.5rem;
         background: #ffffff;
@@ -177,8 +179,27 @@
         cursor: progress;
       }
       /* El filtro elegido se distingue con el oscuro del texto: el rojo queda para las acciones. */
-      #filtros button {
-        margin-right: 0.5rem;
+      /* Una sola fila: los filtros se desplazan de lado y "Actualizar" queda al final, así
+         la barra fija no tapa las listas. */
+      .fila-de-filtros {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      #filtros:not([hidden]) {
+        display: flex;
+        flex: 1;
+        flex-wrap: nowrap;
+        gap: 0.5rem;
+        min-width: 0;
+        padding: 0.25rem 0;
+        overflow-x: auto;
+      }
+      .fila-de-filtros button {
+        flex-shrink: 0;
+        margin-top: 0;
+        padding: 0.5rem 0.75rem;
+        white-space: nowrap;
       }
       #filtros button[aria-pressed='true'] {
         color: #ffffff;
@@ -200,8 +221,10 @@
       <!-- H18 (Joel, 24/12, punto 4): un botón por lista, con cuántos hay. -->
       <!-- Queda fija arriba al bajar por las listas: el mensaje de cada acción siempre a la vista. -->
       <div class="barra-del-panel">
-        <nav id="filtros" aria-label="Filtrar por estado" hidden></nav>
-        <button id="actualizar" type="button" hidden>Actualizar</button>
+        <div class="fila-de-filtros">
+          <nav id="filtros" aria-label="Filtrar por estado" hidden></nav>
+          <button id="actualizar" type="button" hidden>Actualizar</button>
+        </div>
         <p id="mensaje-del-panel" role="status"></p>
       </div>
       <section id="pendientes" hidden>

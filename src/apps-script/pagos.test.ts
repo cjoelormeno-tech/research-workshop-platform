@@ -968,6 +968,25 @@ test('una respuesta vieja del panel no reemplaza a una más nueva', () => {
   dom.window.close()
 })
 
+test('los filtros y "Actualizar" van en una sola fila que se desplaza de lado', () => {
+  // Revisión de código: en varias filas, la barra fija tapaba hasta el 71 % de la pantalla.
+  const dom = abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_DOS_PENDIENTES }))
+  const { document, getComputedStyle } = dom.window
+  const filtros = document.querySelector<HTMLElement>('#filtros')!
+  const fila = filtros.parentElement!
+
+  assert.equal(document.querySelector('#actualizar')?.parentElement, fila)
+  assert.deepEqual(
+    [getComputedStyle(fila).display, getComputedStyle(fila).alignItems],
+    ['flex', 'center'],
+  )
+  assert.deepEqual(
+    [getComputedStyle(filtros).display, getComputedStyle(filtros).flexWrap, getComputedStyle(filtros).overflowX],
+    ['flex', 'nowrap', 'auto'],
+  )
+  dom.window.close()
+})
+
 test('con un filtro puesto, el mensaje de cada acción se ve en la barra de arriba aunque el egresado pase a otra lista', () => {
   // H18: la barra (filtros, "Actualizar" y mensaje) queda fija arriba al bajar por las listas.
   let validado = false
