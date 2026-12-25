@@ -2492,7 +2492,7 @@ los estados (fechas de respaldo y "Pronto anunciaremos las nuevas fechas") y Jak
 - [x] al volver atrás a la landing, los botones vuelven a decir "Inscríbete"
 - [x] con "menos movimiento" en el equipo, la ruedita del botón queda quieta
 - [x] el botón blanco de la portada cambia de color al pasar el ratón, como los demás
-- [ ] (estructural) docs/principios-ux.md con la sección de la landing
+- [x] (estructural) docs/principios-ux.md con la sección de la landing
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y

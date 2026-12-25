@@ -19,6 +19,30 @@ bonito". Se actualiza con cada cambio de interfaz.
 | Accesibilidad (WCAG AA) | Contraste suficiente (4,5:1 en el texto), foco visible, teclado y etiquetas. |
 | Marca USMP Virtual | Letra Poppins, rojo `#bc1714` como único color de acento y el logo en cabeceras y PDF. |
 
+## Landing (H3 y H19)
+
+Es la primera página que ve el egresado, casi siempre desde el enlace que le llega por
+WhatsApp o por correo. Se hizo en H3 (12/12), antes de la guía de diseño, y Joel (24/12)
+pidió que siga los mismos principios. La revisión del 24/12 encontró que ya cumplía casi
+todo y agregó dos cosas en H19: el aviso al pulsar "Inscríbete" y el cambio de color del
+botón de la portada al pasar el ratón. Sus textos e imágenes son los que aprobó Joel.
+
+| Zona | Decisión | Principio | Por qué |
+|------|----------|-----------|---------|
+| Portada | Una sola acción, "Inscríbete": el único elemento blanco relleno sobre el rojo. | Ley de Hick y Von Restorff | Quien llega desde un enlace ve de inmediato qué hacer. |
+| Portada | El cierre de inscripciones y pagos y el inicio de asesoría van junto al botón, con la nota "Inscripción en línea 24/7, ingresando con tu número de documento". | Ley de proximidad y Nielsen 6 (reconocer antes que recordar) | Las fechas y lo que necesita para entrar están donde decide inscribirse. |
+| "Inscríbete" | Al pulsarlo, dice "Abriendo la inscripción…" con una ruedita hasta que abre la app, y al volver atrás vuelve a decir "Inscríbete". Si lo abre en otra pestaña, no cambia (H19). | Nielsen 1 (estado visible) y Nielsen 4 (consistencia) | La app puede tardar unos segundos en abrir: así no parece que no pasó nada y no lo pulsa otra vez. Es el mismo aviso de "procesando" de la app. Con "menos movimiento", la ruedita queda quieta. |
+| Botones | Píldoras de 52 px de alto o más, a todo el ancho en el celular (hasta 352 px en escritorio). Todos cambian de color al pasar el ratón; el blanco de la portada pasa a gris claro (H19). | Ley de Fitts y Nielsen 4 (consistencia) | Son fáciles de tocar con el pulgar, y todos responden igual al ratón. |
+| "Inscríbete en línea" | Repite el botón "Inscríbete" después de los pasos. | Ley de Fitts | No hace falta volver arriba para inscribirse después de leer. |
+| "Inscríbete en línea" | Lo que hay que tener a la mano (DNI e imagen de la firma) y los cinco pasos numerados, con el plazo de pago en un recuadro negro. | Ley de Tesler y Nielsen 10 (ayuda breve) | El egresado llega a la app con todo listo y no descubre a la mitad que le falta su firma. |
+| Franja negra | Seis datos clave (duración, modalidad, grupos, dedicación, sustentación e inversión) en pares de título y valor. | Ley de proximidad y Nielsen 8 (diseño minimalista) | Lo que decide la inscripción se lee de un vistazo, antes del detalle. |
+| Preguntas frecuentes | Se abren y se cierran con "+" y "−", sin programas. | Ley de Jakob y Nielsen 8 | Es la forma conocida de las preguntas frecuentes, y la página no se alarga con respuestas que no busca. |
+| Contáctanos y WhatsApp flotante | WhatsApp, el único canal de atención (Joel, 12/12): el botón naranja "Más información" al final y el logo flotante, que abren el chat con un mensaje ya escrito sobre el taller. | Nielsen 10 (ayuda) y Ley de Tesler | La ayuda está siempre a mano y no hay que escribir desde cero. El naranja viene del arte del diseñador y va en la sección de contacto, lejos de "Inscríbete". |
+| Fechas | Llegan de BD_Calendario. Si la app no responde, quedan las escritas en la página; entre convocatorias, dice "Pronto anunciaremos las nuevas fechas" y no muestra "Inscríbete". | Estados de carga, error y vacío (guía de diseño) | Nunca se ve una fecha vacía ni un botón hacia una inscripción cerrada. |
+| Toda la página | Logo blanco de USMP Virtual arriba y en el pie, letra Poppins servida por el propio sitio, rojo y rojo oscuro, naranja solo como acento, negro y gris claro. | Marca USMP Virtual | Es la paleta de los recursos del diseñador (12/12), la misma que siguen la app y el panel. |
+| Toda la página | Contraste AA: blanco sobre rojo 6,4:1 y naranja sobre negro 6:1. El blanco sobre naranja va solo en letra grande y negrita (3,5:1, lo que pide AA para letra grande). Foco visible en naranja, y en blanco sobre el rojo y el negro. | Accesibilidad | Se lee bien y se puede recorrer con el teclado. |
+| Toda la página | Pensada primero para el celular (probada a 360 px), con el texto en un ancho de hasta 44rem en escritorio. Las listas sin viñetas se siguen anunciando como listas. | Mobile first y accesibilidad | El enlace circula por WhatsApp y por correo, que se abren sobre todo en el celular. |
+
 ## Declaración jurada en PDF (H16)
 
 El egresado la descarga y queda guardada junto con su documento de identidad. Joel (24/12)
