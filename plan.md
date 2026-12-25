@@ -2467,6 +2467,33 @@ el aviso de "procesando" están abiertos (hoy Tab llega a los botones de atrás)
 URL_DEL_PANEL_DE_PAGOS empiece con https:// (la configura el dueño de la app; hoy se escapa
 pero no se revisa el esquema).
 
+## Historia actual: H19 La landing con los principios de diseño (Joel, 24/12)
+
+Como Joel, quiero que la landing siga los mismos principios de diseño que la app y el panel,
+y que docs/principios-ux.md lo explique, para que todo el sitio se pueda defender con
+principios con nombre.
+
+Criterios de aceptación:
+- Dado que el egresado pulsa "Inscríbete", cuando la app tarda unos segundos en abrir,
+  entonces el botón dice "Abriendo la inscripción…" con una ruedita, como el aviso de
+  "procesando" de la app (Nielsen 1).
+- Dado que vuelve atrás a la landing, entonces el botón vuelve a decir "Inscríbete".
+- Dado el botón blanco de la portada, cuando pasa el ratón encima, entonces cambia de color
+  como los demás botones (Nielsen 4).
+- docs/principios-ux.md tiene la sección de la landing.
+
+Revisión del 24/12 contra la guía de diseño: ya se cumplían la marca (Poppins, paleta, logo),
+Fitts (botones de 52 px, a todo el ancho en el celular), el contraste AA, el foco visible,
+los estados (fechas de respaldo y "Pronto anunciaremos las nuevas fechas") y Jakob
+(preguntas plegables, WhatsApp flotante). No cambia ningún texto ni imagen aprobados.
+
+- [ ] al pulsar "Inscríbete", el botón dice "Abriendo la inscripción…" con una ruedita que gira
+- [ ] si abre "Inscríbete" en otra pestaña (Ctrl, Cmd o la rueda del ratón), el botón no cambia
+- [ ] al volver atrás a la landing, los botones vuelven a decir "Inscríbete"
+- [ ] con "menos movimiento" en el equipo, la ruedita del botón queda quieta
+- [ ] el botón blanco de la portada cambia de color al pasar el ratón, como los demás
+- [ ] (estructural) docs/principios-ux.md con la sección de la landing
+
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y
   `src/confirmar-datos/`, pasó a `src/hojas/`.
