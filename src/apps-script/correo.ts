@@ -41,19 +41,21 @@ export function sinDirecciones(texto: string): string {
   return texto.replace(DIRECCION_DE_CORREO, '[correo]')
 }
 
-// El logo, o null si falta la propiedad o no se puede leer de Drive (y lo registra): el
-// correo sale igual, sin el logo.
-function leerElLogo(): GoogleAppsScript.Base.Blob | null {
+// El logo, o null si falta la propiedad o no se puede leer de Drive (y lo registra): lo
+// que lo lleva (el correo, la DJ) sale igual, sin el logo.
+export function leerElLogo(queSaleSinLogo = 'el correo'): GoogleAppsScript.Base.Blob | null {
   const idDelLogo = PropertiesService.getScriptProperties().getProperty(PROPIEDAD_ID_LOGO_CORREO)
   if (!idDelLogo) {
-    console.warn(`Falta la propiedad del script ${PROPIEDAD_ID_LOGO_CORREO}: el correo salió sin el logo.`)
+    console.warn(
+      `Falta la propiedad del script ${PROPIEDAD_ID_LOGO_CORREO}: ${queSaleSinLogo} salió sin el logo.`,
+    )
     return null
   }
   try {
     return DriveApp.getFileById(idDelLogo).getBlob()
   } catch (error) {
     console.error(
-      `No se pudo leer el logo de la propiedad ${PROPIEDAD_ID_LOGO_CORREO}: el correo salió sin el logo.`,
+      `No se pudo leer el logo de la propiedad ${PROPIEDAD_ID_LOGO_CORREO}: ${queSaleSinLogo} salió sin el logo.`,
       String(error),
     )
     return null

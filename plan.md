@@ -1334,6 +1334,64 @@ Demostración: en la copia de prueba, subir un documento ficticio en PDF de dos 
 una firma, descargar la DJ y ver en Drive el PDF con la DJ en la hoja 1 y las dos caras en
 la hoja 2; luego repetir con una foto del documento.
 
+## Historia actual: H16 Mi DJ en PDF en una sola hoja, con el aspecto de los anexos
+
+Como egresado, quiero que mi DJ en PDF se vea como los formatos de USMP Virtual y quepa en
+una hoja con mi firma, para presentarla sin que la firma quede sola en otra página.
+
+Pedido de Joel tras la prueba completa (24/12): misma estructura visual que los anexos del
+documento del taller (logo de USMP Virtual, Poppins, mismo orden de párrafos), todo en una
+sola hoja con la firma; se puede reducir la letra. Es el Anexo 3 (DJ de participación); el
+Anexo 2 es la renuncia a la coautoría (lectura de trabajo, por confirmar con Joel). Se
+conservan el texto y las correcciones ya decididas, sin huella (Joel, 14/12).
+
+Criterios de aceptación:
+- Dado que descargo mi DJ, entonces lleva el logo de USMP Virtual arriba a la derecha y el
+  título centrado, como los anexos.
+- Los datos van en líneas, en el orden del Anexo 3: nombre, documento, maestría, correo y
+  teléfono ("Dirección" es el correo, Joel 13/12).
+- Todo cabe en una hoja con la firma: letra más pequeña y la firma dentro de un recuadro
+  fijo, sin deformarla.
+- La letra es Poppins, la del proyecto. El PDF lo arma el convertidor de Apps Script: si no
+  acepta la letra incrustada, sale en Arial, la del anexo oficial.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+- [x] la DJ para imprimir lleva el logo arriba a la derecha, como imagen dentro del
+      documento
+- [x] sin logo, la DJ se arma igual, sin imagen de logo (la cubre la prueba de los
+      caracteres especiales, que exige una sola imagen sin logo: falló con el logo vacío)
+- [x] descargarDeclaracion pone en la DJ el logo de la propiedad ID_LOGO_CORREO
+- [x] sin la propiedad ID_LOGO_CORREO, descargarDeclaracion arma la DJ sin logo y lo
+      registra sin datos personales (lo cubren las dos pruebas del logo del T1: al confirmar
+      también se arma la DJ, y ahora registran "la DJ salió sin el logo")
+- [x] el título va centrado y en mayúsculas, como en el anexo
+- [x] los datos del egresado van en líneas, en el orden del Anexo 3
+- [x] "Atentamente," va a la izquierda y el lugar y la fecha a la derecha, en la misma línea
+- [x] lee el ancho y el alto de una firma PNG o JPG
+- [x] achica la firma para que entre en un recuadro de 200 × 70 píxeles sin deformarla
+- [x] sin medidas (un archivo que no se pudo leer), la firma va con el ancho del recuadro
+- [x] descargarDeclaracion pone la firma de la DJ con su medida en el recuadro
+- [x] la DJ usa la letra Poppins incrustada, con Arial de respaldo, en tamaño pequeño
+- [x] el logo de la DJ va a 150 píxeles de ancho, para no ocupar la hoja
+- [x] el empaquetado lleva la letra Poppins a la DJ que se descarga
+- [x] los cinco datos del egresado van juntos, con menos espacio entre sí que los párrafos del Anexo 3 (ley de proximidad)
+- [x] la DJ cabe en una hoja aun si el conversor deja márgenes de una pulgada: letra de 8,5 puntos
+      (probado en Chromium; falta verlo en la copia de prueba)
+
+Lo que pidieron las revisiones (revisor-codigo y revisor-seguridad, 24/12):
+- [x] un archivo que no es PNG ni JPG no tiene medidas
+- [x] un PNG cortado antes de sus medidas no tiene medidas
+- [x] un JPG con tablas antes del cuadro lee las medidas del cuadro
+- [x] un JPG cortado o sin cuadro no tiene medidas
+- [x] una imagen que dice medir 0 píxeles de ancho o de alto no tiene medidas
+- [x] lee si una foto JPG de celular está girada (orientación EXIF de 5 a 8)
+- [x] una firma girada va solo con un ancho que entra en el recuadro de pie o acostada,
+      porque no se sabe si el conversor la endereza
+
+Demostración: armar en esta computadora la DJ de una egresada ficticia con una firma alta
+(foto vertical) y comprobar que el PDF tiene una sola hoja; luego, en la copia de prueba,
+descargar la DJ y verla en una hoja.
+
 ## Arreglo actual: guardar los documentos como texto (prueba completa del 24/12)
 
 En la prueba completa, el documento 00000001 quedó como el número 1 en "Datos
@@ -2300,6 +2358,14 @@ Pruebas:
 - (H11, revisión, comentario ya corregido) La regla "empieza con letra o número" del texto
   de "Otro" no evita fórmulas (la hoja guarda `otro: ...`) y rechaza textos como "¿Monto…?":
   preguntar a Joel si se quita.
+- (H16, revisión) `leerElLogo` ya sirve a los correos y a la DJ pero sigue en `correo.ts`:
+  moverlo a `compartido.ts`.
+- (H16, revisión de seguridad) El logo de `ID_LOGO_CORREO` se incrusta sin revisar que sea
+  PNG o JPG ni su peso: si la propiedad apuntara por error a otro archivo, iría en cada DJ
+  y en cada correo. Revisarlo como `revisarArchivo`, con un peso máximo; si no cumple,
+  sale sin logo y se registra el motivo.
+- (H16, revisión) Un JPG con bytes de relleno 0xFF entre marcas (los permite la norma) no
+  da medidas y la firma va con el ancho del recuadro: inofensivo, y raro en fotos.
 
 ## Preguntas abiertas para el cliente
 

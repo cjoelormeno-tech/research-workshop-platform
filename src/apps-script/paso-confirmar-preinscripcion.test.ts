@@ -283,8 +283,10 @@ test('sin la propiedad ID_LOGO_CORREO, el correo T1 sale sin logo y lo registra'
     correo.body.endsWith('Atentamente,\nTaller Trabajo de Investigación – USMP Virtual'),
     correo.body,
   )
-  // Uno por cada correo: el T1 y el aviso a Pagos.
+  // Uno por la DJ que se guarda al confirmar (H16: lleva el logo) y uno por cada correo: el
+  // T1 y el aviso a Pagos.
   assert.deepEqual(google.avisos, [
+    'Falta la propiedad del script ID_LOGO_CORREO: la DJ salió sin el logo.',
     'Falta la propiedad del script ID_LOGO_CORREO: el correo salió sin el logo.',
     'Falta la propiedad del script ID_LOGO_CORREO: el correo salió sin el logo.',
   ])
@@ -303,7 +305,9 @@ test('si el logo no se puede leer de Drive, el correo sale sin logo y lo registr
   assert.ok(correo.htmlBody.trimEnd().endsWith('<p>Atentamente,</p>'), correo.htmlBody)
   assert.equal(correo.inlineImages, undefined)
   assert.equal(google.correosEnviados.length, 2)
+  // La DJ que se guarda al confirmar (H16) también sale sin el logo.
   assert.deepEqual(google.errores, [
+    'No se pudo leer el logo de la propiedad ID_LOGO_CORREO: la DJ salió sin el logo. Error: No se encontró el archivo.',
     'No se pudo leer el logo de la propiedad ID_LOGO_CORREO: el correo salió sin el logo. Error: No se encontró el archivo.',
     'No se pudo leer el logo de la propiedad ID_LOGO_CORREO: el correo salió sin el logo. Error: No se encontró el archivo.',
   ])
