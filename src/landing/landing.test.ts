@@ -564,7 +564,15 @@ test('al pulsar "Inscríbete", el botón dice "Abriendo la inscripción…" con 
   // La app de Apps Script puede tardar unos segundos en abrir: así no parece que no pasó nada.
   assert.equal(textoLimpio(dePortada), 'Abriendo la inscripción…')
   assert.ok(dePortada.classList.contains('abriendo'), 'falta la clase que muestra la ruedita')
-  assert.match(reglaDeEstilo(documento, '.boton.abriendo::before')?.style.animation ?? '', /girar/)
+  // La ruedita se dibuja (sin content no aparece) y gira (sin @keyframes no se mueve).
+  const ruedita = reglaDeEstilo(documento, '.boton.abriendo::before')
+  assert.ok(ruedita?.style.content, 'la ruedita no se dibuja: falta content')
+  assert.match(ruedita?.style.animation ?? '', /girar/)
+  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
+  const giro = reglas.find(
+    (regla) => 'name' in regla && (regla as CSSKeyframesRule).name === 'girar',
+  )
+  assert.ok(giro, 'falta @keyframes girar: la ruedita no gira')
 })
 
 test('si abre "Inscríbete" en otra pestaña o ventana, o lo descarga (Ctrl, Cmd, Mayús, Alt o la rueda del ratón), el botón no cambia', async () => {
