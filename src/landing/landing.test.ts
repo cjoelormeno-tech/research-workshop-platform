@@ -531,6 +531,45 @@ test('repite el botón "Inscríbete" en la sección "Inscríbete en línea", par
   assert.deepEqual(enlaces, ['Inscríbete'])
 })
 
+// Los botones "Inscríbete" de la página preparada, por su dirección: su texto cambia al pulsarlos.
+function botonesInscribete(documento: Document): HTMLAnchorElement[] {
+  return [...documento.querySelectorAll<HTMLAnchorElement>(`a[href="${DIRECCION_DE_APP_DE_PRUEBA}"]`)]
+}
+
+// Pulsa el botón como lo haría la persona, pero sin salir de la página (jsdom no navega).
+function pulsar(boton: HTMLAnchorElement, teclas: MouseEventInit = {}): void {
+  const ventana = boton.ownerDocument.defaultView
+  assert.ok(ventana)
+  ventana.addEventListener('click', (evento) => evento.preventDefault(), { once: true })
+  boton.dispatchEvent(
+    new ventana.MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...teclas }),
+  )
+}
+
+// La regla de la hoja de estilos con ese selector, para lo que jsdom no calcula (::before).
+function reglaDeEstilo(documento: Document, selector: string): CSSStyleRule | undefined {
+  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
+  return reglas.find(
+    (regla): regla is CSSStyleRule => 'selectorText' in regla && regla.selectorText === selector,
+  )
+}
+
+test('al pulsar "Inscríbete", el botón dice "Abriendo la inscripción…" con una ruedita que gira', async () => {
+  const documento = await abrirLandingConLaApp(async () => ({
+    ok: true,
+    json: async () => FECHAS_DE_OTRA_CONVOCATORIA,
+  }))
+  const [dePortada] = botonesInscribete(documento)
+  assert.ok(dePortada, 'la landing no tiene un botón "Inscríbete"')
+
+  pulsar(dePortada)
+
+  // La app de Apps Script puede tardar unos segundos en abrir: así no parece que no pasó nada.
+  assert.equal(textoLimpio(dePortada), 'Abriendo la inscripción…')
+  assert.ok(dePortada.classList.contains('abriendo'), 'falta la clase que muestra la ruedita')
+  assert.match(reglaDeEstilo(documento, '.boton.abriendo::before')?.style.animation ?? '', /girar/)
+})
+
 test('explica que el recibo llega por correo después de confirmar la preinscripción y que el pago vence el 03/02/2027', () => {
   const documento = abrirLanding()
 

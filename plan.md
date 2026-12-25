@@ -2487,7 +2487,7 @@ Fitts (botones de 52 px, a todo el ancho en el celular), el contraste AA, el foc
 los estados (fechas de respaldo y "Pronto anunciaremos las nuevas fechas") y Jakob
 (preguntas plegables, WhatsApp flotante). No cambia ningún texto ni imagen aprobados.
 
-- [ ] al pulsar "Inscríbete", el botón dice "Abriendo la inscripción…" con una ruedita que gira
+- [x] al pulsar "Inscríbete", el botón dice "Abriendo la inscripción…" con una ruedita que gira
 - [ ] si abre "Inscríbete" en otra pestaña (Ctrl, Cmd o la rueda del ratón), el botón no cambia
 - [ ] al volver atrás a la landing, los botones vuelven a decir "Inscríbete"
 - [ ] con "menos movimiento" en el equipo, la ruedita del botón queda quieta

@@ -165,6 +165,28 @@
         color: var(--rojo);
         background: #ffffff;
       }
+      /* Al pulsar "Inscríbete", una ruedita del color del texto mientras abre la app, como el
+         aviso de "procesando" de la app (H19, Nielsen 1). */
+      .boton.abriendo {
+        cursor: progress;
+      }
+      .boton.abriendo::before {
+        content: '';
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        margin-right: 0.5em;
+        vertical-align: -0.15em;
+        border: 0.15em solid currentColor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        animation: girar 0.8s linear infinite;
+      }
+      @keyframes girar {
+        to {
+          transform: rotate(360deg);
+        }
+      }
 
       /* Franja negra de datos clave */
       .franja {
@@ -870,6 +892,18 @@
           parte.hidden = !seVe
         })
       }
+
+      // Al pulsar "Inscríbete", el botón avisa que está abriendo la inscripción: la app de
+      // Apps Script puede tardar unos segundos en abrir (H19, Nielsen 1).
+      var botonesInscribete = Array.prototype.slice.call(
+        document.querySelectorAll('a[href="{{DIRECCION_DE_LA_APP}}"]'),
+      )
+      botonesInscribete.forEach(function (boton) {
+        boton.addEventListener('click', function () {
+          boton.classList.add('abriendo')
+          boton.textContent = 'Abriendo la inscripción…'
+        })
+      })
     </script>
   </body>
 </html>
