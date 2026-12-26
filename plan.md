@@ -2179,6 +2179,26 @@ Pruebas:
 - [x] una fila vaciada a mano no cuenta como fecha dañada
 - [x] sin celular, el resumen lo dice en lugar de dejar el dato vacío
 
+Pruebas que pidieron las revisiones de código y de seguridad (26/12, sin críticos):
+- [x] si tras una captura no válida Pagos emitió otro recibo, se quedó en pagarlo desde el
+      recibo nuevo
+- [ ] si Sheets rechaza la fila del ingreso al aplicarla, el egresado entra igual
+- [ ] si el egresado vuelve a entrar el mismo día, no se anota otra vez
+- [ ] sale un solo resumen por día, aunque alguien llame a la función varias veces (cambia la
+      prueba del candado: si otra ejecución ya lo envió, esta no envía nada)
+- [ ] a quien ya se avisó no se le busca en BD_Egresados
+- [ ] el error que ve quien llama a la función no dice nada de las hojas (cambian los mensajes
+      que esperaban las pruebas de fallas)
+- [ ] si tampoco se puede borrar lo anotado, lo registra para borrarlo a mano
+- [ ] (respaldo) si falla la segunda fila, borra la primera y no envía
+- [ ] un correo mal escrito en "Asesores de ventas" no detiene a los demás asesores, se
+      registra su fila y termina con error
+- [ ] con las inscripciones abiertas, si BD_Calendario no tiene la convocatoria, termina con
+      error
+- [ ] una preinscripción con la fecha vacía cuenta como preinscripción
+- [ ] el correo pide confirmar con quién se habla antes de tratar pagos o deudas, y no
+      reenviar la lista
+
 Antes de publicar (no entra en esta historia):
 - Crear en BD_Inscripciones las pestañas "Ingresos" (ID y Fecha) y "Abandonos avisados" (ID,
   Paso y Fecha), con ID en "Texto sin formato", y protegerlas para que solo las edite la

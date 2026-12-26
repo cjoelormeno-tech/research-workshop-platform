@@ -41,7 +41,11 @@ export function dondeSeQuedo({
   // La app no deja entrar a quien tiene deuda: ese es su paso, haya llegado hasta donde haya
   // llegado.
   if (deuda) return { paso: 'Regularizar su deuda con la USMP', desde: deuda }
-  if (rechazo) return { paso: 'Subir otra captura de su pago', desde: rechazo }
+  // Pagos puede reemplazar el recibo tras una captura no válida: ahí vuelve a empezar el pago.
+  const tieneReciboNuevo = recibo && rechazo && recibo > rechazo
+  if (rechazo && !tieneReciboNuevo) {
+    return { paso: 'Subir otra captura de su pago', desde: rechazo }
+  }
   if (recibo) return { paso: 'Pagar y subir su comprobante', desde: recibo }
   if (estaPreinscrito) return undefined
   if (documentoDeIdentidad && firma) {

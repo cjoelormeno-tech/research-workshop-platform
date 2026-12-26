@@ -62,6 +62,13 @@ test('quien tiene una captura no válida y no subió otra se quedó ahí desde q
   })
 })
 
+test('si tras una captura no válida Pagos emitió otro recibo, se quedó en pagarlo desde el recibo nuevo', () => {
+  assert.deepEqual(dondeSeQuedo({ ...PREINSCRITO, rechazo: MARTES, recibo: MIERCOLES }), {
+    paso: 'Pagar y subir su comprobante',
+    desde: MIERCOLES,
+  })
+})
+
 test('quien tiene deuda se quedó ahí desde que Pagos la marcó, con o sin preinscripción', () => {
   // La app no deja entrar a quien tiene deuda: ese es su paso aunque ya tuviera recibo.
   const pendiente = { paso: 'Regularizar su deuda con la USMP', desde: MIERCOLES }
