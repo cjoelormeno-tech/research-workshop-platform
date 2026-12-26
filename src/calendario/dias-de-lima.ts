@@ -15,6 +15,12 @@ export function diaYMes(fecha: Date): string {
   return `${dia}/${mes}`
 }
 
+// La hora en Lima, de 0 a 23.
+export function horaDeLima(fecha: Date): number {
+  const hora = { timeZone: ZONA_HORARIA_DE_LIMA, hour: 'numeric', hourCycle: 'h23' } as const
+  return Number(new Intl.DateTimeFormat('en-US', hora).format(fecha))
+}
+
 // Los días desde el 1/1/1970, contados por la fecha que se ve en Lima.
 function numeroDeDia(fecha: Date): number {
   const { anio, mes, dia } = diaEnLaZona(fecha, ZONA_HORARIA_DE_LIMA)

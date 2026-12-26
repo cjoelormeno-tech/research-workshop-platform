@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { FILAS_DE_PRUEBA_BD_CALENDARIO, googleEnMemoria } from '../test/dobles-de-google.ts'
 import { googleConTresPreinscritos } from '../test/panel-de-pagos.ts'
 import { cargarPaquete } from '../test/paquete.ts'
 
@@ -23,6 +24,15 @@ function googleConTresRecibos() {
     reciboDe('00000002'),
     reciboDe('00000001', '2026-12-22T17:00:00Z'),
   )
+  return google
+}
+
+// Una egresada preinscrita y con recibo, y BD_Calendario solo con sus títulos.
+function googleEnMemoriaSinConvocatorias() {
+  const google = googleEnMemoria(undefined, undefined, FILAS_DE_PRUEBA_BD_CALENDARIO.slice(0, 1))
+  google.propiedades.setProperty('URL_DE_LA_APP', 'https://example.com/inscripcion')
+  google.filasDePreinscripciones.push(['00000000', new Date('2026-12-21T15:00:00Z'), 'Boleta', '', '', ''])
+  google.filasDeRecibos.push(reciboDe('00000000'))
   return google
 }
 
@@ -152,6 +162,69 @@ test('si a "Recordatorios" le falta una columna, no envía ningún correo', asyn
     assert.throws(() => contexto.enviarRecordatorios(), { message: new RegExp(`le falta la columna "${falta}"`) })
     assert.deepEqual(google.correosEnviados, [], falta)
   }
+})
+
+test('si el egresado sube su comprobante mientras salen los demás, o ya le llegó de otra ejecución, no recibe el suyo', async () => {
+  const google = googleConTresRecibos()
+  const { candado, filasDeComprobantesDePago, filasDeRecordatorios } = google
+  const { waitLock } = candado
+  const manana = enLaManana('2026-12-28')
+  // Las dos cosas pasan mientras la app espera el candado del primer correo (00000001).
+  candado.waitLock = (espera: number) => {
+    candado.waitLock = waitLock
+    filasDeComprobantesDePago.push(['00000002', 'B001-00000002', 'id-de-una-captura', manana])
+    filasDeRecordatorios.push(['00000000', 'T2.1', manana])
+    waitLock(espera)
+  }
+  const contexto = await cargarPaquete(google.globales, manana)
+
+  contexto.enviarRecordatorios()
+
+  assert.equal(google.correosEnviados.length, 1)
+  assert.ok(google.correosEnviados[0]?.body.includes('Egresado Uno'), google.correosEnviados[0]?.body)
+  assert.equal(candado.tomado, false, 'suelta el candado al terminar')
+})
+
+test('antes de las 8 a. m. de Lima no envía nada, aunque alguien llame a la función', async () => {
+  // El navegador puede llamar a cualquier función visible de Apps Script (google.script.run).
+  const google = googleConTresRecibos()
+
+  for (const hora of ['00:05', '07:59']) {
+    const contexto = await cargarPaquete(google.globales, new Date(`2026-12-28T${hora}:00-05:00`))
+    contexto.enviarRecordatorios()
+    assert.deepEqual(google.correosEnviados, [], hora)
+  }
+
+  const alAbrir = await cargarPaquete(google.globales, new Date('2026-12-28T08:00:00-05:00'))
+  alAbrir.enviarRecordatorios()
+  assert.equal(google.correosEnviados.length, 3)
+})
+
+test('una preinscripción o un recibo con la fecha dañada no detiene los demás, y lo registra', async () => {
+  const google = googleConTresRecibos()
+  // 00000001 es la primera fila de "Preinscripciones"; el recibo de 00000000, el primero.
+  google.filasDePreinscripciones[1] = ['00000001', '', 'Boleta', '', '', '']
+  google.filasDeRecibos[1] = ['00000000', 'B001-00000000', 'id-del-recibo', 'ayer', 'pagos@example.com']
+  const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
+
+  contexto.enviarRecordatorios()
+
+  assert.equal(google.correosEnviados.length, 1)
+  assert.equal(google.filasDeRecordatorios.at(-1)?.[0], '00000002')
+  assert.equal(google.errores.length, 2)
+  for (const error of google.errores) assert.match(error, /^No se pudo enviar un recordatorio de pago\./)
+})
+
+test('si BD_Calendario ya no tiene la convocatoria de una preinscripción, lo registra', async () => {
+  const google = googleEnMemoriaSinConvocatorias()
+  const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
+
+  contexto.enviarRecordatorios()
+
+  assert.deepEqual(google.correosEnviados, [])
+  assert.deepEqual(google.errores, [
+    'No se pudo enviar un recordatorio de pago. Error: No hay una convocatoria en BD_Calendario para esa preinscripción.',
+  ])
 })
 
 test('no envía a quien ya subió su comprobante: en revisión, no válido o ya inscrito', async () => {

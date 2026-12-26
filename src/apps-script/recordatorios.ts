@@ -1,6 +1,8 @@
 // H12: los recordatorios de pago. Los llama cada mañana un activador diario de Apps Script.
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
+import { horaDeLima } from '../calendario/dias-de-lima.ts'
 import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
+import type { Correo } from '../correos/correo.ts'
 import { documentosConComprobante } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
@@ -17,42 +19,75 @@ import {
   abrirRecibos,
   abrirRecordatorios,
   agregarFilaComoTexto,
+  conElCandado,
   egresadoAlDia,
   propiedadObligatoria,
 } from './compartido.ts'
 import { enviarCorreo, sinDirecciones } from './correo.ts'
 import { PROPIEDAD_URL_DE_LA_APP } from './paso-panel-de-pagos.ts'
 
+type Pestana = GoogleAppsScript.Spreadsheet.Sheet
+
+// Los recordatorios salen entre las 8 y las 9 de la mañana, hora de Lima.
+const HORA_DE_INICIO = 8
+
+// Apps Script deja que el navegador llame a cualquier función visible, y Google no documenta
+// que un activador pueda llamar a una que no lo es. Por eso no recibe ni devuelve nada, y
+// antes de las 8 no hace nada: quien la llame por su cuenta solo adelanta unos minutos los
+// correos que iban a salir esa misma mañana.
 export function enviarRecordatorios(): void {
   const ahora = new Date()
+  if (horaDeLima(ahora) < HORA_DE_INICIO) return
   const propiedades = PropertiesService.getScriptProperties()
   const urlDeLaApp = propiedadObligatoria(propiedades, PROPIEDAD_URL_DE_LA_APP)
   const { convocatorias, zonaHoraria } = leerBdCalendario()
   const recibos = recibosVigentes(abrirRecibos(propiedades))
-  // Quien subió una captura no válida ya recibió el correo B4, con el motivo (H11).
-  const conComprobante = documentosConComprobante(abrirComprobantesDePago(propiedades))
+  const comprobantes = abrirComprobantesDePago(propiedades)
   const recordatorios = abrirRecordatorios(propiedades)
-  const conRecordatorio = documentosConRecordatorio(recordatorios)
+  const sinPendiente = yaNoLoNecesitan(comprobantes, recordatorios)
   for (const { documento, fecha } of leerPreinscripciones(abrirPreinscripciones(propiedades))) {
-    if (conComprobante.has(documento) || conRecordatorio.has(documento)) continue
-    // La de su preinscripción: cuando cierra, sus egresados ya no reciben recordatorios.
-    const convocatoria = convocatoriaVigente(convocatorias, fecha)
     const recibo = recibos.get(documento)
-    if (!recibo || !convocatoria) continue
-    const { cierreDeInscripciones } = convocatoria
-    const fechasDelEgresado = { preinscritoEl: fecha, reciboEl: recibo.fecha, cierreDeInscripciones }
-    if (!tocaElPrimerRecordatorio(fechasDelEgresado, ahora)) continue
-    const fechas = convocatoriaEnPalabras(convocatoria, zonaHoraria)
-    // El correo sale antes de anotarlo: si falla, se intenta la mañana siguiente, y los demás
-    // salen igual.
+    if (!recibo || sinPendiente.has(documento)) continue
+    // Si uno falla, se intenta la mañana siguiente, y los demás salen igual.
     try {
-      enviarCorreo(
-        correoDelPrimerRecordatorio(egresadoAlDia(propiedades, documento), fechas, urlDeLaApp),
-      )
-      const [titulos = []] = recordatorios.getDataRange().getValues()
-      agregarFilaComoTexto(recordatorios, filaDelPrimerRecordatorio(titulos, documento, ahora))
+      // La de su preinscripción: cuando cierra, sus egresados ya no reciben recordatorios.
+      const convocatoria = convocatoriaVigente(convocatorias, fecha)
+      if (!convocatoria) throw new Error('No hay una convocatoria en BD_Calendario para esa preinscripción.')
+      const { cierreDeInscripciones } = convocatoria
+      const fechasDelEgresado = { preinscritoEl: fecha, reciboEl: recibo.fecha, cierreDeInscripciones }
+      if (!tocaElPrimerRecordatorio(fechasDelEgresado, ahora)) continue
+      const fechas = convocatoriaEnPalabras(convocatoria, zonaHoraria)
+      const egresado = egresadoAlDia(propiedades, documento)
+      const correo = correoDelPrimerRecordatorio(egresado, fechas, urlDeLaApp)
+      // Un candado por correo: quien usa la app a esa hora no espera a que salgan todos.
+      conElCandado(() => enviarYAnotar(comprobantes, recordatorios, documento, correo, ahora))
     } catch (error) {
       console.error('No se pudo enviar un recordatorio de pago.', sinDirecciones(String(error)))
     }
   }
+}
+
+// Con el candado puesto: vuelve a revisar que haga falta, porque mientras salían los demás
+// el egresado pudo subir su comprobante. El correo sale antes de anotarlo: si falla, no
+// queda como enviado.
+function enviarYAnotar(
+  comprobantes: Pestana,
+  recordatorios: Pestana,
+  documento: string,
+  correo: Correo,
+  ahora: Date,
+): void {
+  if (yaNoLoNecesitan(comprobantes, recordatorios).has(documento)) return
+  enviarCorreo(correo)
+  const [titulos = []] = recordatorios.getDataRange().getValues()
+  agregarFilaComoTexto(recordatorios, filaDelPrimerRecordatorio(titulos, documento, ahora))
+}
+
+// Quienes ya subieron su comprobante o ya recibieron el recordatorio. Quien subió una
+// captura no válida tampoco lo necesita: ya recibió el correo B4, con el motivo (H11).
+function yaNoLoNecesitan(comprobantes: Pestana, recordatorios: Pestana): Set<string> {
+  return new Set([
+    ...documentosConComprobante(comprobantes),
+    ...documentosConRecordatorio(recordatorios),
+  ])
 }

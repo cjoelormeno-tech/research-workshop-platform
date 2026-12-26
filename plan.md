@@ -2134,9 +2134,11 @@ Pruebas:
 - [x] no envía a quien se preinscribió en una convocatoria que ya cerró
 - [x] si un correo falla, no lo anota, lo registra sin datos personales y los demás salen
 - [x] si a "Recordatorios" le falta una columna, no envía ningún correo
-- [ ] si el egresado sube su comprobante mientras salen los demás, ya no recibe el suyo
-      (candado)
-- [ ] antes de las 8 a. m. de Lima no envía nada, aunque alguien llame a la función
+- [x] si el egresado sube su comprobante mientras salen los demás, ya no recibe el suyo
+      (candado); tampoco si ya le llegó de otra ejecución
+- [x] antes de las 8 a. m. de Lima no envía nada, aunque alguien llame a la función
+- [x] una preinscripción o un recibo con la fecha dañada no detiene los demás, y lo registra
+- [x] si BD_Calendario ya no tiene la convocatoria de una preinscripción, lo registra
 
 Antes de publicar (no entra en esta historia):
 - Crear en BD_Inscripciones la pestaña "Recordatorios" con las columnas ID, Recordatorio y
