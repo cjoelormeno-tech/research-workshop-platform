@@ -9,7 +9,7 @@ import { DECLARACIONES_DEL_ANEXO_3 } from '../declaracion-jurada/anexo-3.ts'
 import { cargarPaquete } from '../test/paquete.ts'
 import { empaquetar, escribirPaquete } from './empaquetar.ts'
 
-test('el paquete para Apps Script solo deja al navegador llamar a doGet, los pasos del egresado (de ingresarALaApp a cerrarSesion) y los del panel de pagos', async () => {
+test('el paquete para Apps Script solo deja a la vista doGet, los pasos del egresado (de ingresarALaApp a cerrarSesion), los del panel de pagos y lo que llama el activador diario (enviarRecordatorios)', async () => {
   const contexto = await cargarPaquete()
 
   const funcionesVisibles = Object.keys(contexto).filter(
@@ -24,6 +24,7 @@ test('el paquete para Apps Script solo deja al navegador llamar a doGet, los pas
     'confirmarPreinscripcion',
     'descargarDeclaracion',
     'doGet',
+    'enviarRecordatorios',
     'ingresarALaApp',
     'marcarComprobanteNoValido',
     'marcarComprobanteValido',

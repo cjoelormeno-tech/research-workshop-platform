@@ -2121,10 +2121,12 @@ Pruebas:
 - [x] si el recibo llegó al tercer día o después, toca a los 3 días del recibo
 - [x] el 25/12 y el 01/01 no toca: toca al día siguiente
 - [x] no toca desde el día antes del cierre (02/02/2027)
-- [ ] el activador diario llama a `enviarRecordatorios`, que envía T2.1 (borrador B6) a
-      quien cumple 3 días de preinscrito, con recibo y sin comprobante
-- [ ] no envía nada si nadie cumple 3 días
-- [ ] no envía a quien no tiene recibo
+- [x] el activador diario llama a `enviarRecordatorios`, que envía T2.1 (borrador B6) a
+      quien cumple 3 días de preinscrito, con recibo y sin comprobante (cambia la prueba del
+      empaquetado que lista las funciones a la vista: ahora hay una más)
+- [x] no envía nada si nadie cumple 3 días
+- [x] no envía a quien no tiene recibo (la cubre la primera: 00000002 cumple 3 días, no
+      tiene recibo y no recibe nada)
 - [ ] no envía a quien ya subió comprobante (en revisión, no válido o ya inscrito)
 - [ ] anota cada envío en "Recordatorios" y no envía dos veces al mismo egresado
 - [ ] usa la fecha del recibo vigente si Pagos lo emitió después del tercer día
