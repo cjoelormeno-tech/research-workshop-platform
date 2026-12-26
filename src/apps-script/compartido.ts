@@ -24,6 +24,8 @@ export const PROPIEDAD_URL_DEL_PANEL_DE_PAGOS = 'URL_DEL_PANEL_DE_PAGOS'
 const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_ACCESOS = 'Accesos'
+// Quiénes reciben el resumen de abandonos (H13): la llena Joel en el mismo archivo (P37).
+const PESTANA_ASESORES_DE_VENTAS = 'Asesores de ventas'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
 // Una fila por ingreso de quien puede inscribirse y aún no se preinscribe (H13).
 const PESTANA_INGRESOS = 'Ingresos'
@@ -55,11 +57,22 @@ export function leerEgresadosAlDia(
 // El egresado de una sesión abierta, con sus datos al día. Si no está, la hoja cambió
 // después del ingreso: es un error de la hoja, no del egresado.
 export function egresadoAlDia(propiedades: Propiedades, documento: string): Egresado {
-  const egresado = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades)).find(
-    (candidato) => candidato.documento === documento,
+  return egresadoConDocumento(
+    leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades)),
+    documento,
   )
+}
+
+export function egresadoConDocumento(egresados: readonly Egresado[], documento: string): Egresado {
+  const egresado = egresados.find((candidato) => candidato.documento === documento)
   if (!egresado) throw new Error('No se encontró en BD_Egresados al egresado de la sesión.')
   return egresado
+}
+
+export function abrirAsesoresDeVentas(
+  propiedades: Propiedades,
+): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_EGRESADOS, PESTANA_ASESORES_DE_VENTAS)
 }
 
 // Los accesos a Canvas que sube Joel (H11). Con la pregunta 50 van en Egresados | USMP

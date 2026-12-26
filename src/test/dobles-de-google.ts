@@ -94,6 +94,9 @@ export const TITULOS_DE_ACCESOS = [
   'Contraseña',
 ]
 
+// La pestaña "Asesores de ventas" del archivo de BD_Egresados, que llena Joel (H13, P37).
+export const TITULOS_DE_ASESORES = ['Nombre', 'Correo institucional']
+
 // La pestaña "Deudas" de BD_Inscripciones: H2 lee ID y Deuda; H9b agrega una fila por marca.
 export const TITULOS_DE_DEUDAS = ['ID', 'Deuda', 'ID de la captura', 'Fecha', 'Cuenta']
 
@@ -452,8 +455,9 @@ export function googleEnMemoria(
   const filasDeRecibos: unknown[][] = [[...TITULOS_DE_RECIBOS]]
   const filasDeComprobantesDePago: unknown[][] = [[...TITULOS_DE_COMPROBANTES_DE_PAGO]]
   const filasDeValidacionesDePago: unknown[][] = [[...TITULOS_DE_VALIDACIONES_DE_PAGO]]
-  // La llena Joel a mano: la app solo la lee.
+  // Las llena Joel a mano: la app solo las lee.
   const filasDeAccesos: unknown[][] = [[...TITULOS_DE_ACCESOS]]
+  const filasDeAsesores: unknown[][] = [[...TITULOS_DE_ASESORES]]
   // Como en Apps Script, una fila agregada puede quedar sin aplicar a la hoja hasta un
   // SpreadsheetApp.flush. Al soltar el candado se anota cuántas quedaban sin aplicar.
   const hojaAlDia = { filasSinAplicar: 0 }
@@ -469,6 +473,7 @@ export function googleEnMemoria(
   }
   const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
+    [`${ID_DE_BD_EGRESADOS}/Asesores de ventas`]: hojaVigilada('Asesores de ventas', filasDeAsesores),
     [`${ID_DE_ACCESOS_A_CANVAS}/Accesos`]: hojaVigilada('Accesos', filasDeAccesos),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: {
       ...pestanaDeBdInscripciones('Deudas', filasDeDeudas),
@@ -560,6 +565,7 @@ export function googleEnMemoria(
     filasDeComprobantesDePago,
     filasDeValidacionesDePago,
     filasDeAccesos,
+    filasDeAsesores,
     filasDeDeudas,
     correosEnviados,
     cuentaQueEntra,
