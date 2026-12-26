@@ -1,5 +1,6 @@
 // H12: los recordatorios de pago. Los llama cada mañana un activador diario de Apps Script.
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
+import type { Convocatoria } from '../calendario/convocatoria-vigente.ts'
 import { horaDeLima } from '../calendario/dias-de-lima.ts'
 import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import type { Correo } from '../correos/correo.ts'
@@ -50,21 +51,29 @@ export function enviarRecordatorios(): void {
     if (!recibo || sinPendiente.has(documento)) continue
     // Si uno falla, se intenta la mañana siguiente, y los demás salen igual.
     try {
-      // La de su preinscripción: cuando cierra, sus egresados ya no reciben recordatorios.
-      const convocatoria = convocatoriaVigente(convocatorias, fecha)
-      if (!convocatoria) throw new Error('No hay una convocatoria en BD_Calendario para esa preinscripción.')
+      const convocatoria = convocatoriaDe(convocatorias, fecha)
       const { cierreDeInscripciones } = convocatoria
       const fechasDelEgresado = { preinscritoEl: fecha, reciboEl: recibo.fecha, cierreDeInscripciones }
       if (!tocaElPrimerRecordatorio(fechasDelEgresado, ahora)) continue
-      const fechas = convocatoriaEnPalabras(convocatoria, zonaHoraria)
-      const egresado = egresadoAlDia(propiedades, documento)
-      const correo = correoDelPrimerRecordatorio(egresado, fechas, urlDeLaApp)
+      const correo = correoDelPrimerRecordatorio(
+        egresadoAlDia(propiedades, documento),
+        convocatoriaEnPalabras(convocatoria, zonaHoraria),
+        urlDeLaApp,
+      )
       // Un candado por correo: quien usa la app a esa hora no espera a que salgan todos.
       conElCandado(() => enviarYAnotar(comprobantes, recordatorios, documento, correo, ahora))
     } catch (error) {
       console.error('No se pudo enviar un recordatorio de pago.', sinDirecciones(String(error)))
     }
   }
+}
+
+// La convocatoria en que se preinscribió, no la vigente: cuando cierra, sus egresados ya no
+// reciben recordatorios.
+function convocatoriaDe(convocatorias: readonly Convocatoria[], preinscritoEl: Date): Convocatoria {
+  const convocatoria = convocatoriaVigente(convocatorias, preinscritoEl)
+  if (!convocatoria) throw new Error('No hay una convocatoria en BD_Calendario para esa preinscripción.')
+  return convocatoria
 }
 
 // Con el candado puesto: vuelve a revisar que haga falta, porque mientras salían los demás
