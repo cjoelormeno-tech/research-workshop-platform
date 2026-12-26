@@ -20,7 +20,8 @@ import {
   egresadoConDocumento,
   leerEgresadosAlDia,
 } from './compartido.ts'
-import { enviarCorreo, sinDirecciones } from './correo.ts'
+import type { Propiedades } from './compartido.ts'
+import { enviarCorreo,sinDirecciones } from './correo.ts'
 import { leerRastros } from './rastros.ts'
 
 type Pestana = GoogleAppsScript.Spreadsheet.Sheet
@@ -60,21 +61,7 @@ function enviarElResumenDe(ahora: Date): void {
   const avisados = abrirAbandonosAvisados(propiedades)
   const pasosAvisados = leerPasosAvisados(avisados)
   if (yaSalioHoy(pasosAvisados, ahora)) return
-  const avisadosEnLaConvocatoria = pasosAvisados.filter(({ fecha }) => fecha >= inicio)
-  const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
-  const abandonos: Abandono[] = []
-  let sinRevisar = 0
-  for (const [documento, rastro] of leerRastros(propiedades, inicio)) {
-    try {
-      const pendiente = dondeSeQuedo(rastro)
-      if (!pendiente || yaSeAviso(avisadosEnLaConvocatoria, documento, pendiente)) continue
-      if (!esAbandono(pendiente, ahora)) continue
-      abandonos.push({ ...pendiente, egresado: egresadoConDocumento(egresados, documento) })
-    } catch (error) {
-      sinRevisar += 1
-      console.error('No se pudo revisar a un egresado para el resumen de abandonos.', String(error))
-    }
-  }
+  const { abandonos, sinRevisar } = buscarAbandonos(propiedades, pasosAvisados, inicio, ahora)
   const porCorregir = sinRevisar > 0 ? [`Egresados que no se pudieron revisar: ${sinRevisar}.`] : []
   if (abandonos.length > 0) {
     const { correos, filasMalEscritas } = leerAsesores(abrirAsesoresDeVentas(propiedades))
@@ -91,6 +78,31 @@ function enviarElResumenDe(ahora: Date): void {
     })
   }
   if (porCorregir.length > 0) throw new Error(porCorregir.join(' '))
+}
+
+// Los que aún no se avisan en esta convocatoria, y cuántos egresados no se pudieron revisar.
+function buscarAbandonos(
+  propiedades: Propiedades,
+  pasosAvisados: readonly PasoAvisado[],
+  inicio: Date,
+  ahora: Date,
+): { abandonos: Abandono[]; sinRevisar: number } {
+  const avisadosEnLaConvocatoria = pasosAvisados.filter(({ fecha }) => fecha >= inicio)
+  const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
+  const abandonos: Abandono[] = []
+  let sinRevisar = 0
+  for (const [documento, rastro] of leerRastros(propiedades, inicio)) {
+    try {
+      const pendiente = dondeSeQuedo(rastro)
+      if (!pendiente || yaSeAviso(avisadosEnLaConvocatoria, documento, pendiente)) continue
+      if (!esAbandono(pendiente, ahora)) continue
+      abandonos.push({ ...pendiente, egresado: egresadoConDocumento(egresados, documento) })
+    } catch (error) {
+      sinRevisar += 1
+      console.error('No se pudo revisar a un egresado para el resumen de abandonos.', String(error))
+    }
+  }
+  return { abandonos, sinRevisar }
 }
 
 // Un solo resumen por día, aunque llamen a la función varias veces en la mañana.
