@@ -94,6 +94,9 @@ export const TITULOS_DE_ACCESOS = [
   'Contraseña',
 ]
 
+// La pestaña "Abandonos avisados" de BD_Inscripciones (H13): una fila por egresado y paso.
+export const TITULOS_DE_ABANDONOS_AVISADOS = ['ID', 'Paso', 'Fecha']
+
 // La pestaña "Asesores de ventas" del archivo de BD_Egresados, que llena Joel (H13, P37).
 export const TITULOS_DE_ASESORES = ['Nombre', 'Correo institucional']
 
@@ -455,6 +458,7 @@ export function googleEnMemoria(
   const filasDeRecibos: unknown[][] = [[...TITULOS_DE_RECIBOS]]
   const filasDeComprobantesDePago: unknown[][] = [[...TITULOS_DE_COMPROBANTES_DE_PAGO]]
   const filasDeValidacionesDePago: unknown[][] = [[...TITULOS_DE_VALIDACIONES_DE_PAGO]]
+  const filasDeAbandonosAvisados: unknown[][] = [[...TITULOS_DE_ABANDONOS_AVISADOS]]
   // Las llena Joel a mano: la app solo las lee.
   const filasDeAccesos: unknown[][] = [[...TITULOS_DE_ACCESOS]]
   const filasDeAsesores: unknown[][] = [[...TITULOS_DE_ASESORES]]
@@ -511,6 +515,10 @@ export function googleEnMemoria(
       ...pestanaDeBdInscripciones('Validaciones de pago', filasDeValidacionesDePago),
       appendRow: agregarA(filasDeValidacionesDePago),
     },
+    [`${ID_DE_BD_INSCRIPCIONES}/Abandonos avisados`]: {
+      ...pestanaDeBdInscripciones('Abandonos avisados', filasDeAbandonosAvisados),
+      appendRow: agregarA(filasDeAbandonosAvisados),
+    },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',
       filasDeCalendario,
@@ -564,6 +572,7 @@ export function googleEnMemoria(
     filasDeRecibos,
     filasDeComprobantesDePago,
     filasDeValidacionesDePago,
+    filasDeAbandonosAvisados,
     filasDeAccesos,
     filasDeAsesores,
     filasDeDeudas,

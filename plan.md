@@ -2164,7 +2164,7 @@ Pruebas:
 - [x] no envía el resumen si nadie abandonó
 - [x] pone a cada egresado en su paso, según lo anotado en cada pestaña, incluido quien quedó
       detenido por deuda (sin monto ni captura)
-- [ ] no repite al mismo egresado por el mismo paso, y sí lo avisa si se queda en otro
+- [x] no repite al mismo egresado por el mismo paso, y sí lo avisa si se queda en otro
 - [ ] si repitió un paso al volver a entrar, cuenta desde la primera vez
 - [ ] no envía nada antes de la apertura ni después del cierre, ni cuenta lo de una
       convocatoria anterior

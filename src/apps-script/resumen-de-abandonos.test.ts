@@ -118,6 +118,32 @@ test('el resumen dice en qué paso se quedó cada egresado, según lo anotado en
   assert.equal(google.correosEnviados[0]?.attachments, undefined)
 })
 
+test('no repite al mismo egresado por el mismo paso, y sí lo avisa si se queda en otro', async () => {
+  const google = googleConAsesores()
+  google.filasDeIngresos.push(['00000000', LUNES])
+  const enviarEl = async (ahora: Date) =>
+    (await cargarPaquete(google.globales, ahora)).enviarResumenDeAbandonos()
+
+  await enviarEl(EL_MIERCOLES)
+  await enviarEl(enLaManana('2026-12-31'))
+
+  assert.equal(google.correosEnviados.length, 1)
+  const [, avisado] = google.filasDeAbandonosAvisados
+  assert.deepEqual(avisado, [
+    '00000000',
+    'Confirmar sus datos y aceptar la declaración jurada',
+    EL_MIERCOLES,
+  ])
+
+  google.filasDeDeclaraciones.push(['00000000', enLaManana('2026-12-31')])
+  await enviarEl(enLaManana('2027-01-04'))
+
+  assert.equal(google.correosEnviados.length, 2)
+  assert.deepEqual(pasosDelResumen(google.correosEnviados[1]?.body), {
+    'Egresada de Prueba': 'Subir su documento de identidad y su firma',
+  })
+})
+
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {
   const sinNadie = googleConAsesores()
   const conCuarentaYOchoHoras = googleConAsesores()

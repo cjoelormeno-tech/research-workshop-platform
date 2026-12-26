@@ -1,11 +1,16 @@
 // H13: el resumen de quienes dejaron su inscripción a medias, para los asesores de Ventas.
 // Lo llama cada mañana su activador diario de Apps Script.
+import { filaDelAbandono, leerPasosAvisados } from '../abandonos/abandonos-avisados.ts'
+import type { PasoAvisado } from '../abandonos/abandonos-avisados.ts'
 import { correosDeLosAsesores } from '../abandonos/asesores-de-ventas.ts'
 import { correoDelResumen } from '../abandonos/correo-del-resumen.ts'
+import type { Abandono } from '../abandonos/correo-del-resumen.ts'
 import { dondeSeQuedo } from '../abandonos/donde-se-quedo.ts'
 import {
+  abrirAbandonosAvisados,
   abrirAsesoresDeVentas,
   abrirDatosActualizados,
+  agregarFilaComoTexto,
   egresadoConDocumento,
   leerEgresadosAlDia,
 } from './compartido.ts'
@@ -25,8 +30,24 @@ export function enviarResumenDeAbandonos(): void {
     if (!pendiente || !esAbandono(pendiente.desde, ahora)) return []
     return [{ ...pendiente, egresado: egresadoConDocumento(egresados, documento) }]
   })
-  if (abandonos.length === 0) return
-  enviarCorreo(correoDelResumen(abandonos, correosDeLosAsesores(abrirAsesoresDeVentas(propiedades))))
+  const avisados = abrirAbandonosAvisados(propiedades)
+  const nuevos = losQueFaltaAvisar(abandonos, leerPasosAvisados(avisados))
+  if (nuevos.length === 0) return
+  const [titulos = []] = avisados.getDataRange().getValues()
+  for (const { egresado, paso } of nuevos) {
+    agregarFilaComoTexto(avisados, filaDelAbandono(titulos, { documento: egresado.documento, paso }, ahora))
+  }
+  enviarCorreo(correoDelResumen(nuevos, correosDeLosAsesores(abrirAsesoresDeVentas(propiedades))))
+}
+
+function losQueFaltaAvisar(
+  abandonos: readonly Abandono[],
+  pasosAvisados: readonly PasoAvisado[],
+): Abandono[] {
+  return abandonos.filter(
+    ({ egresado, paso }) =>
+      !pasosAvisados.some((avisado) => avisado.documento === egresado.documento && avisado.paso === paso),
+  )
 }
 
 function esAbandono(desde: Date, ahora: Date): boolean {
