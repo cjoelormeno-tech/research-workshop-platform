@@ -27,9 +27,9 @@ function googleConTresRecibos() {
   return google
 }
 
-// Una egresada preinscrita y con recibo, y BD_Calendario solo con sus títulos.
-function googleEnMemoriaSinConvocatorias() {
-  const google = googleEnMemoria(undefined, undefined, FILAS_DE_PRUEBA_BD_CALENDARIO.slice(0, 1))
+// Una egresada preinscrita en el piloto y con recibo, con otras filas en BD_Calendario.
+function googleConUnaPreinscritaYCalendario(filasDeCalendario: unknown[][]) {
+  const google = googleEnMemoria(undefined, undefined, filasDeCalendario)
   google.propiedades.setProperty('URL_DE_LA_APP', 'https://example.com/inscripcion')
   google.filasDePreinscripciones.push(['00000000', new Date('2026-12-21T15:00:00Z'), 'Boleta', '', '', ''])
   google.filasDeRecibos.push(reciboDe('00000000'))
@@ -216,7 +216,7 @@ test('una preinscripción o un recibo con la fecha dañada no detiene los demás
 })
 
 test('si BD_Calendario ya no tiene la convocatoria de una preinscripción, lo registra', async () => {
-  const google = googleEnMemoriaSinConvocatorias()
+  const google = googleConUnaPreinscritaYCalendario(FILAS_DE_PRUEBA_BD_CALENDARIO.slice(0, 1))
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
   contexto.enviarRecordatorios()
@@ -225,6 +225,39 @@ test('si BD_Calendario ya no tiene la convocatoria de una preinscripción, lo re
   assert.deepEqual(google.errores, [
     'No se pudo enviar un recordatorio de pago. Error: No hay una convocatoria en BD_Calendario para esa preinscripción.',
   ])
+})
+
+test('si a la fila del piloto le falta una fecha, no envía el recordatorio con la fecha límite de la siguiente convocatoria', async () => {
+  // Por ejemplo, alguien extiende el inicio del taller (P26) y lo escribe como texto: la app
+  // no cuenta esa fila, y la siguiente que ve es la de abril.
+  const [titulos = [], abril = [], piloto = []] = FILAS_DE_PRUEBA_BD_CALENDARIO
+  const google = googleConUnaPreinscritaYCalendario([titulos, abril, [...piloto.slice(0, -1), '15 de febrero']])
+  const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
+
+  contexto.enviarRecordatorios()
+
+  assert.deepEqual(google.correosEnviados, [])
+  assert.equal(google.errores.length, 1)
+  assert.match(google.errores[0] ?? '', /No hay una convocatoria en BD_Calendario para esa preinscripción/)
+})
+
+test('lee BD_Egresados una sola vez, aunque les toque a varios', async () => {
+  // Tiene miles de filas con fórmulas, y Apps Script corta la ejecución a los 6 minutos.
+  const google = googleConTresRecibos()
+  const { openById } = google.globales.SpreadsheetApp
+  let lecturas = 0
+  google.globales.SpreadsheetApp.openById = (id) => ({
+    getSheetByName(nombre) {
+      if (nombre === 'BD_Egresados') lecturas += 1
+      return openById(id).getSheetByName(nombre)
+    },
+  })
+  const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
+
+  contexto.enviarRecordatorios()
+
+  assert.equal(google.correosEnviados.length, 3)
+  assert.equal(lecturas, 1)
 })
 
 test('no envía a quien ya subió su comprobante: en revisión, no válido o ya inscrito', async () => {

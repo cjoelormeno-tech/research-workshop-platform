@@ -2140,6 +2140,17 @@ Pruebas:
 - [x] una preinscripción o un recibo con la fecha dañada no detiene los demás, y lo registra
 - [x] si BD_Calendario ya no tiene la convocatoria de una preinscripción, lo registra
 
+Pruebas que pidieron las revisiones de código y de seguridad (25/12, sin críticos):
+- [x] si a la fila del piloto le falta una fecha y BD_Calendario ya tiene la siguiente
+      convocatoria, no envía el recordatorio con la fecha límite de la siguiente
+- [x] lee BD_Egresados una sola vez, aunque les toque a varios (tiene miles de filas)
+- [ ] si no se puede anotar en "Recordatorios", no envía el correo (cualquiera podría
+      repetirlo llamando a la función)
+- [ ] el correo sale con el candado puesto y, si falla, la anotación se borra
+- [ ] desde las 12 del mediodía no envía nada
+- [ ] si alguno falla, la ejecución termina con error, para que Google le avise a la cuenta
+      dueña, y el registro dice la fila de "Preinscripciones"
+
 Antes de publicar (no entra en esta historia):
 - Crear en BD_Inscripciones la pestaña "Recordatorios" con las columnas ID, Recordatorio y
   Fecha (ID en "Texto sin formato"), y protegerla para que solo la edite la cuenta dueña. Si

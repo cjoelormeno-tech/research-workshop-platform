@@ -16,12 +16,14 @@ import {
 import { leerBdCalendario } from './calendario.ts'
 import {
   abrirComprobantesDePago,
+  abrirDatosActualizados,
   abrirPreinscripciones,
   abrirRecibos,
   abrirRecordatorios,
   agregarFilaComoTexto,
   conElCandado,
-  egresadoAlDia,
+  egresadoConDocumento,
+  leerEgresadosAlDia,
   propiedadObligatoria,
 } from './compartido.ts'
 import { enviarCorreo, sinDirecciones } from './correo.ts'
@@ -42,6 +44,7 @@ export function enviarRecordatorios(): void {
   const propiedades = PropertiesService.getScriptProperties()
   const urlDeLaApp = propiedadObligatoria(propiedades, PROPIEDAD_URL_DE_LA_APP)
   const { convocatorias, zonaHoraria } = leerBdCalendario()
+  const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
   const recibos = recibosVigentes(abrirRecibos(propiedades))
   const comprobantes = abrirComprobantesDePago(propiedades)
   const recordatorios = abrirRecordatorios(propiedades)
@@ -56,7 +59,7 @@ export function enviarRecordatorios(): void {
       const fechasDelEgresado = { preinscritoEl: fecha, reciboEl: recibo.fecha, cierreDeInscripciones }
       if (!tocaElPrimerRecordatorio(fechasDelEgresado, ahora)) continue
       const correo = correoDelPrimerRecordatorio(
-        egresadoAlDia(propiedades, documento),
+        egresadoConDocumento(egresados, documento),
         convocatoriaEnPalabras(convocatoria, zonaHoraria),
         urlDeLaApp,
       )
@@ -69,10 +72,13 @@ export function enviarRecordatorios(): void {
 }
 
 // La convocatoria en que se preinscribió, no la vigente: cuando cierra, sus egresados ya no
-// reciben recordatorios.
+// reciben recordatorios. Si su fila falta o tiene una fecha mal escrita, la que se encuentra
+// es la siguiente, que aún no había abierto: su fecha límite no es la del egresado.
 function convocatoriaDe(convocatorias: readonly Convocatoria[], preinscritoEl: Date): Convocatoria {
   const convocatoria = convocatoriaVigente(convocatorias, preinscritoEl)
-  if (!convocatoria) throw new Error('No hay una convocatoria en BD_Calendario para esa preinscripción.')
+  if (!convocatoria || preinscritoEl < convocatoria.inicioDeInscripciones) {
+    throw new Error('No hay una convocatoria en BD_Calendario para esa preinscripción.')
+  }
   return convocatoria
 }
 

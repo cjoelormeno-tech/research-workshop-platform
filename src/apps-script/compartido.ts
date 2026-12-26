@@ -55,9 +55,14 @@ export function leerEgresadosAlDia(
 // El egresado de una sesión abierta, con sus datos al día. Si no está, la hoja cambió
 // después del ingreso: es un error de la hoja, no del egresado.
 export function egresadoAlDia(propiedades: Propiedades, documento: string): Egresado {
-  const egresado = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades)).find(
-    (candidato) => candidato.documento === documento,
+  return egresadoConDocumento(
+    leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades)),
+    documento,
   )
+}
+
+export function egresadoConDocumento(egresados: readonly Egresado[], documento: string): Egresado {
+  const egresado = egresados.find((candidato) => candidato.documento === documento)
   if (!egresado) throw new Error('No se encontró en BD_Egresados al egresado de la sesión.')
   return egresado
 }
