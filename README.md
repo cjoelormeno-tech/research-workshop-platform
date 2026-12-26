@@ -78,6 +78,9 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
   Lima" (Archivo > Configuración): así las fechas de aceptación, de subida y de los datos
   actualizados se ven en hora de Lima. Si el archivo está en otra zona, la app no guarda la
   aceptación de la DJ ni los archivos y lo anota en el registro de ejecuciones.
+  Para los recordatorios de pago (H12) tiene la pestaña `Recordatorios`, con las columnas
+  `ID` (en texto sin formato), `Recordatorio` y `Fecha`: la app anota cada recordatorio
+  enviado para no repetirlo. Protégela para que solo la edite la cuenta dueña de la app.
 - `ID_CARPETA_DOCUMENTOS`: el ID de la carpeta de Drive, de la cuenta dueña de la app, donde
   se guardan los documentos de identidad, las firmas y las declaraciones juradas en PDF.
   Deja su acceso general en "Restringido" y no la compartas: si la carpeta está compartida
@@ -107,10 +110,20 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
 
 Quien edite el proyecto puede ver estas propiedades: la lista de editores debe ser mínima.
 
-## Resumen de abandonos para Ventas (Apps Script)
+## Activadores diarios (Apps Script)
 
-Cada mañana, un correo a los asesores de Ventas dice quién lleva más de 48 horas en el mismo
-paso de su inscripción (H13). Usa tres pestañas:
+Los recordatorios de pago (H12) salen solos cada mañana con un activador. Se crea una sola
+vez, con la cuenta dueña de la app y después de crear la pestaña `Recordatorios`, en
+Activadores > Añadir activador: función `enviarRecordatorios`, implementación "Principal",
+fuente del evento "Según tiempo", tipo "Temporizador por días", hora "8 a. m. a 9 a. m." y
+notificación de errores "Notificarme de inmediato". La función solo trabaja de 8 a. m. a
+12 m., hora de Lima. "Principal" corre el último código que se subió al proyecto, no la
+versión publicada. Para detener los recordatorios, borra el activador y cambia el nombre de
+la pestaña `Recordatorios`: sin ella no sale ninguno.
+
+El resumen para Ventas (H13) dice cada mañana quién lleva más de 48 horas en el mismo paso de
+su inscripción. Sale con otro activador igual, para la función `enviarResumenDeAbandonos`, y
+usa tres pestañas que se crean antes:
 
 - `Ingresos`, en BD_Inscripciones, con las columnas `ID` (en texto sin formato) y `Fecha`: la
   app anota, una vez por día, a quien entra, puede inscribirse y aún no se preinscribe.
@@ -118,16 +131,12 @@ paso de su inscripción (H13). Usa tres pestañas:
   `Paso` y `Fecha`: la app anota a quién ya avisó, para no repetirlo. Protege las dos para
   que solo las edite la cuenta dueña de la app.
 - `Asesores de ventas`, en el mismo archivo que BD_Egresados, con las columnas `Nombre` y
-  `Correo institucional` (un solo correo por fila). Todos los correos de esa lista reciben nombres y celulares de
-  egresados: protege la pestaña para que solo la edite quien la mantiene al día.
+  `Correo institucional` (un solo correo por fila). Todos los correos de esa lista reciben
+  nombres y celulares de egresados: protege la pestaña para que solo la edite quien la
+  mantiene al día.
 
-El correo sale con un activador diario, que se crea una sola vez con la cuenta dueña de la app
-y después de crear las pestañas, en Activadores > Añadir activador: función
-`enviarResumenDeAbandonos`, implementación "Principal", fuente del evento "Según tiempo", tipo
-"Temporizador por días", hora "8 a. m. a 9 a. m." y notificación de errores "Notificarme de
-inmediato". La función solo trabaja de 8 a. m. a 12 m., hora de Lima. "Principal" corre el
-último código que se subió al proyecto, no la versión publicada. Para detener el resumen,
-borra el activador y cambia el nombre de la pestaña `Abandonos avisados`: sin ella no sale.
+Para detener el resumen, borra su activador y cambia el nombre de la pestaña `Abandonos
+avisados`: sin ella no sale.
 
 ## Datos personales
 

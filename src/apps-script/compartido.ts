@@ -35,6 +35,8 @@ const PESTANA_RECIBOS = 'Recibos'
 const PESTANA_COMPROBANTES_DE_PAGO = 'Comprobantes de pago'
 // Una fila por captura que revisa Pagos (H11).
 const PESTANA_VALIDACIONES_DE_PAGO = 'Validaciones de pago'
+// Una fila por recordatorio de pago enviado (H12).
+const PESTANA_RECORDATORIOS = 'Recordatorios'
 // Una fila por egresado y paso que ya salió en un resumen para Ventas (H13).
 const PESTANA_ABANDONOS_AVISADOS = 'Abandonos avisados'
 const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
@@ -113,6 +115,10 @@ export function abrirValidacionesDePago(
   propiedades: Propiedades,
 ): GoogleAppsScript.Spreadsheet.Sheet {
   return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_VALIDACIONES_DE_PAGO)
+}
+
+export function abrirRecordatorios(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECORDATORIOS)
 }
 
 export function abrirAbandonosAvisados(

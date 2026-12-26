@@ -1,11 +1,6 @@
 // El correo del recibo (borrador B2, aprobado por Joel el 19/12, P15), con las formas de
 // pago de P10. El recibo y la guía de pagos van adjuntos.
-import {
-  BOTON_DE_WHATSAPP,
-  botonDelCorreo,
-  correoConParrafos,
-  ENLACE_DE_WHATSAPP,
-} from '../correos/correo.ts'
+import { botonYAyudaPorWhatsApp, correoConParrafos } from '../correos/correo.ts'
 import type { Correo } from '../correos/correo.ts'
 import type { FechasEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
@@ -21,7 +16,6 @@ export function correoDelRecibo(
   urlDeLaApp: string,
   reemplazaAlAnterior: boolean,
 ): Correo {
-  const botonParaSubir = botonDelCorreo(urlDeLaApp, 'Subir mi comprobante')
   return correoConParrafos({
     to: correoPersonal,
     subject: ASUNTO,
@@ -34,11 +28,6 @@ export function correoDelRecibo(
       `Paga hasta el ${cierreDeInscripciones} y, después, sube tu comprobante (una captura en ` +
         'PNG o JPG de la operación exitosa) con este botón:',
     ],
-    htmlFinal: [botonParaSubir, '<p>Si tienes dudas, escríbenos por WhatsApp.</p>', BOTON_DE_WHATSAPP],
-    textoFinal: [
-      `Subir mi comprobante: ${urlDeLaApp}`,
-      'Si tienes dudas, escríbenos por WhatsApp.',
-      `WhatsApp: ${ENLACE_DE_WHATSAPP}`,
-    ],
+    ...botonYAyudaPorWhatsApp(urlDeLaApp, 'Subir mi comprobante'),
   })
 }
