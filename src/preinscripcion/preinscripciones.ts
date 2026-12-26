@@ -55,7 +55,7 @@ export function leerPreinscripciones(hoja: Hoja): Preinscripcion[] {
   const columnaDeLaDireccionFiscal = columna(TITULO_DE_LA_DIRECCION_FISCAL)
   return filas.map((fila) => ({
     documento: documentoDeLaCelda(fila[columnaDelDocumento]),
-    fecha: fila[columnaDeLaFecha] as Date,
+    fecha: new Date(fila[columnaDeLaFecha] as Date),
     comprobante:
       fila[columnaDelComprobante] === 'Factura'
         ? {

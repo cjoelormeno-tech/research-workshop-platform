@@ -18,13 +18,37 @@ const SIN_DEUDA = 'sin deuda'
 const MARCAS_QUE_CUENTAN: readonly string[] = [CON_DEUDA, SIN_DEUDA]
 const MARCAS_CONOCIDAS: readonly string[] = [...MARCAS_QUE_CUENTAN, '']
 
-// Si falta una columna, falla: si no, nadie quedaría marcado y las deudas se
-// ignorarían sin aviso. avisar recibe un mensaje técnico, sin datos personales.
+// avisar recibe un mensaje técnico, sin datos personales.
 export function leerDocumentosConDeuda(
   hoja: Hoja,
   avisar: (mensaje: string) => void = () => {},
 ): Set<string> {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  return new Set(filasConDeuda(titulos, filas, avisar).keys())
+}
+
+// H13: cuándo marcó Pagos a cada egresado que sigue con deuda.
+export function leerFechasDeLasDeudas(
+  hoja: Hoja,
+  avisar: (mensaje: string) => void,
+): Map<string, Date> {
+  const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  const fecha = columnaConTitulo(titulos, TITULOS.fecha, NOMBRE_DE_LA_HOJA)
+  return new Map(
+    [...filasConDeuda(titulos, filas, avisar)].map(([documento, fila]) => [
+      documento,
+      new Date(fila[fecha] as Date),
+    ]),
+  )
+}
+
+// Por documento, la fila de su última marca, si es "con deuda". Si falta una columna,
+// falla: si no, nadie quedaría marcado y las deudas se ignorarían sin aviso.
+function filasConDeuda(
+  titulos: readonly unknown[],
+  filas: readonly unknown[][],
+  avisar: (mensaje: string) => void,
+): Map<string, unknown[]> {
   const documento = columnaConTitulo(titulos, TITULOS.documento, NOMBRE_DE_LA_HOJA)
   const deuda = columnaConTitulo(titulos, TITULOS.deuda, NOMBRE_DE_LA_HOJA)
   const marcas = filas.map((fila) => marcaDeLaCelda(fila[deuda]))
@@ -32,14 +56,14 @@ export function leerDocumentosConDeuda(
   if (desconocidas > 0) avisar(avisoDeMarcasDesconocidas(desconocidas))
   // H9b: el panel agrega una fila por marca, y vale la última. Una fila sin marca (o con
   // una desconocida) no cambia la anterior.
-  const ultimaMarca = new Map<string, string>()
-  filas.forEach((fila, i) => {
-    const marca = marcas[i] ?? ''
-    if (!MARCAS_QUE_CUENTAN.includes(marca)) return
-    ultimaMarca.set(documentoDeLaCelda(fila[documento]), marca)
-  })
-  const conDeuda = [...ultimaMarca].filter(([, marca]) => marca === CON_DEUDA)
-  return new Set(conDeuda.map(([documentoConDeuda]) => documentoConDeuda))
+  const filaDeLaUltimaMarca = new Map(
+    filas
+      .filter((_, i) => MARCAS_QUE_CUENTAN.includes(marcas[i] ?? ''))
+      .map((fila) => [documentoDeLaCelda(fila[documento]), fila]),
+  )
+  return new Map(
+    [...filaDeLaUltimaMarca].filter(([, fila]) => marcaDeLaCelda(fila[deuda]) === CON_DEUDA),
+  )
 }
 
 // H9b: el panel escribe todas las columnas, y la pestaña de H2 tenía solo ID y Deuda. Se

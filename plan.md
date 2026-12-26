@@ -2180,10 +2180,12 @@ convocatoria del egresado igual que H12 antes de la revisión. Si la fila del pi
 una fecha mal escrita y ya estuviera la de la siguiente convocatoria, llevarían las fechas
 de la siguiente. Arreglarlo con su prueba antes de cargar la segunda convocatoria (E5).
 
-#### H13 Avisar a Ventas cuando alguien abandona (lista antes de fin de diciembre)
+#### H13 Avisar a Ventas cuando alguien abandona (historia actual; lista antes de fin de diciembre)
 
 Como asesor de Ventas, quiero saber quién dejó su inscripción a medias, para escribirle por
 WhatsApp y ayudarlo.
+
+Con la apertura del lunes 28/12, el primer resumen puede salir el miércoles 30/12.
 
 Criterios de aceptación (Joel los confirmó el 19/12, P36, P37 y P17):
 - Abandonó quien lleva más de 48 horas en el mismo paso, en cualquier paso. No cuenta
@@ -2195,14 +2197,115 @@ Criterios de aceptación (Joel los confirmó el 19/12, P36, P37 y P17):
 - También aparece quien quedó detenido por deuda (H9b), sin el monto ni la captura.
 - Cada egresado aparece una sola vez por paso.
 
+Decisiones técnicas (en lenguaje llano, 26/12):
+- Los pasos en que alguien se puede quedar, y desde cuándo se cuentan las 48 horas:
+  1. "Confirmar sus datos y aceptar la declaración jurada": desde que entró a la app.
+  2. "Subir su documento de identidad y su firma": desde que aceptó la DJ.
+  3. "Confirmar su preinscripción": desde que subió los dos archivos.
+  4. "Pagar y subir su comprobante": desde que Pagos emitió su recibo vigente.
+  5. "Subir otra captura de su pago": desde que Pagos marcó "no válida" la anterior.
+  6. "Regularizar su deuda con la USMP": desde que Pagos la marcó.
+- Si repite un paso al volver a entrar (acepta otra vez la DJ, por ejemplo), cuenta la
+  primera vez: volver a entrar sin avanzar no es avanzar, y quien lo intenta varios días
+  sin lograrlo es justo quien necesita ayuda.
+- No aparecen quien espera su recibo, quien espera que Pagos revise su captura ni el
+  inscrito.
+- Hoy la app no anota quién entra: si alguien entra y no acepta la DJ, no queda rastro. Para
+  cubrir el primer paso, una pestaña nueva de BD_Inscripciones, "Ingresos" (ID y Fecha),
+  anota, una vez por día, a quien entra, puede inscribirse y aún no se preinscribe. Si no se
+  puede anotar, el egresado entra igual.
+- Solo sale con las inscripciones abiertas (BD_Calendario) y solo cuenta lo que pasó en esa
+  convocatoria: después del cierre ya nadie puede avanzar, y del 04/02 se ocupa H15.
+- Es un solo correo por día para todos los asesores: cada uno ve quién más lo recibió. Si
+  nadie abandonó, no sale correo.
+- Cada aviso se anota en otra pestaña nueva, "Abandonos avisados" (ID, Paso y Fecha), antes
+  de enviar; si el correo falla, se borra y se intenta la mañana siguiente (como en H12).
+- Lo llama su propio activador diario, `enviarResumenDeAbandonos`, que solo trabaja de 8
+  a. m. a 12 m. por la misma razón que en H12: el navegador puede llamar a cualquier función
+  visible. Cuando H12 y H13 estén en main se puede unir en un solo activador.
+
 Pruebas:
-- [ ] no envía el resumen si nadie abandonó
-- [ ] incluye a quien lleva más de 48 horas en el mismo paso
-- [ ] no incluye a quien espera una acción del asistente de pagos
-- [ ] no repite al mismo egresado por el mismo paso
-- [ ] el resumen muestra nombre, celular, paso y desde cuándo
-- [ ] envía el resumen a los asesores de la pestaña "Asesores de ventas"
-- [ ] incluye a quien quedó detenido por deuda, sin monto ni captura
+- [x] al entrar, anota en "Ingresos" el documento y la fecha de quien puede inscribirse
+- [x] si no se puede anotar el ingreso, el egresado entra igual y queda en el registro
+- [x] no anota a quien no puede inscribirse ni a quien ya se preinscribió
+- [x] quien entró y no aceptó la DJ se quedó en ese paso desde que entró
+- [x] quien aceptó la DJ y no subió los dos archivos se quedó ahí desde que la aceptó
+- [x] quien subió los dos archivos se quedó en confirmar su preinscripción desde el segundo
+- [x] quien tiene recibo y no subió su comprobante se quedó ahí desde el recibo vigente
+- [x] quien tiene una captura no válida y no subió otra se quedó ahí desde que se revisó
+- [x] quien tiene deuda se quedó ahí desde que Pagos la marcó, con o sin preinscripción
+- [x] no se quedó en ningún paso quien espera su recibo, quien tiene su captura en revisión
+      ni el inscrito
+- [x] el activador llama a `enviarResumenDeAbandonos`, que envía a los asesores de la pestaña
+      "Asesores de ventas" un correo con nombre, celular, paso y desde cuándo de quien lleva
+      más de 48 horas en el mismo paso, sin su documento (cambia la prueba del empaquetado
+      que lista las funciones a la vista)
+- [x] no envía el resumen si nadie abandonó
+- [x] pone a cada egresado en su paso, según lo anotado en cada pestaña, incluido quien quedó
+      detenido por deuda (sin monto ni captura)
+- [x] no repite al mismo egresado por el mismo paso, y sí lo avisa si se queda en otro
+- [x] si repitió un paso al volver a entrar, cuenta desde la primera vez
+- [x] no envía nada después del cierre, ni cuenta lo de una convocatoria anterior
+- [x] si BD_Calendario ya no tiene convocatorias, no envía nada
+- [x] no envía nada antes de las 8 a. m. ni desde las 12 m. de Lima
+- [x] si no hay ningún asesor con correo, no anota el aviso y termina con error
+- [x] si el correo falla, borra lo anotado, lo registra sin datos personales y termina con error
+- [x] si no se puede anotar en "Abandonos avisados", no envía el correo
+- [x] si otra ejecución avisó a alguien mientras esta esperaba el candado, no lo repite, y el
+      correo sale con el candado puesto
+- [x] una fecha dañada en una fila, o un egresado que ya no está en BD_Egresados, no detienen
+      a los demás, y termina con error
+- [x] una fila vaciada a mano no cuenta como fecha dañada
+- [x] sin celular, el resumen lo dice en lugar de dejar el dato vacío
+
+Pruebas que pidieron las revisiones de código y de seguridad (26/12, sin críticos):
+- [x] si tras una captura no válida Pagos emitió otro recibo, se quedó en pagarlo desde el
+      recibo nuevo
+- [x] si Sheets rechaza la fila del ingreso al aplicarla, el egresado entra igual
+- [x] si el egresado vuelve a entrar el mismo día, no se anota otra vez
+- [x] sale un solo resumen por día, aunque alguien llame a la función varias veces (cambia la
+      prueba del candado: si otra ejecución ya lo envió, esta no envía nada)
+- [x] a quien ya se avisó no se le busca en BD_Egresados
+- [x] el error que ve quien llama a la función no dice nada de las hojas (cambian los mensajes
+      que esperaban las pruebas de fallas)
+- [x] si tampoco se puede borrar lo anotado, lo registra para borrarlo a mano
+- [x] (respaldo) si falla la segunda fila, borra la primera y no envía
+- [x] un correo mal escrito en "Asesores de ventas" no detiene a los demás asesores, se
+      registra su fila y termina con error
+- [x] con las inscripciones abiertas, si BD_Calendario no tiene la convocatoria, termina con
+      error
+- [x] una preinscripción con la fecha vacía cuenta como preinscripción
+- [x] el correo pide confirmar con quién se habla antes de tratar pagos o deudas, y no
+      reenviar la lista
+
+Pendiente de otras historias (lo encontraron las revisiones de H13):
+- Cuando H12 y H13 estén en main: juntar lo que repiten (la ventana de 8 a. m. a 12 m. y
+  anotar, enviar y borrar si falla) y dar a `enviarRecordatorios` el mismo error sin detalles.
+- Al abrir la segunda convocatoria (E5): el recibo, la captura y la deuda de una anterior aún
+  cuentan en el resumen. Hoy no pasa: la app trata como preinscrito a quien ya lo fue.
+
+Antes de publicar (no entra en esta historia):
+- Crear en BD_Inscripciones las pestañas "Ingresos" (ID y Fecha) y "Abandonos avisados" (ID,
+  Paso y Fecha), con ID en "Texto sin formato", y protegerlas para que solo las edite la
+  cuenta dueña. Crear "Ingresos" antes de subir la versión: lo que pase antes no se cuenta.
+  Si falta alguna, no sale el resumen, pero la app y el panel siguen funcionando.
+- Joel crea la pestaña "Asesores de ventas" en el archivo de egresados, con los títulos
+  exactos "Nombre" y "Correo institucional", y la protege: quien esté en esa lista recibe
+  nombres y celulares de egresados. El 26/12 aún no existía.
+- Con la cuenta dueña, en Apps Script: Activadores > Añadir activador > función
+  `enviarResumenDeAbandonos`, implementación "Principal", fuente "Según tiempo",
+  "Temporizador por días", "8 a. m. a 9 a. m.", y avisos de error "Notificarme de inmediato".
+- En BD_Calendario, el "Inicio de inscripciones y pagos" no debe quedar después del día en que
+  se abre la app: lo que pase antes de esa fecha no se cuenta.
+- Si Pagos marca una deuda a mano en la pestaña "Deudas", que llene también la "Fecha": sin
+  ella el resumen no puede decir desde cuándo, y termina con error cada mañana. Desde el
+  panel se llena sola. Quien ya tenía deuda antes de entrar no aparece en el resumen.
+- En la copia de prueba: con dos egresados ficticios que entraron hace tres días (se puede
+  cambiar la fecha en "Ingresos"), ejecutar `enviarResumenDeAbandonos` desde el editor entre
+  las 8 a. m. y las 12 m.: llega un solo correo con los dos, quedan sus filas en "Abandonos
+  avisados" con el 0 inicial del documento, y al ejecutarla otra vez no llega otro. Probar
+  también el activador, y con unas 20 filas cuánto demora: mientras anota y envía, quien
+  entra a la app espera hasta 10 segundos.
 
 #### H14 Recordatorios T2.2 y T2.3 (listos antes del 02/02/2027)
 
@@ -2715,7 +2818,9 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 23. (Respondida el 19/12: ver abajo.)
 24. (Respondida el 19/12: ver abajo; los textos los redacta Ventas.)
 25. (H4, para la universidad) ¿Cuánto tiempo se conserva el historial de la pestaña
-    "Datos actualizados"? ¿Y el de "Recordatorios" (H12: documento y fecha de cada envío)? ¿Quiénes pueden ver BD_Inscripciones, que ahora guarda los datos
+    "Datos actualizados"? ¿Y el de "Recordatorios" (H12: documento y fecha de cada envío),
+    "Ingresos" y "Abandonos avisados" (H13), y los correos con nombres y celulares que guarda
+    cada asesor de Ventas? ¿Quiénes pueden ver BD_Inscripciones, que ahora guarda los datos
     de contacto corregidos?
 26. (H4, para la universidad) ¿Hace falta un aviso de privacidad (deber de información de
     la Ley N.° 29733) junto al formulario donde el egresado escribe sus datos nuevos?
@@ -2778,6 +2883,9 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 53. (H17, para Joel, sin apuro) En una computadora compartida, la DJ descargada queda en la
     carpeta de descargas. ¿La pantalla de "¡Gracias!" debería recordar que hay que borrarla?
     (Revisión de seguridad.)
+54. (H13, para Joel) ¿Todos los asesores de Ventas usan un correo `@usmpvirtual.edu.pe`? Si es
+    así, la app rechazaría cualquier otro: hoy, un dominio mal escrito en "Asesores de
+    ventas" recibiría nombres y celulares (revisión de seguridad).
 
 ### Respondidas
 

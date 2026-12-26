@@ -51,6 +51,9 @@ export const TITULOS_DE_DATOS_ACTUALIZADOS = [
   'Teléfono',
 ]
 
+// La pestaña "Ingresos" de BD_Inscripciones (H13).
+export const TITULOS_DE_INGRESOS = ['ID', 'Fecha']
+
 // La pestaña "Declaraciones juradas" de BD_Inscripciones (H5).
 export const TITULOS_DE_DECLARACIONES_JURADAS = ['ID', 'Fecha de aceptación']
 
@@ -93,6 +96,12 @@ export const TITULOS_DE_ACCESOS = [
   'Usuario',
   'Contraseña',
 ]
+
+// La pestaña "Abandonos avisados" de BD_Inscripciones (H13): una fila por egresado y paso.
+export const TITULOS_DE_ABANDONOS_AVISADOS = ['ID', 'Paso', 'Fecha']
+
+// La pestaña "Asesores de ventas" del archivo de BD_Egresados, que llena Joel (H13, P37).
+export const TITULOS_DE_ASESORES = ['Nombre', 'Correo institucional']
 
 // La pestaña "Deudas" de BD_Inscripciones: H2 lee ID y Deuda; H9b agrega una fila por marca.
 export const TITULOS_DE_DEUDAS = ['ID', 'Deuda', 'ID de la captura', 'Fecha', 'Cuenta']
@@ -445,6 +454,7 @@ export function googleEnMemoria(
   })
   // Las pestañas en las que escribe la app: cada fila agregada queda en su arreglo.
   const filasDeDatosActualizados: unknown[][] = [[...TITULOS_DE_DATOS_ACTUALIZADOS]]
+  const filasDeIngresos: unknown[][] = [[...TITULOS_DE_INGRESOS]]
   const filasDeDeclaraciones: unknown[][] = [[...TITULOS_DE_DECLARACIONES_JURADAS]]
   const filasDeDocumentosSubidos: unknown[][] = [[...TITULOS_DE_DOCUMENTOS_SUBIDOS]]
   const filasDePreinscripciones: unknown[][] = [[...TITULOS_DE_PREINSCRIPCIONES]]
@@ -452,8 +462,10 @@ export function googleEnMemoria(
   const filasDeComprobantesDePago: unknown[][] = [[...TITULOS_DE_COMPROBANTES_DE_PAGO]]
   const filasDeValidacionesDePago: unknown[][] = [[...TITULOS_DE_VALIDACIONES_DE_PAGO]]
   const filasDeRecordatorios: unknown[][] = [[...TITULOS_DE_RECORDATORIOS]]
-  // La llena Joel a mano: la app solo la lee.
+  const filasDeAbandonosAvisados: unknown[][] = [[...TITULOS_DE_ABANDONOS_AVISADOS]]
+  // Las llena Joel a mano: la app solo las lee.
   const filasDeAccesos: unknown[][] = [[...TITULOS_DE_ACCESOS]]
+  const filasDeAsesores: unknown[][] = [[...TITULOS_DE_ASESORES]]
   // Como en Apps Script, una fila agregada puede quedar sin aplicar a la hoja hasta un
   // SpreadsheetApp.flush. Al soltar el candado se anota cuántas quedaban sin aplicar.
   const hojaAlDia = { filasSinAplicar: 0 }
@@ -471,9 +483,11 @@ export function googleEnMemoria(
     appendRow?: (fila: unknown[]) => unknown
     getLastRow?: () => number
     deleteRow?: (fila: number) => unknown
+    deleteRows?: (primera: number, cuantas: number) => unknown
   }
   const hojas: Record<string, HojaEnMemoria> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
+    [`${ID_DE_BD_EGRESADOS}/Asesores de ventas`]: hojaVigilada('Asesores de ventas', filasDeAsesores),
     [`${ID_DE_ACCESOS_A_CANVAS}/Accesos`]: hojaVigilada('Accesos', filasDeAccesos),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: {
       ...pestanaDeBdInscripciones('Deudas', filasDeDeudas),
@@ -482,6 +496,10 @@ export function googleEnMemoria(
     [`${ID_DE_BD_INSCRIPCIONES}/Datos actualizados`]: {
       ...pestanaDeBdInscripciones('Datos actualizados', filasDeDatosActualizados),
       appendRow: agregarA(filasDeDatosActualizados),
+    },
+    [`${ID_DE_BD_INSCRIPCIONES}/Ingresos`]: {
+      ...pestanaDeBdInscripciones('Ingresos', filasDeIngresos),
+      appendRow: agregarA(filasDeIngresos),
     },
     [`${ID_DE_BD_INSCRIPCIONES}/Declaraciones juradas`]: {
       ...pestanaDeBdInscripciones('Declaraciones juradas', filasDeDeclaraciones),
@@ -513,6 +531,13 @@ export function googleEnMemoria(
       // Como en Sheets, las filas se cuentan desde 1.
       getLastRow: () => filasDeRecordatorios.length,
       deleteRow: (fila: number) => filasDeRecordatorios.splice(fila - 1, 1),
+    },
+    [`${ID_DE_BD_INSCRIPCIONES}/Abandonos avisados`]: {
+      ...pestanaDeBdInscripciones('Abandonos avisados', filasDeAbandonosAvisados),
+      appendRow: agregarA(filasDeAbandonosAvisados),
+      getLastRow: () => filasDeAbandonosAvisados.length,
+      deleteRows: (primera: number, cuantas: number) =>
+        filasDeAbandonosAvisados.splice(primera - 1, cuantas),
     },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',
@@ -560,6 +585,7 @@ export function googleEnMemoria(
     archivosEnLaPapelera: drive.enLaPapelera,
     carpetaDeDocumentos: drive.carpeta,
     filasDeDatosActualizados,
+    filasDeIngresos,
     filasDeDeclaraciones,
     filasDeDocumentosSubidos,
     filasDePreinscripciones,
@@ -567,7 +593,9 @@ export function googleEnMemoria(
     filasDeComprobantesDePago,
     filasDeValidacionesDePago,
     filasDeRecordatorios,
+    filasDeAbandonosAvisados,
     filasDeAccesos,
+    filasDeAsesores,
     filasDeDeudas,
     correosEnviados,
     cuentaQueEntra,

@@ -110,7 +110,7 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
 
 Quien edite el proyecto puede ver estas propiedades: la lista de editores debe ser mínima.
 
-## Activador diario (Apps Script)
+## Activadores diarios (Apps Script)
 
 Los recordatorios de pago (H12) salen solos cada mañana con un activador. Se crea una sola
 vez, con la cuenta dueña de la app y después de crear la pestaña `Recordatorios`, en
@@ -120,6 +120,23 @@ notificación de errores "Notificarme de inmediato". La función solo trabaja de
 12 m., hora de Lima. "Principal" corre el último código que se subió al proyecto, no la
 versión publicada. Para detener los recordatorios, borra el activador y cambia el nombre de
 la pestaña `Recordatorios`: sin ella no sale ninguno.
+
+El resumen para Ventas (H13) dice cada mañana quién lleva más de 48 horas en el mismo paso de
+su inscripción. Sale con otro activador igual, para la función `enviarResumenDeAbandonos`, y
+usa tres pestañas que se crean antes:
+
+- `Ingresos`, en BD_Inscripciones, con las columnas `ID` (en texto sin formato) y `Fecha`: la
+  app anota, una vez por día, a quien entra, puede inscribirse y aún no se preinscribe.
+- `Abandonos avisados`, en BD_Inscripciones, con las columnas `ID` (en texto sin formato),
+  `Paso` y `Fecha`: la app anota a quién ya avisó, para no repetirlo. Protege las dos para
+  que solo las edite la cuenta dueña de la app.
+- `Asesores de ventas`, en el mismo archivo que BD_Egresados, con las columnas `Nombre` y
+  `Correo institucional` (un solo correo por fila). Todos los correos de esa lista reciben
+  nombres y celulares de egresados: protege la pestaña para que solo la edite quien la
+  mantiene al día.
+
+Para detener el resumen, borra su activador y cambia el nombre de la pestaña `Abandonos
+avisados`: sin ella no sale.
 
 ## Datos personales
 

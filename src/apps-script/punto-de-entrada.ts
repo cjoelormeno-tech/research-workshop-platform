@@ -22,6 +22,7 @@ export {
   marcarComprobanteValido,
   verComprobanteDePago,
 } from './paso-validar-comprobante.ts'
+export { enviarResumenDeAbandonos } from './resumen-de-abandonos.ts'
 
 const PAGINA_DE_INGRESO = 'ingreso'
 const TITULO_DE_LA_PAGINA = 'Inscripción | Taller Trabajo de Investigación'

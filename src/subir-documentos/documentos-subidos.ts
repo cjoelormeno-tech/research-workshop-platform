@@ -1,8 +1,13 @@
 // Lo que se guarda de cada archivo que sube el egresado (H6): su nombre en la
 // carpeta privada de Drive y su fila en la pestaña "Documentos subidos" de
 // BD_Inscripciones.
-import { columnaConTitulo, documentoDeLaCelda, filaBajoSusTitulos } from '../hojas/hoja.ts'
-import type { Hoja } from '../hojas/hoja.ts'
+import {
+  columnaConTitulo,
+  documentoDeLaCelda,
+  fechasDeCadaFila,
+  filaBajoSusTitulos,
+} from '../hojas/hoja.ts'
+import type { FechaDeUnDocumento, Hoja } from '../hojas/hoja.ts'
 import type { CualDocumento, Formato } from './revisar-archivo.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Documentos subidos'
@@ -70,6 +75,14 @@ export function subidasDesde(hoja: Hoja, documento: string, desde: Date): number
       fecha.getTime() >= desde.getTime()
     )
   }).length
+}
+
+// H13: cuándo subió cada egresado ese tipo de archivo, cada vez que lo subió.
+export function leerSubidas(hoja: Hoja, cual: DocumentoGuardado): FechaDeUnDocumento[] {
+  const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  const columnaDeCual = columnaConTitulo(titulos, TITULO_DE_CUAL, NOMBRE_DE_LA_HOJA)
+  const deEseTipo = filas.filter((fila) => fila[columnaDeCual] === NOMBRES_EN_LA_HOJA[cual])
+  return fechasDeCadaFila(titulos, deEseTipo, TITULO_DEL_DOCUMENTO, TITULO_DE_LA_FECHA, NOMBRE_DE_LA_HOJA)
 }
 
 // El ID en Drive del archivo que vale hoy: el de la última fila de ese egresado y
