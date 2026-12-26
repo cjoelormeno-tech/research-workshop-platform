@@ -279,6 +279,35 @@ test('si no se puede anotar a alguno en "Abandonos avisados", no envía el corre
   assert.equal(google.filasDeAbandonosAvisados.length, 1, 'solo los títulos')
 })
 
+test('si otra ejecución avisó a alguien mientras esta esperaba el candado, no lo repite, y el correo sale con el candado puesto', async () => {
+  const google = googleConAsesores(['00000001', 'Con DJ'])
+  google.filasDeIngresos.push(['00000000', LUNES], ['00000001', LUNES])
+  const { candado } = google
+  const { waitLock } = candado
+  candado.waitLock = (espera: number) => {
+    candado.waitLock = waitLock
+    google.filasDeAbandonosAvisados.push([
+      '00000000',
+      'Confirmar sus datos y aceptar la declaración jurada',
+      EL_MIERCOLES,
+    ])
+    waitLock(espera)
+  }
+  const { sendEmail } = google.globales.MailApp
+  const conCandado: boolean[] = []
+  google.globales.MailApp.sendEmail = (correo) => {
+    conCandado.push(candado.tomado)
+    return sendEmail(correo)
+  }
+  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+  contexto.enviarResumenDeAbandonos()
+
+  assert.deepEqual(conCandado, [true])
+  assert.deepEqual(Object.keys(pasosDelResumen(google.correosEnviados[0]?.body)), ['Con DJ'])
+  assert.equal(candado.tomado, false, 'suelta el candado al terminar')
+})
+
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {
   const sinNadie = googleConAsesores()
   const conCuarentaYOchoHoras = googleConAsesores()

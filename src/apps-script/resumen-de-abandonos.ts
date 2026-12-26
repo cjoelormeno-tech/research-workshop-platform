@@ -15,6 +15,7 @@ import {
   abrirAsesoresDeVentas,
   abrirDatosActualizados,
   agregarFilaComoTexto,
+  conElCandado,
   egresadoConDocumento,
   leerEgresadosAlDia,
 } from './compartido.ts'
@@ -49,22 +50,19 @@ export function enviarResumenDeAbandonos(): void {
     if (!pendiente || pendiente.desde < inicio || !esAbandono(pendiente.desde, ahora)) return []
     return [{ ...pendiente, egresado: egresadoConDocumento(egresados, documento) }]
   })
-  const avisados = abrirAbandonosAvisados(propiedades)
-  const nuevos = losQueFaltaAvisar(
-    abandonos,
-    leerPasosAvisados(avisados).filter(({ fecha }) => fecha >= inicio),
-  )
-  if (nuevos.length === 0) return
-  const correo = correoDelResumen(nuevos, correosDeLosAsesores(abrirAsesoresDeVentas(propiedades)))
-  const pasosPorAnotar = nuevos.map(({ egresado: { documento }, paso }) => ({ documento, paso, fecha: ahora }))
-  try {
-    anotarYEnviar(avisados, pasosPorAnotar, correo)
-  } catch (error) {
-    // MailApp puede poner la dirección de un asesor en su error, y quien llame a esta función
-    // desde el navegador lo vería.
-    console.error('No se pudo enviar el resumen de abandonos.', sinDirecciones(String(error)))
-    throw new Error('El resumen de abandonos no salió. Revisa el registro de ejecuciones.')
-  }
+  if (abandonos.length === 0) return
+  // El candado va después de leer lo demás: quien usa la app a esa hora casi no espera.
+  conElCandado(() => {
+    const avisados = abrirAbandonosAvisados(propiedades)
+    const nuevos = losQueFaltaAvisar(
+      abandonos,
+      leerPasosAvisados(avisados).filter(({ fecha }) => fecha >= inicio),
+    )
+    if (nuevos.length === 0) return
+    const asesores = correosDeLosAsesores(abrirAsesoresDeVentas(propiedades))
+    const pasos = nuevos.map(({ egresado: { documento }, paso }) => ({ documento, paso, fecha: ahora }))
+    anotarYEnviar(avisados, pasos, correoDelResumen(nuevos, asesores))
+  })
 }
 
 // Se anota antes de enviar: cualquiera puede llamar a enviarResumenDeAbandonos, y si la hoja
@@ -79,9 +77,12 @@ function anotarYEnviar(avisados: Pestana, pasos: readonly PasoAvisado[], correo:
     SpreadsheetApp.flush()
     enviarCorreo(correo)
   } catch (error) {
+    // MailApp puede poner la dirección de un asesor en su error, y quien llame a la función
+    // desde el navegador lo vería.
+    console.error('No se pudo enviar el resumen de abandonos.', sinDirecciones(String(error)))
     const agregadas = avisados.getLastRow() - ultimaFila
     if (agregadas > 0) avisados.deleteRows(ultimaFila + 1, agregadas)
-    throw error
+    throw new Error('El resumen de abandonos no salió. Revisa el registro de ejecuciones.')
   }
 }
 
