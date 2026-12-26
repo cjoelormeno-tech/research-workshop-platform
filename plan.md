@@ -2168,7 +2168,7 @@ Pruebas:
 - [x] si repitió un paso al volver a entrar, cuenta desde la primera vez
 - [x] no envía nada después del cierre, ni cuenta lo de una convocatoria anterior
 - [x] si BD_Calendario ya no tiene convocatorias, no envía nada
-- [ ] no envía nada antes de las 8 a. m. ni desde las 12 m. de Lima
+- [x] no envía nada antes de las 8 a. m. ni desde las 12 m. de Lima
 - [ ] si no hay ningún asesor con correo, no anota el aviso y termina con error
 - [ ] si el correo falla, borra lo anotado, lo registra sin datos personales y termina con error
 - [ ] si no se puede anotar en "Abandonos avisados", no envía el correo

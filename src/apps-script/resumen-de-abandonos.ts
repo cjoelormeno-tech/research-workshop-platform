@@ -7,6 +7,7 @@ import { correoDelResumen } from '../abandonos/correo-del-resumen.ts'
 import type { Abandono } from '../abandonos/correo-del-resumen.ts'
 import { dondeSeQuedo } from '../abandonos/donde-se-quedo.ts'
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
+import { horaDeLima } from '../calendario/dias-de-lima.ts'
 import { leerBdCalendario } from './calendario.ts'
 import {
   abrirAbandonosAvisados,
@@ -22,9 +23,18 @@ import { leerRastros } from './rastros.ts'
 // Joel (19/12, P36): abandonó quien lleva más de 48 horas en el mismo paso.
 const HORAS_PARA_CONTAR_COMO_ABANDONO = 48
 const UNA_HORA_MS = 60 * 60 * 1000
+// Joel (19/12, P37): a las 8 de la mañana. Hasta el mediodía queda margen si el activador se
+// atrasa o si hay que ejecutarlo a mano.
+const HORA_DE_INICIO = 8
+const HORA_DE_FIN = 12
 
+// Como el navegador puede llamar a cualquier función visible, no recibe ni devuelve nada y
+// solo trabaja en la mañana: quien la llame por su cuenta solo consigue que salga, una vez, el
+// resumen que tocaba esa misma mañana.
 export function enviarResumenDeAbandonos(): void {
   const ahora = new Date()
+  const hora = horaDeLima(ahora)
+  if (hora < HORA_DE_INICIO || hora >= HORA_DE_FIN) return
   // Tras el cierre, la vigente es la siguiente, que aún no abrió: nadie la dejó a medias.
   const convocatoria = convocatoriaVigente(leerBdCalendario().convocatorias, ahora)
   if (!convocatoria) return

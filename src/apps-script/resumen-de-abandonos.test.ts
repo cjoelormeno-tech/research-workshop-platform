@@ -202,6 +202,21 @@ test('si BD_Calendario ya no tiene convocatorias, no envía nada', async () => {
   assert.deepEqual(google.correosEnviados, [])
 })
 
+test('antes de las 8 a. m. y desde las 12 del mediodía de Lima no envía nada, aunque alguien llame a la función', async () => {
+  const google = googleConAsesores()
+  google.filasDeIngresos.push(['00000000', LUNES])
+  const enviarALas = async (hora: string) => {
+    const contexto = await cargarPaquete(google.globales, new Date(`2026-12-31T${hora}-05:00`))
+    contexto.enviarResumenDeAbandonos()
+  }
+
+  for (const hora of ['00:30:00', '07:59:59', '12:00:00', '20:00:00']) await enviarALas(hora)
+  assert.equal(google.correosEnviados.length, 0)
+
+  await enviarALas('11:59:59')
+  assert.equal(google.correosEnviados.length, 1)
+})
+
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {
   const sinNadie = googleConAsesores()
   const conCuarentaYOchoHoras = googleConAsesores()
