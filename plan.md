@@ -2193,7 +2193,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (26/12, sin críti
 - [x] (respaldo) si falla la segunda fila, borra la primera y no envía
 - [x] un correo mal escrito en "Asesores de ventas" no detiene a los demás asesores, se
       registra su fila y termina con error
-- [ ] con las inscripciones abiertas, si BD_Calendario no tiene la convocatoria, termina con
+- [x] con las inscripciones abiertas, si BD_Calendario no tiene la convocatoria, termina con
       error
 - [ ] una preinscripción con la fecha vacía cuenta como preinscripción
 - [ ] el correo pide confirmar con quién se habla antes de tratar pagos o deudas, y no

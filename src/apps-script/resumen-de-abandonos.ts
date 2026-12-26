@@ -10,6 +10,7 @@ import type { PasoPendiente } from '../abandonos/donde-se-quedo.ts'
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
 import { esElMismoDia, horaDeLima } from '../calendario/dias-de-lima.ts'
 import type { Correo } from '../correos/correo.ts'
+import { estanAbiertasLasInscripciones } from '../ingreso/requisitos.ts'
 import { leerBdCalendario } from './calendario.ts'
 import {
   abrirAbandonosAvisados,
@@ -53,10 +54,8 @@ export function enviarResumenDeAbandonos(): void {
 }
 
 function enviarElResumenDe(ahora: Date): void {
-  // Tras el cierre, la vigente es la siguiente, que aún no abrió: nadie la dejó a medias.
-  const convocatoria = convocatoriaVigente(leerBdCalendario().convocatorias, ahora)
-  if (!convocatoria) return
-  const { inicioDeInscripciones: inicio } = convocatoria
+  const inicio = inicioDeLaConvocatoriaAbierta(ahora)
+  if (!inicio) return
   const propiedades = PropertiesService.getScriptProperties()
   const avisados = abrirAbandonosAvisados(propiedades)
   const pasosAvisados = leerPasosAvisados(avisados)
@@ -78,6 +77,20 @@ function enviarElResumenDe(ahora: Date): void {
     })
   }
   if (porCorregir.length > 0) throw new Error(porCorregir.join(' '))
+}
+
+// undefined si las inscripciones están cerradas: tras el cierre, la vigente es la siguiente,
+// que aún no abre. Si la app sigue abierta, a BD_Calendario le falta la fila o tiene una
+// fecha mal escrita, y sin este error el resumen dejaría de salir sin que nadie lo note.
+function inicioDeLaConvocatoriaAbierta(ahora: Date): Date | undefined {
+  const convocatoria = convocatoriaVigente(leerBdCalendario().convocatorias, ahora)
+  if (convocatoria && convocatoria.inicioDeInscripciones <= ahora) {
+    return convocatoria.inicioDeInscripciones
+  }
+  if (estanAbiertasLasInscripciones(ahora)) {
+    throw new Error('BD_Calendario no tiene la convocatoria abierta: revisa sus cuatro fechas.')
+  }
+  return undefined
 }
 
 // Los que aún no se avisan en esta convocatoria, y cuántos egresados no se pudieron revisar.

@@ -2,7 +2,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { FILAS_DE_PRUEBA_BD_EGRESADOS, googleEnMemoria } from '../test/dobles-de-google.ts'
+import {
+  FILAS_DE_PRUEBA_BD_CALENDARIO,
+  FILAS_DE_PRUEBA_BD_EGRESADOS,
+  googleEnMemoria,
+} from '../test/dobles-de-google.ts'
 import { cargarPaquete } from '../test/paquete.ts'
 
 // Entre las 8 y las 9 de la mañana, cuando corre el activador.
@@ -448,6 +452,21 @@ test('una fila vaciada a mano no cuenta como una fecha dañada', async () => {
 
   assert.equal(google.correosEnviados.length, 1)
   assert.deepEqual(google.errores, [])
+})
+
+test('con las inscripciones abiertas, si BD_Calendario no tiene la convocatoria, termina con error', async () => {
+  const [titulos = [], abril = [], piloto = []] = FILAS_DE_PRUEBA_BD_CALENDARIO
+  // Alguien escribió como texto el inicio del taller del piloto: esa fila ya no cuenta.
+  const pilotoDañado = [...piloto.slice(0, 4), '08/02/2027']
+  for (const calendario of [[titulos, abril, pilotoDañado], [titulos, pilotoDañado]]) {
+    const google = googleEnMemoria(undefined, undefined, calendario)
+    google.filasDeIngresos.push(['00000000', LUNES])
+    const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+    assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
+
+    assert.match(google.errores.join('\n'), /BD_Calendario no tiene la convocatoria abierta/)
+  }
 })
 
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {
