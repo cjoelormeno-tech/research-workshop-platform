@@ -6,6 +6,8 @@ import { correosDeLosAsesores } from '../abandonos/asesores-de-ventas.ts'
 import { correoDelResumen } from '../abandonos/correo-del-resumen.ts'
 import type { Abandono } from '../abandonos/correo-del-resumen.ts'
 import { dondeSeQuedo } from '../abandonos/donde-se-quedo.ts'
+import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
+import { leerBdCalendario } from './calendario.ts'
 import {
   abrirAbandonosAvisados,
   abrirAsesoresDeVentas,
@@ -23,19 +25,27 @@ const UNA_HORA_MS = 60 * 60 * 1000
 
 export function enviarResumenDeAbandonos(): void {
   const ahora = new Date()
+  // Tras el cierre, la vigente es la siguiente, que aún no abrió: nadie la dejó a medias.
+  const convocatoria = convocatoriaVigente(leerBdCalendario().convocatorias, ahora)
+  if (!convocatoria) return
+  const { inicioDeInscripciones: inicio } = convocatoria
   const propiedades = PropertiesService.getScriptProperties()
   const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
-  const abandonos = [...leerRastros(propiedades)].flatMap(([documento, rastro]) => {
+  const abandonos = [...leerRastros(propiedades, inicio)].flatMap(([documento, rastro]) => {
     const pendiente = dondeSeQuedo(rastro)
-    if (!pendiente || !esAbandono(pendiente.desde, ahora)) return []
+    if (!pendiente || pendiente.desde < inicio || !esAbandono(pendiente.desde, ahora)) return []
     return [{ ...pendiente, egresado: egresadoConDocumento(egresados, documento) }]
   })
   const avisados = abrirAbandonosAvisados(propiedades)
-  const nuevos = losQueFaltaAvisar(abandonos, leerPasosAvisados(avisados))
+  const nuevos = losQueFaltaAvisar(
+    abandonos,
+    leerPasosAvisados(avisados).filter(({ fecha }) => fecha >= inicio),
+  )
   if (nuevos.length === 0) return
   const [titulos = []] = avisados.getDataRange().getValues()
   for (const { egresado, paso } of nuevos) {
-    agregarFilaComoTexto(avisados, filaDelAbandono(titulos, { documento: egresado.documento, paso }, ahora))
+    const avisado = { documento: egresado.documento, paso, fecha: ahora }
+    agregarFilaComoTexto(avisados, filaDelAbandono(titulos, avisado))
   }
   enviarCorreo(correoDelResumen(nuevos, correosDeLosAsesores(abrirAsesoresDeVentas(propiedades))))
 }

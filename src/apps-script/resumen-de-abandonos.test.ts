@@ -165,6 +165,43 @@ test('si repitió un paso al volver a entrar, cuenta desde la primera vez', asyn
   })
 })
 
+test('no envía nada después del cierre, ni cuenta lo de una convocatoria anterior', async () => {
+  // La egresada de prueba dejó a medias el piloto y vuelve a entrar en la de abril.
+  const google = googleConAsesores(['00000001', 'Con Recibo Del Piloto'])
+  const enElPiloto = enLaManana('2027-02-01')
+  const confirmarSusDatos = 'Confirmar sus datos y aceptar la declaración jurada'
+  google.filasDeIngresos.push(['00000000', enElPiloto])
+  google.filasDeDeclaraciones.push(['00000000', enElPiloto])
+  google.filasDeAbandonosAvisados.push(['00000000', confirmarSusDatos, enElPiloto])
+  google.filasDePreinscripciones.push(['00000001', enElPiloto, 'Boleta', '', '', ''])
+  google.filasDeRecibos.push(['00000001', 'B001-1', 'id-de-un-recibo', enElPiloto, 'pagos@example.com'])
+  const enviarEl = async (dia: string) =>
+    (await cargarPaquete(google.globales, enLaManana(dia))).enviarResumenDeAbandonos()
+
+  await enviarEl('2027-02-04')
+  await enviarEl('2027-04-08')
+
+  assert.equal(google.correosEnviados.length, 0)
+
+  google.filasDeIngresos.push(['00000000', enLaManana('2027-04-05')])
+  await enviarEl('2027-04-08')
+
+  assert.equal(google.correosEnviados.length, 1)
+  assert.deepEqual(pasosDelResumen(google.correosEnviados[0]?.body), {
+    'Egresada de Prueba': confirmarSusDatos,
+  })
+})
+
+test('si BD_Calendario ya no tiene convocatorias, no envía nada', async () => {
+  const google = googleConAsesores()
+  google.filasDeIngresos.push(['00000000', enLaManana('2027-04-28')])
+  const contexto = await cargarPaquete(google.globales, enLaManana('2027-05-03'))
+
+  contexto.enviarResumenDeAbandonos()
+
+  assert.deepEqual(google.correosEnviados, [])
+})
+
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {
   const sinNadie = googleConAsesores()
   const conCuarentaYOchoHoras = googleConAsesores()

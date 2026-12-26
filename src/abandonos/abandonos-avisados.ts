@@ -12,12 +12,13 @@ export type PasoAvisado = {
   // El número de documento del egresado.
   readonly documento: string
   readonly paso: string
+  // Cuándo salió en el resumen.
+  readonly fecha: Date
 }
 
 export function filaDelAbandono(
   titulos: readonly unknown[],
-  { documento, paso }: PasoAvisado,
-  fecha: Date,
+  { documento, paso, fecha }: PasoAvisado,
 ): unknown[] {
   return filaBajoSusTitulos(
     titulos,
@@ -30,8 +31,10 @@ export function leerPasosAvisados(hoja: Hoja): PasoAvisado[] {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
   const documento = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)
   const paso = columnaConTitulo(titulos, TITULO_DEL_PASO, NOMBRE_DE_LA_HOJA)
+  const fecha = columnaConTitulo(titulos, TITULO_DE_LA_FECHA, NOMBRE_DE_LA_HOJA)
   return filas.map((fila) => ({
     documento: documentoDeLaCelda(fila[documento]),
     paso: String(fila[paso]),
+    fecha: new Date(fila[fecha] as Date),
   }))
 }

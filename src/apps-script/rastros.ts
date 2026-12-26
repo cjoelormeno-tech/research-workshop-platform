@@ -23,8 +23,17 @@ import type { Propiedades } from './compartido.ts'
 import { PESTANA_DECLARACIONES_JURADAS } from './paso-declaracion-jurada.ts'
 import { PESTANA_DOCUMENTOS_SUBIDOS } from './paso-subir-documentos.ts'
 
-// Por documento, el rastro de cada egresado que entró a la app.
-export function leerRastros(propiedades: Propiedades): Map<string, Rastro> {
+// Por documento, el rastro de cada egresado que entró a la app. Lo que él hizo antes del
+// inicio de la convocatoria no cuenta: en cada una vuelve a empezar.
+export function leerRastros(propiedades: Propiedades, inicio: Date): Map<string, Rastro> {
+  // La primera fecha de cada uno: quien vuelve a entrar y repite un paso no avanzó.
+  const porDocumento = (fechas: readonly FechaDeUnDocumento[]) =>
+    new Map(
+      fechas
+        .filter(({ fecha }) => fecha >= inicio)
+        .map(({ documento, fecha }) => [documento, fecha] as const)
+        .reverse(),
+    )
   const abrir = (pestana: string) => abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, pestana)
   const ingresos = porDocumento(leerIngresos(abrirIngresos(propiedades)))
   const aceptaciones = porDocumento(leerAceptaciones(abrir(PESTANA_DECLARACIONES_JURADAS)))
@@ -54,9 +63,4 @@ export function leerRastros(propiedades: Propiedades): Map<string, Rastro> {
       },
     ]),
   )
-}
-
-// La primera fecha de cada uno: quien vuelve a entrar y repite un paso no avanzó.
-function porDocumento(fechas: readonly FechaDeUnDocumento[]): Map<string, Date> {
-  return new Map(fechas.map(({ documento, fecha }) => [documento, fecha] as const).reverse())
 }
