@@ -2078,10 +2078,12 @@ Antes de publicar (no entra en esta historia):
 
 ### Después del 21/12 (cada una antes de la fecha en que hace falta)
 
-#### H12 Recordatorio T2.1 a los 3 días (lista antes del 24/12)
+#### H12 Recordatorio T2.1 a los 3 días (historia terminada; hace falta desde el 31/12)
 
 Como egresado preinscrito que aún no paga, quiero un recordatorio a los 3 días, para no
 olvidarme de pagar.
+
+Con la apertura del lunes 28/12, el primer recordatorio puede tocar el jueves 31/12.
 
 Criterios de aceptación:
 - Cada mañana, entre las 8 y las 9 de Lima, sale T2.1 a quien cumple 3 días de preinscrito,
@@ -2091,15 +2093,92 @@ Criterios de aceptación:
 - (Joel, 19/12) Si a los 3 días aún no tenía recibo, sale 3 días después de recibirlo
   (P33). El 25/12 y el 01/01 no sale: pasa al día siguiente (P34). Texto: borrador B6.
 
+Decisiones técnicas (en lenguaje llano, 25/12):
+- Los 3 días son días del calendario de Lima: quien se preinscribe el lunes, a cualquier
+  hora, recibe el recordatorio el jueves en la mañana.
+- Si una mañana no se pudo enviar (feriado, un correo que falla, el activador caído), sale
+  la mañana siguiente: toca desde el tercer día, no solo ese día.
+- "Desde el 02/02" es el día antes del cierre de BD_Calendario, no una fecha fija. Se usa la
+  convocatoria en que se preinscribió cada egresado: así, con la siguiente convocatoria ya
+  en BD_Calendario, no se le escribe a quien no pagó en esta.
+- Quien subió una captura que Pagos marcó "no válida" no recibe T2.1: ya recibió el correo
+  B4 con el motivo y el botón para subir otra.
+- Cada envío se anota en una pestaña nueva de BD_Inscripciones, "Recordatorios" (ID,
+  Recordatorio y Fecha): así sale una sola vez. T2.2 y T2.3 (H14) usarán la misma.
+- Se anota antes de enviar, al revés que el recibo, y si el correo falla se borra la
+  anotación y se intenta la mañana siguiente. Si se enviara primero y la hoja no guardara la
+  fila, el mismo correo saldría otra vez con cada llamada (revisión de seguridad).
+- Si falla uno, los demás salen igual, y la ejecución termina con error para que Google le
+  avise por correo a la cuenta dueña.
+- El candado se toma por cada correo, no por toda la lista: así nadie que esté usando la app
+  a esa hora espera a que salgan todos.
+- Lo llama un activador diario de Apps Script. Se crea a mano, una sola vez, con la cuenta
+  dueña: crearlo por código pediría otro permiso de Google. Apps Script deja que el
+  navegador llame a cualquier función visible, así que `enviarRecordatorios` no recibe ni
+  devuelve nada, y solo trabaja de 8 a. m. a 12 m.: quien la llame por su cuenta solo
+  consigue que salgan, una vez, los correos que tocaban esa misma mañana.
+
 Pruebas:
-- [ ] no envía nada si nadie cumple 3 días
-- [ ] envía T2.1 a quien cumple 3 días de preinscrito, con recibo y sin comprobante
-- [ ] si el recibo llegó después del tercer día, envía T2.1 a los 3 días del recibo
-- [ ] el 25/12 y el 01/01 no envía: lo hace al día siguiente
-- [ ] no envía a quien ya subió comprobante o ya está inscrito
-- [ ] no envía dos veces al mismo egresado
-- [ ] no envía T2.1 desde el 02/02/2027
-- [ ] el activador diario llama al envío de recordatorios
+- [x] no toca el recordatorio antes del tercer día, en días del calendario de Lima
+- [x] toca desde el tercer día, a cualquier hora en que se haya preinscrito
+- [x] si el recibo llegó al tercer día o después, toca a los 3 días del recibo
+- [x] el 25/12 y el 01/01 no toca: toca al día siguiente
+- [x] no toca desde el día antes del cierre (02/02/2027)
+- [x] el activador diario llama a `enviarRecordatorios`, que envía T2.1 (borrador B6) a
+      quien cumple 3 días de preinscrito, con recibo y sin comprobante (cambia la prueba del
+      empaquetado que lista las funciones a la vista: ahora hay una más)
+- [x] no envía nada si nadie cumple 3 días
+- [x] no envía a quien no tiene recibo (la cubre la primera: 00000002 cumple 3 días, no
+      tiene recibo y no recibe nada)
+- [x] no envía a quien ya subió comprobante (en revisión, no válido o ya inscrito)
+- [x] anota cada envío en "Recordatorios" y no envía dos veces al mismo egresado
+- [x] usa la fecha del recibo vigente si Pagos lo emitió después del tercer día (pasó a la
+      primera: se comprobó que falla si se cuenta desde la preinscripción)
+- [x] no envía a quien se preinscribió en una convocatoria que ya cerró
+- [x] si un correo falla, no lo anota, lo registra sin datos personales y los demás salen
+- [x] si a "Recordatorios" le falta una columna, no envía ningún correo
+- [x] si el egresado sube su comprobante mientras salen los demás, ya no recibe el suyo
+      (candado); tampoco si ya le llegó de otra ejecución
+- [x] antes de las 8 a. m. de Lima no envía nada, aunque alguien llame a la función
+- [x] una preinscripción o un recibo con la fecha dañada no detiene los demás, y lo registra
+- [x] si BD_Calendario ya no tiene la convocatoria de una preinscripción, lo registra
+
+Pruebas que pidieron las revisiones de código y de seguridad (25/12, sin críticos):
+- [x] si a la fila del piloto le falta una fecha y BD_Calendario ya tiene la siguiente
+      convocatoria, no envía el recordatorio con la fecha límite de la siguiente
+- [x] lee BD_Egresados una sola vez, aunque les toque a varios (tiene miles de filas)
+- [x] si no se puede anotar en "Recordatorios", no envía el correo (cualquiera podría
+      repetirlo llamando a la función)
+- [x] (respaldo) el correo sale con el candado puesto y, si falla, la anotación se borra
+- [x] desde las 12 del mediodía no envía nada
+- [x] si alguno falla, la ejecución termina con error, para que Google le avise a la cuenta
+      dueña, y el registro dice la fila de "Preinscripciones" (cambia lo que esperaban las
+      cuatro pruebas de fallas de H12: antes terminaba sin error)
+
+Antes de publicar (no entra en esta historia):
+- Crear en BD_Inscripciones la pestaña "Recordatorios" con las columnas ID, Recordatorio y
+  Fecha (ID en "Texto sin formato"), y protegerla para que solo la edite la cuenta dueña. Si
+  falta, no salen recordatorios, pero la app y el panel siguen funcionando.
+- Con la cuenta dueña, en Apps Script: Activadores > Añadir activador > función
+  `enviarRecordatorios`, implementación "Principal", fuente "Según tiempo", "Temporizador
+  por días", "8 a. m. a 9 a. m.", y avisos de error "Notificarme de inmediato".
+- No borrar de BD_Calendario la fila de una convocatoria que ya cerró: con ella la app sabe
+  en cuál se preinscribió cada egresado. Y que su "Inicio de inscripciones y pagos" no quede
+  después del día en que se abre la app: a quien se preinscriba antes no le sale T2.1.
+- "Principal" corre el último código que se subió al proyecto, no la versión publicada: el
+  código sin terminar va solo a la copia de prueba.
+- Para detener los recordatorios: borrar el activador y cambiar el nombre de la pestaña
+  "Recordatorios" (sin ella no sale ninguno). Borrar solo el activador no basta, porque la
+  función sigue a la vista.
+- En la copia de prueba: con un egresado ficticio con recibo y tres días de preinscrito (se
+  puede cambiar la fecha en la hoja), ejecutar `enviarRecordatorios` desde el editor entre
+  las 8 a. m. y las 12 m.: llega un solo T2.1, queda su fila en "Recordatorios" con el 0
+  inicial del documento, y al ejecutarla otra vez no llega otro. Probar también el activador.
+
+Pendiente de otra historia (lo encontró la revisión de H12): el T3 y el B4 (H11) buscan la
+convocatoria del egresado igual que H12 antes de la revisión. Si la fila del piloto tuviera
+una fecha mal escrita y ya estuviera la de la siguiente convocatoria, llevarían las fechas
+de la siguiente. Arreglarlo con su prueba antes de cargar la segunda convocatoria (E5).
 
 #### H13 Avisar a Ventas cuando alguien abandona (lista antes de fin de diciembre)
 
@@ -2636,7 +2715,7 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 23. (Respondida el 19/12: ver abajo.)
 24. (Respondida el 19/12: ver abajo; los textos los redacta Ventas.)
 25. (H4, para la universidad) ¿Cuánto tiempo se conserva el historial de la pestaña
-    "Datos actualizados"? ¿Quiénes pueden ver BD_Inscripciones, que ahora guarda los datos
+    "Datos actualizados"? ¿Y el de "Recordatorios" (H12: documento y fecha de cada envío)? ¿Quiénes pueden ver BD_Inscripciones, que ahora guarda los datos
     de contacto corregidos?
 26. (H4, para la universidad) ¿Hace falta un aviso de privacidad (deber de información de
     la Ley N.° 29733) junto al formulario donde el egresado escribe sus datos nuevos?

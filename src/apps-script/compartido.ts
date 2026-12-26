@@ -1,6 +1,7 @@
 // Lo que comparten los pasos de la app en Apps Script: las propiedades del script,
 // las pestañas de las hojas, la hora de Lima y la revisión de lo que llega del
 // navegador.
+import { ZONA_HORARIA_DE_LIMA } from '../calendario/dias-de-lima.ts'
 import {
   aplicarDatosActualizados,
   leerDatosActualizados,
@@ -30,7 +31,8 @@ const PESTANA_RECIBOS = 'Recibos'
 const PESTANA_COMPROBANTES_DE_PAGO = 'Comprobantes de pago'
 // Una fila por captura que revisa Pagos (H11).
 const PESTANA_VALIDACIONES_DE_PAGO = 'Validaciones de pago'
-export const ZONA_HORARIA_DE_LIMA = 'America/Lima'
+// Una fila por recordatorio de pago enviado (H12).
+const PESTANA_RECORDATORIOS = 'Recordatorios'
 const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
 const LONGITUD_MAXIMA_DE_UN_DATO = 30
 // Alcanza para nombres compuestos y correos largos; el código de sesión mide 36.
@@ -53,9 +55,14 @@ export function leerEgresadosAlDia(
 // El egresado de una sesión abierta, con sus datos al día. Si no está, la hoja cambió
 // después del ingreso: es un error de la hoja, no del egresado.
 export function egresadoAlDia(propiedades: Propiedades, documento: string): Egresado {
-  const egresado = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades)).find(
-    (candidato) => candidato.documento === documento,
+  return egresadoConDocumento(
+    leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades)),
+    documento,
   )
+}
+
+export function egresadoConDocumento(egresados: readonly Egresado[], documento: string): Egresado {
+  const egresado = egresados.find((candidato) => candidato.documento === documento)
   if (!egresado) throw new Error('No se encontró en BD_Egresados al egresado de la sesión.')
   return egresado
 }
@@ -92,6 +99,10 @@ export function abrirValidacionesDePago(
   propiedades: Propiedades,
 ): GoogleAppsScript.Spreadsheet.Sheet {
   return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_VALIDACIONES_DE_PAGO)
+}
+
+export function abrirRecordatorios(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECORDATORIOS)
 }
 
 // De a una acción a la vez en toda la app (el candado del script): lo que una acción lee y

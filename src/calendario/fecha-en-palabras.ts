@@ -34,7 +34,7 @@ export function diaMesYAnio(fecha: Date, zonaHoraria: string): string {
   return `${dia} de ${MESES[mes - 1]} de ${anio}`
 }
 
-function diaEnLaZona(fecha: Date, zonaHoraria: string) {
+export function diaEnLaZona(fecha: Date, zonaHoraria: string) {
   const partes = new Intl.DateTimeFormat('en-US', {
     timeZone: zonaHoraria,
     year: 'numeric',

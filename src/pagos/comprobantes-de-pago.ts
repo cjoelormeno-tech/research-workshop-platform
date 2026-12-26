@@ -35,6 +35,13 @@ export function filaDelComprobanteDePago(
   )
 }
 
+// Los documentos de quienes subieron alguna captura, la haya revisado Pagos o no (H12).
+export function documentosConComprobante(hoja: Hoja): Set<string> {
+  const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  const columna = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)
+  return new Set(filas.map((fila) => documentoDeLaCelda(fila[columna])))
+}
+
 export type ComprobanteEnRevision = {
   // El ID de la captura en Drive.
   readonly idDelArchivo: string

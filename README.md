@@ -78,6 +78,9 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
   Lima" (Archivo > Configuración): así las fechas de aceptación, de subida y de los datos
   actualizados se ven en hora de Lima. Si el archivo está en otra zona, la app no guarda la
   aceptación de la DJ ni los archivos y lo anota en el registro de ejecuciones.
+  Para los recordatorios de pago (H12) tiene la pestaña `Recordatorios`, con las columnas
+  `ID` (en texto sin formato), `Recordatorio` y `Fecha`: la app anota cada recordatorio
+  enviado para no repetirlo. Protégela para que solo la edite la cuenta dueña de la app.
 - `ID_CARPETA_DOCUMENTOS`: el ID de la carpeta de Drive, de la cuenta dueña de la app, donde
   se guardan los documentos de identidad, las firmas y las declaraciones juradas en PDF.
   Deja su acceso general en "Restringido" y no la compartas: si la carpeta está compartida
@@ -106,6 +109,17 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
   pongas en la app con datos reales.
 
 Quien edite el proyecto puede ver estas propiedades: la lista de editores debe ser mínima.
+
+## Activador diario (Apps Script)
+
+Los recordatorios de pago (H12) salen solos cada mañana con un activador. Se crea una sola
+vez, con la cuenta dueña de la app y después de crear la pestaña `Recordatorios`, en
+Activadores > Añadir activador: función `enviarRecordatorios`, implementación "Principal",
+fuente del evento "Según tiempo", tipo "Temporizador por días", hora "8 a. m. a 9 a. m." y
+notificación de errores "Notificarme de inmediato". La función solo trabaja de 8 a. m. a
+12 m., hora de Lima. "Principal" corre el último código que se subió al proyecto, no la
+versión publicada. Para detener los recordatorios, borra el activador y cambia el nombre de
+la pestaña `Recordatorios`: sin ella no sale ninguno.
 
 ## Datos personales
 

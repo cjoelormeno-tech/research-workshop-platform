@@ -22,6 +22,23 @@ export function botonDelCorreo(url: string, texto: string): string {
   )
 }
 
+// Cómo terminan los correos que piden subir el comprobante (H9, H11 y H12): el botón a la
+// app y la ayuda por WhatsApp.
+export function botonYAyudaPorWhatsApp(url: string, texto: string) {
+  return {
+    htmlFinal: [
+      botonDelCorreo(url, texto),
+      '<p>Si tienes dudas, escríbenos por WhatsApp.</p>',
+      BOTON_DE_WHATSAPP,
+    ],
+    textoFinal: [
+      `${texto}: ${url}`,
+      'Si tienes dudas, escríbenos por WhatsApp.',
+      `WhatsApp: ${ENLACE_DE_WHATSAPP}`,
+    ],
+  }
+}
+
 // Como lo recibe MailApp.sendEmail(mensaje). body es el mismo texto, para los programas de
 // correo que no muestran HTML.
 export type Correo = {

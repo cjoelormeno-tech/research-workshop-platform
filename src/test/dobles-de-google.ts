@@ -78,6 +78,9 @@ export const TITULOS_DE_COMPROBANTES_DE_PAGO = ['ID', 'Número de recibo', 'ID d
 // revisa Pagos.
 export const TITULOS_DE_VALIDACIONES_DE_PAGO = ['ID', 'ID del archivo', 'Resultado', 'Motivo', 'Fecha', 'Cuenta']
 
+// La pestaña "Recordatorios" de BD_Inscripciones (H12): una fila por recordatorio enviado.
+export const TITULOS_DE_RECORDATORIOS = ['ID', 'Recordatorio', 'Fecha']
+
 // La pestaña "Accesos", que llena Joel (H11, 20/12, preguntas 38 y 50): el usuario y la
 // contraseña de Canvas de cada egresado.
 export const TITULOS_DE_ACCESOS = [
@@ -448,6 +451,7 @@ export function googleEnMemoria(
   const filasDeRecibos: unknown[][] = [[...TITULOS_DE_RECIBOS]]
   const filasDeComprobantesDePago: unknown[][] = [[...TITULOS_DE_COMPROBANTES_DE_PAGO]]
   const filasDeValidacionesDePago: unknown[][] = [[...TITULOS_DE_VALIDACIONES_DE_PAGO]]
+  const filasDeRecordatorios: unknown[][] = [[...TITULOS_DE_RECORDATORIOS]]
   // La llena Joel a mano: la app solo la lee.
   const filasDeAccesos: unknown[][] = [[...TITULOS_DE_ACCESOS]]
   // Como en Apps Script, una fila agregada puede quedar sin aplicar a la hoja hasta un
@@ -463,7 +467,12 @@ export function googleEnMemoria(
     filasSinAplicarAlSoltarElCandado.push(hojaAlDia.filasSinAplicar)
     releaseLock()
   }
-  const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
+  type HojaEnMemoria = Hoja & {
+    appendRow?: (fila: unknown[]) => unknown
+    getLastRow?: () => number
+    deleteRow?: (fila: number) => unknown
+  }
+  const hojas: Record<string, HojaEnMemoria> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
     [`${ID_DE_ACCESOS_A_CANVAS}/Accesos`]: hojaVigilada('Accesos', filasDeAccesos),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: {
@@ -497,6 +506,13 @@ export function googleEnMemoria(
     [`${ID_DE_BD_INSCRIPCIONES}/Validaciones de pago`]: {
       ...pestanaDeBdInscripciones('Validaciones de pago', filasDeValidacionesDePago),
       appendRow: agregarA(filasDeValidacionesDePago),
+    },
+    [`${ID_DE_BD_INSCRIPCIONES}/Recordatorios`]: {
+      ...pestanaDeBdInscripciones('Recordatorios', filasDeRecordatorios),
+      appendRow: agregarA(filasDeRecordatorios),
+      // Como en Sheets, las filas se cuentan desde 1.
+      getLastRow: () => filasDeRecordatorios.length,
+      deleteRow: (fila: number) => filasDeRecordatorios.splice(fila - 1, 1),
     },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',
@@ -550,6 +566,7 @@ export function googleEnMemoria(
     filasDeRecibos,
     filasDeComprobantesDePago,
     filasDeValidacionesDePago,
+    filasDeRecordatorios,
     filasDeAccesos,
     filasDeDeudas,
     correosEnviados,
