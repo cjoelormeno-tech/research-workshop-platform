@@ -26,6 +26,7 @@ export function correoDelResumen(
     parrafos: [
       'Estos egresados llevan más de 48 horas en el mismo paso de su inscripción. Escríbeles por WhatsApp para ayudarlos a continuar.',
       'Cada egresado aparece una sola vez por paso: mañana no se repite.',
+      'Antes de hablar de pagos o deudas, confirma que hablas con el egresado. No reenvíes esta lista: tiene datos personales.',
     ],
     htmlFinal: [tabla(filas)],
     textoFinal: filas.map(enTexto),

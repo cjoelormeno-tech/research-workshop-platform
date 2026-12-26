@@ -64,6 +64,7 @@ test('el activador llama a enviarResumenDeAbandonos, que envía a los asesores d
     [
       'Estos egresados llevan más de 48 horas en el mismo paso de su inscripción. Escríbeles por WhatsApp para ayudarlos a continuar.',
       'Cada egresado aparece una sola vez por paso: mañana no se repite.',
+      'Antes de hablar de pagos o deudas, confirma que hablas con el egresado. No reenvíes esta lista: tiene datos personales.',
       [
         'Egresada de Prueba Ficticia Inventada',
         'Celular: 900000000',
