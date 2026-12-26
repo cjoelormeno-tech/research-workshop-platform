@@ -279,32 +279,45 @@ test('si no se puede anotar a alguno en "Abandonos avisados", no envía el corre
   assert.equal(google.filasDeAbandonosAvisados.length, 1, 'solo los títulos')
 })
 
-test('si otra ejecución avisó a alguien mientras esta esperaba el candado, no lo repite, y el correo sale con el candado puesto', async () => {
+test('sale un solo resumen por día, aunque alguien llame a la función varias veces', async () => {
+  const google = googleConAsesores(['00000001', 'Con DJ'])
+  // El segundo cumple las 48 horas cuando el resumen del miércoles ya salió.
+  google.filasDeIngresos.push(['00000000', LUNES], ['00000001', enLaManana('2026-12-28')])
+  const enviarEl = async (ahora: string) =>
+    (await cargarPaquete(google.globales, new Date(ahora))).enviarResumenDeAbandonos()
+
+  await enviarEl('2026-12-30T08:30:00-05:00')
+  await enviarEl('2026-12-30T09:00:00-05:00')
+  assert.equal(google.correosEnviados.length, 1)
+
+  await enviarEl('2026-12-31T08:30:00-05:00')
+  assert.equal(google.correosEnviados.length, 2)
+  assert.deepEqual(Object.keys(pasosDelResumen(google.correosEnviados[1]?.body)), ['Con DJ'])
+})
+
+test('si otra ejecución envió el resumen mientras esta esperaba el candado, no envía otro, y el correo sale con el candado puesto', async () => {
   const google = googleConAsesores(['00000001', 'Con DJ'])
   google.filasDeIngresos.push(['00000000', LUNES], ['00000001', LUNES])
   const { candado } = google
-  const { waitLock } = candado
-  candado.waitLock = (espera: number) => {
-    candado.waitLock = waitLock
-    google.filasDeAbandonosAvisados.push([
-      '00000000',
-      'Confirmar sus datos y aceptar la declaración jurada',
-      EL_MIERCOLES,
-    ])
-    waitLock(espera)
-  }
   const { sendEmail } = google.globales.MailApp
   const conCandado: boolean[] = []
   google.globales.MailApp.sendEmail = (correo) => {
     conCandado.push(candado.tomado)
     return sendEmail(correo)
   }
-  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+  const esta = await cargarPaquete(google.globales, EL_MIERCOLES)
+  const laOtra = await cargarPaquete(google.globales, EL_MIERCOLES)
+  const { waitLock } = candado
+  candado.waitLock = (espera: number) => {
+    candado.waitLock = waitLock
+    laOtra.enviarResumenDeAbandonos()
+    waitLock(espera)
+  }
 
-  contexto.enviarResumenDeAbandonos()
+  esta.enviarResumenDeAbandonos()
 
   assert.deepEqual(conCandado, [true])
-  assert.deepEqual(Object.keys(pasosDelResumen(google.correosEnviados[0]?.body)), ['Con DJ'])
+  assert.equal(google.filasDeAbandonosAvisados.length, 3, 'los títulos y los dos egresados')
   assert.equal(candado.tomado, false, 'suelta el candado al terminar')
 })
 
@@ -335,6 +348,7 @@ test('una fecha dañada o un egresado que ya no está en BD_Egresados no detiene
 test('una fila vaciada a mano no cuenta como una fecha dañada', async () => {
   const google = googleConAsesores()
   google.filasDeIngresos.push(['', ''], ['00000000', LUNES])
+  google.filasDeAbandonosAvisados.push(['', '', ''])
   const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
 
   contexto.enviarResumenDeAbandonos()

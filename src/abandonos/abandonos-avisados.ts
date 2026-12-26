@@ -27,14 +27,17 @@ export function filaDelAbandono(
   )
 }
 
+// Una fila sin documento (vaciada a mano) no es de nadie.
 export function leerPasosAvisados(hoja: Hoja): PasoAvisado[] {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
   const documento = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)
   const paso = columnaConTitulo(titulos, TITULO_DEL_PASO, NOMBRE_DE_LA_HOJA)
   const fecha = columnaConTitulo(titulos, TITULO_DE_LA_FECHA, NOMBRE_DE_LA_HOJA)
-  return filas.map((fila) => ({
-    documento: documentoDeLaCelda(fila[documento]),
-    paso: String(fila[paso]),
-    fecha: new Date(fila[fecha] as Date),
-  }))
+  return filas
+    .map((fila) => ({
+      documento: documentoDeLaCelda(fila[documento]),
+      paso: String(fila[paso]),
+      fecha: new Date(fila[fecha] as Date),
+    }))
+    .filter((leida) => leida.documento !== '')
 }

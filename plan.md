@@ -2184,7 +2184,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (26/12, sin críti
       recibo nuevo
 - [x] si Sheets rechaza la fila del ingreso al aplicarla, el egresado entra igual
 - [x] si el egresado vuelve a entrar el mismo día, no se anota otra vez
-- [ ] sale un solo resumen por día, aunque alguien llame a la función varias veces (cambia la
+- [x] sale un solo resumen por día, aunque alguien llame a la función varias veces (cambia la
       prueba del candado: si otra ejecución ya lo envió, esta no envía nada)
 - [ ] a quien ya se avisó no se le busca en BD_Egresados
 - [ ] el error que ve quien llama a la función no dice nada de las hojas (cambian los mensajes

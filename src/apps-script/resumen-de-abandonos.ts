@@ -8,7 +8,7 @@ import type { Abandono } from '../abandonos/correo-del-resumen.ts'
 import { dondeSeQuedo } from '../abandonos/donde-se-quedo.ts'
 import type { PasoPendiente } from '../abandonos/donde-se-quedo.ts'
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
-import { horaDeLima } from '../calendario/dias-de-lima.ts'
+import { esElMismoDia, horaDeLima } from '../calendario/dias-de-lima.ts'
 import type { Correo } from '../correos/correo.ts'
 import { leerBdCalendario } from './calendario.ts'
 import {
@@ -77,9 +77,12 @@ function avisarDe(
   ahora: Date,
 ): void {
   const avisados = abrirAbandonosAvisados(propiedades)
+  const pasosAvisados = leerPasosAvisados(avisados)
+  // Un solo resumen por día, aunque llamen a la función varias veces en la mañana.
+  if (pasosAvisados.some(({ fecha }) => esElMismoDia(fecha, ahora))) return
   const nuevos = losQueFaltaAvisar(
     abandonos,
-    leerPasosAvisados(avisados).filter(({ fecha }) => fecha >= inicio),
+    pasosAvisados.filter(({ fecha }) => fecha >= inicio),
   )
   if (nuevos.length === 0) return
   const asesores = correosDeLosAsesores(abrirAsesoresDeVentas(propiedades))
