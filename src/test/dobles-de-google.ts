@@ -467,7 +467,12 @@ export function googleEnMemoria(
     filasSinAplicarAlSoltarElCandado.push(hojaAlDia.filasSinAplicar)
     releaseLock()
   }
-  const hojas: Record<string, Hoja & { appendRow?: (fila: unknown[]) => unknown }> = {
+  type HojaEnMemoria = Hoja & {
+    appendRow?: (fila: unknown[]) => unknown
+    getLastRow?: () => number
+    deleteRow?: (fila: number) => unknown
+  }
+  const hojas: Record<string, HojaEnMemoria> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
     [`${ID_DE_ACCESOS_A_CANVAS}/Accesos`]: hojaVigilada('Accesos', filasDeAccesos),
     [`${ID_DE_BD_INSCRIPCIONES}/Deudas`]: {
@@ -505,6 +510,9 @@ export function googleEnMemoria(
     [`${ID_DE_BD_INSCRIPCIONES}/Recordatorios`]: {
       ...pestanaDeBdInscripciones('Recordatorios', filasDeRecordatorios),
       appendRow: agregarA(filasDeRecordatorios),
+      // Como en Sheets, las filas se cuentan desde 1.
+      getLastRow: () => filasDeRecordatorios.length,
+      deleteRow: (fila: number) => filasDeRecordatorios.splice(fila - 1, 1),
     },
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',

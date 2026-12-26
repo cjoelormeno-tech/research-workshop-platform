@@ -31,16 +31,21 @@ import { PROPIEDAD_URL_DE_LA_APP } from './paso-panel-de-pagos.ts'
 
 type Pestana = GoogleAppsScript.Spreadsheet.Sheet
 
-// Los recordatorios salen entre las 8 y las 9 de la mañana, hora de Lima.
+// El activador corre entre las 8 y las 9 de la mañana, hora de Lima; hasta el mediodía queda
+// margen si se atrasa o si hay que ejecutarlo a mano.
 const HORA_DE_INICIO = 8
+const HORA_DE_FIN = 12
+// Las filas de una hoja se cuentan desde 1, y la primera es la de los títulos.
+const PRIMERA_FILA_CON_DATOS = 2
 
 // Apps Script deja que el navegador llame a cualquier función visible, y Google no documenta
-// que un activador pueda llamar a una que no lo es. Por eso no recibe ni devuelve nada, y
-// antes de las 8 no hace nada: quien la llame por su cuenta solo adelanta unos minutos los
-// correos que iban a salir esa misma mañana.
+// que un activador pueda llamar a una que no lo es. Por eso no recibe ni devuelve nada y solo
+// trabaja en la mañana: quien la llame por su cuenta solo consigue que salgan, una vez, los
+// correos que tocaban esa misma mañana.
 export function enviarRecordatorios(): void {
   const ahora = new Date()
-  if (horaDeLima(ahora) < HORA_DE_INICIO) return
+  const hora = horaDeLima(ahora)
+  if (hora < HORA_DE_INICIO || hora >= HORA_DE_FIN) return
   const propiedades = PropertiesService.getScriptProperties()
   const urlDeLaApp = propiedadObligatoria(propiedades, PROPIEDAD_URL_DE_LA_APP)
   const { convocatorias, zonaHoraria } = leerBdCalendario()
@@ -49,7 +54,9 @@ export function enviarRecordatorios(): void {
   const comprobantes = abrirComprobantesDePago(propiedades)
   const recordatorios = abrirRecordatorios(propiedades)
   const sinPendiente = yaNoLoNecesitan(comprobantes, recordatorios)
-  for (const { documento, fecha } of leerPreinscripciones(abrirPreinscripciones(propiedades))) {
+  const preinscripciones = leerPreinscripciones(abrirPreinscripciones(propiedades))
+  let fallas = 0
+  for (const [indice, { documento, fecha }] of preinscripciones.entries()) {
     const recibo = recibos.get(documento)
     if (!recibo || sinPendiente.has(documento)) continue
     // Si uno falla, se intenta la mañana siguiente, y los demás salen igual.
@@ -64,10 +71,18 @@ export function enviarRecordatorios(): void {
         urlDeLaApp,
       )
       // Un candado por correo: quien usa la app a esa hora no espera a que salgan todos.
-      conElCandado(() => enviarYAnotar(comprobantes, recordatorios, documento, correo, ahora))
+      conElCandado(() => anotarYEnviar(comprobantes, recordatorios, documento, correo, ahora))
     } catch (error) {
-      console.error('No se pudo enviar un recordatorio de pago.', sinDirecciones(String(error)))
+      fallas += 1
+      console.error(
+        `No se pudo enviar el recordatorio de pago de la fila ${indice + PRIMERA_FILA_CON_DATOS} de "Preinscripciones".`,
+        sinDirecciones(String(error)),
+      )
     }
+  }
+  // Google solo le avisa a la cuenta dueña si la ejecución termina con error.
+  if (fallas > 0) {
+    throw new Error(`Recordatorios de pago que no salieron: ${fallas}. Revisa el registro de ejecuciones.`)
   }
 }
 
@@ -83,9 +98,10 @@ function convocatoriaDe(convocatorias: readonly Convocatoria[], preinscritoEl: D
 }
 
 // Con el candado puesto: vuelve a revisar que haga falta, porque mientras salían los demás
-// el egresado pudo subir su comprobante. El correo sale antes de anotarlo: si falla, no
-// queda como enviado.
-function enviarYAnotar(
+// el egresado pudo subir su comprobante. A diferencia del recibo, se anota antes de enviar:
+// cualquiera puede llamar a enviarRecordatorios, y si la hoja no guardara la fila, cada
+// llamada repetiría el correo. Si el correo falla, se borra la fila y toca otra vez mañana.
+function anotarYEnviar(
   comprobantes: Pestana,
   recordatorios: Pestana,
   documento: string,
@@ -93,9 +109,16 @@ function enviarYAnotar(
   ahora: Date,
 ): void {
   if (yaNoLoNecesitan(comprobantes, recordatorios).has(documento)) return
-  enviarCorreo(correo)
   const [titulos = []] = recordatorios.getDataRange().getValues()
   agregarFilaComoTexto(recordatorios, filaDelPrimerRecordatorio(titulos, documento, ahora))
+  // Sheets rechaza una fila recién al aplicar los cambios.
+  SpreadsheetApp.flush()
+  try {
+    enviarCorreo(correo)
+  } catch (error) {
+    recordatorios.deleteRow(recordatorios.getLastRow())
+    throw error
+  }
 }
 
 // Quienes ya subieron su comprobante o ya recibieron el recordatorio. Quien subió una

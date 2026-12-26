@@ -36,6 +36,14 @@ function googleConUnaPreinscritaYCalendario(filasDeCalendario: unknown[][]) {
   return google
 }
 
+// Si alguno no sale, la ejecución termina con error, solo con la cantidad: así Google le
+// avisa a la cuenta dueña. El detalle, sin datos personales, va al registro.
+function enviarConFallas(contexto: Awaited<ReturnType<typeof cargarPaquete>>, cuantas: number) {
+  assert.throws(() => contexto.enviarRecordatorios(), {
+    message: `Recordatorios de pago que no salieron: ${cuantas}. Revisa el registro de ejecuciones.`,
+  })
+}
+
 test('el activador diario llama a enviarRecordatorios, que envía T2.1 a quien cumple 3 días de preinscrito, con recibo y sin comprobante', async () => {
   // Borrador B6 (Joel, 19/12, P35).
   const google = googleConTresPreinscritos()
@@ -134,14 +142,14 @@ test('si un correo falla, no lo anota, lo registra sin datos personales y los de
   }
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
-  contexto.enviarRecordatorios()
+  enviarConFallas(contexto, 1)
 
   assert.deepEqual(
     google.filasDeRecordatorios.slice(1).map(([documento]) => documento),
     ['00000001', '00000002'],
   )
   assert.deepEqual(google.errores, [
-    'No se pudo enviar un recordatorio de pago. Error: Invalid email: [correo]',
+    'No se pudo enviar el recordatorio de pago de la fila 3 de "Preinscripciones". Error: Invalid email: [correo]',
   ])
 
   // La mañana siguiente lo vuelve a intentar.
@@ -185,11 +193,11 @@ test('si el egresado sube su comprobante mientras salen los demás, o ya le lleg
   assert.equal(candado.tomado, false, 'suelta el candado al terminar')
 })
 
-test('antes de las 8 a. m. de Lima no envía nada, aunque alguien llame a la función', async () => {
+test('antes de las 8 a. m. y desde las 12 del mediodía de Lima no envía nada, aunque alguien llame a la función', async () => {
   // El navegador puede llamar a cualquier función visible de Apps Script (google.script.run).
   const google = googleConTresRecibos()
 
-  for (const hora of ['00:05', '07:59']) {
+  for (const hora of ['00:05', '07:59', '12:00', '23:59']) {
     const contexto = await cargarPaquete(google.globales, new Date(`2026-12-28T${hora}:00-05:00`))
     contexto.enviarRecordatorios()
     assert.deepEqual(google.correosEnviados, [], hora)
@@ -207,24 +215,22 @@ test('una preinscripción o un recibo con la fecha dañada no detiene los demás
   google.filasDeRecibos[1] = ['00000000', 'B001-00000000', 'id-del-recibo', 'ayer', 'pagos@example.com']
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
-  contexto.enviarRecordatorios()
+  enviarConFallas(contexto, 2)
 
   assert.equal(google.correosEnviados.length, 1)
   assert.equal(google.filasDeRecordatorios.at(-1)?.[0], '00000002')
-  assert.equal(google.errores.length, 2)
-  for (const error of google.errores) assert.match(error, /^No se pudo enviar un recordatorio de pago\./)
+  assert.match(google.errores[0] ?? '', /de la fila 2 de "Preinscripciones"/)
+  assert.match(google.errores[1] ?? '', /de la fila 3 de "Preinscripciones"/)
 })
 
 test('si BD_Calendario ya no tiene la convocatoria de una preinscripción, lo registra', async () => {
   const google = googleConUnaPreinscritaYCalendario(FILAS_DE_PRUEBA_BD_CALENDARIO.slice(0, 1))
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
-  contexto.enviarRecordatorios()
+  enviarConFallas(contexto, 1)
 
   assert.deepEqual(google.correosEnviados, [])
-  assert.deepEqual(google.errores, [
-    'No se pudo enviar un recordatorio de pago. Error: No hay una convocatoria en BD_Calendario para esa preinscripción.',
-  ])
+  assert.match(google.errores[0] ?? '', /No hay una convocatoria en BD_Calendario para esa preinscripción/)
 })
 
 test('si a la fila del piloto le falta una fecha, no envía el recordatorio con la fecha límite de la siguiente convocatoria', async () => {
@@ -234,10 +240,9 @@ test('si a la fila del piloto le falta una fecha, no envía el recordatorio con 
   const google = googleConUnaPreinscritaYCalendario([titulos, abril, [...piloto.slice(0, -1), '15 de febrero']])
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
-  contexto.enviarRecordatorios()
+  enviarConFallas(contexto, 1)
 
   assert.deepEqual(google.correosEnviados, [])
-  assert.equal(google.errores.length, 1)
   assert.match(google.errores[0] ?? '', /No hay una convocatoria en BD_Calendario para esa preinscripción/)
 })
 
@@ -258,6 +263,36 @@ test('lee BD_Egresados una sola vez, aunque les toque a varios', async () => {
 
   assert.equal(google.correosEnviados.length, 3)
   assert.equal(lecturas, 1)
+})
+
+test('si no se puede anotar en "Recordatorios", no envía el correo', async () => {
+  // Cualquiera puede llamar a la función: sin la fila, cada llamada repetiría los correos.
+  const google = googleConTresRecibos()
+  // La hoja rechaza la fila (por ejemplo, está protegida) recién al aplicar los cambios.
+  google.globales.SpreadsheetApp.flush = () => {
+    if (google.filasDeRecordatorios.length > 1) throw new Error('La pestaña está protegida.')
+  }
+  const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
+
+  enviarConFallas(contexto, 3)
+
+  assert.deepEqual(google.correosEnviados, [])
+  assert.match(google.errores[0] ?? '', /La pestaña está protegida/)
+})
+
+test('cada correo sale con el candado puesto', async () => {
+  const google = googleConTresRecibos()
+  const { sendEmail } = google.globales.MailApp
+  const conCandado: boolean[] = []
+  google.globales.MailApp.sendEmail = (correo) => {
+    conCandado.push(google.candado.tomado)
+    return sendEmail(correo)
+  }
+  const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
+
+  contexto.enviarRecordatorios()
+
+  assert.deepEqual(conCandado, [true, true, true])
 })
 
 test('no envía a quien ya subió su comprobante: en revisión, no válido o ya inscrito', async () => {

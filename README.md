@@ -116,8 +116,10 @@ Los recordatorios de pago (H12) salen solos cada mañana con un activador. Se cr
 vez, con la cuenta dueña de la app y después de crear la pestaña `Recordatorios`, en
 Activadores > Añadir activador: función `enviarRecordatorios`, implementación "Principal",
 fuente del evento "Según tiempo", tipo "Temporizador por días", hora "8 a. m. a 9 a. m." y
-notificación de errores "Notificarme de inmediato". Antes de las 8 a. m. de Lima la función
-no hace nada. Para detener los recordatorios, basta con borrar el activador.
+notificación de errores "Notificarme de inmediato". La función solo trabaja de 8 a. m. a
+12 m., hora de Lima. "Principal" corre el último código que se subió al proyecto, no la
+versión publicada. Para detener los recordatorios, borra el activador y cambia el nombre de
+la pestaña `Recordatorios`: sin ella no sale ninguno.
 
 ## Datos personales
 
