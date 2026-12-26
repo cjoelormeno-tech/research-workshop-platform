@@ -2179,6 +2179,25 @@ Pruebas:
 - [x] una fila vaciada a mano no cuenta como fecha dañada
 - [x] sin celular, el resumen lo dice en lugar de dejar el dato vacío
 
+Antes de publicar (no entra en esta historia):
+- Crear en BD_Inscripciones las pestañas "Ingresos" (ID y Fecha) y "Abandonos avisados" (ID,
+  Paso y Fecha), con ID en "Texto sin formato", y protegerlas para que solo las edite la
+  cuenta dueña. Crear "Ingresos" antes de subir la versión: lo que pase antes no se cuenta.
+  Si falta alguna, no sale el resumen, pero la app y el panel siguen funcionando.
+- Joel crea la pestaña "Asesores de ventas" en el archivo de egresados, con los títulos
+  exactos "Nombre" y "Correo institucional", y la protege: quien esté en esa lista recibe
+  nombres y celulares de egresados. El 26/12 aún no existía.
+- Con la cuenta dueña, en Apps Script: Activadores > Añadir activador > función
+  `enviarResumenDeAbandonos`, implementación "Principal", fuente "Según tiempo",
+  "Temporizador por días", "8 a. m. a 9 a. m.", y avisos de error "Notificarme de inmediato".
+- En BD_Calendario, el "Inicio de inscripciones y pagos" no debe quedar después del día en que
+  se abre la app: lo que pase antes de esa fecha no se cuenta.
+- En la copia de prueba: con dos egresados ficticios que entraron hace tres días (se puede
+  cambiar la fecha en "Ingresos"), ejecutar `enviarResumenDeAbandonos` desde el editor entre
+  las 8 a. m. y las 12 m.: llega un solo correo con los dos, quedan sus filas en "Abandonos
+  avisados" con el 0 inicial del documento, y al ejecutarla otra vez no llega otro. Probar
+  también el activador.
+
 #### H14 Recordatorios T2.2 y T2.3 (listos antes del 02/02/2027)
 
 Como egresado que aún no paga, quiero recordatorios cerca del cierre, para no perder mi
@@ -2691,7 +2710,8 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 24. (Respondida el 19/12: ver abajo; los textos los redacta Ventas.)
 25. (H4, para la universidad) ¿Cuánto tiempo se conserva el historial de la pestaña
     "Datos actualizados"? ¿Quiénes pueden ver BD_Inscripciones, que ahora guarda los datos
-    de contacto corregidos?
+    de contacto corregidos? Lo mismo para "Ingresos" y "Abandonos avisados" (H13), y para los
+    correos con nombres y celulares que guarda cada asesor de Ventas.
 26. (H4, para la universidad) ¿Hace falta un aviso de privacidad (deber de información de
     la Ley N.° 29733) junto al formulario donde el egresado escribe sus datos nuevos?
 27. (Respondida el 13/12: ver abajo.)

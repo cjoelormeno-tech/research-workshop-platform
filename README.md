@@ -107,6 +107,28 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
 
 Quien edite el proyecto puede ver estas propiedades: la lista de editores debe ser mínima.
 
+## Resumen de abandonos para Ventas (Apps Script)
+
+Cada mañana, un correo a los asesores de Ventas dice quién lleva más de 48 horas en el mismo
+paso de su inscripción (H13). Usa tres pestañas:
+
+- `Ingresos`, en BD_Inscripciones, con las columnas `ID` (en texto sin formato) y `Fecha`: la
+  app anota cada vez que entra alguien que puede inscribirse y aún no se preinscribe.
+- `Abandonos avisados`, en BD_Inscripciones, con las columnas `ID` (en texto sin formato),
+  `Paso` y `Fecha`: la app anota a quién ya avisó, para no repetirlo. Protege las dos para
+  que solo las edite la cuenta dueña de la app.
+- `Asesores de ventas`, en el mismo archivo que BD_Egresados, con las columnas `Nombre` y
+  `Correo institucional`. Todos los correos de esa lista reciben nombres y celulares de
+  egresados: protege la pestaña para que solo la edite quien la mantiene al día.
+
+El correo sale con un activador diario, que se crea una sola vez con la cuenta dueña de la app
+y después de crear las pestañas, en Activadores > Añadir activador: función
+`enviarResumenDeAbandonos`, implementación "Principal", fuente del evento "Según tiempo", tipo
+"Temporizador por días", hora "8 a. m. a 9 a. m." y notificación de errores "Notificarme de
+inmediato". La función solo trabaja de 8 a. m. a 12 m., hora de Lima. "Principal" corre el
+último código que se subió al proyecto, no la versión publicada. Para detener el resumen,
+borra el activador y cambia el nombre de la pestaña `Abandonos avisados`: sin ella no sale.
+
 ## Datos personales
 
 Este repositorio es público. Nunca se suben datos reales de egresados: las pruebas y los
