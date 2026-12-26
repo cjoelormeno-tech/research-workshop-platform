@@ -2101,10 +2101,12 @@ Pruebas:
 - [ ] no envía T2.1 desde el 02/02/2027
 - [ ] el activador diario llama al envío de recordatorios
 
-#### H13 Avisar a Ventas cuando alguien abandona (lista antes de fin de diciembre)
+#### H13 Avisar a Ventas cuando alguien abandona (historia actual; lista antes de fin de diciembre)
 
 Como asesor de Ventas, quiero saber quién dejó su inscripción a medias, para escribirle por
 WhatsApp y ayudarlo.
+
+Con la apertura del lunes 28/12, el primer resumen puede tocar el jueves 31/12.
 
 Criterios de aceptación (Joel los confirmó el 19/12, P36, P37 y P17):
 - Abandonó quien lleva más de 48 horas en el mismo paso, en cualquier paso. No cuenta
@@ -2116,14 +2118,61 @@ Criterios de aceptación (Joel los confirmó el 19/12, P36, P37 y P17):
 - También aparece quien quedó detenido por deuda (H9b), sin el monto ni la captura.
 - Cada egresado aparece una sola vez por paso.
 
+Decisiones técnicas (en lenguaje llano, 26/12):
+- Los pasos en que alguien se puede quedar, y desde cuándo se cuentan las 48 horas:
+  1. "Confirmar sus datos y aceptar la declaración jurada": desde que entró a la app.
+  2. "Subir su documento de identidad y su firma": desde que aceptó la DJ.
+  3. "Confirmar su preinscripción": desde que subió los dos archivos.
+  4. "Pagar y subir su comprobante": desde que Pagos emitió su recibo vigente.
+  5. "Subir otra captura de su pago": desde que Pagos marcó "no válida" la anterior.
+  6. "Regularizar su deuda con la USMP": desde que Pagos la marcó.
+- Si repite un paso al volver a entrar (acepta otra vez la DJ, por ejemplo), cuenta la
+  primera vez: volver a entrar sin avanzar no es avanzar, y quien lo intenta varios días
+  sin lograrlo es justo quien necesita ayuda.
+- No aparecen quien espera su recibo, quien espera que Pagos revise su captura ni el
+  inscrito.
+- Hoy la app no anota quién entra: si alguien entra y no acepta la DJ, no queda rastro. Para
+  cubrir el primer paso, una pestaña nueva de BD_Inscripciones, "Ingresos" (ID y Fecha),
+  anota cada ingreso de quien puede inscribirse y aún no se preinscribe. Si no se puede
+  anotar, el egresado entra igual.
+- Solo sale con las inscripciones abiertas (BD_Calendario) y solo cuenta lo que pasó en esa
+  convocatoria: después del cierre ya nadie puede avanzar, y del 04/02 se ocupa H15.
+- Es un solo correo para todos los asesores: cada uno ve quién más lo recibió. Si nadie
+  abandonó, no sale correo.
+- Cada aviso se anota en otra pestaña nueva, "Abandonos avisados" (ID, Paso y Fecha), antes
+  de enviar; si el correo falla, se borra y se intenta la mañana siguiente (como en H12).
+- Lo llama su propio activador diario, `enviarResumenDeAbandonos`, que solo trabaja de 8
+  a. m. a 12 m. por la misma razón que en H12: el navegador puede llamar a cualquier función
+  visible. Cuando H12 y H13 estén en main se puede unir en un solo activador.
+
 Pruebas:
+- [ ] al entrar, anota en "Ingresos" el documento y la fecha de quien puede inscribirse
+- [ ] si no se puede anotar el ingreso, el egresado entra igual y queda en el registro
+- [ ] no anota a quien no puede inscribirse ni a quien ya se preinscribió
+- [ ] quien entró y no aceptó la DJ se quedó en ese paso desde que entró
+- [ ] quien aceptó la DJ y no subió los dos archivos se quedó ahí desde que la aceptó
+- [ ] quien subió los dos archivos se quedó en confirmar su preinscripción desde el segundo
+- [ ] quien tiene recibo y no subió su comprobante se quedó ahí desde el recibo vigente
+- [ ] quien tiene una captura no válida y no subió otra se quedó ahí desde que se revisó
+- [ ] quien tiene deuda se quedó ahí desde que Pagos la marcó, con o sin preinscripción
+- [ ] no se quedó en ningún paso quien espera su recibo, quien tiene su captura en revisión
+      ni el inscrito
+- [ ] el activador llama a `enviarResumenDeAbandonos`, que envía a los asesores de la pestaña
+      "Asesores de ventas" un correo con nombre, celular, paso y desde cuándo de quien lleva
+      más de 48 horas en el mismo paso, sin su documento (cambia la prueba del empaquetado
+      que lista las funciones a la vista)
 - [ ] no envía el resumen si nadie abandonó
-- [ ] incluye a quien lleva más de 48 horas en el mismo paso
-- [ ] no incluye a quien espera una acción del asistente de pagos
-- [ ] no repite al mismo egresado por el mismo paso
-- [ ] el resumen muestra nombre, celular, paso y desde cuándo
-- [ ] envía el resumen a los asesores de la pestaña "Asesores de ventas"
 - [ ] incluye a quien quedó detenido por deuda, sin monto ni captura
+- [ ] no repite al mismo egresado por el mismo paso, y sí lo avisa si se queda en otro
+- [ ] si repitió un paso al volver a entrar, cuenta desde la primera vez
+- [ ] no envía nada antes de la apertura ni después del cierre, ni cuenta lo de una
+      convocatoria anterior
+- [ ] no envía nada antes de las 8 a. m. ni desde las 12 m. de Lima
+- [ ] si no hay ningún asesor con correo, no anota el aviso y termina con error
+- [ ] si el correo falla, borra lo anotado, lo registra sin datos personales y termina con error
+- [ ] si no se puede anotar en "Abandonos avisados", no envía el correo
+- [ ] una fecha dañada en una fila no detiene a los demás, y termina con error
+- [ ] sin celular, el resumen lo dice en lugar de dejar el dato vacío
 
 #### H14 Recordatorios T2.2 y T2.3 (listos antes del 02/02/2027)
 
