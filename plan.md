@@ -2165,7 +2165,7 @@ Pruebas:
 - [x] pone a cada egresado en su paso, según lo anotado en cada pestaña, incluido quien quedó
       detenido por deuda (sin monto ni captura)
 - [x] no repite al mismo egresado por el mismo paso, y sí lo avisa si se queda en otro
-- [ ] si repitió un paso al volver a entrar, cuenta desde la primera vez
+- [x] si repitió un paso al volver a entrar, cuenta desde la primera vez
 - [ ] no envía nada antes de la apertura ni después del cierre, ni cuenta lo de una
       convocatoria anterior
 - [ ] no envía nada antes de las 8 a. m. ni desde las 12 m. de Lima

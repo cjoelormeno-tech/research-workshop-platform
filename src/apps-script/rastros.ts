@@ -56,6 +56,7 @@ export function leerRastros(propiedades: Propiedades): Map<string, Rastro> {
   )
 }
 
+// La primera fecha de cada uno: quien vuelve a entrar y repite un paso no avanzó.
 function porDocumento(fechas: readonly FechaDeUnDocumento[]): Map<string, Date> {
-  return new Map(fechas.map(({ documento, fecha }) => [documento, fecha]))
+  return new Map(fechas.map(({ documento, fecha }) => [documento, fecha] as const).reverse())
 }

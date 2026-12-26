@@ -144,6 +144,27 @@ test('no repite al mismo egresado por el mismo paso, y sí lo avisa si se queda 
   })
 })
 
+test('si repitió un paso al volver a entrar, cuenta desde la primera vez', async () => {
+  const google = googleConAsesores(['00000001', 'Con Archivos'])
+  const martes = enLaManana('2026-12-29')
+  google.filasDeIngresos.push(['00000000', LUNES], ['00000000', martes])
+  google.filasDeDeclaraciones.push(['00000001', LUNES], ['00000001', martes])
+  for (const fecha of [LUNES, martes]) {
+    google.filasDeDocumentosSubidos.push(
+      ['00000001', 'Documento de identidad', 'id-de-un-documento', fecha],
+      ['00000001', 'Firma', 'id-de-una-firma', fecha],
+    )
+  }
+  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+  contexto.enviarResumenDeAbandonos()
+
+  assert.deepEqual(pasosDelResumen(google.correosEnviados[0]?.body), {
+    'Egresada de Prueba': 'Confirmar sus datos y aceptar la declaración jurada',
+    'Con Archivos': 'Confirmar su preinscripción',
+  })
+})
+
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {
   const sinNadie = googleConAsesores()
   const conCuarentaYOchoHoras = googleConAsesores()
