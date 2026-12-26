@@ -60,3 +60,45 @@ test('no envía nada si nadie cumple 3 días', async () => {
 
   assert.deepEqual(google.correosEnviados, [])
 })
+
+test('anota cada envío en "Recordatorios" y no envía dos veces al mismo egresado', async () => {
+  const google = googleConTresRecibos()
+  const manana = enLaManana('2026-12-24')
+  const contexto = await cargarPaquete(google.globales, manana)
+
+  contexto.enviarRecordatorios()
+  contexto.enviarRecordatorios()
+
+  assert.equal(google.correosEnviados.length, 2)
+  assert.deepEqual(google.filasDeRecordatorios.slice(1), [
+    ['00000000', 'T2.1', manana],
+    ['00000002', 'T2.1', manana],
+  ])
+
+  // La mañana siguiente solo le toca a quien se preinscribió un día después.
+  const elDiaSiguiente = await cargarPaquete(google.globales, enLaManana('2026-12-26'))
+  elDiaSiguiente.enviarRecordatorios()
+
+  assert.equal(google.correosEnviados.length, 3)
+  assert.equal(google.filasDeRecordatorios.at(-1)?.[0], '00000001')
+})
+
+test('no envía a quien ya subió su comprobante: en revisión, no válido o ya inscrito', async () => {
+  const google = googleConTresRecibos()
+  const subidoEl = new Date('2026-12-23T15:00:00Z')
+  google.filasDeComprobantesDePago.push(
+    ['00000000', 'B001-00000000', 'id-de-la-captura-0', subidoEl],
+    ['00000001', 'B001-00000001', 'id-de-la-captura-1', subidoEl],
+    ['00000002', 'B001-00000002', 'id-de-la-captura-2', subidoEl],
+  )
+  // La de 00000000 sigue en revisión.
+  google.filasDeValidacionesDePago.push(
+    ['00000001', 'id-de-la-captura-1', 'no válido', 'monto incompleto', subidoEl, 'pagos@example.com'],
+    ['00000002', 'id-de-la-captura-2', 'válido', '', subidoEl, 'pagos@example.com'],
+  )
+  const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
+
+  contexto.enviarRecordatorios()
+
+  assert.deepEqual(google.correosEnviados, [])
+})

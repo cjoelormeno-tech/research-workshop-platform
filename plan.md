@@ -2127,8 +2127,8 @@ Pruebas:
 - [x] no envía nada si nadie cumple 3 días
 - [x] no envía a quien no tiene recibo (la cubre la primera: 00000002 cumple 3 días, no
       tiene recibo y no recibe nada)
-- [ ] no envía a quien ya subió comprobante (en revisión, no válido o ya inscrito)
-- [ ] anota cada envío en "Recordatorios" y no envía dos veces al mismo egresado
+- [x] no envía a quien ya subió comprobante (en revisión, no válido o ya inscrito)
+- [x] anota cada envío en "Recordatorios" y no envía dos veces al mismo egresado
 - [ ] usa la fecha del recibo vigente si Pagos lo emitió después del tercer día
 - [ ] no envía a quien se preinscribió en una convocatoria que ya cerró
 - [ ] si un correo falla, no lo anota, lo registra sin datos personales y los demás salen
