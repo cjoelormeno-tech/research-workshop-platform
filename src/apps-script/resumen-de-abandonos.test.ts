@@ -217,6 +217,24 @@ test('antes de las 8 a. m. y desde las 12 del mediodía de Lima no envía nada, 
   assert.equal(google.correosEnviados.length, 1)
 })
 
+test('si no hay ningún asesor con correo, no anota el aviso y termina con error', async () => {
+  const google = googleConAsesores()
+  google.filasDeIngresos.push(['00000000', LUNES])
+  // Joel borró a los asesores que rotaron y dejó una fila a medio llenar.
+  google.filasDeAsesores.splice(1, 2, ['Asesora Ficticia', ' '])
+  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), /Asesores de ventas.*ningún correo/)
+
+  assert.equal(google.correosEnviados.length, 0)
+  assert.equal(google.filasDeAbandonosAvisados.length, 1, 'solo los títulos')
+
+  google.filasDeAsesores.push(['Asesor Ficticio', ' asesor@example.com '])
+  contexto.enviarResumenDeAbandonos()
+
+  assert.equal(google.correosEnviados[0]?.to, 'asesor@example.com')
+})
+
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {
   const sinNadie = googleConAsesores()
   const conCuarentaYOchoHoras = googleConAsesores()

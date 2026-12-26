@@ -52,12 +52,13 @@ export function enviarResumenDeAbandonos(): void {
     leerPasosAvisados(avisados).filter(({ fecha }) => fecha >= inicio),
   )
   if (nuevos.length === 0) return
+  const correo = correoDelResumen(nuevos, correosDeLosAsesores(abrirAsesoresDeVentas(propiedades)))
   const [titulos = []] = avisados.getDataRange().getValues()
   for (const { egresado, paso } of nuevos) {
     const avisado = { documento: egresado.documento, paso, fecha: ahora }
     agregarFilaComoTexto(avisados, filaDelAbandono(titulos, avisado))
   }
-  enviarCorreo(correoDelResumen(nuevos, correosDeLosAsesores(abrirAsesoresDeVentas(propiedades))))
+  enviarCorreo(correo)
 }
 
 function losQueFaltaAvisar(
