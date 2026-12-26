@@ -2116,11 +2116,11 @@ Decisiones técnicas (en lenguaje llano, 25/12):
   consigue que salga un correo que no iba a salir esa mañana.
 
 Pruebas:
-- [ ] no toca el recordatorio antes del tercer día, en días del calendario de Lima
-- [ ] toca desde el tercer día, a cualquier hora en que se haya preinscrito
-- [ ] si el recibo llegó al tercer día o después, toca a los 3 días del recibo
-- [ ] el 25/12 y el 01/01 no toca: toca al día siguiente
-- [ ] no toca desde el día antes del cierre (02/02/2027)
+- [x] no toca el recordatorio antes del tercer día, en días del calendario de Lima
+- [x] toca desde el tercer día, a cualquier hora en que se haya preinscrito
+- [x] si el recibo llegó al tercer día o después, toca a los 3 días del recibo
+- [x] el 25/12 y el 01/01 no toca: toca al día siguiente
+- [x] no toca desde el día antes del cierre (02/02/2027)
 - [ ] el activador diario llama a `enviarRecordatorios`, que envía T2.1 (borrador B6) a
       quien cumple 3 días de preinscrito, con recibo y sin comprobante
 - [ ] no envía nada si nadie cumple 3 días
