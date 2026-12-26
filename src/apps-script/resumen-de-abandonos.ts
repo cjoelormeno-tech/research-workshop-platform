@@ -2,7 +2,7 @@
 // Lo llama cada mañana su activador diario de Apps Script.
 import { filaDelAbandono, leerPasosAvisados } from '../abandonos/abandonos-avisados.ts'
 import type { PasoAvisado } from '../abandonos/abandonos-avisados.ts'
-import { correosDeLosAsesores } from '../abandonos/asesores-de-ventas.ts'
+import { leerAsesores } from '../abandonos/asesores-de-ventas.ts'
 import { correoDelResumen } from '../abandonos/correo-del-resumen.ts'
 import type { Abandono } from '../abandonos/correo-del-resumen.ts'
 import { dondeSeQuedo } from '../abandonos/donde-se-quedo.ts'
@@ -75,9 +75,14 @@ function enviarElResumenDe(ahora: Date): void {
       console.error('No se pudo revisar a un egresado para el resumen de abandonos.', String(error))
     }
   }
+  const porCorregir = sinRevisar > 0 ? [`Egresados que no se pudieron revisar: ${sinRevisar}.`] : []
   if (abandonos.length > 0) {
-    const asesores = correosDeLosAsesores(abrirAsesoresDeVentas(propiedades))
-    const correo = correoDelResumen(abandonos, asesores)
+    const { correos, filasMalEscritas } = leerAsesores(abrirAsesoresDeVentas(propiedades))
+    if (filasMalEscritas.length > 0) {
+      const filas = filasMalEscritas.join(', ')
+      porCorregir.push(`Correos mal escritos en "Asesores de ventas", en las filas: ${filas}.`)
+    }
+    const correo = correoDelResumen(abandonos, correos)
     // El candado va después de leer lo demás: quien usa la app a esa hora casi no espera.
     conElCandado(() => {
       // Otra ejecución pudo enviarlo mientras esta esperaba.
@@ -85,7 +90,7 @@ function enviarElResumenDe(ahora: Date): void {
       anotarYEnviar(avisados, pasosDeHoy(abandonos, ahora), correo)
     })
   }
-  if (sinRevisar > 0) throw new Error(`Egresados que no se pudieron revisar: ${sinRevisar}.`)
+  if (porCorregir.length > 0) throw new Error(porCorregir.join(' '))
 }
 
 // Un solo resumen por día, aunque llamen a la función varias veces en la mañana.

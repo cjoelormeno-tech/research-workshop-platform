@@ -249,6 +249,25 @@ test('si no hay ningún asesor con correo, no anota el aviso y termina con error
   assert.equal(google.correosEnviados[0]?.to, 'asesor@example.com')
 })
 
+test('un correo mal escrito en "Asesores de ventas" no detiene a los demás asesores: se registra su fila y termina con error', async () => {
+  const google = googleConAsesores()
+  google.filasDeIngresos.push(['00000000', LUNES])
+  google.filasDeAsesores.push(
+    ['Dos En Una Celda', 'uno@example.com; dos@example.com'],
+    ['Sin Correo Todavía', ''],
+    ['Sin Dominio', 'asesora'],
+  )
+  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
+
+  assert.equal(google.correosEnviados[0]?.to, 'asesora@example.com,asesor@example.com')
+  assert.equal(google.filasDeAbandonosAvisados.length, 2, 'los títulos y la egresada avisada')
+  assert.deepEqual(google.errores, [
+    'El resumen de abandonos no salió completo. Error: Correos mal escritos en "Asesores de ventas", en las filas: 4, 6.',
+  ])
+})
+
 test('si el correo falla, borra lo anotado, lo registra sin datos personales y termina con error', async () => {
   const google = googleConAsesores(['00000001', 'Con DJ'])
   google.filasDeIngresos.push(['00000000', LUNES], ['00000001', LUNES])

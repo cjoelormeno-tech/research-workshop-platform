@@ -2191,7 +2191,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (26/12, sin críti
       que esperaban las pruebas de fallas)
 - [x] si tampoco se puede borrar lo anotado, lo registra para borrarlo a mano
 - [x] (respaldo) si falla la segunda fila, borra la primera y no envía
-- [ ] un correo mal escrito en "Asesores de ventas" no detiene a los demás asesores, se
+- [x] un correo mal escrito en "Asesores de ventas" no detiene a los demás asesores, se
       registra su fila y termina con error
 - [ ] con las inscripciones abiertas, si BD_Calendario no tiene la convocatoria, termina con
       error
