@@ -2133,12 +2133,12 @@ Decisiones técnicas (en lenguaje llano, 26/12):
   inscrito.
 - Hoy la app no anota quién entra: si alguien entra y no acepta la DJ, no queda rastro. Para
   cubrir el primer paso, una pestaña nueva de BD_Inscripciones, "Ingresos" (ID y Fecha),
-  anota cada ingreso de quien puede inscribirse y aún no se preinscribe. Si no se puede
-  anotar, el egresado entra igual.
+  anota, una vez por día, a quien entra, puede inscribirse y aún no se preinscribe. Si no se
+  puede anotar, el egresado entra igual.
 - Solo sale con las inscripciones abiertas (BD_Calendario) y solo cuenta lo que pasó en esa
   convocatoria: después del cierre ya nadie puede avanzar, y del 04/02 se ocupa H15.
-- Es un solo correo para todos los asesores: cada uno ve quién más lo recibió. Si nadie
-  abandonó, no sale correo.
+- Es un solo correo por día para todos los asesores: cada uno ve quién más lo recibió. Si
+  nadie abandonó, no sale correo.
 - Cada aviso se anota en otra pestaña nueva, "Abandonos avisados" (ID, Paso y Fecha), antes
   de enviar; si el correo falla, se borra y se intenta la mañana siguiente (como en H12).
 - Lo llama su propio activador diario, `enviarResumenDeAbandonos`, que solo trabaja de 8
@@ -2196,8 +2196,14 @@ Pruebas que pidieron las revisiones de código y de seguridad (26/12, sin críti
 - [x] con las inscripciones abiertas, si BD_Calendario no tiene la convocatoria, termina con
       error
 - [x] una preinscripción con la fecha vacía cuenta como preinscripción
-- [ ] el correo pide confirmar con quién se habla antes de tratar pagos o deudas, y no
+- [x] el correo pide confirmar con quién se habla antes de tratar pagos o deudas, y no
       reenviar la lista
+
+Pendiente de otras historias (lo encontraron las revisiones de H13):
+- Cuando H12 y H13 estén en main: juntar lo que repiten (la ventana de 8 a. m. a 12 m. y
+  anotar, enviar y borrar si falla) y dar a `enviarRecordatorios` el mismo error sin detalles.
+- Al abrir la segunda convocatoria (E5): el recibo, la captura y la deuda de una anterior aún
+  cuentan en el resumen. Hoy no pasa: la app trata como preinscrito a quien ya lo fue.
 
 Antes de publicar (no entra en esta historia):
 - Crear en BD_Inscripciones las pestañas "Ingresos" (ID y Fecha) y "Abandonos avisados" (ID,
@@ -2212,11 +2218,15 @@ Antes de publicar (no entra en esta historia):
   "Temporizador por días", "8 a. m. a 9 a. m.", y avisos de error "Notificarme de inmediato".
 - En BD_Calendario, el "Inicio de inscripciones y pagos" no debe quedar después del día en que
   se abre la app: lo que pase antes de esa fecha no se cuenta.
+- Si Pagos marca una deuda a mano en la pestaña "Deudas", que llene también la "Fecha": sin
+  ella el resumen no puede decir desde cuándo, y termina con error cada mañana. Desde el
+  panel se llena sola. Quien ya tenía deuda antes de entrar no aparece en el resumen.
 - En la copia de prueba: con dos egresados ficticios que entraron hace tres días (se puede
   cambiar la fecha en "Ingresos"), ejecutar `enviarResumenDeAbandonos` desde el editor entre
   las 8 a. m. y las 12 m.: llega un solo correo con los dos, quedan sus filas en "Abandonos
   avisados" con el 0 inicial del documento, y al ejecutarla otra vez no llega otro. Probar
-  también el activador.
+  también el activador, y con unas 20 filas cuánto demora: mientras anota y envía, quien
+  entra a la app espera hasta 10 segundos.
 
 #### H14 Recordatorios T2.2 y T2.3 (listos antes del 02/02/2027)
 
@@ -2793,6 +2803,9 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 53. (H17, para Joel, sin apuro) En una computadora compartida, la DJ descargada queda en la
     carpeta de descargas. ¿La pantalla de "¡Gracias!" debería recordar que hay que borrarla?
     (Revisión de seguridad.)
+54. (H13, para Joel) ¿Todos los asesores de Ventas usan un correo `@usmpvirtual.edu.pe`? Si es
+    así, la app rechazaría cualquier otro: hoy, un dominio mal escrito en "Asesores de
+    ventas" recibiría nombres y celulares (revisión de seguridad).
 
 ### Respondidas
 

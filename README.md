@@ -113,12 +113,12 @@ Cada mañana, un correo a los asesores de Ventas dice quién lleva más de 48 ho
 paso de su inscripción (H13). Usa tres pestañas:
 
 - `Ingresos`, en BD_Inscripciones, con las columnas `ID` (en texto sin formato) y `Fecha`: la
-  app anota cada vez que entra alguien que puede inscribirse y aún no se preinscribe.
+  app anota, una vez por día, a quien entra, puede inscribirse y aún no se preinscribe.
 - `Abandonos avisados`, en BD_Inscripciones, con las columnas `ID` (en texto sin formato),
   `Paso` y `Fecha`: la app anota a quién ya avisó, para no repetirlo. Protege las dos para
   que solo las edite la cuenta dueña de la app.
 - `Asesores de ventas`, en el mismo archivo que BD_Egresados, con las columnas `Nombre` y
-  `Correo institucional`. Todos los correos de esa lista reciben nombres y celulares de
+  `Correo institucional` (un solo correo por fila). Todos los correos de esa lista reciben nombres y celulares de
   egresados: protege la pestaña para que solo la edite quien la mantiene al día.
 
 El correo sale con un activador diario, que se crea una sola vez con la cuenta dueña de la app
