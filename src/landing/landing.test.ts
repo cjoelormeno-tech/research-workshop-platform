@@ -57,6 +57,15 @@ function elementoDeSeccion(documento: Document, titulo: string): Element | null 
   return encabezado?.parentElement
 }
 
+// La regla de la hoja de estilos con ese selector, para lo que jsdom no calcula
+// (::before, ::first-letter, :hover, :focus-visible).
+function reglaDeEstilo(documento: Document, selector: string): CSSStyleRule | undefined {
+  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
+  return reglas.find(
+    (regla): regla is CSSStyleRule => 'selectorText' in regla && regla.selectorText === selector,
+  )
+}
+
 // En kB de 1000 bytes, como muestran el peso las computadoras y el navegador.
 function verificarPeso(archivo: string, maximoEnKB: number): void {
   const pesoEnKB = statSync(new URL(archivo, import.meta.url)).size / 1000
@@ -127,11 +136,7 @@ test('al abrirse, la página pone en todos sus lugares las fechas que entrega la
   // Ninguna fecha del piloto queda en la página.
   assert.doesNotMatch(textoLimpio(documento.body) ?? '', /diciembre de 2026|febrero de 2027/)
   // La app escribe el día en minúscula; en la portada se ve con mayúscula inicial.
-  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
-  const mayusculaInicial = reglas.find(
-    (regla): regla is CSSStyleRule =>
-      'selectorText' in regla && regla.selectorText === '.fechas dd::first-letter',
-  )
+  const mayusculaInicial = reglaDeEstilo(documento, '.fechas dd::first-letter')
   assert.equal(mayusculaInicial?.style.textTransform, 'uppercase')
 })
 
@@ -531,6 +536,134 @@ test('repite el botón "Inscríbete" en la sección "Inscríbete en línea", par
   assert.deepEqual(enlaces, ['Inscríbete'])
 })
 
+// Los botones "Inscríbete" de la página preparada, por su dirección: su texto cambia al pulsarlos.
+function botonesInscribete(documento: Document): HTMLAnchorElement[] {
+  return [...documento.querySelectorAll<HTMLAnchorElement>(`a[href="${DIRECCION_DE_APP_DE_PRUEBA}"]`)]
+}
+
+// Pulsa el botón como lo haría la persona, pero sin salir de la página (jsdom no navega).
+function pulsar(boton: HTMLAnchorElement, teclas: MouseEventInit = {}): void {
+  const ventana = boton.ownerDocument.defaultView
+  assert.ok(ventana)
+  ventana.addEventListener('click', (evento) => evento.preventDefault(), { once: true })
+  boton.dispatchEvent(
+    new ventana.MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...teclas }),
+  )
+}
+
+test('al pulsar "Inscríbete", el botón dice "Abriendo la inscripción…" con una ruedita que gira', async () => {
+  const documento = await abrirLandingConLaApp(async () => ({
+    ok: true,
+    json: async () => FECHAS_DE_OTRA_CONVOCATORIA,
+  }))
+  const [dePortada] = botonesInscribete(documento)
+  assert.ok(dePortada, 'la landing no tiene un botón "Inscríbete"')
+
+  pulsar(dePortada)
+
+  // La app de Apps Script puede tardar unos segundos en abrir: así no parece que no pasó nada.
+  assert.equal(textoLimpio(dePortada), 'Abriendo la inscripción…')
+  assert.ok(dePortada.classList.contains('abriendo'), 'falta la clase que muestra la ruedita')
+  // La ruedita se dibuja (sin content no aparece) y gira (sin @keyframes no se mueve).
+  const ruedita = reglaDeEstilo(documento, '.boton.abriendo::before')
+  assert.ok(ruedita?.style.content, 'la ruedita no se dibuja: falta content')
+  assert.match(ruedita?.style.animation ?? '', /girar/)
+  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
+  const giro = reglas.find(
+    (regla) => 'name' in regla && (regla as CSSKeyframesRule).name === 'girar',
+  )
+  assert.ok(giro, 'falta @keyframes girar: la ruedita no gira')
+})
+
+test('si abre "Inscríbete" en otra pestaña o ventana, o lo descarga (Ctrl, Cmd, Mayús, Alt o la rueda del ratón), el botón no cambia', async () => {
+  const documento = await abrirLandingConLaApp(async () => ({
+    ok: true,
+    json: async () => FECHAS_DE_OTRA_CONVOCATORIA,
+  }))
+  const [dePortada] = botonesInscribete(documento)
+  assert.ok(dePortada, 'la landing no tiene un botón "Inscríbete"')
+
+  // La landing sigue a la vista: si el botón dijera "Abriendo…", se quedaría así.
+  pulsar(dePortada, { ctrlKey: true })
+  pulsar(dePortada, { metaKey: true })
+  pulsar(dePortada, { shiftKey: true })
+  pulsar(dePortada, { altKey: true })
+  pulsar(dePortada, { button: 1 })
+
+  assert.equal(textoLimpio(dePortada), 'Inscríbete')
+  assert.equal(dePortada.classList.contains('abriendo'), false)
+})
+
+test('al volver atrás a la landing, los botones vuelven a decir "Inscríbete"', async () => {
+  const documento = await abrirLandingConLaApp(async () => ({
+    ok: true,
+    json: async () => FECHAS_DE_OTRA_CONVOCATORIA,
+  }))
+  const ventana = documento.defaultView
+  assert.ok(ventana)
+  const botones = botonesInscribete(documento)
+  assert.equal(botones.length, 2)
+  for (const boton of botones) pulsar(boton)
+
+  // El navegador guarda la página tal como quedó y la muestra así al volver atrás.
+  ventana.dispatchEvent(new ventana.PageTransitionEvent('pageshow', { persisted: true }))
+
+  assert.deepEqual(botones.map(textoLimpio), ['Inscríbete', 'Inscríbete'])
+  assert.deepEqual(
+    botones.map((boton) => boton.classList.contains('abriendo')),
+    [false, false],
+  )
+})
+
+test('si pulsa "Inscríbete" antes de que la landing termine de cargar, el botón sigue diciendo "Abriendo la inscripción…"', async () => {
+  const documento = await abrirLandingConLaApp(async () => ({
+    ok: true,
+    json: async () => FECHAS_DE_OTRA_CONVOCATORIA,
+  }))
+  const ventana = documento.defaultView
+  assert.ok(ventana)
+  const [dePortada] = botonesInscribete(documento)
+  assert.ok(dePortada, 'la landing no tiene un botón "Inscríbete"')
+
+  pulsar(dePortada)
+  // En un celular lento, el navegador termina de cargar la página (y avisa con pageshow,
+  // sin "persisted") cuando la app ya se está abriendo.
+  ventana.dispatchEvent(new ventana.PageTransitionEvent('pageshow', { persisted: false }))
+
+  assert.equal(textoLimpio(dePortada), 'Abriendo la inscripción…')
+})
+
+test('con "menos movimiento" en el equipo, la ruedita del botón "Inscríbete" queda quieta', () => {
+  const documento = abrirLanding()
+
+  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
+  const menosMovimiento = reglas.find(
+    (regla): regla is CSSMediaRule =>
+      'media' in regla &&
+      (regla as CSSMediaRule).media.mediaText === '(prefers-reduced-motion: reduce)',
+  )
+  const ruedita = [...(menosMovimiento?.cssRules ?? [])].find(
+    (regla): regla is CSSStyleRule =>
+      'selectorText' in regla && regla.selectorText === '.boton.abriendo::before',
+  )
+
+  // Como en la app: se ve la ruedita quieta y el texto "Abriendo la inscripción…".
+  assert.equal(ruedita?.style.animation, 'none')
+})
+
+test('el botón blanco de la portada cambia de color al pasar el ratón, como los demás', () => {
+  const documento = abrirLanding()
+
+  // Los botones rojos se oscurecen; el blanco de la portada pasa al gris claro de la paleta
+  // (el rojo del texto sobre ese gris contrasta 5,8:1). Antes la regla de la portada tapaba
+  // la de los demás botones y no cambiaba.
+  assert.equal(reglaDeEstilo(documento, '.boton:hover')?.style.background, 'var(--rojo-oscuro)')
+  assert.equal(
+    reglaDeEstilo(documento, '.portada .boton:hover')?.style.backgroundColor,
+    'var(--fondo-suave)',
+  )
+})
+
 test('explica que el recibo llega por correo después de confirmar la preinscripción y que el pago vence el 03/02/2027', () => {
   const documento = abrirLanding()
 
@@ -681,11 +814,7 @@ test('las listas sin viñetas se siguen anunciando como listas en los lectores d
 test('el foco del botón flotante de WhatsApp se ve sobre la portada roja', () => {
   const documento = abrirLanding()
 
-  const reglas = [...documento.styleSheets].flatMap((hoja) => [...hoja.cssRules])
-  const foco = reglas.find(
-    (regla): regla is CSSStyleRule =>
-      'selectorText' in regla && regla.selectorText === '#whatsapp:focus-visible',
-  )
+  const foco = reglaDeEstilo(documento, '#whatsapp:focus-visible')
 
   // Contorno blanco con un anillo negro: se distingue sobre el rojo, el verde y el blanco
   // (el contorno naranja general apenas contrasta 1.85:1 con el rojo de la portada).
