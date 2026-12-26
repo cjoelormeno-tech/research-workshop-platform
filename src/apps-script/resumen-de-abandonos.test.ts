@@ -345,6 +345,22 @@ test('una fecha dañada o un egresado que ya no está en BD_Egresados no detiene
   assert.doesNotMatch(google.errores.join('\n'), /0000000/)
 })
 
+test('a quien ya se avisó no se le busca en BD_Egresados: si salió de ahí, no hay error', async () => {
+  const google = googleConAsesores()
+  google.filasDeIngresos.push(['00000000', LUNES], ['00000002', LUNES])
+  google.filasDeAbandonosAvisados.push([
+    '00000002',
+    'Confirmar sus datos y aceptar la declaración jurada',
+    enLaManana('2026-12-30'),
+  ])
+  const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-31'))
+
+  contexto.enviarResumenDeAbandonos()
+
+  assert.equal(google.correosEnviados.length, 1)
+  assert.deepEqual(google.errores, [])
+})
+
 test('una fila vaciada a mano no cuenta como una fecha dañada', async () => {
   const google = googleConAsesores()
   google.filasDeIngresos.push(['', ''], ['00000000', LUNES])

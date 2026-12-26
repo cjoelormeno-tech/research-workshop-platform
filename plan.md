@@ -2186,7 +2186,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (26/12, sin críti
 - [x] si el egresado vuelve a entrar el mismo día, no se anota otra vez
 - [x] sale un solo resumen por día, aunque alguien llame a la función varias veces (cambia la
       prueba del candado: si otra ejecución ya lo envió, esta no envía nada)
-- [ ] a quien ya se avisó no se le busca en BD_Egresados
+- [x] a quien ya se avisó no se le busca en BD_Egresados
 - [ ] el error que ve quien llama a la función no dice nada de las hojas (cambian los mensajes
       que esperaban las pruebas de fallas)
 - [ ] si tampoco se puede borrar lo anotado, lo registra para borrarlo a mano

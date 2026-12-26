@@ -20,7 +20,6 @@ import {
   egresadoConDocumento,
   leerEgresadosAlDia,
 } from './compartido.ts'
-import type { Propiedades } from './compartido.ts'
 import { enviarCorreo, sinDirecciones } from './correo.ts'
 import { leerRastros } from './rastros.ts'
 
@@ -46,21 +45,34 @@ export function enviarResumenDeAbandonos(): void {
   if (!convocatoria) return
   const { inicioDeInscripciones: inicio } = convocatoria
   const propiedades = PropertiesService.getScriptProperties()
+  const avisados = abrirAbandonosAvisados(propiedades)
+  const pasosAvisados = leerPasosAvisados(avisados)
+  if (yaSalioHoy(pasosAvisados, ahora)) return
+  const avisadosEnLaConvocatoria = pasosAvisados.filter(({ fecha }) => fecha >= inicio)
   const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
   const abandonos: Abandono[] = []
   let sinRevisar = 0
   for (const [documento, rastro] of leerRastros(propiedades, inicio)) {
     try {
       const pendiente = dondeSeQuedo(rastro)
-      if (!pendiente || !esAbandono(pendiente, inicio, ahora)) continue
+      if (!pendiente || yaSeAviso(avisadosEnLaConvocatoria, documento, pendiente)) continue
+      if (!esAbandono(pendiente, ahora)) continue
       abandonos.push({ ...pendiente, egresado: egresadoConDocumento(egresados, documento) })
     } catch (error) {
       sinRevisar += 1
       console.error('No se pudo revisar a un egresado para el resumen de abandonos.', String(error))
     }
   }
-  // El candado va después de leer lo demás: quien usa la app a esa hora casi no espera.
-  if (abandonos.length > 0) conElCandado(() => avisarDe(abandonos, propiedades, inicio, ahora))
+  if (abandonos.length > 0) {
+    const asesores = correosDeLosAsesores(abrirAsesoresDeVentas(propiedades))
+    const correo = correoDelResumen(abandonos, asesores)
+    // El candado va después de leer lo demás: quien usa la app a esa hora casi no espera.
+    conElCandado(() => {
+      // Otra ejecución pudo enviarlo mientras esta esperaba.
+      if (yaSalioHoy(leerPasosAvisados(avisados), ahora)) return
+      anotarYEnviar(avisados, pasosDeHoy(abandonos, ahora), correo)
+    })
+  }
   // Google solo le avisa a la cuenta dueña si la ejecución termina con error.
   if (sinRevisar > 0) {
     throw new Error(
@@ -70,24 +82,27 @@ export function enviarResumenDeAbandonos(): void {
   }
 }
 
-function avisarDe(
-  abandonos: readonly Abandono[],
-  propiedades: Propiedades,
-  inicio: Date,
-  ahora: Date,
-): void {
-  const avisados = abrirAbandonosAvisados(propiedades)
-  const pasosAvisados = leerPasosAvisados(avisados)
-  // Un solo resumen por día, aunque llamen a la función varias veces en la mañana.
-  if (pasosAvisados.some(({ fecha }) => esElMismoDia(fecha, ahora))) return
-  const nuevos = losQueFaltaAvisar(
-    abandonos,
-    pasosAvisados.filter(({ fecha }) => fecha >= inicio),
-  )
-  if (nuevos.length === 0) return
-  const asesores = correosDeLosAsesores(abrirAsesoresDeVentas(propiedades))
-  const pasos = nuevos.map(({ egresado: { documento }, paso }) => ({ documento, paso, fecha: ahora }))
-  anotarYEnviar(avisados, pasos, correoDelResumen(nuevos, asesores))
+// Un solo resumen por día, aunque llamen a la función varias veces en la mañana.
+function yaSalioHoy(pasosAvisados: readonly PasoAvisado[], ahora: Date): boolean {
+  return pasosAvisados.some(({ fecha }) => esElMismoDia(fecha, ahora))
+}
+
+function yaSeAviso(
+  pasosAvisados: readonly PasoAvisado[],
+  documento: string,
+  { paso }: PasoPendiente,
+): boolean {
+  return pasosAvisados.some((avisado) => avisado.documento === documento && avisado.paso === paso)
+}
+
+function esAbandono({ paso, desde }: PasoPendiente, ahora: Date): boolean {
+  if (Number.isNaN(desde.getTime())) throw new Error(`Hay una fecha dañada en el paso "${paso}".`)
+  const horasEnElPaso = (ahora.getTime() - desde.getTime()) / UNA_HORA_MS
+  return horasEnElPaso > HORAS_PARA_CONTAR_COMO_ABANDONO
+}
+
+function pasosDeHoy(abandonos: readonly Abandono[], ahora: Date): PasoAvisado[] {
+  return abandonos.map(({ egresado: { documento }, paso }) => ({ documento, paso, fecha: ahora }))
 }
 
 // Se anota antes de enviar: cualquiera puede llamar a enviarResumenDeAbandonos, y si la hoja
@@ -109,21 +124,4 @@ function anotarYEnviar(avisados: Pestana, pasos: readonly PasoAvisado[], correo:
     if (agregadas > 0) avisados.deleteRows(ultimaFila + 1, agregadas)
     throw new Error('El resumen de abandonos no salió. Revisa el registro de ejecuciones.')
   }
-}
-
-function losQueFaltaAvisar(
-  abandonos: readonly Abandono[],
-  pasosAvisados: readonly PasoAvisado[],
-): Abandono[] {
-  return abandonos.filter(
-    ({ egresado, paso }) =>
-      !pasosAvisados.some((avisado) => avisado.documento === egresado.documento && avisado.paso === paso),
-  )
-}
-
-// El recibo, la captura no válida o la deuda de una convocatoria anterior no cuentan.
-function esAbandono({ paso, desde }: PasoPendiente, inicio: Date, ahora: Date): boolean {
-  if (Number.isNaN(desde.getTime())) throw new Error(`Hay una fecha dañada en el paso "${paso}".`)
-  const horasEnElPaso = (ahora.getTime() - desde.getTime()) / UNA_HORA_MS
-  return desde >= inicio && horasEnElPaso > HORAS_PARA_CONTAR_COMO_ABANDONO
 }
