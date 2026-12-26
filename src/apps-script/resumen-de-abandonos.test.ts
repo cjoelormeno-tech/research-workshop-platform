@@ -261,6 +261,24 @@ test('si el correo falla, borra lo anotado, lo registra sin datos personales y t
   assert.equal(google.correosEnviados.length, 1, 'sale a la mañana siguiente')
 })
 
+test('si no se puede anotar a alguno en "Abandonos avisados", no envía el correo ni deja anotado a nadie', async () => {
+  const google = googleConAsesores(['00000001', 'Con DJ'])
+  google.filasDeIngresos.push(['00000000', LUNES], ['00000001', LUNES])
+  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+  const { SpreadsheetApp } = google.globales
+  const flush = SpreadsheetApp.flush
+  // Sheets rechaza las filas recién al aplicar los cambios.
+  SpreadsheetApp.flush = () => {
+    SpreadsheetApp.flush = flush
+    throw new Error('Service Spreadsheets failed')
+  }
+
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), /no salió/)
+
+  assert.equal(google.correosEnviados.length, 0)
+  assert.equal(google.filasDeAbandonosAvisados.length, 1, 'solo los títulos')
+})
+
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {
   const sinNadie = googleConAsesores()
   const conCuarentaYOchoHoras = googleConAsesores()

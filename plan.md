@@ -2171,7 +2171,9 @@ Pruebas:
 - [x] no envía nada antes de las 8 a. m. ni desde las 12 m. de Lima
 - [x] si no hay ningún asesor con correo, no anota el aviso y termina con error
 - [x] si el correo falla, borra lo anotado, lo registra sin datos personales y termina con error
-- [ ] si no se puede anotar en "Abandonos avisados", no envía el correo
+- [x] si no se puede anotar en "Abandonos avisados", no envía el correo
+- [ ] si otra ejecución avisó a alguien mientras esta esperaba el candado, no lo repite, y el
+      correo sale con el candado puesto
 - [ ] una fecha dañada en una fila no detiene a los demás, y termina con error
 - [ ] sin celular, el resumen lo dice en lugar de dejar el dato vacío
 

@@ -68,16 +68,19 @@ export function enviarResumenDeAbandonos(): void {
 }
 
 // Se anota antes de enviar: cualquiera puede llamar a enviarResumenDeAbandonos, y si la hoja
-// no guardara las filas, cada llamada repetiría el correo. Si el correo falla, se borran y
-// toca otra vez mañana.
+// no guardara las filas, cada llamada repetiría el correo. Si una fila o el correo fallan, se
+// borran las que quedaron y toca otra vez mañana.
 function anotarYEnviar(avisados: Pestana, pasos: readonly PasoAvisado[], correo: Correo): void {
   const [titulos = []] = avisados.getDataRange().getValues()
   const ultimaFila = avisados.getLastRow()
-  for (const paso of pasos) agregarFilaComoTexto(avisados, filaDelAbandono(titulos, paso))
   try {
+    for (const paso of pasos) agregarFilaComoTexto(avisados, filaDelAbandono(titulos, paso))
+    // Sheets rechaza una fila recién al aplicar los cambios.
+    SpreadsheetApp.flush()
     enviarCorreo(correo)
   } catch (error) {
-    avisados.deleteRows(ultimaFila + 1, pasos.length)
+    const agregadas = avisados.getLastRow() - ultimaFila
+    if (agregadas > 0) avisados.deleteRows(ultimaFila + 1, agregadas)
     throw error
   }
 }
