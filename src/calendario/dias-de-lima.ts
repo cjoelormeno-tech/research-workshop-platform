@@ -1,7 +1,7 @@
 // Cuentas con los días del calendario de Lima, para los recordatorios (H12).
 import { diaEnLaZona } from './fecha-en-palabras.ts'
 
-const ZONA_HORARIA_DE_LIMA = 'America/Lima'
+export const ZONA_HORARIA_DE_LIMA = 'America/Lima'
 const UN_DIA_MS = 24 * 60 * 60 * 1000
 
 // Del lunes al jueves hay 3 días, sin importar la hora de cada uno.

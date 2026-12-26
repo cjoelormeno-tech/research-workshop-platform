@@ -1,4 +1,5 @@
 // H9: el panel de pagos. Solo entran las cuentas de la propiedad CUENTAS_DE_PAGOS.
+import { ZONA_HORARIA_DE_LIMA } from '../calendario/dias-de-lima.ts'
 import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import { nombreCompleto } from '../declaracion-jurada/declaracion-jurada.ts'
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
@@ -26,7 +27,6 @@ import {
   esTextoCorto,
   leerEgresadosAlDia,
   propiedadObligatoria,
-  ZONA_HORARIA_DE_LIMA,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
 import { enviarCorreo, sinDirecciones } from './correo.ts'
