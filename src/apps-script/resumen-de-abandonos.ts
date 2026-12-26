@@ -40,6 +40,18 @@ export function enviarResumenDeAbandonos(): void {
   const ahora = new Date()
   const hora = horaDeLima(ahora)
   if (hora < HORA_DE_INICIO || hora >= HORA_DE_FIN) return
+  try {
+    enviarElResumenDe(ahora)
+  } catch (error) {
+    // Google le avisa a la cuenta dueña solo si la ejecución termina con error. El detalle va
+    // al registro: los errores de Google pueden llevar el ID de un archivo o la dirección de un
+    // asesor, y los vería quien llame a la función desde el navegador.
+    console.error('El resumen de abandonos no salió completo.', sinDirecciones(String(error)))
+    throw new Error('El resumen de abandonos no salió completo. Revisa el registro de ejecuciones.')
+  }
+}
+
+function enviarElResumenDe(ahora: Date): void {
   // Tras el cierre, la vigente es la siguiente, que aún no abrió: nadie la dejó a medias.
   const convocatoria = convocatoriaVigente(leerBdCalendario().convocatorias, ahora)
   if (!convocatoria) return
@@ -73,13 +85,7 @@ export function enviarResumenDeAbandonos(): void {
       anotarYEnviar(avisados, pasosDeHoy(abandonos, ahora), correo)
     })
   }
-  // Google solo le avisa a la cuenta dueña si la ejecución termina con error.
-  if (sinRevisar > 0) {
-    throw new Error(
-      `Egresados que no se pudieron revisar para el resumen de abandonos: ${sinRevisar}. ` +
-        'Revisa el registro de ejecuciones.',
-    )
-  }
+  if (sinRevisar > 0) throw new Error(`Egresados que no se pudieron revisar: ${sinRevisar}.`)
 }
 
 // Un solo resumen por día, aunque llamen a la función varias veces en la mañana.
@@ -117,11 +123,8 @@ function anotarYEnviar(avisados: Pestana, pasos: readonly PasoAvisado[], correo:
     SpreadsheetApp.flush()
     enviarCorreo(correo)
   } catch (error) {
-    // MailApp puede poner la dirección de un asesor en su error, y quien llame a la función
-    // desde el navegador lo vería.
-    console.error('No se pudo enviar el resumen de abandonos.', sinDirecciones(String(error)))
     const agregadas = avisados.getLastRow() - ultimaFila
     if (agregadas > 0) avisados.deleteRows(ultimaFila + 1, agregadas)
-    throw new Error('El resumen de abandonos no salió. Revisa el registro de ejecuciones.')
+    throw error
   }
 }

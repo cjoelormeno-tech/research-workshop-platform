@@ -10,6 +10,11 @@ const enLaManana = (dia: string) => new Date(`${dia}T08:30:00-05:00`)
 const LUNES = new Date('2026-12-28T08:00:00-05:00')
 const EL_MIERCOLES = enLaManana('2026-12-30')
 
+// Cualquiera puede llamar a la función desde el navegador: el error no lleva ningún detalle.
+const ERROR_SIN_DETALLE = {
+  message: 'El resumen de abandonos no salió completo. Revisa el registro de ejecuciones.',
+}
+
 // La egresada de prueba (00000000) y, si hacen falta, otros: su documento y sus nombres.
 function googleConAsesores(...otrosEgresados: [documento: string, nombres: string][]) {
   const [titulos = [], egresada = []] = FILAS_DE_PRUEBA_BD_EGRESADOS
@@ -224,8 +229,9 @@ test('si no hay ningún asesor con correo, no anota el aviso y termina con error
   google.filasDeAsesores.splice(1, 2, ['Asesora Ficticia', ' '])
   const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
 
-  assert.throws(() => contexto.enviarResumenDeAbandonos(), /Asesores de ventas.*ningún correo/)
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
 
+  assert.match(google.errores.join('\n'), /Asesores de ventas.*ningún correo/)
   assert.equal(google.correosEnviados.length, 0)
   assert.equal(google.filasDeAbandonosAvisados.length, 1, 'solo los títulos')
 
@@ -247,13 +253,11 @@ test('si el correo falla, borra lo anotado, lo registra sin datos personales y t
   const enviarEl = async (ahora: Date) =>
     (await cargarPaquete(google.globales, ahora)).enviarResumenDeAbandonos()
 
-  await assert.rejects(enviarEl(EL_MIERCOLES), {
-    message: 'El resumen de abandonos no salió. Revisa el registro de ejecuciones.',
-  })
+  await assert.rejects(enviarEl(EL_MIERCOLES), ERROR_SIN_DETALLE)
 
   assert.deepEqual(google.filasDeAbandonosAvisados.slice(1), [avisadoAntes])
   assert.deepEqual(google.errores, [
-    'No se pudo enviar el resumen de abandonos. Error: Invalid email: [correo]',
+    'El resumen de abandonos no salió completo. Error: Invalid email: [correo]',
   ])
 
   google.globales.MailApp.sendEmail = sendEmail
@@ -273,7 +277,7 @@ test('si no se puede anotar a alguno en "Abandonos avisados", no envía el corre
     throw new Error('Service Spreadsheets failed')
   }
 
-  assert.throws(() => contexto.enviarResumenDeAbandonos(), /no salió/)
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
 
   assert.equal(google.correosEnviados.length, 0)
   assert.equal(google.filasDeAbandonosAvisados.length, 1, 'solo los títulos')
@@ -333,16 +337,26 @@ test('una fecha dañada o un egresado que ya no está en BD_Egresados no detiene
   google.filasDePreinscripciones.push(['00000003', 'ayer', 'Boleta', '', '', ''])
   const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
 
-  assert.throws(() => contexto.enviarResumenDeAbandonos(), {
-    message:
-      'Egresados que no se pudieron revisar para el resumen de abandonos: 2. Revisa el registro de ejecuciones.',
-  })
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
 
   assert.equal(google.correosEnviados.length, 1)
   assert.deepEqual(Object.keys(pasosDelResumen(google.correosEnviados[0]?.body)), ['Egresada de Prueba'])
-  assert.equal(google.errores.length, 2)
+  assert.equal(google.errores.length, 3, 'uno por egresado y el total')
+  assert.match(google.errores[2] ?? '', /Egresados que no se pudieron revisar: 2\./)
   assert.match(google.errores.join('\n'), /fecha dañada.*"Subir su documento de identidad y su firma"/)
   assert.doesNotMatch(google.errores.join('\n'), /0000000/)
+})
+
+test('el error que ve quien llama a la función no dice nada de las hojas: el detalle queda en el registro', async () => {
+  const google = googleConAsesores()
+  google.globales.SpreadsheetApp.openById = (id: string) => {
+    throw new Error(`Service Spreadsheets failed while accessing document with id ${id}.`)
+  }
+  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
+
+  assert.match(google.errores.join('\n'), /accessing document with id/)
 })
 
 test('a quien ya se avisó no se le busca en BD_Egresados: si salió de ahí, no hay error', async () => {
