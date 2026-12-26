@@ -393,15 +393,22 @@ test('si otra ejecución envió el resumen mientras esta esperaba el candado, no
 })
 
 test('una fecha dañada o un egresado que ya no está en BD_Egresados no detienen a los demás, y termina con error', async () => {
-  const google = googleConAsesores(['00000001', 'Con Fecha Dañada'], ['00000003', 'Sin Recibo'])
+  const google = googleConAsesores(
+    ['00000001', 'Con Fecha Dañada'],
+    ['00000003', 'Sin Recibo'],
+    ['00000004', 'Sin Recibo Ni Fecha'],
+  )
   google.filasDeIngresos.push(['00000000', LUNES], ['00000002', LUNES])
   google.filasDeDeclaraciones.push(['00000001', 'ayer'])
-  // Está preinscrito, aunque no se pueda leer desde cuándo: espera su recibo.
-  google.filasDeDocumentosSubidos.push(
-    ['00000003', 'Documento de identidad', 'id-de-un-documento', LUNES],
-    ['00000003', 'Firma', 'id-de-una-firma', LUNES],
-  )
-  google.filasDePreinscripciones.push(['00000003', 'ayer', 'Boleta', '', '', ''])
+  // Están preinscritos, aunque no se pueda leer desde cuándo: esperan su recibo.
+  for (const [documento, fecha] of [['00000003', 'ayer'], ['00000004', '']]) {
+    google.filasDeDocumentosSubidos.push(
+      [documento, 'Documento de identidad', 'id-de-un-documento', LUNES],
+      [documento, 'Firma', 'id-de-una-firma', LUNES],
+    )
+    google.filasDeDeclaraciones.push([documento, LUNES])
+    google.filasDePreinscripciones.push([documento, fecha, 'Boleta', '', '', ''])
+  }
   const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
 
   assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)

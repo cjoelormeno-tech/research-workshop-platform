@@ -2195,7 +2195,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (26/12, sin críti
       registra su fila y termina con error
 - [x] con las inscripciones abiertas, si BD_Calendario no tiene la convocatoria, termina con
       error
-- [ ] una preinscripción con la fecha vacía cuenta como preinscripción
+- [x] una preinscripción con la fecha vacía cuenta como preinscripción
 - [ ] el correo pide confirmar con quién se habla antes de tratar pagos o deudas, y no
       reenviar la lista
 
