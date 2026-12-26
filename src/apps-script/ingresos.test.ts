@@ -19,6 +19,24 @@ test('al entrar, anota en "Ingresos" el documento y la fecha de quien puede insc
   ])
 })
 
+test('si el egresado vuelve a entrar el mismo día, no se anota otra vez', async () => {
+  const google = googleEnMemoria()
+  const alEmpezarElDia = new Date('2026-12-28T00:30:00-05:00')
+  const alTerminarElDia = new Date('2026-12-28T23:30:00-05:00')
+  const alDiaSiguiente = new Date('2026-12-29T00:30:00-05:00')
+  // Otro egresado que entró ese día no cuenta.
+  google.filasDeIngresos.push(['00000001', alEmpezarElDia])
+
+  for (const ahora of [alEmpezarElDia, alTerminarElDia, alDiaSiguiente]) {
+    ;(await cargarPaquete(google.globales, ahora)).ingresarALaApp(DATOS_CORRECTOS)
+  }
+
+  assert.deepEqual(google.filasDeIngresos.slice(2), [
+    ['00000000', alEmpezarElDia],
+    ['00000000', alDiaSiguiente],
+  ])
+})
+
 test('si no se puede anotar el ingreso, el egresado entra igual y queda en el registro', async () => {
   const google = googleEnMemoria()
   // La pestaña se crea a mano: aquí quedó sin sus títulos.

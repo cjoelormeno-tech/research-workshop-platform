@@ -1,9 +1,11 @@
 // H1: el egresado entra con su documento y su fecha de nacimiento. Quien puede
 // inscribirse recibe un código de sesión para los pasos siguientes.
+import { esElMismoDia } from '../calendario/dias-de-lima.ts'
+import type { FechaDeUnDocumento } from '../hojas/hoja.ts'
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
 import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.ts'
-import { filaDelIngreso } from '../ingreso/ingresos.ts'
+import { filaDelIngreso, leerIngresos } from '../ingreso/ingresos.ts'
 import { normalizarDocumento } from '../ingreso/reconocer-egresado.ts'
 import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
 import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
@@ -124,15 +126,29 @@ function conLaPreinscripcion(resultado: ResultadoDeIngreso, documento: string): 
 // ahí. Anotarlo no es motivo para no dejarlo entrar: si falla, se registra y se sigue.
 function anotarElIngreso(documento: string): void {
   try {
+    const ahora = new Date()
     const ingresos = abrirIngresos(PropertiesService.getScriptProperties())
+    if (yaEntroHoy(leerIngresos(ingresos), documento, ahora)) return
     const [titulos = []] = ingresos.getDataRange().getValues()
-    agregarFilaComoTexto(ingresos, filaDelIngreso(titulos, documento, new Date()))
+    agregarFilaComoTexto(ingresos, filaDelIngreso(titulos, documento, ahora))
     // Sheets rechaza una fila recién al aplicar los cambios: sin esto, el error saldría al
     // terminar y el egresado no entraría.
     SpreadsheetApp.flush()
   } catch (error) {
     console.error('No se pudo anotar un ingreso.', String(error))
   }
+}
+
+// Para saber desde cuándo está a medias basta una fila por día: no se guarda más de lo
+// necesario.
+function yaEntroHoy(
+  ingresos: readonly FechaDeUnDocumento[],
+  documento: string,
+  ahora: Date,
+): boolean {
+  return ingresos.some(
+    (ingreso) => ingreso.documento === documento && esElMismoDia(ingreso.fecha, ahora),
+  )
 }
 
 // Los intentos se leen y guardan de a un ingreso a la vez: si dos llegan juntos
