@@ -2189,8 +2189,8 @@ Pruebas que pidieron las revisiones de código y de seguridad (26/12, sin críti
 - [x] a quien ya se avisó no se le busca en BD_Egresados
 - [x] el error que ve quien llama a la función no dice nada de las hojas (cambian los mensajes
       que esperaban las pruebas de fallas)
-- [ ] si tampoco se puede borrar lo anotado, lo registra para borrarlo a mano
-- [ ] (respaldo) si falla la segunda fila, borra la primera y no envía
+- [x] si tampoco se puede borrar lo anotado, lo registra para borrarlo a mano
+- [x] (respaldo) si falla la segunda fila, borra la primera y no envía
 - [ ] un correo mal escrito en "Asesores de ventas" no detiene a los demás asesores, se
       registra su fila y termina con error
 - [ ] con las inscripciones abiertas, si BD_Calendario no tiene la convocatoria, termina con

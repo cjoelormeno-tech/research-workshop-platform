@@ -30,6 +30,14 @@ function googleConAsesores(...otrosEgresados: [documento: string, nombres: strin
   return google
 }
 
+// La pestaña "Abandonos avisados", para hacer fallar lo que la app hace en ella.
+function pestanaDeAvisados(google: ReturnType<typeof googleEnMemoria>) {
+  const id = google.propiedades.getProperty('ID_BD_INSCRIPCIONES') ?? ''
+  const pestana = google.globales.SpreadsheetApp.openById(id).getSheetByName('Abandonos avisados')
+  assert.ok(pestana)
+  return pestana
+}
+
 // Por los nombres de cada egresado del resumen, el paso en que se quedó.
 function pasosDelResumen(cuerpo = ''): Record<string, string> {
   const pasos = cuerpo.matchAll(/^(.+) Ficticia Inventada\n.*\nSe quedó en: (.+)$/gm)
@@ -281,6 +289,42 @@ test('si no se puede anotar a alguno en "Abandonos avisados", no envía el corre
 
   assert.equal(google.correosEnviados.length, 0)
   assert.equal(google.filasDeAbandonosAvisados.length, 1, 'solo los títulos')
+})
+
+test('si falla la segunda fila de "Abandonos avisados", borra la primera y no envía el correo', async () => {
+  const google = googleConAsesores(['00000001', 'Con DJ'])
+  google.filasDeIngresos.push(['00000000', LUNES], ['00000001', LUNES])
+  const pestana = pestanaDeAvisados(google)
+  const { appendRow } = pestana
+  pestana.appendRow = (fila) => {
+    if (google.filasDeAbandonosAvisados.length === 2) throw new Error('Service Spreadsheets failed')
+    return appendRow?.(fila)
+  }
+  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
+
+  assert.equal(google.correosEnviados.length, 0)
+  assert.equal(google.filasDeAbandonosAvisados.length, 1, 'solo los títulos')
+})
+
+test('si tampoco se puede borrar lo anotado, lo registra para borrarlo a mano', async () => {
+  const google = googleConAsesores()
+  google.filasDeIngresos.push(['00000000', LUNES])
+  google.globales.MailApp.sendEmail = () => {
+    throw new Error('Service invoked too many times for one day: email.')
+  }
+  pestanaDeAvisados(google).deleteRows = () => {
+    throw new Error('Service Spreadsheets failed')
+  }
+  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
+
+  assert.deepEqual(google.errores, [
+    'Borra a mano las filas de hoy de "Abandonos avisados": el resumen no salió y esos egresados no se avisarán. Error: Service Spreadsheets failed',
+    'El resumen de abandonos no salió completo. Error: Service invoked too many times for one day: email.',
+  ])
 })
 
 test('sale un solo resumen por día, aunque alguien llame a la función varias veces', async () => {

@@ -123,8 +123,22 @@ function anotarYEnviar(avisados: Pestana, pasos: readonly PasoAvisado[], correo:
     SpreadsheetApp.flush()
     enviarCorreo(correo)
   } catch (error) {
-    const agregadas = avisados.getLastRow() - ultimaFila
-    if (agregadas > 0) avisados.deleteRows(ultimaFila + 1, agregadas)
+    borrarDesde(avisados, ultimaFila + 1)
     throw error
+  }
+}
+
+// Si tampoco se puede, alguien tiene que hacerlo a mano: con la fila puesta, a ese egresado ya
+// no se le avisaría.
+function borrarDesde(avisados: Pestana, primeraFila: number): void {
+  try {
+    const cuantas = avisados.getLastRow() - primeraFila + 1
+    if (cuantas > 0) avisados.deleteRows(primeraFila, cuantas)
+  } catch (error) {
+    console.error(
+      'Borra a mano las filas de hoy de "Abandonos avisados": el resumen no salió y esos ' +
+        'egresados no se avisarán.',
+      String(error),
+    )
   }
 }
