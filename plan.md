@@ -2177,7 +2177,7 @@ Pruebas:
 - [x] una fecha dañada en una fila, o un egresado que ya no está en BD_Egresados, no detienen
       a los demás, y termina con error
 - [x] una fila vaciada a mano no cuenta como fecha dañada
-- [ ] sin celular, el resumen lo dice en lugar de dejar el dato vacío
+- [x] sin celular, el resumen lo dice en lugar de dejar el dato vacío
 
 #### H14 Recordatorios T2.2 y T2.3 (listos antes del 02/02/2027)
 

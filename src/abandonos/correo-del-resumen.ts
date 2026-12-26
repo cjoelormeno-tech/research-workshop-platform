@@ -36,7 +36,7 @@ export function correoDelResumen(
 function datosDelAbandono({ egresado, paso, desde }: Abandono): string[] {
   return [
     nombreCompleto(egresado),
-    egresado.celular,
+    egresado.celular.trim() || 'Sin celular registrado',
     paso,
     fechaEnPalabras(desde, ZONA_HORARIA_DE_LIMA),
   ]
