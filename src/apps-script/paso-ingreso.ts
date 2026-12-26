@@ -127,6 +127,9 @@ function anotarElIngreso(documento: string): void {
     const ingresos = abrirIngresos(PropertiesService.getScriptProperties())
     const [titulos = []] = ingresos.getDataRange().getValues()
     agregarFilaComoTexto(ingresos, filaDelIngreso(titulos, documento, new Date()))
+    // Sheets rechaza una fila recién al aplicar los cambios: sin esto, el error saldría al
+    // terminar y el egresado no entraría.
+    SpreadsheetApp.flush()
   } catch (error) {
     console.error('No se pudo anotar un ingreso.', String(error))
   }

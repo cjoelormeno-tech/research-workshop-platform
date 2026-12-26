@@ -34,6 +34,22 @@ test('si no se puede anotar el ingreso, el egresado entra igual y queda en el re
   ])
 })
 
+test('si Sheets rechaza la fila del ingreso al aplicarla, el egresado entra igual', async () => {
+  const google = googleEnMemoria()
+  // Sin un flush, la fila rechazada haría fallar toda la respuesta al terminar.
+  google.globales.SpreadsheetApp.flush = () => {
+    if (google.filasDeIngresos.length > 1) throw new Error('La pestaña está protegida.')
+  }
+  const contexto = await cargarPaquete(google.globales)
+
+  const respuesta = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.equal(respuesta.puedeInscribirse, true)
+  assert.deepEqual(google.errores, [
+    'No se pudo anotar un ingreso. Error: La pestaña está protegida.',
+  ])
+})
+
 test('no anota en "Ingresos" a quien no puede inscribirse ni a quien ya se preinscribió', async () => {
   const conDeuda = googleEnMemoria(undefined, [['ID', 'Deuda'], ['00000000', 'con deuda']])
   const preinscrita = googleEnMemoria()
