@@ -43,7 +43,7 @@ export type FechaDeUnDocumento = {
 }
 
 // De cada fila, el documento y la fecha: sirve a las pestañas que anotan cuándo hizo algo
-// cada egresado.
+// cada egresado. Una fila sin documento (vaciada a mano) no es de nadie.
 export function fechasDeCadaFila(
   titulos: readonly unknown[],
   filas: readonly unknown[][],
@@ -53,10 +53,12 @@ export function fechasDeCadaFila(
 ): FechaDeUnDocumento[] {
   const documento = columnaConTitulo(titulos, tituloDelDocumento, nombreDeLaHoja)
   const fecha = columnaConTitulo(titulos, tituloDeLaFecha, nombreDeLaHoja)
-  return filas.map((fila) => ({
-    documento: documentoDeLaCelda(fila[documento]),
-    fecha: new Date(fila[fecha] as Date),
-  }))
+  return filas
+    .map((fila) => ({
+      documento: documentoDeLaCelda(fila[documento]),
+      fecha: new Date(fila[fecha] as Date),
+    }))
+    .filter((leida) => leida.documento !== '')
 }
 
 const DIGITOS_DEL_DNI = 8

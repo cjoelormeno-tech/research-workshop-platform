@@ -332,6 +332,17 @@ test('una fecha dañada o un egresado que ya no está en BD_Egresados no detiene
   assert.doesNotMatch(google.errores.join('\n'), /0000000/)
 })
 
+test('una fila vaciada a mano no cuenta como una fecha dañada', async () => {
+  const google = googleConAsesores()
+  google.filasDeIngresos.push(['', ''], ['00000000', LUNES])
+  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+  contexto.enviarResumenDeAbandonos()
+
+  assert.equal(google.correosEnviados.length, 1)
+  assert.deepEqual(google.errores, [])
+})
+
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {
   const sinNadie = googleConAsesores()
   const conCuarentaYOchoHoras = googleConAsesores()
