@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { googleEnMemoria } from '../test/dobles-de-google.ts'
+import { FILAS_DE_PRUEBA_BD_EGRESADOS, googleEnMemoria } from '../test/dobles-de-google.ts'
 import { cargarPaquete } from '../test/paquete.ts'
 
 // Entre las 8 y las 9 de la mañana, cuando corre el activador.
@@ -10,13 +10,25 @@ const enLaManana = (dia: string) => new Date(`${dia}T08:30:00-05:00`)
 const LUNES = new Date('2026-12-28T08:00:00-05:00')
 const EL_MIERCOLES = enLaManana('2026-12-30')
 
-function googleConAsesores() {
-  const google = googleEnMemoria()
+// La egresada de prueba (00000000) y, si hacen falta, otros: su documento y sus nombres.
+function googleConAsesores(...otrosEgresados: [documento: string, nombres: string][]) {
+  const [titulos = [], egresada = []] = FILAS_DE_PRUEBA_BD_EGRESADOS
+  const google = googleEnMemoria([
+    titulos,
+    egresada,
+    ...otrosEgresados.map(([documento, nombres]) => [documento, egresada[1], nombres, ...egresada.slice(3)]),
+  ])
   google.filasDeAsesores.push(
     ['Asesora Ficticia', 'asesora@example.com'],
     ['Asesor Ficticio', 'asesor@example.com'],
   )
   return google
+}
+
+// Por los nombres de cada egresado del resumen, el paso en que se quedó.
+function pasosDelResumen(cuerpo = ''): Record<string, string> {
+  const pasos = cuerpo.matchAll(/^(.+) Ficticia Inventada\n.*\nSe quedó en: (.+)$/gm)
+  return Object.fromEntries([...pasos].map(([, nombres, paso]) => [nombres, paso]))
 }
 
 test('el activador llama a enviarResumenDeAbandonos, que envía a los asesores de Ventas el nombre, el celular, el paso y desde cuándo de quien lleva más de 48 horas en el mismo paso, sin su documento', async () => {
@@ -54,6 +66,56 @@ test('el activador llama a enviarResumenDeAbandonos, que envía a los asesores d
   }
   // Ni su documento (el celular ficticio, 900000000, lo contiene) ni su fecha de nacimiento.
   assert.doesNotMatch(`${correo?.subject}${correo?.body}${correo?.htmlBody}`, /(?<!9)00000000|1990/)
+})
+
+test('el resumen dice en qué paso se quedó cada egresado, según lo anotado en cada pestaña, y no lleva a quien espera a Pagos ni al inscrito', async () => {
+  const google = googleConAsesores(
+    ['00000001', 'Con DJ'],
+    ['00000002', 'Con Archivos'],
+    ['00000003', 'Con Recibo'],
+    ['00000004', 'Con Rechazo'],
+    ['00000005', 'Con Deuda'],
+    ['00000006', 'Sin Recibo'],
+    ['00000007', 'En Revisión'],
+    ['00000008', 'Con Inscripción'],
+  )
+  google.filasDeIngresos.push(['00000000', LUNES], ['00000001', LUNES])
+  google.filasDeDeclaraciones.push(['00000001', LUNES], ['00000002', LUNES])
+  google.filasDeDocumentosSubidos.push(
+    ['00000001', 'Firma', 'id-de-una-firma', LUNES],
+    ['00000002', 'Documento de identidad', 'id-de-un-documento', LUNES],
+    ['00000002', 'Firma', 'id-de-otra-firma', LUNES],
+  )
+  for (const documento of ['00000003', '00000004', '00000005', '00000006', '00000007', '00000008']) {
+    google.filasDePreinscripciones.push([documento, LUNES, 'Boleta', '', '', ''])
+  }
+  for (const documento of ['00000003', '00000004', '00000007', '00000008']) {
+    google.filasDeRecibos.push([documento, 'B001-1', 'id-de-un-recibo', LUNES, 'pagos@example.com'])
+  }
+  for (const documento of ['00000004', '00000007', '00000008']) {
+    google.filasDeComprobantesDePago.push([documento, 'B001-1', `captura-de-${documento}`, LUNES])
+  }
+  google.filasDeValidacionesDePago.push(
+    ['00000004', 'captura-de-00000004', 'no válido', 'archivo ilegible', LUNES, 'pagos@example.com'],
+    ['00000008', 'captura-de-00000008', 'válido', '', LUNES, 'pagos@example.com'],
+  )
+  google.filasDeDeudas.push(['00000005', 'con deuda', 'id-de-la-captura-de-la-deuda', LUNES, 'pagos@example.com'])
+  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+  contexto.enviarResumenDeAbandonos()
+
+  assert.equal(google.correosEnviados.length, 1)
+  assert.deepEqual(pasosDelResumen(google.correosEnviados[0]?.body), {
+    'Egresada de Prueba': 'Confirmar sus datos y aceptar la declaración jurada',
+    'Con DJ': 'Subir su documento de identidad y su firma',
+    'Con Archivos': 'Confirmar su preinscripción',
+    'Con Recibo': 'Pagar y subir su comprobante',
+    'Con Rechazo': 'Subir otra captura de su pago',
+    'Con Deuda': 'Regularizar su deuda con la USMP',
+  })
+  // Joel (19/12, P17): la deuda va sin el monto ni la captura.
+  assert.doesNotMatch(google.correosEnviados[0]?.htmlBody ?? '', /id-de-la-captura/)
+  assert.equal(google.correosEnviados[0]?.attachments, undefined)
 })
 
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {

@@ -27,6 +27,21 @@ export function leerDocumentosConDeuda(
   return new Set(filasConDeuda(titulos, filas, avisar).keys())
 }
 
+// H13: cuándo marcó Pagos a cada egresado que sigue con deuda.
+export function leerFechasDeLasDeudas(
+  hoja: Hoja,
+  avisar: (mensaje: string) => void,
+): Map<string, Date> {
+  const [titulos = [], ...filas] = hoja.getDataRange().getValues()
+  const fecha = columnaConTitulo(titulos, TITULOS.fecha, NOMBRE_DE_LA_HOJA)
+  return new Map(
+    [...filasConDeuda(titulos, filas, avisar)].map(([documento, fila]) => [
+      documento,
+      new Date(fila[fecha] as Date),
+    ]),
+  )
+}
+
 // Por documento, la fila de su última marca, si es "con deuda". Si falta una columna,
 // falla: si no, nadie quedaría marcado y las deudas se ignorarían sin aviso.
 function filasConDeuda(

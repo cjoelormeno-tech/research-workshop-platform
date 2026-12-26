@@ -2149,20 +2149,21 @@ Pruebas:
 - [x] al entrar, anota en "Ingresos" el documento y la fecha de quien puede inscribirse
 - [x] si no se puede anotar el ingreso, el egresado entra igual y queda en el registro
 - [x] no anota a quien no puede inscribirse ni a quien ya se preinscribió
-- [ ] quien entró y no aceptó la DJ se quedó en ese paso desde que entró
-- [ ] quien aceptó la DJ y no subió los dos archivos se quedó ahí desde que la aceptó
-- [ ] quien subió los dos archivos se quedó en confirmar su preinscripción desde el segundo
-- [ ] quien tiene recibo y no subió su comprobante se quedó ahí desde el recibo vigente
-- [ ] quien tiene una captura no válida y no subió otra se quedó ahí desde que se revisó
-- [ ] quien tiene deuda se quedó ahí desde que Pagos la marcó, con o sin preinscripción
-- [ ] no se quedó en ningún paso quien espera su recibo, quien tiene su captura en revisión
+- [x] quien entró y no aceptó la DJ se quedó en ese paso desde que entró
+- [x] quien aceptó la DJ y no subió los dos archivos se quedó ahí desde que la aceptó
+- [x] quien subió los dos archivos se quedó en confirmar su preinscripción desde el segundo
+- [x] quien tiene recibo y no subió su comprobante se quedó ahí desde el recibo vigente
+- [x] quien tiene una captura no válida y no subió otra se quedó ahí desde que se revisó
+- [x] quien tiene deuda se quedó ahí desde que Pagos la marcó, con o sin preinscripción
+- [x] no se quedó en ningún paso quien espera su recibo, quien tiene su captura en revisión
       ni el inscrito
-- [ ] el activador llama a `enviarResumenDeAbandonos`, que envía a los asesores de la pestaña
+- [x] el activador llama a `enviarResumenDeAbandonos`, que envía a los asesores de la pestaña
       "Asesores de ventas" un correo con nombre, celular, paso y desde cuándo de quien lleva
       más de 48 horas en el mismo paso, sin su documento (cambia la prueba del empaquetado
       que lista las funciones a la vista)
-- [ ] no envía el resumen si nadie abandonó
-- [ ] incluye a quien quedó detenido por deuda, sin monto ni captura
+- [x] no envía el resumen si nadie abandonó
+- [x] pone a cada egresado en su paso, según lo anotado en cada pestaña, incluido quien quedó
+      detenido por deuda (sin monto ni captura)
 - [ ] no repite al mismo egresado por el mismo paso, y sí lo avisa si se queda en otro
 - [ ] si repitió un paso al volver a entrar, cuenta desde la primera vez
 - [ ] no envía nada antes de la apertura ni después del cierre, ni cuenta lo de una

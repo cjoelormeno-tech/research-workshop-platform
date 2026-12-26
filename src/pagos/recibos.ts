@@ -36,14 +36,14 @@ export function filaDelRecibo(titulos: readonly unknown[], recibo: ReciboSubido)
   )
 }
 
-export type ReciboVigente = Pick<ReciboSubido, 'numeroDeRecibo'>
+export type ReciboVigente = Pick<ReciboSubido, 'numeroDeRecibo' | 'fecha'>
 
 // El recibo vigente de cada egresado que ya tiene uno, por su documento: el de su última
 // fila. La pestaña se crea a mano: exige todas las columnas, para que un título mal escrito
 // se note antes de guardar el recibo o enviar el correo.
 export function recibosVigentes(hoja: Hoja): Map<string, ReciboVigente> {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
-  const [columnaDelDocumento = 0, columnaDelNumero = 0] = [
+  const [columnaDelDocumento = 0, columnaDelNumero = 0, , columnaDeLaFecha = 0] = [
     TITULO_DEL_DOCUMENTO,
     TITULO_DEL_NUMERO,
     TITULO_DEL_ARCHIVO,
@@ -53,7 +53,10 @@ export function recibosVigentes(hoja: Hoja): Map<string, ReciboVigente> {
   return new Map(
     filas.map((fila) => [
       documentoDeLaCelda(fila[columnaDelDocumento]),
-      { numeroDeRecibo: String(fila[columnaDelNumero]) },
+      {
+        numeroDeRecibo: String(fila[columnaDelNumero]),
+        fecha: new Date(fila[columnaDeLaFecha] as Date),
+      },
     ]),
   )
 }

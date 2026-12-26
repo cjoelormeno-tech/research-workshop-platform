@@ -1,8 +1,8 @@
 // La pestaña "Ingresos" de BD_Inscripciones (H13): una fila cada vez que entra a la app un
 // egresado que puede inscribirse y aún no se preinscribe. Así se sabe quién se quedó en el
 // primer paso, que no deja otro rastro.
-import { columnaConTitulo, documentoDeLaCelda, filaBajoSusTitulos } from '../hojas/hoja.ts'
-import type { Hoja } from '../hojas/hoja.ts'
+import { fechasDeCadaFila, filaBajoSusTitulos } from '../hojas/hoja.ts'
+import type { FechaDeUnDocumento, Hoja } from '../hojas/hoja.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Ingresos'
 const TITULO_DEL_DOCUMENTO = 'ID'
@@ -16,12 +16,7 @@ export function filaDelIngreso(titulos: readonly unknown[], documento: string, f
   )
 }
 
-export function leerIngresos(hoja: Hoja): { documento: string; fecha: Date }[] {
+export function leerIngresos(hoja: Hoja): FechaDeUnDocumento[] {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
-  const documento = columnaConTitulo(titulos, TITULO_DEL_DOCUMENTO, NOMBRE_DE_LA_HOJA)
-  const fecha = columnaConTitulo(titulos, TITULO_DE_LA_FECHA, NOMBRE_DE_LA_HOJA)
-  return filas.map((fila) => ({
-    documento: documentoDeLaCelda(fila[documento]),
-    fecha: new Date(fila[fecha] as Date),
-  }))
+  return fechasDeCadaFila(titulos, filas, TITULO_DEL_DOCUMENTO, TITULO_DE_LA_FECHA, NOMBRE_DE_LA_HOJA)
 }

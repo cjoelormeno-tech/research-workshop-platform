@@ -36,6 +36,29 @@ export function filaBajoSusTitulos(
   return fila
 }
 
+export type FechaDeUnDocumento = {
+  // El número de documento del egresado.
+  readonly documento: string
+  readonly fecha: Date
+}
+
+// De cada fila, el documento y la fecha: sirve a las pestañas que anotan cuándo hizo algo
+// cada egresado.
+export function fechasDeCadaFila(
+  titulos: readonly unknown[],
+  filas: readonly unknown[][],
+  tituloDelDocumento: string,
+  tituloDeLaFecha: string,
+  nombreDeLaHoja: string,
+): FechaDeUnDocumento[] {
+  const documento = columnaConTitulo(titulos, tituloDelDocumento, nombreDeLaHoja)
+  const fecha = columnaConTitulo(titulos, tituloDeLaFecha, nombreDeLaHoja)
+  return filas.map((fila) => ({
+    documento: documentoDeLaCelda(fila[documento]),
+    fecha: new Date(fila[fecha] as Date),
+  }))
+}
+
 const DIGITOS_DEL_DNI = 8
 
 // Una columna con formato de número pierde los ceros iniciales del DNI
