@@ -1,5 +1,6 @@
 // La DJ completa que el egresado descarga en PDF (H7): el Anexo 3 con sus datos, la
 // fecha y su firma.
+import { ZONA_HORARIA_DE_LIMA } from '../calendario/dias-de-lima.ts'
 import { diaMesYAnio } from '../calendario/fecha-en-palabras.ts'
 import { comoTexto } from '../html/como-texto.ts'
 import type { Egresado } from '../ingreso/reconocer-egresado.ts'
@@ -10,7 +11,6 @@ import type { MedidasDeLaImagen } from './medidas-de-la-imagen.ts'
 
 // La ciudad del Anexo 3, donde está USMP Virtual.
 const LUGAR = 'San Isidro'
-const ZONA_HORARIA_DE_LIMA = 'America/Lima'
 // Con 8,5 puntos (y los márgenes cortos de abajo) el Anexo 3 cabe en una hoja carta o A4
 // con la firma, aun con márgenes de una pulgada: se probó con una firma alta en Chromium.
 const TAMANO_DE_LA_LETRA = '8.5pt'

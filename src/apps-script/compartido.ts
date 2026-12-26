@@ -1,6 +1,7 @@
 // Lo que comparten los pasos de la app en Apps Script: las propiedades del script,
 // las pestañas de las hojas, la hora de Lima y la revisión de lo que llega del
 // navegador.
+import { ZONA_HORARIA_DE_LIMA } from '../calendario/dias-de-lima.ts'
 import {
   aplicarDatosActualizados,
   leerDatosActualizados,
@@ -32,7 +33,6 @@ const PESTANA_RECIBOS = 'Recibos'
 const PESTANA_COMPROBANTES_DE_PAGO = 'Comprobantes de pago'
 // Una fila por captura que revisa Pagos (H11).
 const PESTANA_VALIDACIONES_DE_PAGO = 'Validaciones de pago'
-export const ZONA_HORARIA_DE_LIMA = 'America/Lima'
 const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
 const LONGITUD_MAXIMA_DE_UN_DATO = 30
 // Alcanza para nombres compuestos y correos largos; el código de sesión mide 36.
