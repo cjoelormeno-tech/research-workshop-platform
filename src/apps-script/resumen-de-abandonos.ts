@@ -8,6 +8,7 @@ import type { Abandono } from '../abandonos/correo-del-resumen.ts'
 import { dondeSeQuedo } from '../abandonos/donde-se-quedo.ts'
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
 import { horaDeLima } from '../calendario/dias-de-lima.ts'
+import type { Correo } from '../correos/correo.ts'
 import { leerBdCalendario } from './calendario.ts'
 import {
   abrirAbandonosAvisados,
@@ -17,8 +18,10 @@ import {
   egresadoConDocumento,
   leerEgresadosAlDia,
 } from './compartido.ts'
-import { enviarCorreo } from './correo.ts'
+import { enviarCorreo, sinDirecciones } from './correo.ts'
 import { leerRastros } from './rastros.ts'
+
+type Pestana = GoogleAppsScript.Spreadsheet.Sheet
 
 // Joel (19/12, P36): abandonó quien lleva más de 48 horas en el mismo paso.
 const HORAS_PARA_CONTAR_COMO_ABANDONO = 48
@@ -53,12 +56,30 @@ export function enviarResumenDeAbandonos(): void {
   )
   if (nuevos.length === 0) return
   const correo = correoDelResumen(nuevos, correosDeLosAsesores(abrirAsesoresDeVentas(propiedades)))
-  const [titulos = []] = avisados.getDataRange().getValues()
-  for (const { egresado, paso } of nuevos) {
-    const avisado = { documento: egresado.documento, paso, fecha: ahora }
-    agregarFilaComoTexto(avisados, filaDelAbandono(titulos, avisado))
+  const pasosPorAnotar = nuevos.map(({ egresado: { documento }, paso }) => ({ documento, paso, fecha: ahora }))
+  try {
+    anotarYEnviar(avisados, pasosPorAnotar, correo)
+  } catch (error) {
+    // MailApp puede poner la dirección de un asesor en su error, y quien llame a esta función
+    // desde el navegador lo vería.
+    console.error('No se pudo enviar el resumen de abandonos.', sinDirecciones(String(error)))
+    throw new Error('El resumen de abandonos no salió. Revisa el registro de ejecuciones.')
   }
-  enviarCorreo(correo)
+}
+
+// Se anota antes de enviar: cualquiera puede llamar a enviarResumenDeAbandonos, y si la hoja
+// no guardara las filas, cada llamada repetiría el correo. Si el correo falla, se borran y
+// toca otra vez mañana.
+function anotarYEnviar(avisados: Pestana, pasos: readonly PasoAvisado[], correo: Correo): void {
+  const [titulos = []] = avisados.getDataRange().getValues()
+  const ultimaFila = avisados.getLastRow()
+  for (const paso of pasos) agregarFilaComoTexto(avisados, filaDelAbandono(titulos, paso))
+  try {
+    enviarCorreo(correo)
+  } catch (error) {
+    avisados.deleteRows(ultimaFila + 1, pasos.length)
+    throw error
+  }
 }
 
 function losQueFaltaAvisar(

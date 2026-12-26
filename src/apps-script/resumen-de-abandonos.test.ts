@@ -235,6 +235,32 @@ test('si no hay ningún asesor con correo, no anota el aviso y termina con error
   assert.equal(google.correosEnviados[0]?.to, 'asesor@example.com')
 })
 
+test('si el correo falla, borra lo anotado, lo registra sin datos personales y termina con error', async () => {
+  const google = googleConAsesores(['00000001', 'Con DJ'])
+  google.filasDeIngresos.push(['00000000', LUNES], ['00000001', LUNES])
+  const avisadoAntes = ['00000009', 'Confirmar su preinscripción', enLaManana('2026-12-29')]
+  google.filasDeAbandonosAvisados.push(avisadoAntes)
+  const { sendEmail } = google.globales.MailApp
+  google.globales.MailApp.sendEmail = () => {
+    throw new Error('Invalid email: asesora@example.com')
+  }
+  const enviarEl = async (ahora: Date) =>
+    (await cargarPaquete(google.globales, ahora)).enviarResumenDeAbandonos()
+
+  await assert.rejects(enviarEl(EL_MIERCOLES), {
+    message: 'El resumen de abandonos no salió. Revisa el registro de ejecuciones.',
+  })
+
+  assert.deepEqual(google.filasDeAbandonosAvisados.slice(1), [avisadoAntes])
+  assert.deepEqual(google.errores, [
+    'No se pudo enviar el resumen de abandonos. Error: Invalid email: [correo]',
+  ])
+
+  google.globales.MailApp.sendEmail = sendEmail
+  await enviarEl(enLaManana('2026-12-31'))
+  assert.equal(google.correosEnviados.length, 1, 'sale a la mañana siguiente')
+})
+
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {
   const sinNadie = googleConAsesores()
   const conCuarentaYOchoHoras = googleConAsesores()
