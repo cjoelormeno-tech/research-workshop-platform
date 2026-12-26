@@ -6,6 +6,7 @@ import { correosDeLosAsesores } from '../abandonos/asesores-de-ventas.ts'
 import { correoDelResumen } from '../abandonos/correo-del-resumen.ts'
 import type { Abandono } from '../abandonos/correo-del-resumen.ts'
 import { dondeSeQuedo } from '../abandonos/donde-se-quedo.ts'
+import type { PasoPendiente } from '../abandonos/donde-se-quedo.ts'
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
 import { horaDeLima } from '../calendario/dias-de-lima.ts'
 import type { Correo } from '../correos/correo.ts'
@@ -19,6 +20,7 @@ import {
   egresadoConDocumento,
   leerEgresadosAlDia,
 } from './compartido.ts'
+import type { Propiedades } from './compartido.ts'
 import { enviarCorreo, sinDirecciones } from './correo.ts'
 import { leerRastros } from './rastros.ts'
 
@@ -45,24 +47,44 @@ export function enviarResumenDeAbandonos(): void {
   const { inicioDeInscripciones: inicio } = convocatoria
   const propiedades = PropertiesService.getScriptProperties()
   const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
-  const abandonos = [...leerRastros(propiedades, inicio)].flatMap(([documento, rastro]) => {
-    const pendiente = dondeSeQuedo(rastro)
-    if (!pendiente || pendiente.desde < inicio || !esAbandono(pendiente.desde, ahora)) return []
-    return [{ ...pendiente, egresado: egresadoConDocumento(egresados, documento) }]
-  })
-  if (abandonos.length === 0) return
+  const abandonos: Abandono[] = []
+  let sinRevisar = 0
+  for (const [documento, rastro] of leerRastros(propiedades, inicio)) {
+    try {
+      const pendiente = dondeSeQuedo(rastro)
+      if (!pendiente || !esAbandono(pendiente, inicio, ahora)) continue
+      abandonos.push({ ...pendiente, egresado: egresadoConDocumento(egresados, documento) })
+    } catch (error) {
+      sinRevisar += 1
+      console.error('No se pudo revisar a un egresado para el resumen de abandonos.', String(error))
+    }
+  }
   // El candado va después de leer lo demás: quien usa la app a esa hora casi no espera.
-  conElCandado(() => {
-    const avisados = abrirAbandonosAvisados(propiedades)
-    const nuevos = losQueFaltaAvisar(
-      abandonos,
-      leerPasosAvisados(avisados).filter(({ fecha }) => fecha >= inicio),
+  if (abandonos.length > 0) conElCandado(() => avisarDe(abandonos, propiedades, inicio, ahora))
+  // Google solo le avisa a la cuenta dueña si la ejecución termina con error.
+  if (sinRevisar > 0) {
+    throw new Error(
+      `Egresados que no se pudieron revisar para el resumen de abandonos: ${sinRevisar}. ` +
+        'Revisa el registro de ejecuciones.',
     )
-    if (nuevos.length === 0) return
-    const asesores = correosDeLosAsesores(abrirAsesoresDeVentas(propiedades))
-    const pasos = nuevos.map(({ egresado: { documento }, paso }) => ({ documento, paso, fecha: ahora }))
-    anotarYEnviar(avisados, pasos, correoDelResumen(nuevos, asesores))
-  })
+  }
+}
+
+function avisarDe(
+  abandonos: readonly Abandono[],
+  propiedades: Propiedades,
+  inicio: Date,
+  ahora: Date,
+): void {
+  const avisados = abrirAbandonosAvisados(propiedades)
+  const nuevos = losQueFaltaAvisar(
+    abandonos,
+    leerPasosAvisados(avisados).filter(({ fecha }) => fecha >= inicio),
+  )
+  if (nuevos.length === 0) return
+  const asesores = correosDeLosAsesores(abrirAsesoresDeVentas(propiedades))
+  const pasos = nuevos.map(({ egresado: { documento }, paso }) => ({ documento, paso, fecha: ahora }))
+  anotarYEnviar(avisados, pasos, correoDelResumen(nuevos, asesores))
 }
 
 // Se anota antes de enviar: cualquiera puede llamar a enviarResumenDeAbandonos, y si la hoja
@@ -96,6 +118,9 @@ function losQueFaltaAvisar(
   )
 }
 
-function esAbandono(desde: Date, ahora: Date): boolean {
-  return ahora.getTime() - desde.getTime() > HORAS_PARA_CONTAR_COMO_ABANDONO * UNA_HORA_MS
+// El recibo, la captura no válida o la deuda de una convocatoria anterior no cuentan.
+function esAbandono({ paso, desde }: PasoPendiente, inicio: Date, ahora: Date): boolean {
+  if (Number.isNaN(desde.getTime())) throw new Error(`Hay una fecha dañada en el paso "${paso}".`)
+  const horasEnElPaso = (ahora.getTime() - desde.getTime()) / UNA_HORA_MS
+  return desde >= inicio && horasEnElPaso > HORAS_PARA_CONTAR_COMO_ABANDONO
 }

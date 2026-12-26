@@ -308,6 +308,30 @@ test('si otra ejecución avisó a alguien mientras esta esperaba el candado, no 
   assert.equal(candado.tomado, false, 'suelta el candado al terminar')
 })
 
+test('una fecha dañada o un egresado que ya no está en BD_Egresados no detienen a los demás, y termina con error', async () => {
+  const google = googleConAsesores(['00000001', 'Con Fecha Dañada'], ['00000003', 'Sin Recibo'])
+  google.filasDeIngresos.push(['00000000', LUNES], ['00000002', LUNES])
+  google.filasDeDeclaraciones.push(['00000001', 'ayer'])
+  // Está preinscrito, aunque no se pueda leer desde cuándo: espera su recibo.
+  google.filasDeDocumentosSubidos.push(
+    ['00000003', 'Documento de identidad', 'id-de-un-documento', LUNES],
+    ['00000003', 'Firma', 'id-de-una-firma', LUNES],
+  )
+  google.filasDePreinscripciones.push(['00000003', 'ayer', 'Boleta', '', '', ''])
+  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), {
+    message:
+      'Egresados que no se pudieron revisar para el resumen de abandonos: 2. Revisa el registro de ejecuciones.',
+  })
+
+  assert.equal(google.correosEnviados.length, 1)
+  assert.deepEqual(Object.keys(pasosDelResumen(google.correosEnviados[0]?.body)), ['Egresada de Prueba'])
+  assert.equal(google.errores.length, 2)
+  assert.match(google.errores.join('\n'), /fecha dañada.*"Subir su documento de identidad y su firma"/)
+  assert.doesNotMatch(google.errores.join('\n'), /0000000/)
+})
+
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {
   const sinNadie = googleConAsesores()
   const conCuarentaYOchoHoras = googleConAsesores()

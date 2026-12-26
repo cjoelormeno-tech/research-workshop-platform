@@ -26,11 +26,12 @@ import { PESTANA_DOCUMENTOS_SUBIDOS } from './paso-subir-documentos.ts'
 // Por documento, el rastro de cada egresado que entró a la app. Lo que él hizo antes del
 // inicio de la convocatoria no cuenta: en cada una vuelve a empezar.
 export function leerRastros(propiedades: Propiedades, inicio: Date): Map<string, Rastro> {
-  // La primera fecha de cada uno: quien vuelve a entrar y repite un paso no avanzó.
+  // La primera fecha de cada uno: quien vuelve a entrar y repite un paso no avanzó. Una fecha
+  // dañada se queda: el paso se dio, aunque no se pueda leer cuándo.
   const porDocumento = (fechas: readonly FechaDeUnDocumento[]) =>
     new Map(
       fechas
-        .filter(({ fecha }) => fecha >= inicio)
+        .filter(({ fecha }) => !(fecha < inicio))
         .map(({ documento, fecha }) => [documento, fecha] as const)
         .reverse(),
     )
