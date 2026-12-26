@@ -134,7 +134,7 @@ function guardarSiNoHayOtro(
   if (tieneUnaCapturaEnRevision(comprobantes, validaciones, comprobante.documento)) {
     return { rechazo: MENSAJE_YA_EN_REVISION }
   }
-  const numeroDeRecibo = recibosVigentes(recibos).get(comprobante.documento)
+  const numeroDeRecibo = recibosVigentes(recibos).get(comprobante.documento)?.numeroDeRecibo
   // Las filas de Recibos solo se agregan: quien tenía recibo al llegar lo sigue teniendo.
   if (numeroDeRecibo === undefined) throw new Error('El egresado de la sesión perdió su recibo.')
   const archivo = carpeta.createFile(comprobante.captura)

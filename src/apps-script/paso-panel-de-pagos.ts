@@ -182,7 +182,7 @@ function emitirRecibo(
   recibo: ReciboPorEmitir,
   enviarElCorreo: (reemplazaAlAnterior: boolean) => void,
 ): { subido: boolean; mensaje: string } {
-  const vigente = recibosVigentes(recibos).get(recibo.documento)
+  const vigente = recibosVigentes(recibos).get(recibo.documento)?.numeroDeRecibo
   // Los dos asistentes ven la misma lista: si el recibo cambió desde que se abrió el panel,
   // otro ya lo subió.
   if ((vigente ?? '') !== recibo.reciboVigente) {
@@ -304,7 +304,7 @@ function preinscritosDelPanel(propiedades: Propiedades) {
     })
   const sinRecibo = preinscritos.filter((preinscrito) => !vigentes.has(preinscrito.documento))
   const todosConRecibo = preinscritos.flatMap((preinscrito): ConRecibo[] => {
-    const numeroDeRecibo = vigentes.get(preinscrito.documento)
+    const numeroDeRecibo = vigentes.get(preinscrito.documento)?.numeroDeRecibo
     return numeroDeRecibo === undefined ? [] : [{ ...preinscrito, numeroDeRecibo }]
   })
   // H11: lo que Pagos ya revisó sale de "en revisión"; con "válido", el egresado queda inscrito.
