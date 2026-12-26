@@ -20,7 +20,7 @@ import {
   egresadoAlDia,
   propiedadObligatoria,
 } from './compartido.ts'
-import { enviarCorreo } from './correo.ts'
+import { enviarCorreo, sinDirecciones } from './correo.ts'
 import { PROPIEDAD_URL_DE_LA_APP } from './paso-panel-de-pagos.ts'
 
 export function enviarRecordatorios(): void {
@@ -35,17 +35,24 @@ export function enviarRecordatorios(): void {
   const conRecordatorio = documentosConRecordatorio(recordatorios)
   for (const { documento, fecha } of leerPreinscripciones(abrirPreinscripciones(propiedades))) {
     if (conComprobante.has(documento) || conRecordatorio.has(documento)) continue
-    const convocatoria = convocatoriaVigente(convocatorias, ahora)
+    // La de su preinscripción: cuando cierra, sus egresados ya no reciben recordatorios.
+    const convocatoria = convocatoriaVigente(convocatorias, fecha)
     const recibo = recibos.get(documento)
     if (!recibo || !convocatoria) continue
     const { cierreDeInscripciones } = convocatoria
     const fechasDelEgresado = { preinscritoEl: fecha, reciboEl: recibo.fecha, cierreDeInscripciones }
     if (!tocaElPrimerRecordatorio(fechasDelEgresado, ahora)) continue
     const fechas = convocatoriaEnPalabras(convocatoria, zonaHoraria)
-    enviarCorreo(
-      correoDelPrimerRecordatorio(egresadoAlDia(propiedades, documento), fechas, urlDeLaApp),
-    )
-    const [titulos = []] = recordatorios.getDataRange().getValues()
-    agregarFilaComoTexto(recordatorios, filaDelPrimerRecordatorio(titulos, documento, ahora))
+    // El correo sale antes de anotarlo: si falla, se intenta la mañana siguiente, y los demás
+    // salen igual.
+    try {
+      enviarCorreo(
+        correoDelPrimerRecordatorio(egresadoAlDia(propiedades, documento), fechas, urlDeLaApp),
+      )
+      const [titulos = []] = recordatorios.getDataRange().getValues()
+      agregarFilaComoTexto(recordatorios, filaDelPrimerRecordatorio(titulos, documento, ahora))
+    } catch (error) {
+      console.error('No se pudo enviar un recordatorio de pago.', sinDirecciones(String(error)))
+    }
   }
 }

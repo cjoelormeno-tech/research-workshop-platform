@@ -83,6 +83,77 @@ test('anota cada envío en "Recordatorios" y no envía dos veces al mismo egresa
   assert.equal(google.filasDeRecordatorios.at(-1)?.[0], '00000001')
 })
 
+test('usa la fecha del recibo vigente si Pagos lo emitió después del tercer día', async () => {
+  const google = googleConTresPreinscritos()
+  // Pagos reemplazó su primer recibo (P13): vale el último.
+  google.filasDeRecibos.push(
+    reciboDe('00000000', '2026-12-26T15:00:00Z'),
+    reciboDe('00000000', '2026-12-28T15:00:00Z'),
+  )
+
+  const alTercerDiaDelPrimero = await cargarPaquete(google.globales, enLaManana('2026-12-29'))
+  alTercerDiaDelPrimero.enviarRecordatorios()
+  assert.equal(google.correosEnviados.length, 0)
+
+  const alTercerDiaDelVigente = await cargarPaquete(google.globales, enLaManana('2026-12-31'))
+  alTercerDiaDelVigente.enviarRecordatorios()
+  assert.equal(google.correosEnviados.length, 1)
+})
+
+test('no envía a quien se preinscribió en una convocatoria que ya cerró', async () => {
+  // BD_Calendario ya tiene la convocatoria de abril: quien no pagó en la del piloto no debe
+  // recibir un recordatorio con las fechas de abril.
+  const google = googleConTresRecibos()
+  const contexto = await cargarPaquete(google.globales, enLaManana('2027-04-06'))
+
+  contexto.enviarRecordatorios()
+
+  assert.deepEqual(google.correosEnviados, [])
+})
+
+test('si un correo falla, no lo anota, lo registra sin datos personales y los demás salen', async () => {
+  const google = googleConTresRecibos()
+  const { sendEmail } = google.globales.MailApp
+  // Como MailApp con una dirección mal escrita: la pone en el mensaje de error.
+  let falla = true
+  google.globales.MailApp.sendEmail = (correo) => {
+    if (falla && correo.body.includes('Egresada de Prueba')) {
+      throw new Error(`Invalid email: ${correo.to}`)
+    }
+    return sendEmail(correo)
+  }
+  const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
+
+  contexto.enviarRecordatorios()
+
+  assert.deepEqual(
+    google.filasDeRecordatorios.slice(1).map(([documento]) => documento),
+    ['00000001', '00000002'],
+  )
+  assert.deepEqual(google.errores, [
+    'No se pudo enviar un recordatorio de pago. Error: Invalid email: [correo]',
+  ])
+
+  // La mañana siguiente lo vuelve a intentar.
+  falla = false
+  const elDiaSiguiente = await cargarPaquete(google.globales, enLaManana('2026-12-29'))
+  elDiaSiguiente.enviarRecordatorios()
+  assert.equal(google.filasDeRecordatorios.at(-1)?.[0], '00000000')
+})
+
+test('si a "Recordatorios" le falta una columna, no envía ningún correo', async () => {
+  // Sin poder anotarlo, el mismo recordatorio saldría cada mañana.
+  for (const falta of ['ID', 'Recordatorio', 'Fecha']) {
+    const google = googleConTresRecibos()
+    google.filasDeRecordatorios[0] = ['ID', 'Recordatorio', 'Fecha'].filter((titulo) => titulo !== falta)
+    const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
+
+    // El error detiene la ejecución: Apps Script se lo avisa por correo a la cuenta dueña.
+    assert.throws(() => contexto.enviarRecordatorios(), { message: new RegExp(`le falta la columna "${falta}"`) })
+    assert.deepEqual(google.correosEnviados, [], falta)
+  }
+})
+
 test('no envía a quien ya subió su comprobante: en revisión, no válido o ya inscrito', async () => {
   const google = googleConTresRecibos()
   const subidoEl = new Date('2026-12-23T15:00:00Z')
