@@ -3,6 +3,7 @@
 import { leerDocumentosConDeuda } from '../ingreso/deudas.ts'
 import { estaVencido, ingresar } from '../ingreso/ingresar.ts'
 import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.ts'
+import { filaDelIngreso } from '../ingreso/ingresos.ts'
 import { normalizarDocumento } from '../ingreso/reconocer-egresado.ts'
 import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
 import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
@@ -14,9 +15,11 @@ import {
   abrirComprobantesDePago,
   abrirDatosActualizados,
   abrirDeudas,
+  abrirIngresos,
   abrirPreinscripciones,
   abrirRecibos,
   abrirValidacionesDePago,
+  agregarFilaComoTexto,
   conElCandado,
   esTextoCorto,
   leerEgresadosAlDia,
@@ -59,7 +62,11 @@ export function ingresarALaApp(datos: unknown): RespuestaDeIngreso {
   if (!solicitud) return { reconocido: false, mensaje: MENSAJE_DATOS_ILEGIBLES }
   try {
     const documento = normalizarDocumento(solicitud.documento)
-    return abrirSesion(conLaPreinscripcion(ingresarConElCandado(solicitud), documento), documento)
+    const resultado = conLaPreinscripcion(ingresarConElCandado(solicitud), documento)
+    if (resultado.reconocido && resultado.puedeInscribirse && !resultado.preinscrito) {
+      anotarElIngreso(documento)
+    }
+    return abrirSesion(resultado, documento)
   } catch (error) {
     // Al registro va solo el error técnico, nunca el documento ni la fecha.
     console.error('No se pudo atender un ingreso.', String(error))
@@ -110,6 +117,18 @@ function conLaPreinscripcion(resultado: ResultadoDeIngreso, documento: string): 
     ...resultado,
     preinscrito: true,
     mensaje: `${resultado.mensaje}. ${MENSAJE_PREINSCRIPCION_CONFIRMADA}`,
+  }
+}
+
+// H13: quien entra y no acepta la DJ no deja otro rastro, y Ventas no sabría que se quedó
+// ahí. Anotarlo no es motivo para no dejarlo entrar: si falla, se registra y se sigue.
+function anotarElIngreso(documento: string): void {
+  try {
+    const ingresos = abrirIngresos(PropertiesService.getScriptProperties())
+    const [titulos = []] = ingresos.getDataRange().getValues()
+    agregarFilaComoTexto(ingresos, filaDelIngreso(titulos, documento, new Date()))
+  } catch (error) {
+    console.error('No se pudo anotar un ingreso.', String(error))
   }
 }
 

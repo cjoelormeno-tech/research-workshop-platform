@@ -51,6 +51,9 @@ export const TITULOS_DE_DATOS_ACTUALIZADOS = [
   'Teléfono',
 ]
 
+// La pestaña "Ingresos" de BD_Inscripciones (H13).
+export const TITULOS_DE_INGRESOS = ['ID', 'Fecha']
+
 // La pestaña "Declaraciones juradas" de BD_Inscripciones (H5).
 export const TITULOS_DE_DECLARACIONES_JURADAS = ['ID', 'Fecha de aceptación']
 
@@ -442,6 +445,7 @@ export function googleEnMemoria(
   })
   // Las pestañas en las que escribe la app: cada fila agregada queda en su arreglo.
   const filasDeDatosActualizados: unknown[][] = [[...TITULOS_DE_DATOS_ACTUALIZADOS]]
+  const filasDeIngresos: unknown[][] = [[...TITULOS_DE_INGRESOS]]
   const filasDeDeclaraciones: unknown[][] = [[...TITULOS_DE_DECLARACIONES_JURADAS]]
   const filasDeDocumentosSubidos: unknown[][] = [[...TITULOS_DE_DOCUMENTOS_SUBIDOS]]
   const filasDePreinscripciones: unknown[][] = [[...TITULOS_DE_PREINSCRIPCIONES]]
@@ -473,6 +477,10 @@ export function googleEnMemoria(
     [`${ID_DE_BD_INSCRIPCIONES}/Datos actualizados`]: {
       ...pestanaDeBdInscripciones('Datos actualizados', filasDeDatosActualizados),
       appendRow: agregarA(filasDeDatosActualizados),
+    },
+    [`${ID_DE_BD_INSCRIPCIONES}/Ingresos`]: {
+      ...pestanaDeBdInscripciones('Ingresos', filasDeIngresos),
+      appendRow: agregarA(filasDeIngresos),
     },
     [`${ID_DE_BD_INSCRIPCIONES}/Declaraciones juradas`]: {
       ...pestanaDeBdInscripciones('Declaraciones juradas', filasDeDeclaraciones),
@@ -544,6 +552,7 @@ export function googleEnMemoria(
     archivosEnLaPapelera: drive.enLaPapelera,
     carpetaDeDocumentos: drive.carpeta,
     filasDeDatosActualizados,
+    filasDeIngresos,
     filasDeDeclaraciones,
     filasDeDocumentosSubidos,
     filasDePreinscripciones,

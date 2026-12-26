@@ -24,6 +24,8 @@ const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_ACCESOS = 'Accesos'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
+// Una fila por ingreso de quien puede inscribirse y aún no se preinscribe (H13).
+const PESTANA_INGRESOS = 'Ingresos'
 const PESTANA_DEUDAS = 'Deudas'
 const PESTANA_RECIBOS = 'Recibos'
 // Una fila por captura del pago que sube el egresado (H10).
@@ -72,6 +74,10 @@ export function abrirPreinscripciones(propiedades: Propiedades): GoogleAppsScrip
 
 export function abrirDatosActualizados(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
   return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DATOS_ACTUALIZADOS)
+}
+
+export function abrirIngresos(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_INGRESOS)
 }
 
 export function abrirDeudas(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {

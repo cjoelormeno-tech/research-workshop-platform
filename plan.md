@@ -2106,7 +2106,7 @@ Pruebas:
 Como asesor de Ventas, quiero saber quién dejó su inscripción a medias, para escribirle por
 WhatsApp y ayudarlo.
 
-Con la apertura del lunes 28/12, el primer resumen puede tocar el jueves 31/12.
+Con la apertura del lunes 28/12, el primer resumen puede salir el miércoles 30/12.
 
 Criterios de aceptación (Joel los confirmó el 19/12, P36, P37 y P17):
 - Abandonó quien lleva más de 48 horas en el mismo paso, en cualquier paso. No cuenta
@@ -2146,9 +2146,9 @@ Decisiones técnicas (en lenguaje llano, 26/12):
   visible. Cuando H12 y H13 estén en main se puede unir en un solo activador.
 
 Pruebas:
-- [ ] al entrar, anota en "Ingresos" el documento y la fecha de quien puede inscribirse
-- [ ] si no se puede anotar el ingreso, el egresado entra igual y queda en el registro
-- [ ] no anota a quien no puede inscribirse ni a quien ya se preinscribió
+- [x] al entrar, anota en "Ingresos" el documento y la fecha de quien puede inscribirse
+- [x] si no se puede anotar el ingreso, el egresado entra igual y queda en el registro
+- [x] no anota a quien no puede inscribirse ni a quien ya se preinscribió
 - [ ] quien entró y no aceptó la DJ se quedó en ese paso desde que entró
 - [ ] quien aceptó la DJ y no subió los dos archivos se quedó ahí desde que la aceptó
 - [ ] quien subió los dos archivos se quedó en confirmar su preinscripción desde el segundo
