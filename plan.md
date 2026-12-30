@@ -2285,9 +2285,9 @@ revisiones dejaron para cuando los dos correos diarios estuvieran juntos.
 - [x] el error que ve quien llama a `enviarRecordatorios` no dice nada de las hojas (cambian
       los mensajes que esperaban las pruebas de fallas de H12)
 - [x] si no se puede borrar lo anotado del resumen, el registro dice qué filas borrar a mano
-- [ ] si tampoco se puede borrar un recordatorio que no salió, lo registra para borrarlo a mano
-- Sin cambiar lo que hacen: juntar lo que repiten los dos (la ventana de 8 a. m. a 12 m. con su
-  error sin detalles, y anotar, enviar y borrar si falla).
+- [x] si tampoco se puede borrar un recordatorio que no salió, lo registra para borrarlo a mano
+- Sin cambiar lo que hacen: los dos comparten ahora la ventana de 8 a. m. a 12 m. con su error
+  sin detalles (`cada-manana.ts`), y anotar, enviar y borrar si falla (`anotar-y-enviar.ts`).
 
 Pendiente de otras historias (lo encontraron las revisiones de H13):
 - Al abrir la segunda convocatoria (E5): el recibo, la captura y la deuda de una anterior aún

@@ -292,6 +292,30 @@ test('si no se puede anotar en "Recordatorios", no envía el correo', async () =
   assert.match(google.errores[0] ?? '', /La pestaña está protegida/)
 })
 
+test('si un recordatorio no sale y tampoco se puede borrar su fila, registra qué fila hay que borrar a mano', async () => {
+  // Con la fila puesta, ese egresado ya no recibiría su recordatorio.
+  const google = googleConUnaPreinscritaYCalendario([...FILAS_DE_PRUEBA_BD_CALENDARIO])
+  google.filasDeRecordatorios.push(['00000009', 'T2.1', enLaManana('2026-12-26')])
+  google.globales.MailApp.sendEmail = () => {
+    throw new Error('Service invoked too many times for one day: email.')
+  }
+  const id = google.propiedades.getProperty('ID_BD_INSCRIPCIONES') ?? ''
+  const pestana = google.globales.SpreadsheetApp.openById(id).getSheetByName('Recordatorios')
+  assert.ok(pestana)
+  const fallaAlBorrar = () => {
+    throw new Error('Service Spreadsheets failed')
+  }
+  Object.assign(pestana, { deleteRow: fallaAlBorrar, deleteRows: fallaAlBorrar })
+  const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
+
+  enviarConFallas(google, contexto, 1)
+
+  assert.deepEqual(google.errores.slice(0, -1), [
+    'Borra a mano estas filas de "Recordatorios", o su correo no saldrá: 3. Error: Service Spreadsheets failed',
+    'No se pudo enviar el recordatorio de pago de la fila 2 de "Preinscripciones". Error: Service invoked too many times for one day: email.',
+  ])
+})
+
 test('cada correo sale con el candado puesto', async () => {
   const google = googleConTresRecibos()
   const { sendEmail } = google.globales.MailApp

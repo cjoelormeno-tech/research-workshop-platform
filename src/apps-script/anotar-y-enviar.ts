@@ -1,5 +1,5 @@
 // Los correos diarios que salen una sola vez: cada uno se anota en su pestaña para no
-// repetirlo (H13).
+// repetirlo (H12 y H13).
 import type { Correo } from '../correos/correo.ts'
 import { agregarFilaComoTexto } from './compartido.ts'
 import { enviarCorreo } from './correo.ts'

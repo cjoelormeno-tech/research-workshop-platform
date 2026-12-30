@@ -2,7 +2,6 @@
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
 import type { Convocatoria } from '../calendario/convocatoria-vigente.ts'
 import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
-import type { Correo } from '../correos/correo.ts'
 import { documentosConComprobante } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
@@ -12,6 +11,7 @@ import {
   documentosConRecordatorio,
   filaDelPrimerRecordatorio,
 } from '../recordatorios/recordatorios-enviados.ts'
+import { anotarYEnviar } from './anotar-y-enviar.ts'
 import { cadaManana } from './cada-manana.ts'
 import { leerBdCalendario } from './calendario.ts'
 import {
@@ -20,13 +20,12 @@ import {
   abrirPreinscripciones,
   abrirRecibos,
   abrirRecordatorios,
-  agregarFilaComoTexto,
   conElCandado,
   egresadoConDocumento,
   leerEgresadosAlDia,
   propiedadObligatoria,
 } from './compartido.ts'
-import { enviarCorreo, sinDirecciones } from './correo.ts'
+import { sinDirecciones } from './correo.ts'
 import { PROPIEDAD_URL_DE_LA_APP } from './paso-panel-de-pagos.ts'
 
 type Pestana = GoogleAppsScript.Spreadsheet.Sheet
@@ -64,7 +63,14 @@ function enviarLosRecordatoriosDe(ahora: Date): void {
         urlDeLaApp,
       )
       // Un candado por correo: quien usa la app a esa hora no espera a que salgan todos.
-      conElCandado(() => anotarYEnviar(comprobantes, recordatorios, documento, correo, ahora))
+      conElCandado(() => {
+        // Mientras salían los demás, el egresado pudo subir su comprobante.
+        if (yaNoLoNecesitan(comprobantes, recordatorios).has(documento)) return
+        const susFilas = (titulos: readonly unknown[]) => [
+          filaDelPrimerRecordatorio(titulos, documento, ahora),
+        ]
+        anotarYEnviar(recordatorios, susFilas, correo)
+      })
     } catch (error) {
       fallas += 1
       console.error(
@@ -85,30 +91,6 @@ function convocatoriaDe(convocatorias: readonly Convocatoria[], preinscritoEl: D
     throw new Error('No hay una convocatoria en BD_Calendario para esa preinscripción.')
   }
   return convocatoria
-}
-
-// Con el candado puesto: vuelve a revisar que haga falta, porque mientras salían los demás
-// el egresado pudo subir su comprobante. A diferencia del recibo, se anota antes de enviar:
-// cualquiera puede llamar a enviarRecordatorios, y si la hoja no guardara la fila, cada
-// llamada repetiría el correo. Si el correo falla, se borra la fila y toca otra vez mañana.
-function anotarYEnviar(
-  comprobantes: Pestana,
-  recordatorios: Pestana,
-  documento: string,
-  correo: Correo,
-  ahora: Date,
-): void {
-  if (yaNoLoNecesitan(comprobantes, recordatorios).has(documento)) return
-  const [titulos = []] = recordatorios.getDataRange().getValues()
-  agregarFilaComoTexto(recordatorios, filaDelPrimerRecordatorio(titulos, documento, ahora))
-  // Sheets rechaza una fila recién al aplicar los cambios.
-  SpreadsheetApp.flush()
-  try {
-    enviarCorreo(correo)
-  } catch (error) {
-    recordatorios.deleteRow(recordatorios.getLastRow())
-    throw error
-  }
 }
 
 // Quienes ya subieron su comprobante o ya recibieron el recordatorio. Quien subió una
