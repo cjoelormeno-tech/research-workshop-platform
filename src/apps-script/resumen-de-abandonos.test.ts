@@ -357,9 +357,10 @@ test('si falla la segunda fila de "Abandonos avisados", borra la primera y no en
   assert.equal(google.filasDeAbandonosAvisados.length, 1, 'solo los títulos')
 })
 
-test('si tampoco se puede borrar lo anotado, lo registra para borrarlo a mano', async () => {
-  const google = googleConAsesores()
-  google.filasDeIngresos.push(['00000000', LUNES])
+test('si tampoco se puede borrar lo anotado, registra qué filas hay que borrar a mano', async () => {
+  const google = googleConAsesores(['00000001', 'Con DJ'])
+  google.filasDeIngresos.push(['00000000', LUNES], ['00000001', LUNES])
+  google.filasDeAbandonosAvisados.push(['00000009', 'Confirmar su preinscripción', enLaManana('2026-12-29')])
   google.globales.MailApp.sendEmail = () => {
     throw new Error('Service invoked too many times for one day: email.')
   }
@@ -371,7 +372,7 @@ test('si tampoco se puede borrar lo anotado, lo registra para borrarlo a mano', 
   assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
 
   assert.deepEqual(google.errores, [
-    'Borra a mano las filas de hoy de "Abandonos avisados": el resumen no salió y esos egresados no se avisarán. Error: Service Spreadsheets failed',
+    'Borra a mano estas filas de "Abandonos avisados", o su correo no saldrá: 3, 4. Error: Service Spreadsheets failed',
     'El resumen de abandonos no salió completo. Error: Service invoked too many times for one day: email.',
   ])
 })

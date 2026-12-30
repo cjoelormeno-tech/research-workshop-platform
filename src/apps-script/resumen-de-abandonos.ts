@@ -131,28 +131,28 @@ function pasosDeHoy(abandonos: readonly Abandono[], ahora: Date): PasoAvisado[] 
 // borran las que quedaron y toca otra vez mañana.
 function anotarYEnviar(avisados: Pestana, pasos: readonly PasoAvisado[], correo: Correo): void {
   const [titulos = []] = avisados.getDataRange().getValues()
-  const ultimaFila = avisados.getLastRow()
+  const primeraFila = avisados.getLastRow() + 1
   try {
     for (const paso of pasos) agregarFilaComoTexto(avisados, filaDelAbandono(titulos, paso))
     // Sheets rechaza una fila recién al aplicar los cambios.
     SpreadsheetApp.flush()
     enviarCorreo(correo)
   } catch (error) {
-    borrarDesde(avisados, ultimaFila + 1)
+    borrarDesde(avisados, primeraFila, pasos.length)
     throw error
   }
 }
 
 // Si tampoco se puede, alguien tiene que hacerlo a mano: con la fila puesta, a ese egresado ya
 // no se le avisaría.
-function borrarDesde(avisados: Pestana, primeraFila: number): void {
+function borrarDesde(avisados: Pestana, primeraFila: number, anotadas: number): void {
   try {
     const cuantas = avisados.getLastRow() - primeraFila + 1
     if (cuantas > 0) avisados.deleteRows(primeraFila, cuantas)
   } catch (error) {
+    const filas = Array.from({ length: anotadas }, (_, i) => primeraFila + i).join(', ')
     console.error(
-      'Borra a mano las filas de hoy de "Abandonos avisados": el resumen no salió y esos ' +
-        'egresados no se avisarán.',
+      `Borra a mano estas filas de "Abandonos avisados", o su correo no saldrá: ${filas}.`,
       String(error),
     )
   }
