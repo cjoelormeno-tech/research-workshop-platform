@@ -9,24 +9,20 @@ import { dondeSeQuedo } from '../abandonos/donde-se-quedo.ts'
 import type { PasoPendiente } from '../abandonos/donde-se-quedo.ts'
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
 import { esElMismoDia } from '../calendario/dias-de-lima.ts'
-import type { Correo } from '../correos/correo.ts'
 import { estanAbiertasLasInscripciones } from '../ingreso/requisitos.ts'
+import { anotarYEnviar } from './anotar-y-enviar.ts'
 import { cadaManana } from './cada-manana.ts'
 import { leerBdCalendario } from './calendario.ts'
 import {
   abrirAbandonosAvisados,
   abrirAsesoresDeVentas,
   abrirDatosActualizados,
-  agregarFilaComoTexto,
   conElCandado,
   egresadoConDocumento,
   leerEgresadosAlDia,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
-import { enviarCorreo } from './correo.ts'
 import { leerRastros } from './rastros.ts'
-
-type Pestana = GoogleAppsScript.Spreadsheet.Sheet
 
 // Joel (19/12, P36): abandonó quien lleva más de 48 horas en el mismo paso.
 const HORAS_PARA_CONTAR_COMO_ABANDONO = 48
@@ -58,7 +54,8 @@ function enviarElResumenDe(ahora: Date): void {
     conElCandado(() => {
       // Otra ejecución pudo enviarlo mientras esta esperaba.
       if (yaSalioHoy(leerPasosAvisados(avisados), ahora)) return
-      anotarYEnviar(avisados, pasosDeHoy(abandonos, ahora), correo)
+      const pasos = pasosDeHoy(abandonos, ahora)
+      anotarYEnviar(avisados, (titulos) => pasos.map((paso) => filaDelAbandono(titulos, paso)), correo)
     })
   }
   if (porCorregir.length > 0) throw new Error(porCorregir.join(' '))
@@ -124,36 +121,4 @@ function esAbandono({ paso, desde }: PasoPendiente, ahora: Date): boolean {
 
 function pasosDeHoy(abandonos: readonly Abandono[], ahora: Date): PasoAvisado[] {
   return abandonos.map(({ egresado: { documento }, paso }) => ({ documento, paso, fecha: ahora }))
-}
-
-// Se anota antes de enviar: cualquiera puede llamar a enviarResumenDeAbandonos, y si la hoja
-// no guardara las filas, cada llamada repetiría el correo. Si una fila o el correo fallan, se
-// borran las que quedaron y toca otra vez mañana.
-function anotarYEnviar(avisados: Pestana, pasos: readonly PasoAvisado[], correo: Correo): void {
-  const [titulos = []] = avisados.getDataRange().getValues()
-  const primeraFila = avisados.getLastRow() + 1
-  try {
-    for (const paso of pasos) agregarFilaComoTexto(avisados, filaDelAbandono(titulos, paso))
-    // Sheets rechaza una fila recién al aplicar los cambios.
-    SpreadsheetApp.flush()
-    enviarCorreo(correo)
-  } catch (error) {
-    borrarDesde(avisados, primeraFila, pasos.length)
-    throw error
-  }
-}
-
-// Si tampoco se puede, alguien tiene que hacerlo a mano: con la fila puesta, a ese egresado ya
-// no se le avisaría.
-function borrarDesde(avisados: Pestana, primeraFila: number, anotadas: number): void {
-  try {
-    const cuantas = avisados.getLastRow() - primeraFila + 1
-    if (cuantas > 0) avisados.deleteRows(primeraFila, cuantas)
-  } catch (error) {
-    const filas = Array.from({ length: anotadas }, (_, i) => primeraFila + i).join(', ')
-    console.error(
-      `Borra a mano estas filas de "Abandonos avisados", o su correo no saldrá: ${filas}.`,
-      String(error),
-    )
-  }
 }
