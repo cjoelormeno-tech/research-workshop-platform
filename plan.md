@@ -2286,8 +2286,15 @@ revisiones dejaron para cuando los dos correos diarios estuvieran juntos.
       los mensajes que esperaban las pruebas de fallas de H12)
 - [x] si no se puede borrar lo anotado del resumen, el registro dice qué filas borrar a mano
 - [x] si tampoco se puede borrar un recordatorio que no salió, lo registra para borrarlo a mano
-- Sin cambiar lo que hacen: los dos comparten ahora la ventana de 8 a. m. a 12 m. con su error
-  sin detalles (`cada-manana.ts`), y anotar, enviar y borrar si falla (`anotar-y-enviar.ts`).
+- Los dos comparten ahora la ventana de 8 a. m. a 12 m. con su error sin detalles
+  (`cada-manana.ts`), y anotar, enviar y borrar si falla (`anotar-y-enviar.ts`). Con eso, los
+  recordatorios también borran la fila si Sheets la rechaza al aplicarla, como el resumen.
+
+Pruebas que pidieron las revisiones de estos ajustes (30/12, sin críticos):
+- [x] el registro pide vaciar las filas, no borrarlas (al borrar una, las de abajo cambian de
+      número), y solo las que se llegaron a anotar
+- [ ] si Sheets rechaza el borrado recién al aplicar los cambios, también lo registra
+- [ ] el error del borrado va al registro sin direcciones de correo
 
 Pendiente de otras historias (lo encontraron las revisiones de H13):
 - Al abrir la segunda convocatoria (E5): el recibo, la captura y la deuda de una anterior aún

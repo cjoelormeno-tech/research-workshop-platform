@@ -357,7 +357,7 @@ test('si falla la segunda fila de "Abandonos avisados", borra la primera y no en
   assert.equal(google.filasDeAbandonosAvisados.length, 1, 'solo los títulos')
 })
 
-test('si tampoco se puede borrar lo anotado, registra qué filas hay que borrar a mano', async () => {
+test('si tampoco se puede borrar lo anotado, registra qué filas hay que vaciar a mano', async () => {
   const google = googleConAsesores(['00000001', 'Con DJ'])
   google.filasDeIngresos.push(['00000000', LUNES], ['00000001', LUNES])
   google.filasDeAbandonosAvisados.push(['00000009', 'Confirmar su preinscripción', enLaManana('2026-12-29')])
@@ -372,9 +372,35 @@ test('si tampoco se puede borrar lo anotado, registra qué filas hay que borrar 
   assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
 
   assert.deepEqual(google.errores, [
-    'Borra a mano estas filas de "Abandonos avisados", o su correo no saldrá: 3, 4. Error: Service Spreadsheets failed',
+    'Vacía a mano estas filas de "Abandonos avisados", o su correo no saldrá: 3, 4. Error: Service Spreadsheets failed',
     'El resumen de abandonos no salió completo. Error: Service invoked too many times for one day: email.',
   ])
+})
+
+test('si no se puede anotar ni borrar, solo pide vaciar las filas que se llegaron a anotar', async () => {
+  // Las demás pueden ser, más tarde, de otros egresados.
+  const pideVaciar: Record<string, RegExp[]> = { 0: [], 1: [/^Vacía a mano .*: 2\. / ] }
+  for (const [seAnotan, esperados] of Object.entries(pideVaciar)) {
+    const google = googleConAsesores(['00000001', 'Con DJ'])
+    google.filasDeIngresos.push(['00000000', LUNES], ['00000001', LUNES])
+    const pestana = pestanaDeAvisados(google)
+    const { appendRow } = pestana
+    pestana.appendRow = (fila) => {
+      if (google.filasDeAbandonosAvisados.length <= Number(seAnotan)) return appendRow?.(fila)
+      // Desde aquí, Sheets no responde.
+      pestana.getLastRow = () => {
+        throw new Error('Service Spreadsheets failed')
+      }
+      throw new Error('Service Spreadsheets failed')
+    }
+    const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+    assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
+
+    const avisos = google.errores.slice(0, -1)
+    assert.equal(avisos.length, esperados.length, `con ${seAnotan} anotadas: ${avisos.join('\n')}`)
+    for (const [i, esperado] of esperados.entries()) assert.match(avisos[i] ?? '', esperado)
+  }
 })
 
 test('sale un solo resumen por día, aunque alguien llame a la función varias veces', async () => {

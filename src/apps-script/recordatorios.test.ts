@@ -153,7 +153,7 @@ test('si un correo falla, no lo anota, lo registra sin datos personales y los de
   }
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
-  enviarConFallas(google, contexto,1)
+  enviarConFallas(google, contexto, 1)
 
   assert.deepEqual(
     google.filasDeRecordatorios.slice(1).map(([documento]) => documento),
@@ -227,7 +227,7 @@ test('una preinscripción o un recibo con la fecha dañada no detiene los demás
   google.filasDeRecibos[1] = ['00000000', 'B001-00000000', 'id-del-recibo', 'ayer', 'pagos@example.com']
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
-  enviarConFallas(google, contexto,2)
+  enviarConFallas(google, contexto, 2)
 
   assert.equal(google.correosEnviados.length, 1)
   assert.equal(google.filasDeRecordatorios.at(-1)?.[0], '00000002')
@@ -239,7 +239,7 @@ test('si BD_Calendario ya no tiene la convocatoria de una preinscripción, lo re
   const google = googleConUnaPreinscritaYCalendario(FILAS_DE_PRUEBA_BD_CALENDARIO.slice(0, 1))
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
-  enviarConFallas(google, contexto,1)
+  enviarConFallas(google, contexto, 1)
 
   assert.deepEqual(google.correosEnviados, [])
   assert.match(google.errores[0] ?? '', /No hay una convocatoria en BD_Calendario para esa preinscripción/)
@@ -252,7 +252,7 @@ test('si a la fila del piloto le falta una fecha, no envía el recordatorio con 
   const google = googleConUnaPreinscritaYCalendario([titulos, abril, [...piloto.slice(0, -1), '15 de febrero']])
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
-  enviarConFallas(google, contexto,1)
+  enviarConFallas(google, contexto, 1)
 
   assert.deepEqual(google.correosEnviados, [])
   assert.match(google.errores[0] ?? '', /No hay una convocatoria en BD_Calendario para esa preinscripción/)
@@ -286,13 +286,13 @@ test('si no se puede anotar en "Recordatorios", no envía el correo', async () =
   }
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
-  enviarConFallas(google, contexto,3)
+  enviarConFallas(google, contexto, 3)
 
   assert.deepEqual(google.correosEnviados, [])
   assert.match(google.errores[0] ?? '', /La pestaña está protegida/)
 })
 
-test('si un recordatorio no sale y tampoco se puede borrar su fila, registra qué fila hay que borrar a mano', async () => {
+test('si un recordatorio no sale y tampoco se puede borrar su fila, registra qué fila hay que vaciar a mano', async () => {
   // Con la fila puesta, ese egresado ya no recibiría su recordatorio.
   const google = googleConUnaPreinscritaYCalendario([...FILAS_DE_PRUEBA_BD_CALENDARIO])
   google.filasDeRecordatorios.push(['00000009', 'T2.1', enLaManana('2026-12-26')])
@@ -310,7 +310,7 @@ test('si un recordatorio no sale y tampoco se puede borrar su fila, registra qu�
   enviarConFallas(google, contexto, 1)
 
   assert.deepEqual(google.errores.slice(0, -1), [
-    'Borra a mano estas filas de "Recordatorios", o su correo no saldrá: 3. Error: Service Spreadsheets failed',
+    'Vacía a mano estas filas de "Recordatorios", o su correo no saldrá: 3. Error: Service Spreadsheets failed',
     'No se pudo enviar el recordatorio de pago de la fila 2 de "Preinscripciones". Error: Service invoked too many times for one day: email.',
   ])
 })

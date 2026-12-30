@@ -18,19 +18,23 @@ export function anotarYEnviar(
   const filas = filasBajoSusTitulos(titulos)
   const nombre = pestana.getName()
   const primeraFila = pestana.getLastRow() + 1
+  let anotadas = 0
   try {
-    for (const fila of filas) agregarFilaComoTexto(pestana, fila)
+    for (const fila of filas) {
+      agregarFilaComoTexto(pestana, fila)
+      anotadas += 1
+    }
     // Sheets rechaza una fila recién al aplicar los cambios.
     SpreadsheetApp.flush()
     enviarCorreo(correo)
   } catch (error) {
-    borrarDesde(pestana, nombre, primeraFila, filas.length)
+    if (anotadas > 0) borrarDesde(pestana, nombre, primeraFila, anotadas)
     throw error
   }
 }
 
 // Si tampoco se puede, alguien tiene que hacerlo a mano: con la fila puesta, ese correo ya no
-// saldría.
+// saldría. Vaciarla y no borrarla: al borrar una, las de abajo cambian de número.
 function borrarDesde(pestana: Pestana, nombre: string, primeraFila: number, anotadas: number): void {
   try {
     const cuantas = pestana.getLastRow() - primeraFila + 1
@@ -38,7 +42,7 @@ function borrarDesde(pestana: Pestana, nombre: string, primeraFila: number, anot
   } catch (error) {
     const filas = Array.from({ length: anotadas }, (_, i) => primeraFila + i).join(', ')
     console.error(
-      `Borra a mano estas filas de "${nombre}", o su correo no saldrá: ${filas}.`,
+      `Vacía a mano estas filas de "${nombre}", o su correo no saldrá: ${filas}.`,
       String(error),
     )
   }
