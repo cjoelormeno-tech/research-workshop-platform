@@ -302,10 +302,9 @@ test('si un recordatorio no sale y tampoco se puede borrar su fila, registra quÃ
   const id = google.propiedades.getProperty('ID_BD_INSCRIPCIONES') ?? ''
   const pestana = google.globales.SpreadsheetApp.openById(id).getSheetByName('Recordatorios')
   assert.ok(pestana)
-  const fallaAlBorrar = () => {
+  pestana.deleteRows = () => {
     throw new Error('Service Spreadsheets failed')
   }
-  Object.assign(pestana, { deleteRow: fallaAlBorrar, deleteRows: fallaAlBorrar })
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
   enviarConFallas(google, contexto, 1)

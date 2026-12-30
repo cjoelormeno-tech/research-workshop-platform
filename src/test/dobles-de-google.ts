@@ -483,7 +483,6 @@ export function googleEnMemoria(
     getName?: () => string
     appendRow?: (fila: unknown[]) => unknown
     getLastRow?: () => number
-    deleteRow?: (fila: number) => unknown
     deleteRows?: (primera: number, cuantas: number) => unknown
   }
   // Las pestañas en las que la app borra lo que anotó si el correo no sale (H12 y H13).
@@ -535,10 +534,10 @@ export function googleEnMemoria(
       ...pestanaDeBdInscripciones('Validaciones de pago', filasDeValidacionesDePago),
       appendRow: agregarA(filasDeValidacionesDePago),
     },
-    [`${ID_DE_BD_INSCRIPCIONES}/Recordatorios`]: {
-      ...pestanaQueSeCorrige('Recordatorios', filasDeRecordatorios),
-      deleteRow: (fila: number) => filasDeRecordatorios.splice(fila - 1, 1),
-    },
+    [`${ID_DE_BD_INSCRIPCIONES}/Recordatorios`]: pestanaQueSeCorrige(
+      'Recordatorios',
+      filasDeRecordatorios,
+    ),
     [`${ID_DE_BD_INSCRIPCIONES}/Abandonos avisados`]: pestanaQueSeCorrige(
       'Abandonos avisados',
       filasDeAbandonosAvisados,

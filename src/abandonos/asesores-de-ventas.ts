@@ -15,9 +15,9 @@ const PRIMERA_FILA_CON_DATOS = 2
 
 export type AsesoresDeVentas = {
   readonly correos: readonly string[]
-  // Los números de fila de la hoja, para corregirlas: un correo mal escrito haría fallar el
-  // envío a todos.
-  readonly filasMalEscritas: readonly number[]
+  // Los números de fila de la hoja con un correo mal escrito, que haría fallar el envío a
+  // todos, o de otro dominio.
+  readonly filasPorCorregir: readonly number[]
 }
 
 // Si no hay ninguno, falla: si no, nadie se enteraría de que el resumen no le llega a nadie.
@@ -27,16 +27,16 @@ export function leerAsesores(hoja: Hoja): AsesoresDeVentas {
   const escritos = filas
     .map((fila, i) => ({ correo: String(fila[columna]).trim(), fila: i + PRIMERA_FILA_CON_DATOS }))
     .filter(({ correo }) => correo !== '')
-  const bienEscritos = escritos.filter(({ correo }) => esDeLaUniversidad(correo))
-  if (bienEscritos.length === 0) {
+  const validos = escritos.filter(({ correo }) => esDeLaUniversidad(correo))
+  if (validos.length === 0) {
     throw new Error(
       `La pestaña Asesores de ventas no tiene ningún correo ${DOMINIO_DE_LOS_ASESORES} bien escrito.`,
     )
   }
   return {
-    correos: bienEscritos.map(({ correo }) => correo),
-    filasMalEscritas: escritos
-      .filter((escrito) => !bienEscritos.includes(escrito))
+    correos: validos.map(({ correo }) => correo),
+    filasPorCorregir: escritos
+      .filter((escrito) => !validos.includes(escrito))
       .map(({ fila }) => fila),
   }
 }

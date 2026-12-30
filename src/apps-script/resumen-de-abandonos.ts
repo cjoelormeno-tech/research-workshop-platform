@@ -42,9 +42,9 @@ function enviarElResumenDe(ahora: Date): void {
   const { abandonos, sinRevisar } = buscarAbandonos(propiedades, pasosAvisados, inicio, ahora)
   const porCorregir = sinRevisar > 0 ? [`Egresados que no se pudieron revisar: ${sinRevisar}.`] : []
   if (abandonos.length > 0) {
-    const { correos, filasMalEscritas } = leerAsesores(abrirAsesoresDeVentas(propiedades))
-    if (filasMalEscritas.length > 0) {
-      const filas = filasMalEscritas.join(', ')
+    const { correos, filasPorCorregir } = leerAsesores(abrirAsesoresDeVentas(propiedades))
+    if (filasPorCorregir.length > 0) {
+      const filas = filasPorCorregir.join(', ')
       porCorregir.push(
         `Correos de "Asesores de ventas" mal escritos o que no son ${DOMINIO_DE_LOS_ASESORES}, en las filas: ${filas}.`,
       )
