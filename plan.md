@@ -2294,7 +2294,7 @@ Pruebas que pidieron las revisiones de estos ajustes (30/12, sin críticos):
 - [x] el registro pide vaciar las filas, no borrarlas (al borrar una, las de abajo cambian de
       número), y solo las que se llegaron a anotar
 - [x] si Sheets rechaza el borrado recién al aplicar los cambios, también lo registra
-- [ ] el error del borrado va al registro sin direcciones de correo
+- [x] el error del borrado va al registro sin direcciones de correo
 
 Pendiente de otras historias (lo encontraron las revisiones de H13):
 - Al abrir la segunda convocatoria (E5): el recibo, la captura y la deuda de una anterior aún

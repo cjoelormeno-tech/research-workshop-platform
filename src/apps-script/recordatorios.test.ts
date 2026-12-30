@@ -302,15 +302,16 @@ test('si un recordatorio no sale y tampoco se puede borrar su fila, registra qu�
   const id = google.propiedades.getProperty('ID_BD_INSCRIPCIONES') ?? ''
   const pestana = google.globales.SpreadsheetApp.openById(id).getSheetByName('Recordatorios')
   assert.ok(pestana)
+  // El registro no lleva direcciones, aunque Google ponga una en su error.
   pestana.deleteRows = () => {
-    throw new Error('Service Spreadsheets failed')
+    throw new Error('La cuenta duena@example.com no puede editar esta pestaña.')
   }
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
   enviarConFallas(google, contexto, 1)
 
   assert.deepEqual(google.errores.slice(0, -1), [
-    'Vacía a mano estas filas de "Recordatorios", o su correo no saldrá: 3. Error: Service Spreadsheets failed',
+    'Vacía a mano estas filas de "Recordatorios", o su correo no saldrá: 3. Error: La cuenta [correo] no puede editar esta pestaña.',
     'No se pudo enviar el recordatorio de pago de la fila 2 de "Preinscripciones". Error: Service invoked too many times for one day: email.',
   ])
 })

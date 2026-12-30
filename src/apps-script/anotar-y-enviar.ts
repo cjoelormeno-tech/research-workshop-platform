@@ -2,7 +2,7 @@
 // repetirlo (H12 y H13).
 import type { Correo } from '../correos/correo.ts'
 import { agregarFilaComoTexto } from './compartido.ts'
-import { enviarCorreo } from './correo.ts'
+import { enviarCorreo, sinDirecciones } from './correo.ts'
 
 type Pestana = GoogleAppsScript.Spreadsheet.Sheet
 
@@ -45,7 +45,7 @@ function borrarDesde(pestana: Pestana, nombre: string, primeraFila: number, anot
     const filas = Array.from({ length: anotadas }, (_, i) => primeraFila + i).join(', ')
     console.error(
       `Vacía a mano estas filas de "${nombre}", o su correo no saldrá: ${filas}.`,
-      String(error),
+      sinDirecciones(String(error)),
     )
   }
 }
