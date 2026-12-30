@@ -39,6 +39,8 @@ function borrarDesde(pestana: Pestana, nombre: string, primeraFila: number, anot
   try {
     const cuantas = pestana.getLastRow() - primeraFila + 1
     if (cuantas > 0) pestana.deleteRows(primeraFila, cuantas)
+    // Sheets también puede rechazar el borrado recién al aplicar los cambios.
+    SpreadsheetApp.flush()
   } catch (error) {
     const filas = Array.from({ length: anotadas }, (_, i) => primeraFila + i).join(', ')
     console.error(

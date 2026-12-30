@@ -2293,7 +2293,7 @@ revisiones dejaron para cuando los dos correos diarios estuvieran juntos.
 Pruebas que pidieron las revisiones de estos ajustes (30/12, sin críticos):
 - [x] el registro pide vaciar las filas, no borrarlas (al borrar una, las de abajo cambian de
       número), y solo las que se llegaron a anotar
-- [ ] si Sheets rechaza el borrado recién al aplicar los cambios, también lo registra
+- [x] si Sheets rechaza el borrado recién al aplicar los cambios, también lo registra
 - [ ] el error del borrado va al registro sin direcciones de correo
 
 Pendiente de otras historias (lo encontraron las revisiones de H13):

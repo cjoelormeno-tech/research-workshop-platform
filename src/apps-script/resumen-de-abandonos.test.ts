@@ -377,6 +377,30 @@ test('si tampoco se puede borrar lo anotado, registra qué filas hay que vaciar 
   ])
 })
 
+test('si Sheets rechaza el borrado recién al aplicar los cambios, también registra qué filas hay que vaciar', async () => {
+  const google = googleConAsesores()
+  google.filasDeIngresos.push(['00000000', LUNES])
+  google.globales.MailApp.sendEmail = () => {
+    throw new Error('Service invoked too many times for one day: email.')
+  }
+  const { SpreadsheetApp } = google.globales
+  const { flush } = SpreadsheetApp
+  pestanaDeAvisados(google).deleteRows = () => {
+    SpreadsheetApp.flush = () => {
+      SpreadsheetApp.flush = flush
+      throw new Error('Service Spreadsheets failed')
+    }
+  }
+  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
+
+  assert.deepEqual(google.errores, [
+    'Vacía a mano estas filas de "Abandonos avisados", o su correo no saldrá: 2. Error: Service Spreadsheets failed',
+    'El resumen de abandonos no salió completo. Error: Service invoked too many times for one day: email.',
+  ])
+})
+
 test('si no se puede anotar ni borrar, solo pide vaciar las filas que se llegaron a anotar', async () => {
   // Las demás pueden ser, más tarde, de otros egresados.
   const pideVaciar: Record<string, RegExp[]> = { 0: [], 1: [/^Vacía a mano .*: 2\. / ] }
