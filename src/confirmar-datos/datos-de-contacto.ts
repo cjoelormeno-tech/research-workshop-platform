@@ -50,7 +50,7 @@ const MENSAJE_NOMBRE_CON_SIMBOLOS =
 
 // Empieza con una letra o un número (así nunca empieza con "=", que Sheets tomaría
 // como fórmula), tiene una sola @ y un dominio con punto.
-const FORMATO_DE_CORREO = /^[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/
+export const FORMATO_DE_CORREO =/^[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/
 const MENSAJE_CORREO_INVALIDO = 'Revisa tu correo personal: debe tener la forma nombre@dominio.com.'
 const MENSAJE_CORREO_FALTANTE = 'Escribe tu correo personal: lo necesitamos para tu declaración jurada.'
 // 9 dígitos de un celular de Perú, o "+" con el código del país y el número (hasta

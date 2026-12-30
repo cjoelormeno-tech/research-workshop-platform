@@ -27,8 +27,9 @@ const PUNTOS_DE_ENTRADA = [
   'verComprobanteDePago',
   'marcarComprobanteValido',
   'marcarComprobanteNoValido',
-  // Lo llama el activador diario (H12).
+  // Los llaman sus activadores diarios (H12 y H13).
   'enviarRecordatorios',
+  'enviarResumenDeAbandonos',
 ] as const
 // Una variable (no una función): el navegador no la puede llamar.
 const NOMBRE_DEL_PAQUETE = 'App_'

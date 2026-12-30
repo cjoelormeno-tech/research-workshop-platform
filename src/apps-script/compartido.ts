@@ -24,7 +24,11 @@ export const PROPIEDAD_URL_DEL_PANEL_DE_PAGOS = 'URL_DEL_PANEL_DE_PAGOS'
 const PESTANA_PREINSCRIPCIONES = 'Preinscripciones'
 const PESTANA_BD_EGRESADOS = 'BD_Egresados'
 const PESTANA_ACCESOS = 'Accesos'
+// Quiénes reciben el resumen de abandonos (H13): la llena Joel en el mismo archivo (P37).
+const PESTANA_ASESORES_DE_VENTAS = 'Asesores de ventas'
 const PESTANA_DATOS_ACTUALIZADOS = 'Datos actualizados'
+// Una fila por ingreso de quien puede inscribirse y aún no se preinscribe (H13).
+const PESTANA_INGRESOS = 'Ingresos'
 const PESTANA_DEUDAS = 'Deudas'
 const PESTANA_RECIBOS = 'Recibos'
 // Una fila por captura del pago que sube el egresado (H10).
@@ -33,6 +37,8 @@ const PESTANA_COMPROBANTES_DE_PAGO = 'Comprobantes de pago'
 const PESTANA_VALIDACIONES_DE_PAGO = 'Validaciones de pago'
 // Una fila por recordatorio de pago enviado (H12).
 const PESTANA_RECORDATORIOS = 'Recordatorios'
+// Una fila por egresado y paso que ya salió en un resumen para Ventas (H13).
+const PESTANA_ABANDONOS_AVISADOS = 'Abandonos avisados'
 const ESPERA_MAXIMA_POR_EL_CANDADO_MS = 10_000
 const LONGITUD_MAXIMA_DE_UN_DATO = 30
 // Alcanza para nombres compuestos y correos largos; el código de sesión mide 36.
@@ -67,6 +73,12 @@ export function egresadoConDocumento(egresados: readonly Egresado[], documento: 
   return egresado
 }
 
+export function abrirAsesoresDeVentas(
+  propiedades: Propiedades,
+): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_EGRESADOS, PESTANA_ASESORES_DE_VENTAS)
+}
+
 // Los accesos a Canvas que sube Joel (H11). Con la pregunta 50 van en Egresados | USMP
 // Virtual, y la propiedad lleva ese ID; si se mueven a otro archivo, solo cambia la propiedad.
 export function abrirAccesos(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
@@ -79,6 +91,10 @@ export function abrirPreinscripciones(propiedades: Propiedades): GoogleAppsScrip
 
 export function abrirDatosActualizados(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
   return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DATOS_ACTUALIZADOS)
+}
+
+export function abrirIngresos(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_INGRESOS)
 }
 
 export function abrirDeudas(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
@@ -103,6 +119,12 @@ export function abrirValidacionesDePago(
 
 export function abrirRecordatorios(propiedades: Propiedades): GoogleAppsScript.Spreadsheet.Sheet {
   return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_RECORDATORIOS)
+}
+
+export function abrirAbandonosAvisados(
+  propiedades: Propiedades,
+): GoogleAppsScript.Spreadsheet.Sheet {
+  return abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_ABANDONOS_AVISADOS)
 }
 
 // De a una acción a la vez en toda la app (el candado del script): lo que una acción lee y

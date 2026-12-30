@@ -17,7 +17,7 @@ import {
   SEGUNDOS_DE_SESION,
 } from './sesion.ts'
 
-const PESTANA_DECLARACIONES_JURADAS = 'Declaraciones juradas'
+export const PESTANA_DECLARACIONES_JURADAS = 'Declaraciones juradas'
 const MENSAJE_DECLARACION_ACEPTADA = 'Gracias. Registramos que aceptaste la declaración jurada.'
 const MENSAJE_DECLARACION_NO_MOSTRADA = 'Primero confirma tus datos para ver la declaración jurada.'
 const MENSAJE_ERROR_AL_ACEPTAR =

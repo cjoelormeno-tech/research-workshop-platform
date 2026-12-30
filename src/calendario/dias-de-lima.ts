@@ -1,4 +1,4 @@
-// Cuentas con los días del calendario de Lima, para los recordatorios (H12).
+// Cuentas con los días y las horas de Lima, para lo que sale cada mañana (H12 y H13).
 import { diaEnLaZona } from './fecha-en-palabras.ts'
 
 export const ZONA_HORARIA_DE_LIMA = 'America/Lima'
@@ -7,6 +7,10 @@ const UN_DIA_MS = 24 * 60 * 60 * 1000
 // Del lunes al jueves hay 3 días, sin importar la hora de cada uno.
 export function diasEntre(desde: Date, hasta: Date): number {
   return numeroDeDia(hasta) - numeroDeDia(desde)
+}
+
+export function esElMismoDia(una: Date, otra: Date): boolean {
+  return diasEntre(una, otra) === 0
 }
 
 // "25/12": para los días que se repiten cada año.
