@@ -2299,6 +2299,13 @@ Pruebas que pidieron las revisiones de estos ajustes (30/12, sin críticos):
 Pendiente de otras historias (lo encontraron las revisiones de H13):
 - Al abrir la segunda convocatoria (E5): el recibo, la captura y la deuda de una anterior aún
   cuentan en el resumen. Hoy no pasa: la app trata como preinscrito a quien ya lo fue.
+- (30/12, sin apuro) `conElCandado`: si falla el `flush` del final, no se suelta el candado
+  hasta que termina la ejecución.
+- (30/12, sin apuro) Un correo con puntos seguidos o al final del nombre (`a..b@`) pasa como
+  bien escrito. Si Google lo rechaza en "Asesores de ventas", no sale el resumen de nadie.
+- (30/12, sin apuro) Si Google corta la ejecución entre anotar y enviar (dura como máximo 6
+  minutos), la fila queda y ese correo no sale. Si un correo sale pero Google responde con
+  error, puede salir otra vez la misma mañana. Con unos 100 egresados por año es poco probable.
 
 Antes de publicar (no entra en esta historia):
 - Crear en BD_Inscripciones las pestañas "Ingresos" (ID y Fecha) y "Abandonos avisados" (ID,
@@ -2312,6 +2319,10 @@ Antes de publicar (no entra en esta historia):
 - Con la cuenta dueña, en Apps Script: Activadores > Añadir activador > función
   `enviarResumenDeAbandonos`, implementación "Principal", fuente "Según tiempo",
   "Temporizador por días", "8 a. m. a 9 a. m.", y avisos de error "Notificarme de inmediato".
+- Cada vez que se suba el código, publicar también una versión nueva de la app: el activador
+  corre lo último que se subió, pero quien llama a la función desde el navegador corre la
+  versión publicada, con las reglas de antes (revisión de seguridad, 30/12).
+- En la copia de prueba, lanzar dos veces seguidas la misma función: debe llegar un solo correo.
 - En BD_Calendario, el "Inicio de inscripciones y pagos" no debe quedar después del día en que
   se abre la app: lo que pase antes de esa fecha no se cuenta.
 - Si Pagos marca una deuda a mano en la pestaña "Deudas", que llene también la "Fecha": sin

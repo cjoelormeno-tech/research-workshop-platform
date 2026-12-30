@@ -8,7 +8,8 @@ type Pestana = GoogleAppsScript.Spreadsheet.Sheet
 
 // Se llama con el candado puesto. Se anota antes de enviar: cualquiera puede llamar a la
 // función que los envía, y si la hoja no guardara las filas, cada llamada repetiría el correo.
-// Si una fila o el correo fallan, se borran las que quedaron y toca otra vez mañana.
+// Si una fila o el correo fallan, se borran las que quedaron y se intenta en la siguiente
+// ejecución, casi siempre la de mañana.
 export function anotarYEnviar(
   pestana: Pestana,
   filasBajoSusTitulos: (titulos: readonly unknown[]) => readonly unknown[][],
