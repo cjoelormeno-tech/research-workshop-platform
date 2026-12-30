@@ -2282,7 +2282,7 @@ Ajustes con H12 y H13 ya en main (30/12): la respuesta de Joel a la pregunta 54,
 revisiones dejaron para cuando los dos correos diarios estuvieran juntos.
 - [x] un correo de "Asesores de ventas" que no es @usmpvirtual.edu.pe no recibe el resumen: se
       registra su fila, los demás asesores lo reciben y termina con error
-- [ ] el error que ve quien llama a `enviarRecordatorios` no dice nada de las hojas (cambian
+- [x] el error que ve quien llama a `enviarRecordatorios` no dice nada de las hojas (cambian
       los mensajes que esperaban las pruebas de fallas de H12)
 - [ ] si no se puede borrar lo anotado del resumen, el registro dice qué filas borrar a mano
 - [ ] si tampoco se puede borrar un recordatorio que no salió, lo registra para borrarlo a mano

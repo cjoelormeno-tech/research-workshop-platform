@@ -1,7 +1,6 @@
 // H12: los recordatorios de pago. Los llama cada mañana un activador diario de Apps Script.
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
 import type { Convocatoria } from '../calendario/convocatoria-vigente.ts'
-import { horaDeLima } from '../calendario/dias-de-lima.ts'
 import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import type { Correo } from '../correos/correo.ts'
 import { documentosConComprobante } from '../pagos/comprobantes-de-pago.ts'
@@ -13,6 +12,7 @@ import {
   documentosConRecordatorio,
   filaDelPrimerRecordatorio,
 } from '../recordatorios/recordatorios-enviados.ts'
+import { cadaManana } from './cada-manana.ts'
 import { leerBdCalendario } from './calendario.ts'
 import {
   abrirComprobantesDePago,
@@ -31,21 +31,14 @@ import { PROPIEDAD_URL_DE_LA_APP } from './paso-panel-de-pagos.ts'
 
 type Pestana = GoogleAppsScript.Spreadsheet.Sheet
 
-// El activador corre entre las 8 y las 9 de la mañana, hora de Lima; hasta el mediodía queda
-// margen si se atrasa o si hay que ejecutarlo a mano.
-const HORA_DE_INICIO = 8
-const HORA_DE_FIN = 12
 // Las filas de una hoja se cuentan desde 1, y la primera es la de los títulos.
 const PRIMERA_FILA_CON_DATOS = 2
 
-// Apps Script deja que el navegador llame a cualquier función visible, y Google no documenta
-// que un activador pueda llamar a una que no lo es. Por eso no recibe ni devuelve nada y solo
-// trabaja en la mañana: quien la llame por su cuenta solo consigue que salgan, una vez, los
-// correos que tocaban esa misma mañana.
 export function enviarRecordatorios(): void {
-  const ahora = new Date()
-  const hora = horaDeLima(ahora)
-  if (hora < HORA_DE_INICIO || hora >= HORA_DE_FIN) return
+  cadaManana('Los recordatorios de pago no salieron completos.', enviarLosRecordatoriosDe)
+}
+
+function enviarLosRecordatoriosDe(ahora: Date): void {
   const propiedades = PropertiesService.getScriptProperties()
   const urlDeLaApp = propiedadObligatoria(propiedades, PROPIEDAD_URL_DE_LA_APP)
   const { convocatorias, zonaHoraria } = leerBdCalendario()
@@ -80,10 +73,7 @@ export function enviarRecordatorios(): void {
       )
     }
   }
-  // Google solo le avisa a la cuenta dueña si la ejecución termina con error.
-  if (fallas > 0) {
-    throw new Error(`Recordatorios de pago que no salieron: ${fallas}. Revisa el registro de ejecuciones.`)
-  }
+  if (fallas > 0) throw new Error(`Recordatorios que no salieron: ${fallas}.`)
 }
 
 // La convocatoria en que se preinscribió, no la vigente: cuando cierra, sus egresados ya no

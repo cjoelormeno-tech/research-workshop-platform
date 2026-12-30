@@ -36,12 +36,23 @@ function googleConUnaPreinscritaYCalendario(filasDeCalendario: unknown[][]) {
   return google
 }
 
-// Si alguno no sale, la ejecución termina con error, solo con la cantidad: así Google le
-// avisa a la cuenta dueña. El detalle, sin datos personales, va al registro.
-function enviarConFallas(contexto: Awaited<ReturnType<typeof cargarPaquete>>, cuantas: number) {
-  assert.throws(() => contexto.enviarRecordatorios(), {
-    message: `Recordatorios de pago que no salieron: ${cuantas}. Revisa el registro de ejecuciones.`,
-  })
+// Cualquiera puede llamar a la función desde el navegador: el error no lleva ningún detalle.
+const ERROR_SIN_DETALLE = {
+  message: 'Los recordatorios de pago no salieron completos. Revisa el registro de ejecuciones.',
+}
+
+// Si alguno no sale, la ejecución termina con error: así Google le avisa a la cuenta dueña.
+// Cuántos fueron y el detalle de cada uno, sin datos personales, van al registro.
+function enviarConFallas(
+  google: ReturnType<typeof googleEnMemoria>,
+  contexto: Awaited<ReturnType<typeof cargarPaquete>>,
+  cuantas: number,
+) {
+  assert.throws(() => contexto.enviarRecordatorios(), ERROR_SIN_DETALLE)
+  assert.equal(
+    google.errores.at(-1),
+    `Los recordatorios de pago no salieron completos. Error: Recordatorios que no salieron: ${cuantas}.`,
+  )
 }
 
 test('el activador diario llama a enviarRecordatorios, que envía T2.1 a quien cumple 3 días de preinscrito, con recibo y sin comprobante', async () => {
@@ -142,13 +153,13 @@ test('si un correo falla, no lo anota, lo registra sin datos personales y los de
   }
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
-  enviarConFallas(contexto, 1)
+  enviarConFallas(google, contexto,1)
 
   assert.deepEqual(
     google.filasDeRecordatorios.slice(1).map(([documento]) => documento),
     ['00000001', '00000002'],
   )
-  assert.deepEqual(google.errores, [
+  assert.deepEqual(google.errores.slice(0, -1), [
     'No se pudo enviar el recordatorio de pago de la fila 3 de "Preinscripciones". Error: Invalid email: [correo]',
   ])
 
@@ -167,7 +178,8 @@ test('si a "Recordatorios" le falta una columna, no envía ningún correo', asyn
     const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
     // El error detiene la ejecución: Apps Script se lo avisa por correo a la cuenta dueña.
-    assert.throws(() => contexto.enviarRecordatorios(), { message: new RegExp(`le falta la columna "${falta}"`) })
+    assert.throws(() => contexto.enviarRecordatorios(), ERROR_SIN_DETALLE)
+    assert.match(google.errores.join('\n'), new RegExp(`le falta la columna "${falta}"`))
     assert.deepEqual(google.correosEnviados, [], falta)
   }
 })
@@ -215,7 +227,7 @@ test('una preinscripción o un recibo con la fecha dañada no detiene los demás
   google.filasDeRecibos[1] = ['00000000', 'B001-00000000', 'id-del-recibo', 'ayer', 'pagos@example.com']
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
-  enviarConFallas(contexto, 2)
+  enviarConFallas(google, contexto,2)
 
   assert.equal(google.correosEnviados.length, 1)
   assert.equal(google.filasDeRecordatorios.at(-1)?.[0], '00000002')
@@ -227,7 +239,7 @@ test('si BD_Calendario ya no tiene la convocatoria de una preinscripción, lo re
   const google = googleConUnaPreinscritaYCalendario(FILAS_DE_PRUEBA_BD_CALENDARIO.slice(0, 1))
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
-  enviarConFallas(contexto, 1)
+  enviarConFallas(google, contexto,1)
 
   assert.deepEqual(google.correosEnviados, [])
   assert.match(google.errores[0] ?? '', /No hay una convocatoria en BD_Calendario para esa preinscripción/)
@@ -240,7 +252,7 @@ test('si a la fila del piloto le falta una fecha, no envía el recordatorio con 
   const google = googleConUnaPreinscritaYCalendario([titulos, abril, [...piloto.slice(0, -1), '15 de febrero']])
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
-  enviarConFallas(contexto, 1)
+  enviarConFallas(google, contexto,1)
 
   assert.deepEqual(google.correosEnviados, [])
   assert.match(google.errores[0] ?? '', /No hay una convocatoria en BD_Calendario para esa preinscripción/)
@@ -274,7 +286,7 @@ test('si no se puede anotar en "Recordatorios", no envía el correo', async () =
   }
   const contexto = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
 
-  enviarConFallas(contexto, 3)
+  enviarConFallas(google, contexto,3)
 
   assert.deepEqual(google.correosEnviados, [])
   assert.match(google.errores[0] ?? '', /La pestaña está protegida/)
