@@ -2278,9 +2278,18 @@ Pruebas que pidieron las revisiones de código y de seguridad (26/12, sin críti
 - [x] el correo pide confirmar con quién se habla antes de tratar pagos o deudas, y no
       reenviar la lista
 
+Ajustes con H12 y H13 ya en main (30/12): la respuesta de Joel a la pregunta 54, y lo que las
+revisiones dejaron para cuando los dos correos diarios estuvieran juntos.
+- [ ] un correo de "Asesores de ventas" que no es @usmpvirtual.edu.pe no recibe el resumen: se
+      registra su fila, los demás asesores lo reciben y termina con error
+- [ ] el error que ve quien llama a `enviarRecordatorios` no dice nada de las hojas (cambian
+      los mensajes que esperaban las pruebas de fallas de H12)
+- [ ] si no se puede borrar lo anotado del resumen, el registro dice qué filas borrar a mano
+- [ ] si tampoco se puede borrar un recordatorio que no salió, lo registra para borrarlo a mano
+- Sin cambiar lo que hacen: juntar lo que repiten los dos (la ventana de 8 a. m. a 12 m. con su
+  error sin detalles, y anotar, enviar y borrar si falla).
+
 Pendiente de otras historias (lo encontraron las revisiones de H13):
-- Cuando H12 y H13 estén en main: juntar lo que repiten (la ventana de 8 a. m. a 12 m. y
-  anotar, enviar y borrar si falla) y dar a `enviarRecordatorios` el mismo error sin detalles.
 - Al abrir la segunda convocatoria (E5): el recibo, la captura y la deuda de una anterior aún
   cuentan en el resumen. Hoy no pasa: la app trata como preinscrito a quien ya lo fue.
 
@@ -2883,11 +2892,13 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 53. (H17, para Joel, sin apuro) En una computadora compartida, la DJ descargada queda en la
     carpeta de descargas. ¿La pantalla de "¡Gracias!" debería recordar que hay que borrarla?
     (Revisión de seguridad.)
-54. (H13, para Joel) ¿Todos los asesores de Ventas usan un correo `@usmpvirtual.edu.pe`? Si es
-    así, la app rechazaría cualquier otro: hoy, un dominio mal escrito en "Asesores de
-    ventas" recibiría nombres y celulares (revisión de seguridad).
+54. (Respondida el 30/12: ver abajo.)
 
 ### Respondidas
+
+- (Pregunta 54, Joel, 30/12.) Todos los asesores de Ventas usan un correo
+  `@usmpvirtual.edu.pe`: la app no le envía el resumen a ningún otro, porque un dominio mal
+  escrito llevaría nombres y celulares de egresados a un extraño. Ver H13.
 
 - (Pregunta 50, Joel, 20/12.) La pestaña "Accesos" va en Egresados | USMP Virtual, no en un
   archivo aparte. La propiedad ID_ACCESOS_A_CANVAS lleva el ID de ese archivo. Ver H11,

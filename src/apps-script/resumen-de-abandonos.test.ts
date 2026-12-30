@@ -14,6 +14,10 @@ const enLaManana = (dia: string) => new Date(`${dia}T08:30:00-05:00`)
 const LUNES = new Date('2026-12-28T08:00:00-05:00')
 const EL_MIERCOLES = enLaManana('2026-12-30')
 
+// Los asesores usan el correo de la universidad (Joel, 30/12, pregunta 54).
+const CORREO_DE_LA_ASESORA = 'asesora.ficticia@usmpvirtual.edu.pe'
+const CORREO_DEL_ASESOR = 'asesor.ficticio@usmpvirtual.edu.pe'
+
 // Cualquiera puede llamar a la función desde el navegador: el error no lleva ningún detalle.
 const ERROR_SIN_DETALLE = {
   message: 'El resumen de abandonos no salió completo. Revisa el registro de ejecuciones.',
@@ -28,8 +32,8 @@ function googleConAsesores(...otrosEgresados: [documento: string, nombres: strin
     ...otrosEgresados.map(([documento, nombres]) => [documento, egresada[1], nombres, ...egresada.slice(3)]),
   ])
   google.filasDeAsesores.push(
-    ['Asesora Ficticia', 'asesora@example.com'],
-    ['Asesor Ficticio', 'asesor@example.com'],
+    ['Asesora Ficticia', CORREO_DE_LA_ASESORA],
+    ['Asesor Ficticio', CORREO_DEL_ASESOR],
   )
   return google
 }
@@ -57,7 +61,7 @@ test('el activador llama a enviarResumenDeAbandonos, que envía a los asesores d
 
   assert.equal(google.correosEnviados.length, 1)
   const [correo] = google.correosEnviados
-  assert.equal(correo?.to, 'asesora@example.com,asesor@example.com')
+  assert.equal(correo?.to, `${CORREO_DE_LA_ASESORA},${CORREO_DEL_ASESOR}`)
   assert.equal(correo?.subject, 'Inscripciones a medias del Taller Trabajo de Investigación')
   assert.equal(
     correo?.body,
@@ -248,17 +252,17 @@ test('si no hay ningún asesor con correo, no anota el aviso y termina con error
   assert.equal(google.correosEnviados.length, 0)
   assert.equal(google.filasDeAbandonosAvisados.length, 1, 'solo los títulos')
 
-  google.filasDeAsesores.push(['Asesor Ficticio', ' asesor@example.com '])
+  google.filasDeAsesores.push(['Asesor Ficticio', ` ${CORREO_DEL_ASESOR} `])
   contexto.enviarResumenDeAbandonos()
 
-  assert.equal(google.correosEnviados[0]?.to, 'asesor@example.com')
+  assert.equal(google.correosEnviados[0]?.to, CORREO_DEL_ASESOR)
 })
 
 test('un correo mal escrito en "Asesores de ventas" no detiene a los demás asesores: se registra su fila y termina con error', async () => {
   const google = googleConAsesores()
   google.filasDeIngresos.push(['00000000', LUNES])
   google.filasDeAsesores.push(
-    ['Dos En Una Celda', 'uno@example.com; dos@example.com'],
+    ['Dos En Una Celda', `${CORREO_DE_LA_ASESORA}; ${CORREO_DEL_ASESOR}`],
     ['Sin Correo Todavía', ''],
     ['Sin Dominio', 'asesora'],
   )
@@ -266,7 +270,7 @@ test('un correo mal escrito en "Asesores de ventas" no detiene a los demás ases
 
   assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
 
-  assert.equal(google.correosEnviados[0]?.to, 'asesora@example.com,asesor@example.com')
+  assert.equal(google.correosEnviados[0]?.to, `${CORREO_DE_LA_ASESORA},${CORREO_DEL_ASESOR}`)
   assert.equal(google.filasDeAbandonosAvisados.length, 2, 'los títulos y la egresada avisada')
   assert.deepEqual(google.errores, [
     'El resumen de abandonos no salió completo. Error: Correos mal escritos en "Asesores de ventas", en las filas: 4, 6.',
@@ -280,7 +284,7 @@ test('si el correo falla, borra lo anotado, lo registra sin datos personales y t
   google.filasDeAbandonosAvisados.push(avisadoAntes)
   const { sendEmail } = google.globales.MailApp
   google.globales.MailApp.sendEmail = () => {
-    throw new Error('Invalid email: asesora@example.com')
+    throw new Error(`Invalid email: ${CORREO_DE_LA_ASESORA}`)
   }
   const enviarEl = async (ahora: Date) =>
     (await cargarPaquete(google.globales, ahora)).enviarResumenDeAbandonos()
