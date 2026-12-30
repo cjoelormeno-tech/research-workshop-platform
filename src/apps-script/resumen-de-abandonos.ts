@@ -2,7 +2,7 @@
 // Lo llama cada mañana su activador diario de Apps Script.
 import { filaDelAbandono, leerPasosAvisados } from '../abandonos/abandonos-avisados.ts'
 import type { PasoAvisado } from '../abandonos/abandonos-avisados.ts'
-import { leerAsesores } from '../abandonos/asesores-de-ventas.ts'
+import { DOMINIO_DE_LOS_ASESORES, leerAsesores } from '../abandonos/asesores-de-ventas.ts'
 import { correoDelResumen } from '../abandonos/correo-del-resumen.ts'
 import type { Abandono } from '../abandonos/correo-del-resumen.ts'
 import { dondeSeQuedo } from '../abandonos/donde-se-quedo.ts'
@@ -66,7 +66,9 @@ function enviarElResumenDe(ahora: Date): void {
     const { correos, filasMalEscritas } = leerAsesores(abrirAsesoresDeVentas(propiedades))
     if (filasMalEscritas.length > 0) {
       const filas = filasMalEscritas.join(', ')
-      porCorregir.push(`Correos mal escritos en "Asesores de ventas", en las filas: ${filas}.`)
+      porCorregir.push(
+        `Correos de "Asesores de ventas" mal escritos o que no son ${DOMINIO_DE_LOS_ASESORES}, en las filas: ${filas}.`,
+      )
     }
     const correo = correoDelResumen(abandonos, correos)
     // El candado va después de leer lo demás: quien usa la app a esa hora casi no espera.

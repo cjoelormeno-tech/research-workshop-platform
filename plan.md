@@ -2280,7 +2280,7 @@ Pruebas que pidieron las revisiones de código y de seguridad (26/12, sin críti
 
 Ajustes con H12 y H13 ya en main (30/12): la respuesta de Joel a la pregunta 54, y lo que las
 revisiones dejaron para cuando los dos correos diarios estuvieran juntos.
-- [ ] un correo de "Asesores de ventas" que no es @usmpvirtual.edu.pe no recibe el resumen: se
+- [x] un correo de "Asesores de ventas" que no es @usmpvirtual.edu.pe no recibe el resumen: se
       registra su fila, los demás asesores lo reciben y termina con error
 - [ ] el error que ve quien llama a `enviarRecordatorios` no dice nada de las hojas (cambian
       los mensajes que esperaban las pruebas de fallas de H12)
@@ -2300,7 +2300,8 @@ Antes de publicar (no entra en esta historia):
   Si falta alguna, no sale el resumen, pero la app y el panel siguen funcionando.
 - Joel crea la pestaña "Asesores de ventas" en el archivo de egresados, con los títulos
   exactos "Nombre" y "Correo institucional", y la protege: quien esté en esa lista recibe
-  nombres y celulares de egresados. El 26/12 aún no existía.
+  nombres y celulares de egresados. El 26/12 aún no existía. Solo valen los correos
+  @usmpvirtual.edu.pe, también en la copia de prueba.
 - Con la cuenta dueña, en Apps Script: Activadores > Añadir activador > función
   `enviarResumenDeAbandonos`, implementación "Principal", fuente "Según tiempo",
   "Temporizador por días", "8 a. m. a 9 a. m.", y avisos de error "Notificarme de inmediato".

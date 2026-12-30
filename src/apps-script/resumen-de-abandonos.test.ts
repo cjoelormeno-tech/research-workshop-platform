@@ -273,7 +273,28 @@ test('un correo mal escrito en "Asesores de ventas" no detiene a los demás ases
   assert.equal(google.correosEnviados[0]?.to, `${CORREO_DE_LA_ASESORA},${CORREO_DEL_ASESOR}`)
   assert.equal(google.filasDeAbandonosAvisados.length, 2, 'los títulos y la egresada avisada')
   assert.deepEqual(google.errores, [
-    'El resumen de abandonos no salió completo. Error: Correos mal escritos en "Asesores de ventas", en las filas: 4, 6.',
+    'El resumen de abandonos no salió completo. Error: Correos de "Asesores de ventas" mal escritos o que no son @usmpvirtual.edu.pe, en las filas: 4, 6.',
+  ])
+})
+
+test('un correo de "Asesores de ventas" que no es @usmpvirtual.edu.pe no recibe el resumen: se registra su fila y termina con error', async () => {
+  const google = googleConAsesores()
+  google.filasDeIngresos.push(['00000000', LUNES])
+  google.filasDeAsesores.splice(
+    1,
+    2,
+    ['Otro Dominio', 'asesora.ficticia@example.com'],
+    ['Dominio Mal Escrito', 'asesora.ficticia@usmpvirtual.edu.pe.example.com'],
+    ['Parecido', 'asesora.ficticia@otra-usmpvirtual.edu.pe'],
+    ['Con Mayúsculas', 'Asesor.Ficticio@USMPvirtual.edu.pe'],
+  )
+  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
+
+  assert.equal(google.correosEnviados[0]?.to, 'Asesor.Ficticio@USMPvirtual.edu.pe')
+  assert.deepEqual(google.errores, [
+    'El resumen de abandonos no salió completo. Error: Correos de "Asesores de ventas" mal escritos o que no son @usmpvirtual.edu.pe, en las filas: 2, 3, 4.',
   ])
 })
 

@@ -6,6 +6,9 @@ import type { Hoja } from '../hojas/hoja.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Asesores de ventas'
 const TITULO_DEL_CORREO = 'Correo institucional'
+// Joel (30/12, pregunta 54): todos los asesores usan un correo de la universidad. Con otro
+// dominio, un error al escribir llevaría nombres y celulares de egresados a un extraño.
+export const DOMINIO_DE_LOS_ASESORES = '@usmpvirtual.edu.pe'
 
 // La primera fila de una hoja es la 1, y tiene los títulos.
 const PRIMERA_FILA_CON_DATOS = 2
@@ -24,9 +27,11 @@ export function leerAsesores(hoja: Hoja): AsesoresDeVentas {
   const escritos = filas
     .map((fila, i) => ({ correo: String(fila[columna]).trim(), fila: i + PRIMERA_FILA_CON_DATOS }))
     .filter(({ correo }) => correo !== '')
-  const bienEscritos = escritos.filter(({ correo }) => FORMATO_DE_CORREO.test(correo))
+  const bienEscritos = escritos.filter(({ correo }) => esDeLaUniversidad(correo))
   if (bienEscritos.length === 0) {
-    throw new Error('La pestaña Asesores de ventas no tiene ningún correo bien escrito.')
+    throw new Error(
+      `La pestaña Asesores de ventas no tiene ningún correo ${DOMINIO_DE_LOS_ASESORES} bien escrito.`,
+    )
   }
   return {
     correos: bienEscritos.map(({ correo }) => correo),
@@ -34,4 +39,8 @@ export function leerAsesores(hoja: Hoja): AsesoresDeVentas {
       .filter((escrito) => !bienEscritos.includes(escrito))
       .map(({ fila }) => fila),
   }
+}
+
+function esDeLaUniversidad(correo: string): boolean {
+  return FORMATO_DE_CORREO.test(correo) && correo.toLowerCase().endsWith(DOMINIO_DE_LOS_ASESORES)
 }
