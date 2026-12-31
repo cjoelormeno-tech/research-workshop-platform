@@ -2365,11 +2365,13 @@ Pruebas:
       sigue en revisión ni al inscrito
 - [x] el día del cierre envía T2.3 (borrador B8) a las mismas personas, aunque hayan recibido
       T2.2
-- [ ] no envía T2.2 ni T2.3 otros días
-- [ ] cada recordatorio sale una sola vez por egresado, aunque alguien llame a la función
-      varias veces
-- [ ] si el egresado sube su comprobante mientras salen los demás, ya no recibe el suyo
-      (candado)
+- [x] (respaldo) no envía T2.2 ni T2.3 otros días
+- [x] (respaldo) cada recordatorio sale una sola vez por egresado, aunque alguien llame a la
+      función varias veces
+- [x] (respaldo) si tras una captura no válida el egresado sube otra mientras salen los demás,
+      ya no recibe el suyo (candado)
+
+Las tres de respaldo pasaron a la primera: cuidan lo que ya hacía H12 con los correos nuevos.
 
 #### H15 Cerrar la convocatoria: sin comprobante, validado o anulado (lista antes del 04/02/2027)
 

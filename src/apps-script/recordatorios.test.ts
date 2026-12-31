@@ -455,3 +455,43 @@ test('el día del cierre envía T2.3 a las mismas personas, aunque hayan recibid
     ].join('\n\n'),
   )
 })
+
+test('cada recordatorio del cierre sale una sola vez por egresado, y al día siguiente del cierre ninguno', async () => {
+  const google = googleConTresRecibos()
+
+  for (const [dia, enviadosHastaHoy] of [
+    [VISPERA_DEL_CIERRE, 3],
+    [ULTIMO_DIA, 6],
+    [enLaManana('2027-02-04'), 6],
+  ] as const) {
+    const contexto = await cargarPaquete(google.globales, dia)
+    contexto.enviarRecordatorios()
+    contexto.enviarRecordatorios()
+    assert.equal(google.correosEnviados.length, enviadosHastaHoy, dia.toISOString())
+  }
+})
+
+test('si tras una captura no válida el egresado sube otra mientras salen los demás, ya no recibe T2.2', async () => {
+  const google = googleConTresRecibos()
+  const { candado, filasDeComprobantesDePago, filasDeValidacionesDePago } = google
+  const { waitLock } = candado
+  const fecha = new Date('2027-01-20T15:00:00Z')
+  filasDeComprobantesDePago.push(['00000000', 'B001-00000000', 'captura-no-valida', fecha])
+  filasDeValidacionesDePago.push(
+    ['00000000', 'captura-no-valida', 'no válido', 'monto incompleto', fecha, 'pagos@example.com'],
+  )
+  // La sube mientras la app espera el candado del primer correo (00000001).
+  candado.waitLock = (espera: number) => {
+    candado.waitLock = waitLock
+    filasDeComprobantesDePago.push(['00000000', 'B001-00000000', 'otra-captura', VISPERA_DEL_CIERRE])
+    waitLock(espera)
+  }
+  const contexto = await cargarPaquete(google.globales, VISPERA_DEL_CIERRE)
+
+  contexto.enviarRecordatorios()
+
+  assert.deepEqual(
+    google.filasDeRecordatorios.slice(1).map(([documento]) => documento),
+    ['00000001', '00000002'],
+  )
+})
