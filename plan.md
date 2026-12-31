@@ -2420,7 +2420,7 @@ Pendiente de otras historias:
   espacio de más, la app no cuenta a esa persona como inscrita: le llegarían T2.2 y T2.3, y en
   H15 quedaría "Sin comprobante". Desde el panel se escribe siempre bien.
 
-#### H21 La entrada a la app sigue las fechas de BD_Calendario (historia actual; antes que H15)
+#### H21 La entrada a la app sigue las fechas de BD_Calendario (historia terminada; falta probarla en la copia)
 
 Como egresado, quiero entrar a la app mientras las inscripciones estén abiertas de verdad,
 para no encontrarla cerrada si la universidad mueve la fecha de cierre.
