@@ -2335,7 +2335,7 @@ Antes de publicar (no entra en esta historia):
   también el activador, y con unas 20 filas cuánto demora: mientras anota y envía, quien
   entra a la app espera hasta 10 segundos.
 
-#### H14 Recordatorios T2.2 y T2.3 (historia actual; listos antes del 02/02/2027)
+#### H14 Recordatorios T2.2 y T2.3 (historia terminada; publicar antes de la víspera del cierre)
 
 Como egresado que aún no paga, quiero recordatorios cerca del cierre, para no perder mi
 cupo.
