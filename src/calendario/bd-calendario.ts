@@ -3,6 +3,7 @@
 import { columnaConTitulo } from '../hojas/hoja.ts'
 import type { Hoja } from '../hojas/hoja.ts'
 import type { Convocatoria } from './convocatoria-vigente.ts'
+import { diasEntre } from './dias-de-lima.ts'
 
 const NOMBRE_DE_LA_HOJA = 'BD_Calendario'
 const TITULOS: Record<keyof Convocatoria, string> = {
@@ -48,7 +49,16 @@ function leerFilas(hoja: Hoja): FilaDelCalendario[] {
 }
 
 function esConvocatoria(fila: FilaDelCalendario): fila is Convocatoria {
+  return tieneSusCuatroFechas(fila) && !cierraAntesDeAbrir(fila)
+}
+
+function tieneSusCuatroFechas(fila: FilaDelCalendario): fila is Convocatoria {
   return Object.values(fila).every((celda) => celda instanceof Date)
+}
+
+// Por ejemplo, con el año mal escrito en el inicio o en el cierre.
+function cierraAntesDeAbrir({ inicioDeInscripciones, cierreDeInscripciones }: Convocatoria): boolean {
+  return diasEntre(inicioDeInscripciones, cierreDeInscripciones) < 0
 }
 
 function tieneFechasAMedias(fila: FilaDelCalendario): boolean {
@@ -57,7 +67,8 @@ function tieneFechasAMedias(fila: FilaDelCalendario): boolean {
 
 function avisoDeFechasAMedias(cantidad: number): string {
   return (
-    `Filas de BD_Calendario con fechas incompletas o escritas como texto: ${cantidad}. ` +
-    'No cuentan para la app, la landing ni los correos; revisa que sus cuatro fechas sean fechas.'
+    'Filas de BD_Calendario con fechas incompletas, escritas como texto o con el cierre antes ' +
+    `del inicio: ${cantidad}. No cuentan para la app, la landing ni los correos; revisa sus ` +
+    'cuatro fechas.'
   )
 }

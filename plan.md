@@ -2463,6 +2463,14 @@ Pruebas:
       registra
 - [x] el aviso de filas con fechas a medias dice que tampoco cuentan para la app
 
+Salieron de las revisiones de código y de seguridad (31/12: sin críticos, un alto):
+- [x] una fila con el cierre antes del inicio (un año mal escrito, por ejemplo) no cuenta como
+      convocatoria, y queda en el registro
+- [ ] (H13) con una fila así, el resumen de abandonos termina con error: la app está cerrada y
+      nadie lo notaría
+- [ ] (H13) una fila incompleta cuyo cierre ya pasó no es un error
+- [ ] si el cierre se escribe con hora, la app cierra igual al terminar ese día
+
 Cuando Joel dé las fechas definitivas:
 - Cambiar juntas en BD_Calendario las cuatro fechas de la fila (inicio, cierre, anulación e
   inicio del taller), sin dejar ninguna vacía mientras se decide: con una vacía o escrita como

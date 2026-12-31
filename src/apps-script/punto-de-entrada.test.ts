@@ -136,8 +136,8 @@ test('doGet lleva al registro el aviso de filas de BD_Calendario con fechas a me
   contexto.doGet({ parameter: { datos: 'calendario' } })
 
   assert.deepEqual(google.avisos, [
-    'Filas de BD_Calendario con fechas incompletas o escritas como texto: 1. No cuentan para ' +
-      'la app, la landing ni los correos; revisa que sus cuatro fechas sean fechas.',
+    'Filas de BD_Calendario con fechas incompletas, escritas como texto o con el cierre antes ' +
+      'del inicio: 1. No cuentan para la app, la landing ni los correos; revisa sus cuatro fechas.',
   ])
 })
 

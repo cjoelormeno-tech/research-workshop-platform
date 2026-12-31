@@ -30,9 +30,28 @@ test('avisa cuántas filas de BD_Calendario tienen fechas a medias, sin contar l
   leerCalendario(hoja, (aviso) => avisos.push(aviso))
 
   assert.deepEqual(avisos, [
-    'Filas de BD_Calendario con fechas incompletas o escritas como texto: 2. No cuentan para ' +
-      'la app, la landing ni los correos; revisa que sus cuatro fechas sean fechas.',
+    'Filas de BD_Calendario con fechas incompletas, escritas como texto o con el cierre antes ' +
+      'del inicio: 2. No cuentan para la app, la landing ni los correos; revisa sus cuatro fechas.',
   ])
+})
+
+test('una fila con el cierre antes del inicio no es una convocatoria, y lo avisa', () => {
+  const avisos: string[] = []
+  const hoja = hojaEnMemoria([
+    [
+      'Inicio de inscripciones y pagos',
+      'Cierre de inscripciones y pagos',
+      'Anulación de recibos',
+      'Inicio del taller',
+    ],
+    // El año del cierre debía ser 2027.
+    [enLima('2026-12-21'), enLima('2026-02-17'), enLima('2027-02-18'), enLima('2027-02-22')],
+  ])
+
+  const { convocatorias } = leerCalendario(hoja, (aviso) => avisos.push(aviso))
+
+  assert.deepEqual(convocatorias, [])
+  assert.equal(avisos.length, 1)
 })
 
 test('lee las convocatorias de BD_Calendario por los títulos de sus columnas, y salta las filas sin sus cuatro fechas', () => {
