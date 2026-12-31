@@ -294,6 +294,25 @@ test('al confirmar, el correo T1 lleva la DJ en PDF como declaracion-jurada.pdf,
   )
 })
 
+test('si la firma no se subió en esta sesión, el correo T1 sale sin la DJ y sin la oración que la anuncia', async () => {
+  // Pregunta 34: quien entra con el documento y la fecha de nacimiento de otro, y cambia el
+  // correo, no recibe la firma ni los datos completos de esa persona.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  completarLosPasos(contexto)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS, correoPersonal: 'otra-persona@example.com' })
+  contexto.aceptarDeclaracion({ sesion, acepto: true })
+
+  const respuesta = await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { confirmado: boolean }).confirmado, true)
+  const correo = google.correosEnviados.find((enviado) => enviado.to === 'otra-persona@example.com')
+  assert.ok(correo, 'No se envió el correo T1.')
+  assert.equal(correo.attachments, undefined)
+  assert.ok(!correo.body.includes('Te adjuntamos en PDF'), correo.body)
+})
+
 test('sin la propiedad ID_LOGO_CORREO, el correo T1 sale sin logo y lo registra', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

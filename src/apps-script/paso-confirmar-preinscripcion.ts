@@ -28,8 +28,10 @@ import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
   esCodigoDeSesion,
+  FIRMA_SUBIDA,
   MENSAJE_SESION_VENCIDA,
   PREFIJO_DE_DECLARACION,
+  PREFIJO_DE_FIRMA,
 } from './sesion.ts'
 
 const MENSAJE_DECLARACION_SIN_ACEPTAR = 'Primero acepta la declaración jurada para pedir tu recibo.'
@@ -134,11 +136,17 @@ async function confirmarConLaSesion(
   if (anotacion === 'anotada') {
     // Fuera del candado: enviar correos tarda, y los demás egresados esperarían.
     // H22 (Joel, 31/12): con su DJ, por si olvidó descargarla. Solo la DJ, sin el documento
-    // de identidad: un correo está menos protegido que la carpeta privada.
+    // de identidad: un correo está menos protegido que la carpeta privada. Y, como la
+    // descarga (pregunta 34), solo si subió la firma en esta sesión: quien entra con el
+    // documento y la fecha de otro, y cambia el correo, no recibe la firma de esa persona.
+    const conLaDeclaracionAdjunta =
+      CacheService.getScriptCache().get(PREFIJO_DE_FIRMA + sesion) === FIRMA_SUBIDA
     enviarSinDetenerse(
-      correoDeConfirmacion(egresado, fechas.cierreDeInscripciones, { conLaDeclaracionAdjunta: true }),
+      correoDeConfirmacion(egresado, fechas.cierreDeInscripciones, { conLaDeclaracionAdjunta }),
       'el correo de confirmación al egresado',
-      [Utilities.newBlob(declaracion, TIPO_PDF, NOMBRE_DE_LA_DECLARACION_ADJUNTA)],
+      conLaDeclaracionAdjunta
+        ? [Utilities.newBlob(declaracion, TIPO_PDF, NOMBRE_DE_LA_DECLARACION_ADJUNTA)]
+        : [],
     )
     enviarSinDetenerse(
       avisoAPagos(egresado, revision.comprobante, correoDePagos, urlDelPanel),

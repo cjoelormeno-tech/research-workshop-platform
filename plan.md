@@ -3027,7 +3027,7 @@ La DJ en T1:
 - [x] T1 puede terminar con la oración que dice que va la DJ adjunta
 - [x] al confirmar la preinscripción, T1 lleva la DJ en PDF como declaracion-jurada.pdf, sin
       el documento de identidad
-- [ ] si la firma no se subió en esta sesión, T1 sale sin la DJ y sin esa oración
+- [x] si la firma no se subió en esta sesión, T1 sale sin la DJ y sin esa oración
 
 En la copia de prueba (con la aprobación de Joel para subir esta versión): repetir la parte 1
 con otro egresado ficticio (elegir los archivos sin subirlos y pulsar "Continuar"; luego
