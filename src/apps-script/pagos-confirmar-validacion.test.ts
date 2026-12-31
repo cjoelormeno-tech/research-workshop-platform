@@ -109,3 +109,21 @@ test('Escape también cancela la validación', () => {
   assert.deepEqual(recibidos, [])
   dom.window.close()
 })
+
+test('al abrirse, el foco va a "Cancelar"; al cerrarse, vuelve a "Marcar válido"', () => {
+  // Nielsen 5: un Enter apurado no valida. Al cerrar, el asistente sigue donde estaba.
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({ abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION }),
+  )
+  const { document } = dom.window
+  const marcarValido = document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!
+  marcarValido.focus()
+
+  marcarValido.click()
+  const alAbrir = document.activeElement?.id
+  pulsar(dom, '#cancelar-validacion')
+  const alCerrar = document.activeElement?.id
+
+  assert.deepEqual({ alAbrir, alCerrar }, { alAbrir: 'cancelar-validacion', alCerrar: 'marcar-valido-00000005' })
+  dom.window.close()
+})

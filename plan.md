@@ -3095,7 +3095,7 @@ Criterios de aceptación:
 - [x] "Sí, validar el pago" marca la captura que vio el asistente y cierra la ventana
 - [x] "Cancelar" cierra la ventana sin marcar y deja "Marcar válido" disponible
 - [x] Escape también cancela
-- [ ] al abrirse, el foco va a "Cancelar"; al cerrarse, vuelve a "Marcar válido"
+- [x] al abrirse, el foco va a "Cancelar"; al cerrarse, vuelve a "Marcar válido"
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y

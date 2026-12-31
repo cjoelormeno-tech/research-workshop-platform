@@ -753,20 +753,28 @@
       // Lo que hará "Sí, validar el pago"; null con la ventana cerrada, para que un segundo
       // clic no envíe otro T3.
       let alConfirmar = null
+      // El "Marcar válido" que abrió la ventana: el foco vuelve a él al cerrarla.
+      let botonQueAbrio = null
+      const botonCancelarLaValidacion = document.querySelector('#cancelar-validacion')
 
-      function pedirConfirmacion(nombre, accion) {
+      // Nielsen 5: el foco va a "Cancelar", así un Enter apurado no valida.
+      function pedirConfirmacion(boton, nombre, accion) {
         document.querySelector('#titulo-de-la-confirmacion').textContent =
           '¿Validar el pago de ' + nombre + '?'
         alConfirmar = accion
+        botonQueAbrio = boton
         ventanaDeConfirmacion.hidden = false
+        botonCancelarLaValidacion.focus()
       }
 
       function cerrarLaConfirmacion() {
         alConfirmar = null
         ventanaDeConfirmacion.hidden = true
+        botonQueAbrio?.focus()
+        botonQueAbrio = null
       }
 
-      document.querySelector('#cancelar-validacion').addEventListener('click', cerrarLaConfirmacion)
+      botonCancelarLaValidacion.addEventListener('click', cerrarLaConfirmacion)
       document.addEventListener('keydown', (evento) => {
         if (evento.key === 'Escape') cerrarLaConfirmacion()
       })
@@ -788,7 +796,7 @@
         boton.textContent = 'Marcar válido'
         const mensaje = mensajeDeEstado('mensaje-de-la-revision-' + enRevision.documento)
         boton.addEventListener('click', () => {
-          pedirConfirmacion(enRevision.nombre, () => {
+          pedirConfirmacion(boton, enRevision.nombre, () => {
             // Un doble clic enviaría dos correos T3 al egresado.
             boton.disabled = true
             // Validado, el egresado pasa a "Inscritos".
