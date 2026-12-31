@@ -16,13 +16,12 @@ import {
   ingresar,
   llegarALosDocumentos,
   pedirElRecibo,
+  PNG_FICTICIO,
   servidorEnMemoria,
   servidorHastaLosDocumentos,
   textoDe,
 } from '../test/pagina-de-ingreso.ts'
 import type { Responder } from '../test/pagina-de-ingreso.ts'
-
-const PNG_FICTICIO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('firma ficticia')]
 
 // Un servidor en el que el egresado llega a cada paso; funciones reemplaza las que se prueban.
 function servidorConLosPasos(funciones: Record<string, Responder>) {

@@ -14,6 +14,8 @@ import {
   DECLARACION_ACEPTADA,
   ingresar,
   llegarALosDocumentos,
+  PDF_FICTICIO,
+  PNG_FICTICIO,
   servidorEnMemoria,
   servidorHastaLosDocumentos,
   servidorQueTarda,
@@ -479,10 +481,6 @@ test('cada selector de archivos ofrece solo los formatos permitidos', () => {
   ])
   dom.window.close()
 })
-
-// Archivos ficticios, con los primeros bytes de cada formato.
-const PDF_FICTICIO = [...Buffer.from('%PDF-1.7\ndocumento de identidad ficticio')]
-const PNG_FICTICIO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('firma ficticia')]
 
 function subir(dom: JSDOM, formulario: 'identidad' | 'firma'): void {
   dom.window.document.querySelector<HTMLFormElement>(`#formulario-de-${formulario}`)!.requestSubmit()
