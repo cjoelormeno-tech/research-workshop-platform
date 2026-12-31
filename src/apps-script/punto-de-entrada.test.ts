@@ -1265,7 +1265,7 @@ test('cuando ABRIR_ANTES_PARA_PRUEBAS abre antes de tiempo, ingresarALaApp lo an
   contextoYaAbierto.ingresarALaApp(DATOS_CORRECTOS)
 
   assert.deepEqual(antesDeAbrir.avisos, [
-    'Inscripciones abiertas antes del 21/12/2026 por ABRIR_ANTES_PARA_PRUEBAS: ' +
+    'Inscripciones abiertas antes de su fecha en BD_Calendario por ABRIR_ANTES_PARA_PRUEBAS: ' +
       'úsala solo en la copia de prueba, nunca con datos reales.',
   ])
   assert.deepEqual(yaAbierto.avisos, [], 'desde el 21/12 la propiedad no cambia nada')

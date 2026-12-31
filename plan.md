@@ -2460,7 +2460,7 @@ Pruebas:
       día siguiente ya no (cambian las pruebas que esperaban las fechas fijas)
 - [x] antes de que abra, el aviso de "inscripciones cerradas" lleva las fechas de BD_Calendario
 - [x] sin una convocatoria abierta ni por abrir, dice "Pronto anunciaremos las nuevas fechas"
-- [ ] el aviso de ABRIR_ANTES_PARA_PRUEBAS en el registro ya no lleva una fecha fija
+- [x] el aviso de ABRIR_ANTES_PARA_PRUEBAS en el registro ya no lleva una fecha fija
 - [ ] (respaldo) si falta ID_BD_CALENDARIO, no deja entrar, muestra el mensaje amable y lo
       registra
 - [ ] el aviso de filas con fechas a medias dice que tampoco cuentan para la app

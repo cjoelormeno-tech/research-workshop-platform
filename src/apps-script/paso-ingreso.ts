@@ -33,11 +33,11 @@ import { abrirSesion } from './sesion.ts'
 import type { RespuestaDeIngreso } from './sesion.ts'
 
 const PROPIEDAD_SECRETO_INTENTOS = 'SECRETO_INTENTOS'
-// Solo en la copia de prueba, con "si": abre las inscripciones antes del 21/12
-// para la demostración con datos ficticios. Nunca en la app con datos reales.
+// Solo en la copia de prueba, con "si": abre la convocatoria antes de su fecha para una
+// demostración con datos ficticios. Nunca en la app con datos reales.
 const PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS = 'ABRIR_ANTES_PARA_PRUEBAS'
 const AVISO_APERTURA_ANTICIPADA =
-  'Inscripciones abiertas antes del 21/12/2026 por ABRIR_ANTES_PARA_PRUEBAS: ' +
+  'Inscripciones abiertas antes de su fecha en BD_Calendario por ABRIR_ANTES_PARA_PRUEBAS: ' +
   'úsala solo en la copia de prueba, nunca con datos reales.'
 const PREFIJO_DE_INTENTOS = 'intentos_'
 const PROPIEDAD_ULTIMA_LIMPIEZA = 'ultima_limpieza_de_intentos'
