@@ -296,3 +296,123 @@ test('al volver a entrar con la captura del pago no válida, el aviso lleva el i
   assert.equal(tieneIcono(dom, 'mensaje'), true)
   dom.window.close()
 })
+
+test('la confirmación de cada paso no lleva el icono', async () => {
+  // Cada función del servidor dice con su propia clave que el paso avanzó.
+  const AVANZA = 'Confirmación ficticia.'
+  const casos: { mensaje: string; abrir: () => Promise<JSDOM> }[] = [
+    {
+      mensaje: 'mensaje-de-datos',
+      abrir: async () => {
+        const dom = abrirPaginaConServidor(
+          servidorConLosPasos({ confirmarDatos: () => ({ ...CONFIRMACION_CON_DJ, mensaje: AVANZA }) }),
+        )
+        ingresar(dom, '00000000', '15/03/1990')
+        confirmar(dom)
+        return dom
+      },
+    },
+    {
+      // Ya preinscrito, actualiza su correo o su celular.
+      mensaje: 'mensaje-de-datos',
+      abrir: async () => {
+        const dom = abrirPaginaConServidor(
+          servidorConLosPasos({
+            ingresarALaApp: () => ({ ...BIENVENIDA, preinscrito: true }),
+            confirmarDatos: () => ({ confirmado: true, preinscrito: true, mensaje: AVANZA }),
+          }),
+        )
+        ingresar(dom, '00000000', '15/03/1990')
+        dom.window.document.querySelector<HTMLButtonElement>('#cambiar-contacto')!.click()
+        confirmar(dom, { celular: '900000000' })
+        return dom
+      },
+    },
+    {
+      mensaje: 'mensaje-de-declaracion',
+      abrir: async () => {
+        const dom = abrirPaginaConServidor(
+          servidorConLosPasos({ aceptarDeclaracion: () => ({ aceptado: true, mensaje: AVANZA }) }),
+        )
+        llegarALosDocumentos(dom)
+        return dom
+      },
+    },
+    {
+      mensaje: 'mensaje-de-identidad',
+      abrir: async () => {
+        const dom = abrirPaginaConServidor(
+          servidorConLosPasos({ subirDocumento: () => ({ subido: true, mensaje: AVANZA }) }),
+        )
+        llegarALosDocumentos(dom)
+        await subirImagen(dom, 'archivo-de-identidad', 'formulario-de-identidad', 'mensaje-de-identidad')
+        return dom
+      },
+    },
+    {
+      mensaje: 'mensaje-de-descarga',
+      abrir: async () => {
+        const dom = abrirPaginaConServidor(
+          servidorConLosPasos({
+            descargarDeclaracion: () => ({ descargado: true, mensaje: AVANZA, contenido: 'JVBERi0=' }),
+          }),
+        )
+        // jsdom no descarga archivos: se evita la descarga y se sigue.
+        dom.window.URL.createObjectURL = () => 'blob:declaracion-ficticia'
+        dom.window.URL.revokeObjectURL = () => {}
+        dom.window.document.addEventListener('click', (evento) => evento.preventDefault())
+        llegarALosDocumentos(dom)
+        dom.window.document.querySelector<HTMLFormElement>('#formulario-de-descarga')!.requestSubmit()
+        return dom
+      },
+    },
+    {
+      mensaje: 'mensaje-de-preinscripcion',
+      abrir: async () => {
+        const dom = abrirPaginaConServidor(
+          servidorConLosPasos({ confirmarPreinscripcion: () => ({ confirmado: true, mensaje: AVANZA }) }),
+        )
+        llegarALosDocumentos(dom)
+        pedirElRecibo(dom)
+        return dom
+      },
+    },
+    {
+      mensaje: 'mensaje-de-recibo',
+      abrir: async () => {
+        const dom = abrirPaginaConServidor(
+          servidorConLosPasos({ confirmarPreinscripcion: () => ({ confirmado: true, mensaje: AVANZA }) }),
+        )
+        llegarALosDocumentos(dom)
+        pedirElRecibo(dom)
+        return dom
+      },
+    },
+    {
+      mensaje: 'mensaje-de-comprobante-de-pago',
+      abrir: async () => {
+        const dom = abrirPaginaConServidor(
+          servidorConLosPasos({
+            ingresarALaApp: () => ({ ...BIENVENIDA, preinscrito: true, puedeSubirComprobanteDePago: true }),
+            subirComprobanteDePago: () => ({ subido: true, mensaje: AVANZA }),
+          }),
+        )
+        ingresar(dom, '00000000', '15/03/1990')
+        await subirImagen(
+          dom,
+          'archivo-de-comprobante-de-pago',
+          'formulario-de-comprobante-de-pago',
+          'mensaje-de-comprobante-de-pago',
+        )
+        return dom
+      },
+    },
+  ]
+
+  for (const { mensaje, abrir } of casos) {
+    const dom = await abrir()
+    assert.equal(textoDe(dom, mensaje), AVANZA, mensaje)
+    assert.equal(tieneIcono(dom, mensaje), false, mensaje)
+    dom.window.close()
+  }
+})

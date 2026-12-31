@@ -3031,8 +3031,8 @@ La DJ en T1:
 - [x] si la firma no se subió en esta sesión, T1 sale sin la DJ y sin esa oración
 
 Salieron de las revisiones (31/12: sin hallazgos críticos):
-- [ ] (código, alto) la confirmación de cada paso no lleva el icono: hoy solo una prueba fija
-      una clave de CLAVE_DE_EXITO
+- [x] (código, alto) la confirmación de cada paso no lleva el icono: hoy solo una prueba fija
+      una clave de CLAVE_DE_EXITO (prueba de guarda, comprobada con una mutación por clave)
 - [ ] (código, medio) al subir los dos documentos, el aviso "Antes de pedir tu recibo, ..." se
       quita sin tener que volver a pulsar "Continuar"
 - [ ] (código, medio) al subir otra captura del pago, el aviso de la captura no válida se quita
