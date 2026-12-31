@@ -516,7 +516,10 @@ test('avisa que, si la convocatoria no llega al mínimo de 10 grupos, se extiend
   assert.ok(minimoDeGrupos > remiteALaDJ, 'el mínimo de 10 grupos va después de la línea de la DJ')
 })
 
-test('el botón "Inscríbete" apunta a la dirección de la app', () => {
+// La página del sitio que muestra la app (H20), con su dirección en ese sitio.
+const PAGINA_DE_INSCRIPCION = 'inscripcion/'
+
+test('los botones "Inscríbete" llevan a /inscripcion, en el mismo sitio, y no a la dirección de la app', () => {
   const documento = abrirLanding(prepararLanding(LANDING, DIRECCION_DE_APP_DE_PRUEBA))
 
   const botones = [...documento.querySelectorAll('a')].filter(
@@ -524,7 +527,9 @@ test('el botón "Inscríbete" apunta a la dirección de la app', () => {
   )
 
   assert.notEqual(botones.length, 0, 'la landing no tiene un botón "Inscríbete"')
-  for (const boton of botones) assert.equal(boton.href, DIRECCION_DE_APP_DE_PRUEBA)
+  // La dirección de la app no abre con varias cuentas de Google en el navegador (Joel, 31/12).
+  for (const boton of botones) assert.equal(boton.getAttribute('href'), PAGINA_DE_INSCRIPCION)
+  assert.ok(existsSync(new URL(`${PAGINA_DE_INSCRIPCION}index.html`, import.meta.url)))
 })
 
 test('repite el botón "Inscríbete" en la sección "Inscríbete en línea", para no tener que volver arriba', () => {
@@ -536,9 +541,9 @@ test('repite el botón "Inscríbete" en la sección "Inscríbete en línea", par
   assert.deepEqual(enlaces, ['Inscríbete'])
 })
 
-// Los botones "Inscríbete" de la página preparada, por su dirección: su texto cambia al pulsarlos.
+// Los botones "Inscríbete", por su dirección: su texto cambia al pulsarlos.
 function botonesInscribete(documento: Document): HTMLAnchorElement[] {
-  return [...documento.querySelectorAll<HTMLAnchorElement>(`a[href="${DIRECCION_DE_APP_DE_PRUEBA}"]`)]
+  return [...documento.querySelectorAll<HTMLAnchorElement>(`a[href="${PAGINA_DE_INSCRIPCION}"]`)]
 }
 
 // Pulsa el botón como lo haría la persona, pero sin salir de la página (jsdom no navega).
