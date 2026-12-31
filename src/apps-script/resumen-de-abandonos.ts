@@ -9,7 +9,6 @@ import { dondeSeQuedo } from '../abandonos/donde-se-quedo.ts'
 import type { PasoPendiente } from '../abandonos/donde-se-quedo.ts'
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
 import { esElMismoDia } from '../calendario/dias-de-lima.ts'
-import { estanAbiertasLasInscripciones } from '../ingreso/requisitos.ts'
 import { anotarYEnviar } from './anotar-y-enviar.ts'
 import { cadaManana } from './cada-manana.ts'
 import { leerBdCalendario } from './calendario.ts'
@@ -62,14 +61,15 @@ function enviarElResumenDe(ahora: Date): void {
 }
 
 // undefined si las inscripciones están cerradas: tras el cierre, la vigente es la siguiente,
-// que aún no abre. Si la app sigue abierta, a BD_Calendario le falta la fila o tiene una
-// fecha mal escrita, y sin este error el resumen dejaría de salir sin que nadie lo note.
+// que aún no abre. Con una fecha mal escrita, la convocatoria abierta no cuenta y la app se
+// cierra: sin este error, nadie lo notaría.
 function inicioDeLaConvocatoriaAbierta(ahora: Date): Date | undefined {
-  const convocatoria = convocatoriaVigente(leerBdCalendario().convocatorias, ahora)
+  const { convocatorias, filasAMedias } = leerBdCalendario()
+  const convocatoria = convocatoriaVigente(convocatorias, ahora)
   if (convocatoria && convocatoria.inicioDeInscripciones <= ahora) {
     return convocatoria.inicioDeInscripciones
   }
-  if (estanAbiertasLasInscripciones(ahora)) {
+  if (filasAMedias.length > 0) {
     throw new Error('BD_Calendario no tiene la convocatoria abierta: revisa sus cuatro fechas.')
   }
   return undefined

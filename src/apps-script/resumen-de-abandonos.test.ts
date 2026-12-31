@@ -553,6 +553,18 @@ test('con las inscripciones abiertas, si BD_Calendario no tiene la convocatoria,
   }
 })
 
+test('si el cierre se movió y la fila de la convocatoria abierta tiene una fecha mal escrita, termina con error', async () => {
+  const [titulos = [], , piloto = []] = FILAS_DE_PRUEBA_BD_CALENDARIO
+  const nuevoCierre = new Date('2027-02-17T00:00:00-05:00')
+  const pilotoDañado = [...piloto.slice(0, 2), nuevoCierre, '18/02/2027', piloto[4]]
+  const google = googleEnMemoria(undefined, undefined, [titulos, pilotoDañado])
+  const contexto = await cargarPaquete(google.globales, enLaManana('2027-02-10'))
+
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
+
+  assert.match(google.errores.join('\n'), /BD_Calendario no tiene la convocatoria abierta/)
+})
+
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {
   const sinNadie = googleConAsesores()
   const conCuarentaYOchoHoras = googleConAsesores()
