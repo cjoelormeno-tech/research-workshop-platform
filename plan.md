@@ -3089,7 +3089,7 @@ Criterios de aceptación:
   la ventana se cierra sin marcar.
 
 ### Pruebas (en orden)
-- [ ] (estructural) las pruebas del panel pulsan "Marcar válido" con una función común
+- [x] (estructural) las pruebas del panel pulsan "Marcar válido" con una función común
 - [ ] al pulsar "Marcar válido" se abre "¿Validar el pago de <nombre>?" con el aviso de los
       accesos, y el servidor no recibe nada
 - [ ] "Sí, validar el pago" marca la captura que vio el asistente y cierra la ventana
