@@ -769,16 +769,22 @@
         // Se puede reemplazar: el formulario sigue a la vista.
         const datos = { cual: 'documentoDeIdentidad' }
         subirArchivo(formularioDeIdentidad, mensajeDeIdentidad, 'subirDocumento', datos, () =>
-          subidosEnEstaVisita.add('documentoDeIdentidad'),
+          anotarSubido('documentoDeIdentidad'),
         )
       })
 
       formularioDeFirma.addEventListener('submit', (evento) => {
         evento.preventDefault()
         subirArchivo(formularioDeFirma, mensajeDeFirma, 'subirDocumento', { cual: 'firma' }, () =>
-          subidosEnEstaVisita.add('firma'),
+          anotarSubido('firma'),
         )
       })
+
+      // H22: lo que falta lo vuelve a decir "Continuar"; el aviso anterior ya no vale.
+      function anotarSubido(cual) {
+        subidosEnEstaVisita.add(cual)
+        mostrarMensaje(mensajeDeDocumentos, '')
+      }
 
       // H22: elegir un archivo no es subirlo. Sin los dos subidos, dice cuáles faltan, como
       // el servidor al pedir el recibo; con los dos, sigue a la pantalla del recibo.

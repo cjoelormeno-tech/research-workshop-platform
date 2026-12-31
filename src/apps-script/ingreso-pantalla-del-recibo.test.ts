@@ -245,3 +245,17 @@ test('la siguiente persona en la misma computadora empieza sin documentos subido
   )
   dom.window.close()
 })
+
+test('al subir los dos documentos, el aviso "Antes de pedir tu recibo, ..." se quita sin volver a pulsar "Continuar"', async () => {
+  // El caso de Joel (31/12): eligió los archivos, pulsó "Continuar" y después los subió.
+  const servidor = servidorQueAceptaLosArchivos()
+  const dom = abrirPaginaConServidor(servidor.run)
+  llegarALosDocumentos(dom)
+  continuar(dom)
+
+  await subir(dom, 'identidad', servidor.llamadas)
+  await subir(dom, 'firma', servidor.llamadas)
+
+  assert.equal(textoDe(dom, 'mensaje-de-documentos'), '')
+  dom.window.close()
+})
