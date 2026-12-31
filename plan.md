@@ -2768,6 +2768,12 @@ Criterios de aceptación:
 
 Salieron de las revisiones (31/12: sin hallazgos críticos ni altos):
 - [x] si el panel carga pero no logra abrir, también sugiere la ventana de incógnito
+- [x] (estructural) la prueba del aviso abre la página de ingreso dos marcos adentro, como
+      Google: falla si el aviso va a `parent` en lugar de `top`
+- [ ] (seguridad, bajo; antes de usar datos reales) la app no muestra el ingreso si la abre un
+      sitio que no es el de la landing ni el de Google (`location.ancestorOrigins`): un sitio
+      falso podría rodear la app verdadera con un "paga a esta cuenta". No puede leer lo que
+      hay en ella, y copiar la página ya era posible.
 
 Demostración (31/12): las páginas reales en Chromium, en escritorio y en celular, con un sitio
 que imita a Google con varias cuentas abiertas. La dirección directa y un marco común dan el
@@ -2776,8 +2782,11 @@ DJ. Falta probarlo con Google de verdad: solo se puede en la copia de prueba.
 
 En la copia de prueba (con la aprobación de Joel para subir esta versión):
 - Abrir la página `/inscripcion` con la dirección de la copia en la laptop que dio el error,
-  sin cerrar las cuentas de Google, y hacer el recorrido hasta descargar la DJ.
-- Repetirlo en un Android con dos o más cuentas de Google y en un iPhone (Safari).
+  sin cerrar las cuentas de Google, y hacer el recorrido hasta descargar la DJ. En la laptop
+  basta con un archivo HTML preparado, sin publicar nada.
+- Repetirlo en un Android con dos o más cuentas de Google y en un iPhone (Safari). En el
+  celular la página debe estar publicada: se hace cuando Joel apruebe publicar el sitio.
+- Comprobar que Google no deja mostrar el panel (`?vista=pagos`) dentro de otro sitio.
 - Abrir el panel en esa laptop: comprobar el mensaje de "Sin acceso" o el error de Google, y
   que en incógnito, solo con la cuenta de Pagos, abre. Probar si con la forma
   `https://script.google.com/a/macros/usmpvirtual.edu.pe/s/<ID>/exec?vista=pagos` Google elige
@@ -2788,6 +2797,9 @@ Antes de publicar:
 - Poner en `URL_DE_LA_APP` la dirección de `/inscripcion`, no la de Apps Script: los correos
   al egresado abren la app desde ahí. `URL_DEL_PANEL_DE_PAGOS` sigue siendo la de Apps Script.
 - Difundir solo la dirección de la landing o la de `/inscripcion`, nunca la de Apps Script.
+- Pagos guarda el panel en sus marcadores y lo abre desde ahí: así no se acostumbra a escribir
+  su contraseña después de pulsar un enlace de un correo. Confirmar con la universidad que la
+  cuenta de Pagos tiene verificación en dos pasos (revisión de seguridad).
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y

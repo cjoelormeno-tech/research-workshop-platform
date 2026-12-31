@@ -41,9 +41,10 @@ export function doGet(
     return pagina(PAGINA_DEL_PANEL_DE_PAGOS, TITULO_DEL_PANEL_DE_PAGOS)
   }
   // La muestra /inscripcion en un marco (H20). Apps Script no deja elegir un solo sitio:
-  // ALLOWALL permite cualquiera. No expone nada, porque sin el documento y la fecha de
-  // nacimiento la página está vacía. El panel no se permite: reconoce a quien entra por su
-  // cuenta de Google, y otro sitio podría engañarlo para que pulse un botón (clickjacking).
+  // ALLOWALL permite cualquiera. La página se abre siempre vacía, y el otro sitio no puede
+  // leer lo que se ve en ella (el riesgo que queda está en plan.md, H20). El panel no se
+  // permite: reconoce a quien entra por su cuenta de Google, y otro sitio podría engañarlo
+  // para que pulse un botón (clickjacking).
   return pagina(PAGINA_DE_INGRESO, TITULO_DE_LA_PAGINA).setXFrameOptionsMode(
     HtmlService.XFrameOptionsMode.ALLOWALL,
   )
