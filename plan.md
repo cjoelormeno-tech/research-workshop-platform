@@ -3008,7 +3008,7 @@ La pantalla del recibo:
       guarda, comprobada con una mutación)
 - [x] con los dos subidos, "Continuar" muestra "Pide tu recibo de pago" con la descarga de la
       DJ y el recibo, y oculta los documentos
-- [ ] el enlace "Cambiar mi documento o mi firma" vuelve a los documentos
+- [x] el enlace "Cambiar mi documento o mi firma" vuelve a los documentos
 - [ ] al confirmar la preinscripción, o si la sesión vence, la pantalla del recibo se oculta
 - [ ] la siguiente persona en la misma computadora empieza sin documentos subidos
 

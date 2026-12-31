@@ -150,3 +150,28 @@ test('con los dos subidos, "Continuar" muestra "Pide tu recibo de pago" con la d
   assert.equal(textoDe(dom, 'mensaje-de-documentos'), '')
   dom.window.close()
 })
+
+test('el enlace "Cambiar mi documento o mi firma" vuelve a los documentos', async () => {
+  // Nielsen 3: antes de pedir el recibo, todavía puede reemplazar un archivo.
+  const servidor = servidorQueAceptaLosArchivos()
+  const dom = abrirPaginaConServidor(servidor.run)
+  llegarALosDocumentos(dom)
+  continuar(dom)
+  await subir(dom, 'identidad', servidor.llamadas)
+  await subir(dom, 'firma', servidor.llamadas)
+  continuar(dom)
+  const enlace = dom.window.document.querySelector<HTMLButtonElement>('#cambiar-documentos')
+
+  enlace?.click()
+
+  assert.equal(enlace?.closest('section')?.id, 'pedir-recibo')
+  assert.equal(enlace?.textContent?.trim(), 'Cambiar mi documento o mi firma')
+  assert.ok(enlace?.classList.contains('enlace'), 'es secundario: un enlace pequeño')
+  assert.equal(seVe(dom, 'subir-documentos'), true)
+  assert.equal(seVe(dom, 'pedir-recibo'), false)
+  // Ya los subió: el aviso de antes no queda a la vista.
+  assert.equal(textoDe(dom, 'mensaje-de-documentos'), '')
+  continuar(dom)
+  assert.equal(seVe(dom, 'pedir-recibo'), true, 'lo subido sigue contando')
+  dom.window.close()
+})

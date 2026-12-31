@@ -321,6 +321,11 @@
       </section>
       <section id="pedir-recibo" hidden>
         <h2>Pide tu recibo de pago</h2>
+        <!-- H22: antes de pedir el recibo, todavía puede reemplazar un archivo (Nielsen 3). Es
+             algo secundario: un enlace pequeño arriba, como "¿Cambió tu correo...?". -->
+        <button id="cambiar-documentos" class="enlace" type="button">
+          Cambiar mi documento o mi firma
+        </button>
         <!-- H7: con los dos archivos subidos, el egresado descarga su DJ en PDF con su firma. -->
         <form id="formulario-de-descarga">
           <button type="submit">Descargar mi declaración jurada</button>
@@ -741,8 +746,14 @@
           mensajeDeDocumentos.textContent = `Antes de pedir tu recibo, sube ${nombres.join(' y ')}.`
           return
         }
+        mensajeDeDocumentos.textContent = ''
         seccionDeDocumentos.hidden = true
         seccionDelRecibo.hidden = false
+      })
+
+      document.getElementById('cambiar-documentos').addEventListener('click', () => {
+        seccionDelRecibo.hidden = true
+        seccionDeDocumentos.hidden = false
       })
 
       // H10: la captura del pago, para que Pagos la valide. Mientras está en revisión no se
