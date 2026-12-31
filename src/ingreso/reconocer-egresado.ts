@@ -35,6 +35,8 @@ export type ResultadoDeIngreso =
       readonly preinscrito?: true
       // Ya tiene su recibo (H10): puede subir la captura de su pago.
       readonly puedeSubirComprobanteDePago?: true
+      // Pagos no validó su última captura (H11): el aviso lleva el icono de alerta (H22).
+      readonly capturaNoValida?: true
     }
 
 // El mismo mensaje para un documento inexistente y para una fecha equivocada:

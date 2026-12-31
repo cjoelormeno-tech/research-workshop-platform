@@ -856,6 +856,31 @@ test('después de uno no válido, el egresado ve el motivo al entrar y puede sub
   )
 })
 
+test('al entrar, ingresarALaApp marca que Pagos no validó la captura, para el icono de alerta (H22)', async () => {
+  const google = googleConDosRecibos()
+  google.propiedades.setProperty('URL_DEL_PANEL_DE_PAGOS', 'https://example.com/exec?vista=pagos')
+  const contexto = await cargarPaquete(google.globales)
+  const entrar = () =>
+    comoLoRecibeElNavegador(
+      contexto.ingresarALaApp({ documento: '00000000', fechaNacimiento: '15/03/1990' }),
+    ) as { capturaNoValida?: boolean }
+  const conSuRecibo = entrar()
+  conLaCapturaDe(google, '00000000', 'id-de-una-captura-ficticia')
+  google.filasDeValidacionesDePago.push([
+    '00000000',
+    'id-de-una-captura-ficticia',
+    'no válido',
+    'otro: La captura no muestra el monto',
+    new Date('2026-12-22T16:00:00Z'),
+    'pagos@example.com',
+  ])
+
+  const conLaCapturaNoValida = entrar()
+
+  assert.equal(conSuRecibo.capturaNoValida, undefined)
+  assert.equal(conLaCapturaNoValida.capturaNoValida, true)
+})
+
 test('subirComprobanteDePago no acepta otra captura de un inscrito', async () => {
   // La página ya no lo ofrece, pero pudo quedar abierta desde antes de la validación.
   const google = googleConDosRecibos()

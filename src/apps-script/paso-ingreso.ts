@@ -106,14 +106,14 @@ function conLaPreinscripcion(resultado: ResultadoDeIngreso, documento: string): 
   // pudo validar la anterior, sube otra y ve por qué.
   if (recibosVigentes(abrirRecibos(propiedades)).has(documento)) {
     const motivo = rechazos.get(documento)?.motivo
+    const conRecibo = { ...resultado, preinscrito: true, puedeSubirComprobanteDePago: true } as const
+    if (motivo === undefined) {
+      return { ...conRecibo, mensaje: `${resultado.mensaje}. ${MENSAJE_YA_TIENE_RECIBO}` }
+    }
     return {
-      ...resultado,
-      preinscrito: true,
-      puedeSubirComprobanteDePago: true,
-      mensaje:
-        motivo === undefined
-          ? `${resultado.mensaje}. ${MENSAJE_YA_TIENE_RECIBO}`
-          : `${resultado.mensaje}. ${mensajeDeCapturaNoValida(motivo)}`,
+      ...conRecibo,
+      capturaNoValida: true,
+      mensaje: `${resultado.mensaje}. ${mensajeDeCapturaNoValida(motivo)}`,
     }
   }
   return {
