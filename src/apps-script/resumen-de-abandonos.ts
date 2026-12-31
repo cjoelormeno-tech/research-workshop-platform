@@ -65,12 +65,12 @@ function enviarElResumenDe(ahora: Date): void {
 // que aún no abre. Con una fecha mal escrita, la convocatoria abierta no cuenta y la app se
 // cierra: sin este error, nadie lo notaría.
 function inicioDeLaConvocatoriaAbierta(ahora: Date): Date | undefined {
-  const { convocatorias, filasAMedias } = leerBdCalendario()
+  const { convocatorias, filasMalEscritas } = leerBdCalendario()
   const convocatoria = convocatoriaVigente(convocatorias, ahora)
   if (convocatoria && convocatoria.inicioDeInscripciones <= ahora) {
     return convocatoria.inicioDeInscripciones
   }
-  if (filasAMedias.some((fila) => podriaSerLaAbierta(fila, ahora))) {
+  if (filasMalEscritas.some((fila) => podriaSerLaAbierta(fila, ahora))) {
     throw new Error('BD_Calendario no tiene la convocatoria abierta: revisa sus cuatro fechas.')
   }
   return undefined

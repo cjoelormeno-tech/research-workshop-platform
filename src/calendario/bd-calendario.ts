@@ -17,18 +17,18 @@ const TITULOS: Record<keyof Convocatoria, string> = {
 // Lo que hay en las cuatro columnas de una fila: puede faltar una fecha o ser un texto.
 export type FilaDelCalendario = Record<keyof Convocatoria, unknown>
 
-// Una fila a la que le falta alguna fecha (vacía o escrita como texto) no es una
-// convocatoria: la landing no puede mostrarla completa ni la app abrir con ella. avisar
-// recibe un mensaje técnico para el registro, sin contar las filas que aún no tienen ninguna
-// fecha (borradores).
+// Una fila a la que le falta alguna fecha (vacía o escrita como texto), o que cierra antes de
+// abrir, no es una convocatoria: la landing no puede mostrarla ni la app abrir con ella.
+// avisar recibe un mensaje técnico para el registro, sin contar las filas que aún no tienen
+// ninguna fecha (borradores).
 export function leerCalendario(
   hoja: Hoja,
   avisar: (mensaje: string) => void = () => {},
-): { convocatorias: Convocatoria[]; filasAMedias: FilaDelCalendario[] } {
+): { convocatorias: Convocatoria[]; filasMalEscritas: FilaDelCalendario[] } {
   const filas = leerFilas(hoja)
-  const filasAMedias = filas.filter(tieneFechasAMedias)
-  if (filasAMedias.length > 0) avisar(avisoDeFechasAMedias(filasAMedias.length))
-  return { convocatorias: filas.filter(esConvocatoria), filasAMedias }
+  const filasMalEscritas = filas.filter(estaMalEscrita)
+  if (filasMalEscritas.length > 0) avisar(avisoDeFilasMalEscritas(filasMalEscritas.length))
+  return { convocatorias: filas.filter(esConvocatoria), filasMalEscritas }
 }
 
 function leerFilas(hoja: Hoja): FilaDelCalendario[] {
@@ -69,7 +69,7 @@ function cierraAntesDeAbrir({
   )
 }
 
-// Si una fila que no cuenta podría ser la de la convocatoria abierta. No lo son la siguiente,
+// Si una fila mal escrita podría ser la de la convocatoria abierta. No lo son la siguiente,
 // que alguien está llenando y aún no abre, ni una que ya cerró.
 export function podriaSerLaAbierta(fila: FilaDelCalendario, ahora: Date): boolean {
   if (cierraAntesDeAbrir(fila)) return true
@@ -80,11 +80,11 @@ export function podriaSerLaAbierta(fila: FilaDelCalendario, ahora: Date): boolea
   return !aunNoAbre && !yaCerro
 }
 
-function tieneFechasAMedias(fila: FilaDelCalendario): boolean {
+function estaMalEscrita(fila: FilaDelCalendario): boolean {
   return Object.values(fila).some((celda) => celda !== '') && !esConvocatoria(fila)
 }
 
-function avisoDeFechasAMedias(cantidad: number): string {
+function avisoDeFilasMalEscritas(cantidad: number): string {
   return (
     'Filas de BD_Calendario con fechas incompletas, escritas como texto o con el cierre antes ' +
     `del inicio: ${cantidad}. No cuentan para la app, la landing ni los correos; revisa sus ` +
