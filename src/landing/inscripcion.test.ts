@@ -5,6 +5,7 @@ import { test } from 'node:test'
 
 import { JSDOM } from 'jsdom'
 
+import { abrirPaginaConServidor, servidorEnMemoria } from '../test/pagina-de-ingreso.ts'
 import { prepararLanding } from './preparar-landing.ts'
 
 const PAGINA = readFileSync(new URL('./inscripcion/index.html', import.meta.url), 'utf8')
@@ -24,6 +25,23 @@ test('mientras abre la app, dice "Abriendo la inscripción…" con una ruedita',
   assert.equal(abriendo?.textContent?.trim(), 'Abriendo la inscripción…')
   assert.equal(abriendo?.hidden, false)
   assert.ok(abriendo?.querySelector('.ruedita'), 'falta la ruedita')
+})
+
+// Lo que la página de ingreso manda, al abrirse, a la página que la muestra.
+async function avisoDeLaApp(): Promise<unknown> {
+  const { window } = abrirPaginaConServidor(servidorEnMemoria({}))
+  return new Promise((recibir) => {
+    // Sin aviso, la prueba falla en lugar de esperar para siempre.
+    const limite = setTimeout(() => recibir('la app no avisó'), 1000)
+    window.addEventListener('message', (evento) => {
+      clearTimeout(limite)
+      recibir(evento.data)
+    })
+  })
+}
+
+test('la página de ingreso avisa que ya abrió a la página que la muestra', async () => {
+  assert.equal(await avisoDeLaApp(), 'inscripcion-abierta')
 })
 
 test('muestra la app en un marco que se abre sin las cuentas de Google del navegador', () => {

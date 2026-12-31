@@ -2745,7 +2745,7 @@ Criterios de aceptación:
 - Dado un egresado con varias cuentas de Google abiertas, cuando pulsa "Inscríbete", entonces
   la inscripción abre en `/inscripcion` sin usar esas cuentas.
 - Dado que la app tarda, entonces la página dice "Abriendo la inscripción…".
-- Dado que la app no abrió en 15 segundos, entonces la página sugiere la ventana de incógnito
+- Dado que la app no abrió en 10 segundos, entonces la página sugiere la ventana de incógnito
   y ofrece el WhatsApp; si la app abre después, ese aviso se quita.
 - Dado un asistente de pagos, cuando el panel no le abre o le dice "Sin acceso", entonces
   sabe que debe abrirlo en incógnito solo con su cuenta de Pagos.
@@ -2754,11 +2754,11 @@ Criterios de aceptación:
 - [x] la página de inscripción muestra la app en un marco que se abre sin las cuentas de
       Google del navegador
 - [x] mientras abre la app, la página dice "Abriendo la inscripción…" con una ruedita
-- [ ] la página de ingreso avisa a la página que la muestra que ya abrió
+- [x] la página de ingreso avisa a la página que la muestra que ya abrió
 - [ ] cuando la app avisa que abrió, "Abriendo la inscripción…" se quita
-- [ ] si en 15 segundos la app no abrió, la página sugiere la ventana de incógnito y ofrece
+- [ ] si en 10 segundos la app no abrió, la página sugiere la ventana de incógnito y ofrece
       el WhatsApp
-- [ ] si la app abre después de los 15 segundos, el aviso se quita
+- [ ] si la app abre después de los 10 segundos, el aviso se quita
 - [ ] la app se puede mostrar dentro del sitio de la landing; el panel de pagos, no
 - [ ] los botones "Inscríbete" llevan a `/inscripcion`
 - [ ] los correos a Pagos dicen cómo abrir el panel si no abre
