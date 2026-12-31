@@ -2420,6 +2420,51 @@ Pendiente de otras historias:
   espacio de más, la app no cuenta a esa persona como inscrita: le llegarían T2.2 y T2.3, y en
   H15 quedaría "Sin comprobante". Desde el panel se escribe siempre bien.
 
+#### H21 La entrada a la app sigue las fechas de BD_Calendario (historia actual; antes que H15)
+
+Como egresado, quiero entrar a la app mientras las inscripciones estén abiertas de verdad,
+para no encontrarla cerrada si la universidad mueve la fecha de cierre.
+
+Joel la aprobó el 31/12 ("que sea lo siguiente"). Es la parte de E5 que lee las fechas; el
+resto de E5 no entra. El inicio del taller y el cierre de pagos están en evaluación: esta
+historia no cambia ninguna fecha, solo hace que baste con cambiarlas en BD_Calendario.
+
+Criterios de aceptación:
+- Dado que el cierre se mueve en BD_Calendario, cuando un egresado entra, entonces puede
+  entrar hasta las 11:59 p. m. del nuevo día de cierre, y al día siguiente ya no.
+- Dado que la convocatoria aún no abre, cuando alguien entra, entonces ve "Las inscripciones
+  están cerradas" con las fechas de BD_Calendario.
+- Dado que no hay una convocatoria abierta ni por abrir, cuando alguien entra, entonces ve
+  "Las inscripciones están cerradas. Pronto anunciaremos las nuevas fechas", como en la
+  landing (Joel, 19/12, P42).
+
+Decisiones técnicas (en lenguaje llano, 31/12):
+- La app elige la convocatoria igual que la landing y los correos: la más próxima cuyo cierre
+  aún no pasó. Así las tres dicen siempre lo mismo.
+- Las fechas del aviso van en palabras ("miércoles 3 de febrero de 2027"), como en la landing
+  y los correos.
+- Si BD_Calendario no se puede leer, la app no deja entrar: muestra el mensaje de "inténtalo
+  de nuevo o escríbenos por WhatsApp" y lo anota en el registro.
+- Fuera de fechas, la app abre solo BD_Calendario: sigue sin tocar los datos de nadie.
+- H13 comparaba BD_Calendario con las fechas fijas para avisar si la fila de la convocatoria
+  abierta estaba mal escrita. Ahora avisa si no hay una convocatoria abierta y hay una fila
+  con fechas incompletas o escritas como texto, salvo que su inicio sea una fecha que aún no
+  llega (la siguiente, que alguien está llenando). Si se borra la fila entera, ese aviso ya no
+  sale: para la app, la landing y los correos, no hay convocatoria.
+
+Pruebas:
+- [ ] (H13) si la convocatoria abierta tiene una fecha mal escrita, el resumen de abandonos
+      termina con error también después del 03/02/2027
+- [ ] (H13) una convocatoria que aún no abre y a la que le faltan fechas no es un error
+- [ ] si el cierre se mueve en BD_Calendario, la app deja entrar hasta el final de ese día y al
+      día siguiente ya no (cambian las pruebas que esperaban las fechas fijas)
+- [ ] antes de que abra, el aviso de "inscripciones cerradas" lleva las fechas de BD_Calendario
+- [ ] sin una convocatoria abierta ni por abrir, dice "Pronto anunciaremos las nuevas fechas"
+- [ ] el aviso de ABRIR_ANTES_PARA_PRUEBAS en el registro ya no lleva una fecha fija
+- [ ] (respaldo) si falta ID_BD_CALENDARIO, no deja entrar, muestra el mensaje amable y lo
+      registra
+- [ ] el aviso de filas con fechas a medias dice que tampoco cuentan para la app
+
 #### H15 Cerrar la convocatoria: sin comprobante, validado o anulado (lista antes del 04/02/2027)
 
 Como asistente de pagos, quiero que la mañana del 04/02 el sistema me muestre a quienes no
