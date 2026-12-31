@@ -2715,6 +2715,55 @@ Revisión de código (24/12): un ALTO y siete BAJOS, todos atendidos.
 - [x] (estructural) docs/principios-ux.md: un solo nombre para el naranja `#ff4222`, el
       contraste de letra grande y "sigue la idea" del aviso de la app
 
+## Historia actual: H20 Abrir la inscripción con varias cuentas de Google abiertas (Joel, 31/12)
+
+Como egresado, quiero que la inscripción abra aunque tenga varias cuentas de Google abiertas
+en mi navegador, para no quedarme en una pantalla de error que no entiendo.
+
+Qué pasa (31/12): en una laptop con varias cuentas de Google abiertas, Google cambió la
+dirección de la app a `/macros/u/6/s/...` y mostró "No se pudo abrir el archivo en este
+momento". Google documenta que las apps de Apps Script no admiten varias cuentas abiertas a la
+vez y recomienda una ventana de incógnito
+(developers.google.com/apps-script/guides/support/troubleshooting). Hay reportes también en
+celulares, sobre todo en iPhone. Esa pantalla es de Google: la app no llega a abrir y no puede
+mostrar nada en ella.
+
+Decisión técnica: `/inscripcion` es una página propia del sitio de la landing que muestra la
+app en un marco (`iframe`), y así queda resuelto lo que faltaba decidir desde H3 (redirección
+o marco).
+- En Chrome, Edge y Samsung Internet, el atributo `credentialless` abre el marco sin las
+  cuentas del navegador, como en incógnito
+  (developer.chrome.com/blog/iframe-credentialless). Un marco común no basta: ensayado en
+  Chromium el 31/12 con un sitio que imita a Google, el marco común también da el error y el
+  marco con `credentialless` abre.
+- Safari y Firefox no conocen ese atributo, pero ya bloquean o separan las cuentas de otros
+  sitios dentro de un marco.
+- El panel de pagos necesita la cuenta de Google de quien entra: ahí no se puede evitar. El
+  aviso va en lo que sí controlamos, los correos a Pagos y el mensaje "Sin acceso".
+
+Criterios de aceptación:
+- Dado un egresado con varias cuentas de Google abiertas, cuando pulsa "Inscríbete", entonces
+  la inscripción abre en `/inscripcion` sin usar esas cuentas.
+- Dado que la app tarda, entonces la página dice "Abriendo la inscripción…".
+- Dado que la app no abrió en 15 segundos, entonces la página sugiere la ventana de incógnito
+  y ofrece el WhatsApp; si la app abre después, ese aviso se quita.
+- Dado un asistente de pagos, cuando el panel no le abre o le dice "Sin acceso", entonces
+  sabe que debe abrirlo en incógnito solo con su cuenta de Pagos.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+- [ ] la página de inscripción muestra la app en un marco que se abre sin las cuentas de
+      Google del navegador
+- [ ] mientras abre la app, la página dice "Abriendo la inscripción…" con una ruedita
+- [ ] la página de ingreso avisa a la página que la muestra que ya abrió
+- [ ] cuando la app avisa que abrió, "Abriendo la inscripción…" se quita
+- [ ] si en 15 segundos la app no abrió, la página sugiere la ventana de incógnito y ofrece
+      el WhatsApp
+- [ ] si la app abre después de los 15 segundos, el aviso se quita
+- [ ] la app se puede mostrar dentro del sitio de la landing; el panel de pagos, no
+- [ ] los botones "Inscríbete" llevan a `/inscripcion`
+- [ ] los correos a Pagos dicen cómo abrir el panel si no abre
+- [ ] "Sin acceso" dice qué cuenta usar y cómo
+
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y
   `src/confirmar-datos/`, pasó a `src/hojas/`.
