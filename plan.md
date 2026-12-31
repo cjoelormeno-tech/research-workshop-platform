@@ -2180,7 +2180,7 @@ convocatoria del egresado igual que H12 antes de la revisión. Si la fila del pi
 una fecha mal escrita y ya estuviera la de la siguiente convocatoria, llevarían las fechas
 de la siguiente. Arreglarlo con su prueba antes de cargar la segunda convocatoria (E5).
 
-#### H13 Avisar a Ventas cuando alguien abandona (historia actual; lista antes de fin de diciembre)
+#### H13 Avisar a Ventas cuando alguien abandona (historia terminada: PR #34 y #35)
 
 Como asesor de Ventas, quiero saber quién dejó su inscripción a medias, para escribirle por
 WhatsApp y ayudarlo.
@@ -2335,22 +2335,41 @@ Antes de publicar (no entra en esta historia):
   también el activador, y con unas 20 filas cuánto demora: mientras anota y envía, quien
   entra a la app espera hasta 10 segundos.
 
-#### H14 Recordatorios T2.2 y T2.3 (listos antes del 02/02/2027)
+#### H14 Recordatorios T2.2 y T2.3 (historia actual; listos antes del 02/02/2027)
 
 Como egresado que aún no paga, quiero recordatorios cerca del cierre, para no perder mi
 cupo.
 
-Criterios de aceptación:
+Criterios de aceptación (Joel aprobó los textos el 19/12, P35: borradores B7 y B8):
 - T2.2 sale la mañana del martes 02/02/2027 y T2.3 la mañana del miércoles 03/02/2027.
 - Los reciben quienes tienen recibo y no tienen un comprobante válido ni en revisión.
 - Cada uno sale una sola vez por egresado.
 
+Decisiones técnicas (en lenguaje llano, 31/12):
+- Salen con el mismo activador de H12, `enviarRecordatorios`: no hay que crear otro, ni otra
+  pestaña. Valen sus mismas reglas: de 8 a. m. a 12 m., se anota antes de enviar, un candado
+  por correo y, si uno falla, los demás salen y la ejecución termina con error.
+- "La víspera" y "el último día" se cuentan con el cierre de BD_Calendario de la convocatoria
+  en que se preinscribió cada egresado, no con fechas fijas.
+- A diferencia de T2.1, también los recibe quien subió una captura que Pagos marcó "no
+  válida": el plazo se le acaba igual.
+- Haber recibido un recordatorio no quita los siguientes: cada uno se anota con su nombre.
+- No esperan los 3 días de T2.1: los recibe también quien tuvo su recibo el día anterior.
+- T2.2 no se reintenta a la mañana siguiente, porque dice "mañana": ese día sale T2.3.
+
 Pruebas:
-- [ ] envía T2.2 el 02/02/2027 a quien tiene recibo y no tiene comprobante válido ni en revisión
-- [ ] envía T2.3 la mañana del 03/02/2027 a las mismas personas
+- [ ] la víspera del cierre envía T2.2 (borrador B7) a quien tiene recibo y no subió
+      comprobante, aunque lo haya recibido el día anterior, y lo anota como T2.2
+- [ ] también a quien ya recibió T2.1
+- [ ] también a quien Pagos le marcó "no válida" su última captura; no a quien subió otra que
+      sigue en revisión ni al inscrito
+- [ ] el día del cierre envía T2.3 (borrador B8) a las mismas personas, aunque hayan recibido
+      T2.2
 - [ ] no envía T2.2 ni T2.3 otros días
-- [ ] no envía a inscritos ni a quien tiene un comprobante en revisión
-- [ ] cada recordatorio sale una sola vez por egresado
+- [ ] cada recordatorio sale una sola vez por egresado, aunque alguien llame a la función
+      varias veces
+- [ ] si el egresado sube su comprobante mientras salen los demás, ya no recibe el suyo
+      (candado)
 
 #### H15 Cerrar la convocatoria: sin comprobante, validado o anulado (lista antes del 04/02/2027)
 
