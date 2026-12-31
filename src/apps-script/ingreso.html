@@ -536,6 +536,7 @@
         seccionDeDatos.hidden = true
         seccionDeDeclaracion.hidden = true
         seccionDeDocumentos.hidden = true
+        seccionDelRecibo.hidden = true
         seccionDePreinscripcion.hidden = true
         seccionDelComprobante.hidden = true
         botonTerminar.hidden = true
@@ -808,10 +809,12 @@
         })
       })
 
-      // Ya preinscrito: los documentos dejan de verse y queda el mensaje del servidor. No le
-      // queda nada por hacer en esta visita: recién ahora puede terminar (Joel, 24/12).
+      // Ya preinscrito: los documentos y el recibo dejan de verse y queda el mensaje del
+      // servidor. No le queda nada por hacer en esta visita: recién ahora puede terminar
+      // (Joel, 24/12).
       function mostrarPreinscripcionConfirmada(mensajeDelServidor) {
         seccionDeDocumentos.hidden = true
+        seccionDelRecibo.hidden = true
         mensajeDePreinscripcion.textContent = mensajeDelServidor
         seccionDePreinscripcion.hidden = false
         botonTerminar.hidden = false

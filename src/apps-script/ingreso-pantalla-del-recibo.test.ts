@@ -8,7 +8,13 @@ import type { JSDOM } from 'jsdom'
 import { elegirArchivo, esperarHasta } from '../test/archivos-en-la-pagina.ts'
 import {
   abrirPaginaConServidor,
+  BIENVENIDA,
+  CONFIRMACION_CON_DJ,
+  DECLARACION_ACEPTADA,
   llegarALosDocumentos,
+  pedirElRecibo,
+  PREINSCRIPCION_CONFIRMADA,
+  servidorEnMemoria,
   servidorHastaLosDocumentos,
   textoDe,
 } from '../test/pagina-de-ingreso.ts'
@@ -120,7 +126,7 @@ test('un archivo que el servidor no aceptó no cuenta como subido', async () => 
 })
 
 // Como en la página: llega a los documentos, sube los dos y pulsa "Continuar".
-async function llegarAlRecibo(dom: JSDOM, servidor: ReturnType<typeof servidorQueAceptaLosArchivos>) {
+async function llegarAlRecibo(dom: JSDOM, servidor: { llamadas: () => number }) {
   llegarALosDocumentos(dom)
   await subir(dom, 'identidad', servidor.llamadas)
   await subir(dom, 'firma', servidor.llamadas)
@@ -174,4 +180,42 @@ test('el enlace "Cambiar mi documento o mi firma" vuelve a los documentos', asyn
   continuar(dom)
   assert.equal(seVe(dom, 'pedir-recibo'), true, 'lo subido sigue contando')
   dom.window.close()
+})
+
+test('al confirmar la preinscripción, o si la sesión vence, la pantalla del recibo se oculta', async () => {
+  const respuestas = [
+    PREINSCRIPCION_CONFIRMADA,
+    {
+      confirmado: false,
+      sesionVencida: true,
+      mensaje: 'Tu sesión venció. Vuelve a ingresar con tu documento y tu fecha de nacimiento.',
+    },
+  ]
+  const paginas = await Promise.all(
+    respuestas.map(async (respuesta) => {
+      let llamadas = 0
+      const dom = abrirPaginaConServidor(
+        servidorEnMemoria({
+          ingresarALaApp: () => BIENVENIDA,
+          confirmarDatos: () => CONFIRMACION_CON_DJ,
+          aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+          subirDocumento: () => {
+            llamadas += 1
+            return { subido: true, mensaje: 'Recibido.' }
+          },
+          confirmarPreinscripcion: () => respuesta,
+        }),
+      )
+      await llegarAlRecibo(dom, { llamadas: () => llamadas })
+      pedirElRecibo(dom)
+      return dom
+    }),
+  )
+  const [confirmada, vencida] = paginas as [JSDOM, JSDOM]
+
+  assert.equal(seVe(confirmada, 'pedir-recibo'), false)
+  assert.equal(seVe(confirmada, 'preinscripcion-confirmada'), true)
+  assert.equal(seVe(vencida, 'pedir-recibo'), false)
+  assert.equal(seVe(vencida, 'formulario-de-ingreso'), true)
+  for (const dom of paginas) dom.window.close()
 })
