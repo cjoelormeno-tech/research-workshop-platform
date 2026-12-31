@@ -3014,8 +3014,8 @@ La pantalla del recibo:
 
 El icono de alerta:
 - [x] el aviso de "Continuar" sin documentos lleva el icono de alerta
-- [ ] la confirmación de un archivo subido no lleva el icono
-- [ ] el aviso de un paso que no avanzó lleva el icono, y se quita cuando el paso avanza
+- [x] la confirmación de un archivo subido no lleva el icono (va en la prueba siguiente)
+- [x] el aviso de un paso que no avanzó lleva el icono, y se quita cuando el paso avanza
 - [ ] los avisos que da la página sin ir al servidor (archivo sin elegir, archivo pesado, sin
       conexión) llevan el icono
 - [ ] un ingreso no reconocido lleva el icono; uno correcto, no

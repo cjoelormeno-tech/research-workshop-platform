@@ -568,7 +568,7 @@
         ocultarLosPasos()
         borrarLoDelEgresado()
         formulario.hidden = false
-        mostrarMensaje(mensaje, mensajeDelServidor)
+        mostrarMensaje(mensaje, mensajeDelServidor, true)
       }
 
       // En una computadora compartida, quien llegue después no ve nada del egresado: ni sus
@@ -653,6 +653,17 @@
           })
       })
 
+      // H22: en la respuesta de cada función del servidor, la clave que dice si el paso avanzó.
+      // Si no avanzó, su mensaje lleva el icono de alerta.
+      const CLAVE_DE_EXITO = {
+        confirmarDatos: 'confirmado',
+        aceptarDeclaracion: 'aceptado',
+        subirDocumento: 'subido',
+        descargarDeclaracion: 'descargado',
+        confirmarPreinscripcion: 'confirmado',
+        subirComprobanteDePago: 'subido',
+      }
+
       // Los pasos que siguen al ingreso (H4 en adelante) se envían igual: uno a la vez,
       // con la respuesta como texto y, si la sesión venció, de vuelta al ingreso.
       function enviarPaso(botonDelPaso, mensajeDelPaso, funcionDelServidor, datos, alResponder) {
@@ -668,7 +679,8 @@
               volverAlIngreso(respuesta.mensaje)
               return
             }
-            mostrarMensaje(mensajeDelPaso, respuesta.mensaje)
+            const avanzo = Boolean(respuesta[CLAVE_DE_EXITO[funcionDelServidor]])
+            mostrarMensaje(mensajeDelPaso, respuesta.mensaje, !avanzo)
             alResponder(respuesta)
           })
           .withFailureHandler(() => {

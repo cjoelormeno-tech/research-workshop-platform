@@ -5,11 +5,41 @@ import { test } from 'node:test'
 
 import type { JSDOM } from 'jsdom'
 
+import { elegirArchivo, esperarHasta } from '../test/archivos-en-la-pagina.ts'
 import {
   abrirPaginaConServidor,
+  aceptar,
+  BIENVENIDA,
+  confirmar,
+  CONFIRMACION_CON_DJ,
+  DECLARACION_ACEPTADA,
+  ingresar,
   llegarALosDocumentos,
+  pedirElRecibo,
+  servidorEnMemoria,
   servidorHastaLosDocumentos,
+  textoDe,
 } from '../test/pagina-de-ingreso.ts'
+import type { Responder } from '../test/pagina-de-ingreso.ts'
+
+const PNG_FICTICIO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('firma ficticia')]
+
+// Un servidor en el que el egresado llega a cada paso; funciones reemplaza las que se prueban.
+function servidorConLosPasos(funciones: Record<string, Responder>) {
+  return servidorEnMemoria({
+    ingresarALaApp: () => BIENVENIDA,
+    confirmarDatos: () => CONFIRMACION_CON_DJ,
+    aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+    ...funciones,
+  })
+}
+
+// Elige una imagen en ese selector, envía su formulario y espera a que aparezca la respuesta.
+async function subirImagen(dom: JSDOM, selector: string, formulario: string, mensaje: string) {
+  elegirArchivo(dom, selector, PNG_FICTICIO, 'imagen.png', 'image/png')
+  dom.window.document.querySelector<HTMLFormElement>(`#${formulario}`)!.requestSubmit()
+  await esperarHasta(() => !(textoDe(dom, mensaje) ?? '').startsWith('Subiendo'))
+}
 
 function tieneIcono(dom: JSDOM, id: string): boolean | undefined {
   return dom.window.document.querySelector(`#${id}`)?.classList.contains('alerta')
@@ -34,5 +64,129 @@ test('el aviso de "Continuar" sin documentos lleva el icono de alerta', () => {
   assert.match(icono?.style.backgroundImage ?? '', /^url\("data:image\/svg\+xml,.*%23bc1714/)
   assert.equal(icono?.style.width, '1.5rem')
   assert.equal(icono?.style.height, '1.5rem')
+  dom.window.close()
+})
+
+test('el aviso de un paso que no avanzó lleva el icono, y se quita cuando el paso avanza', async () => {
+  const NO_AVANZA = 'Aviso ficticio de que algo falta.'
+  const casos: { mensaje: string; abrir: () => Promise<JSDOM> }[] = [
+    {
+      mensaje: 'mensaje-de-datos',
+      abrir: async () => {
+        const dom = abrirPaginaConServidor(
+          servidorConLosPasos({ confirmarDatos: () => ({ confirmado: false, mensaje: NO_AVANZA }) }),
+        )
+        ingresar(dom, '00000000', '15/03/1990')
+        confirmar(dom)
+        return dom
+      },
+    },
+    {
+      mensaje: 'mensaje-de-declaracion',
+      abrir: async () => {
+        const dom = abrirPaginaConServidor(
+          servidorConLosPasos({ aceptarDeclaracion: () => ({ aceptado: false, mensaje: NO_AVANZA }) }),
+        )
+        ingresar(dom, '00000000', '15/03/1990')
+        confirmar(dom)
+        aceptar(dom, false)
+        return dom
+      },
+    },
+    {
+      mensaje: 'mensaje-de-firma',
+      abrir: async () => {
+        const dom = abrirPaginaConServidor(
+          servidorConLosPasos({ subirDocumento: () => ({ subido: false, mensaje: NO_AVANZA }) }),
+        )
+        llegarALosDocumentos(dom)
+        await subirImagen(dom, 'archivo-de-firma', 'formulario-de-firma', 'mensaje-de-firma')
+        return dom
+      },
+    },
+    {
+      mensaje: 'mensaje-de-descarga',
+      abrir: async () => {
+        const dom = abrirPaginaConServidor(
+          servidorConLosPasos({ descargarDeclaracion: () => ({ descargado: false, mensaje: NO_AVANZA }) }),
+        )
+        llegarALosDocumentos(dom)
+        dom.window.document.querySelector<HTMLFormElement>('#formulario-de-descarga')!.requestSubmit()
+        return dom
+      },
+    },
+    {
+      mensaje: 'mensaje-de-recibo',
+      abrir: async () => {
+        const dom = abrirPaginaConServidor(
+          servidorConLosPasos({
+            confirmarPreinscripcion: () => ({ confirmado: false, mensaje: NO_AVANZA }),
+          }),
+        )
+        llegarALosDocumentos(dom)
+        pedirElRecibo(dom)
+        return dom
+      },
+    },
+    {
+      mensaje: 'mensaje-de-comprobante-de-pago',
+      abrir: async () => {
+        const dom = abrirPaginaConServidor(
+          servidorConLosPasos({
+            ingresarALaApp: () => ({ ...BIENVENIDA, preinscrito: true, puedeSubirComprobanteDePago: true }),
+            subirComprobanteDePago: () => ({ subido: false, mensaje: NO_AVANZA }),
+          }),
+        )
+        ingresar(dom, '00000000', '15/03/1990')
+        await subirImagen(
+          dom,
+          'archivo-de-comprobante-de-pago',
+          'formulario-de-comprobante-de-pago',
+          'mensaje-de-comprobante-de-pago',
+        )
+        return dom
+      },
+    },
+    {
+      // La sesión venció: vuelve al ingreso con el aviso.
+      mensaje: 'mensaje',
+      abrir: async () => {
+        const dom = abrirPaginaConServidor(
+          servidorConLosPasos({
+            confirmarDatos: () => ({ confirmado: false, sesionVencida: true, mensaje: NO_AVANZA }),
+          }),
+        )
+        ingresar(dom, '00000000', '15/03/1990')
+        confirmar(dom)
+        return dom
+      },
+    },
+  ]
+
+  for (const { mensaje, abrir } of casos) {
+    const dom = await abrir()
+    assert.equal(textoDe(dom, mensaje), NO_AVANZA, mensaje)
+    assert.equal(tieneIcono(dom, mensaje), true, mensaje)
+    dom.window.close()
+  }
+
+  // La confirmación de un archivo subido no lleva el icono, aunque el intento anterior no
+  // avanzara.
+  let intentos = 0
+  const dom = abrirPaginaConServidor(
+    servidorConLosPasos({
+      subirDocumento: () => {
+        intentos += 1
+        return intentos === 1
+          ? { subido: false, mensaje: NO_AVANZA }
+          : { subido: true, mensaje: 'Recibimos tu firma.' }
+      },
+    }),
+  )
+  llegarALosDocumentos(dom)
+  await subirImagen(dom, 'archivo-de-firma', 'formulario-de-firma', 'mensaje-de-firma')
+  await subirImagen(dom, 'archivo-de-firma', 'formulario-de-firma', 'mensaje-de-firma')
+  assert.equal(textoDe(dom, 'mensaje-de-firma'), 'Recibimos tu firma.')
+  assert.equal(tieneIcono(dom, 'mensaje-de-firma'), false)
   dom.window.close()
 })
