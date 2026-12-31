@@ -440,6 +440,8 @@
       const seccionDeDatos = document.getElementById('confirmar-datos')
       const formularioDeDatos = document.getElementById('formulario-de-datos')
       const botonDeDatos = formularioDeDatos.querySelector('button')
+      const campoDelCorreo = formularioDeDatos.elements.correoPersonal
+      const bloqueDelCorreoRepetido = document.getElementById('repetir-correo')
       const mensajeDeDatos = document.getElementById('mensaje-de-datos')
       const SIN_REGISTRAR = 'ninguno; escríbelo para continuar'
       const enlaceDeContacto = document.getElementById('cambiar-contacto')
@@ -524,8 +526,6 @@
       }
 
       // Solo quien escribe un correo nuevo lo repite (Hick: nada de más para quien no lo cambia).
-      const campoDelCorreo = formularioDeDatos.elements.correoPersonal
-      const bloqueDelCorreoRepetido = document.getElementById('repetir-correo')
       campoDelCorreo.addEventListener('input', () => {
         bloqueDelCorreoRepetido.hidden = campoDelCorreo.value.trim() === ''
       })
