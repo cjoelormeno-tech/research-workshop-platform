@@ -4,6 +4,7 @@
 import { JSDOM } from 'jsdom'
 
 import { paginaDeIngreso } from '../empaquetado/empaquetar.ts'
+import { elegirArchivo, esperarHasta } from './archivos-en-la-pagina.ts'
 
 // La página tal como se sube a Apps Script, con el texto del Anexo 3 en la DJ.
 const PAGINA_DE_INGRESO = await paginaDeIngreso()
@@ -168,6 +169,51 @@ export function llegarALosDocumentos(dom: JSDOM): void {
   ingresar(dom, '00000000', '15/03/1990')
   confirmar(dom)
   aceptar(dom, true)
+}
+
+// Archivos ficticios, con los primeros bytes de cada formato.
+export const PDF_FICTICIO = [...Buffer.from('%PDF-1.7\ndocumento de identidad ficticio')]
+export const PNG_FICTICIO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('firma ficticia')]
+
+// H22: lo que hace falta para llegar a la pantalla "Pide tu recibo de pago".
+export function continuarAlRecibo(dom: JSDOM): void {
+  dom.window.document.querySelector<HTMLButtonElement>('#continuar-al-recibo')!.click()
+}
+
+// Elige el archivo, pulsa su botón "Subir" y espera la respuesta del servidor.
+export async function subirEnLaPagina(
+  dom: JSDOM,
+  cual: 'identidad' | 'firma',
+  llamadas: () => number,
+): Promise<void> {
+  const antes = llamadas()
+  if (cual === 'identidad') {
+    elegirArchivo(dom, 'archivo-de-identidad', PDF_FICTICIO, 'dni.pdf', 'application/pdf')
+  } else {
+    elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+  }
+  dom.window.document.querySelector<HTMLFormElement>(`#formulario-de-${cual}`)!.requestSubmit()
+  await esperarHasta(() => llamadas() === antes + 1)
+}
+
+// Un servidor que acepta cada archivo y cuenta cuántos recibió.
+export function servidorQueAceptaLosArchivos(
+  respuesta: Responder = () => ({ subido: true, mensaje: 'Recibido.' }),
+) {
+  let llamadas = 0
+  const run = servidorHastaLosDocumentos((datos) => {
+    llamadas += 1
+    return respuesta(datos)
+  })
+  return { run, llamadas: () => llamadas }
+}
+
+// Como en la página: llega a los documentos, sube los dos y pulsa "Continuar".
+export async function llegarAlRecibo(dom: JSDOM, servidor: { llamadas: () => number }): Promise<void> {
+  llegarALosDocumentos(dom)
+  await subirEnLaPagina(dom, 'identidad', servidor.llamadas)
+  await subirEnLaPagina(dom, 'firma', servidor.llamadas)
+  continuarAlRecibo(dom)
 }
 
 // H8: lo que responde confirmarPreinscripcion cuando confirma.

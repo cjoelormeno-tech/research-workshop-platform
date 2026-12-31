@@ -270,6 +270,68 @@ test('el correo T1 termina con el botón de WhatsApp, "Atentamente," y el logo d
   )
 })
 
+// H22 (Joel, 31/12): así el egresado tiene su DJ aunque haya olvidado descargarla.
+test('al confirmar, el correo T1 lleva la DJ en PDF como declaracion-jurada.pdf, sin el documento de identidad, y lo dice', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+
+  await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  const correo = correoT1(google)
+  const adjuntos = correo.attachments ?? []
+  assert.deepEqual(
+    Array.from(adjuntos, (adjunto) => adjunto.getName()),
+    ['declaracion-jurada.pdf'],
+  )
+  const bytes = adjuntos[0]?.getBytes() ?? []
+  assert.match(htmlDelPdf(bytes), /Yo, Egresada de Prueba Ficticia Inventada/)
+  // Solo la DJ: la imagen del documento de identidad se queda en la carpeta privada.
+  assert.equal((await hojasDe(sinSigno(bytes))).length, 1)
+  assert.ok(
+    correo.body.includes('Te adjuntamos en PDF la declaración jurada que aceptaste en la app.'),
+    correo.body,
+  )
+})
+
+test('si la firma no se subió en esta sesión, el correo T1 sale sin la DJ y sin la oración que la anuncia', async () => {
+  // Pregunta 34: quien entra con el documento y la fecha de nacimiento de otro, y cambia el
+  // correo, no recibe en T1 la DJ con la firma de esa persona.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  completarLosPasos(contexto)
+  const { sesion } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  contexto.confirmarDatos({ sesion, ...SIN_CAMBIOS, correoPersonal: 'otra-persona@example.com' })
+  contexto.aceptarDeclaracion({ sesion, acepto: true })
+
+  const respuesta = await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { confirmado: boolean }).confirmado, true)
+  const correo = google.correosEnviados.find((enviado) => enviado.to === 'otra-persona@example.com')
+  assert.ok(correo, 'No se envió el correo T1.')
+  assert.equal(correo.attachments, undefined)
+  assert.ok(!correo.body.includes('Te adjuntamos en PDF'), correo.body)
+})
+
+test('si la firma vigente no es la que se subió en esta sesión, el correo T1 sale sin la DJ', async () => {
+  // Revisión de seguridad (31/12): alguien entra con el documento y la fecha de nacimiento de
+  // otro, cambia el correo y sube cualquier imagen como firma; después, en su propia sesión,
+  // el titular sube su firma real. Quien confirma primero no recibe la firma real.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion: otra } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  contexto.confirmarDatos({ sesion: otra, ...SIN_CAMBIOS, correoPersonal: 'otra-persona@example.com' })
+  contexto.aceptarDeclaracion({ sesion: otra, acepto: true })
+  subirLaFirma(contexto, otra)
+  completarLosPasos(contexto)
+
+  await contexto.confirmarPreinscripcion({ sesion: otra, comprobante: 'boleta' })
+
+  const correo = google.correosEnviados.find((enviado) => enviado.to === 'otra-persona@example.com')
+  assert.ok(correo, 'No se envió el correo T1.')
+  assert.equal(correo.attachments, undefined)
+})
+
 test('sin la propiedad ID_LOGO_CORREO, el correo T1 sale sin logo y lo registra', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
@@ -697,6 +759,34 @@ test('ante un error inesperado, confirmarPreinscripcion registra el contexto sin
   ])
   assert.deepEqual(google.filasDePreinscripciones, [TITULOS_DE_PREINSCRIPCIONES])
   assert.deepEqual(google.correosEnviados, [])
+})
+
+test('si no se puede preparar la DJ que va en T1, confirma y envía los correos, T1 sin la DJ, y lo registra', async () => {
+  // Revisión de seguridad de H22 (31/12): como con cualquier correo, una falla no deja la
+  // preinscripción anotada sin aviso a Pagos ni T1.
+  const google = googleEnMemoria()
+  const newBlob = google.globales.Utilities.newBlob
+  const utilidades = {
+    ...google.globales.Utilities,
+    newBlob: (bytes: number[], tipo: string, nombre: string) => {
+      if (nombre === 'declaracion-jurada.pdf') throw new Error('Falla ficticia al armar el adjunto.')
+      return newBlob(bytes, tipo, nombre)
+    },
+  }
+  const contexto = await cargarPaquete({ ...google.globales, Utilities: utilidades })
+  const sesion = completarLosPasos(contexto)
+
+  const respuesta = await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { confirmado: boolean }).confirmado, true)
+  assert.equal(google.filasDePreinscripciones.length, 2)
+  const t1 = correoT1(google)
+  assert.equal(t1.attachments, undefined)
+  assert.ok(!t1.body.includes('Te adjuntamos en PDF'), t1.body)
+  assert.equal(google.correosEnviados.length, 2, 'T1 y el aviso a Pagos')
+  assert.deepEqual(google.errores, [
+    'No se pudo preparar la DJ para el correo T1; sale sin ella. Error: Falla ficticia al armar el adjunto.',
+  ])
 })
 
 test('si falla el envío de un correo, la preinscripción queda confirmada y el error se registra sin datos personales', async () => {

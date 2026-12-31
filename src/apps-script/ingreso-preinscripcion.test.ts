@@ -19,7 +19,7 @@ import {
   textoDe,
 } from '../test/pagina-de-ingreso.ts'
 
-test('en el paso de documentos, la página ofrece boleta o factura y el botón "Documentación lista, emitir recibo"', () => {
+test('en la pantalla del recibo, la página ofrece boleta o factura y el botón "Documentación lista, emitir recibo"', () => {
   const recibidos: unknown[] = []
   const dom = abrirPaginaConServidor(
     servidorHastaElRecibo((datos) => {
@@ -44,7 +44,8 @@ test('en el paso de documentos, la página ofrece boleta o factura y el botón "
     formulario?.querySelector('button')?.textContent,
     'Documentación lista, emitir recibo',
   )
-  assert.equal(formulario?.closest<HTMLElement>('section')?.hidden, false)
+  // H22: en la pantalla que sigue a los documentos.
+  assert.equal(formulario?.closest('section')?.id, 'pedir-recibo')
   assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
     { sesion: 'sesion-ficticia-1', comprobante: 'boleta' },
   ])
@@ -168,7 +169,10 @@ test('al volver a entrar ya preinscrito, la página muestra el estado y solo el 
     seccionOculta: seccion?.hidden,
     enlaceOculto: enlace?.hidden,
   }
-  confirmar(dom, { 'correo-personal': 'correo-nuevo@example.com' })
+  confirmar(dom, {
+    'correo-personal': 'correo-nuevo@example.com',
+    'correo-personal-repetido': 'correo-nuevo@example.com',
+  })
 
   assert.equal(antesDeIngresar, true)
   assert.deepEqual(alEntrar, {

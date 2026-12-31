@@ -171,6 +171,23 @@
         border-left: 4px solid #bc1714;
         border-radius: 0.5rem;
       }
+      /* H22: los avisos de que algo falta o falló llevan un icono de alerta al costado (Joel,
+         31/12), para que se distingan del resto del texto. Un triángulo con signo de
+         exclamación en el rojo de la marca. Es decorativo: el texto ya dice qué falta. */
+      [aria-live].alerta:not(:empty) {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+      }
+      [aria-live].alerta:not(:empty)::before {
+        content: '';
+        flex: none;
+        width: 1.5rem;
+        height: 1.5rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23bc1714' d='M10.3 3.4 1.6 18.5A2 2 0 0 0 3.3 21.5h17.4a2 2 0 0 0 1.7-3L13.7 3.4a2 2 0 0 0-3.4 0z'/%3E%3Cpath fill='%23fff' d='M11 8.5h2v6h-2zm0 8h2v2h-2z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-size: contain;
+      }
       #whatsapp {
         display: block;
         margin-top: 2rem;
@@ -250,6 +267,19 @@
             inputmode="email"
             autocomplete="email"
           />
+          <!-- H22, pregunta 56 (Joel, 31/12): el correo nuevo se escribe dos veces, porque se ve en
+               parte oculto y un error de tipeo mandaría la DJ, el recibo y los accesos a otro. -->
+          <div id="repetir-correo" hidden>
+            <label for="correo-personal-repetido">Vuelve a escribir tu correo nuevo</label>
+            <input
+              id="correo-personal-repetido"
+              name="correoPersonalRepetido"
+              type="text"
+              maxlength="100"
+              inputmode="email"
+              autocomplete="off"
+            />
+          </div>
           <label for="celular">Celular (registrado: <span id="celular-registrado"></span>)</label>
           <input
             id="celular"
@@ -314,6 +344,18 @@
           <button type="submit">Subir firma</button>
         </form>
         <p id="mensaje-de-firma" aria-live="polite"></p>
+        <!-- H22: con los dos archivos subidos, el egresado sigue a pedir su recibo en otra
+             pantalla (Joel, 31/12: menos botones en cada una, ley de Hick). -->
+        <button id="continuar-al-recibo" class="principal" type="button">Continuar</button>
+        <p id="mensaje-de-documentos" aria-live="polite"></p>
+      </section>
+      <section id="pedir-recibo" hidden>
+        <h2>Pide tu recibo de pago</h2>
+        <!-- H22: antes de pedir el recibo, todavía puede reemplazar un archivo (Nielsen 3). Es
+             algo secundario: un enlace pequeño arriba, como "¿Cambió tu correo...?". -->
+        <button id="cambiar-documentos" class="enlace" type="button">
+          Cambiar mi documento o mi firma
+        </button>
         <!-- H7: con los dos archivos subidos, el egresado descarga su DJ en PDF con su firma. -->
         <form id="formulario-de-descarga">
           <button type="submit">Descargar mi declaración jurada</button>
@@ -321,7 +363,6 @@
         <p id="mensaje-de-descarga" aria-live="polite"></p>
         <!-- H8: con los dos archivos subidos, el egresado elige su comprobante (Joel, 19/12,
              P11) y pide su recibo. -->
-        <h3>Pide tu recibo de pago</h3>
         <form id="formulario-de-recibo">
           <fieldset>
             <legend>¿Qué comprobante necesitas?</legend>
@@ -399,6 +440,8 @@
       const seccionDeDatos = document.getElementById('confirmar-datos')
       const formularioDeDatos = document.getElementById('formulario-de-datos')
       const botonDeDatos = formularioDeDatos.querySelector('button')
+      const campoDelCorreo = formularioDeDatos.elements.correoPersonal
+      const bloqueDelCorreoRepetido = document.getElementById('repetir-correo')
       const mensajeDeDatos = document.getElementById('mensaje-de-datos')
       const SIN_REGISTRAR = 'ninguno; escríbelo para continuar'
       const enlaceDeContacto = document.getElementById('cambiar-contacto')
@@ -411,6 +454,9 @@
       const mensajeDeIdentidad = document.getElementById('mensaje-de-identidad')
       const formularioDeFirma = document.getElementById('formulario-de-firma')
       const mensajeDeFirma = document.getElementById('mensaje-de-firma')
+      const botonContinuar = document.getElementById('continuar-al-recibo')
+      const mensajeDeDocumentos = document.getElementById('mensaje-de-documentos')
+      const seccionDelRecibo = document.getElementById('pedir-recibo')
       const formularioDeDescarga = document.getElementById('formulario-de-descarga')
       const mensajeDeDescarga = document.getElementById('mensaje-de-descarga')
       // Como en src/subir-documentos/revisar-archivo.ts: 10 MB son 10 × 1024 × 1024 bytes.
@@ -433,6 +479,14 @@
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
+      // H22: los documentos que el servidor confirmó como subidos en esta visita.
+      const subidosEnEstaVisita = new Set()
+      const MENSAJE_CORREOS_DISTINTOS =
+        'Los dos correos que escribiste no coinciden. Revísalos y vuelve a intentarlo.'
+      const NOMBRES_DE_LOS_DOCUMENTOS = {
+        documentoDeIdentidad: 'tu documento de identidad',
+        firma: 'tu firma',
+      }
 
       // Quien puede inscribirse recibe sus datos: el correo y el celular ya vienen ocultos.
       // Ya preinscrito, solo puede cambiar su correo y su celular (Joel, 19/12, P6).
@@ -444,7 +498,8 @@
           : 'Confirma tus datos'
         // Sin restos de quien usó la página antes: su correo, su celular o su mensaje.
         formularioDeDatos.reset()
-        mensajeDeDatos.textContent = ''
+        bloqueDelCorreoRepetido.hidden = true
+        mostrarMensaje(mensajeDeDatos, '')
         formularioDeDatos.elements.nombres.value = datos.nombres
         formularioDeDatos.elements.apellidoPaterno.value = datos.apellidoPaterno
         formularioDeDatos.elements.apellidoMaterno.value = datos.apellidoMaterno
@@ -464,6 +519,17 @@
         botonTerminar.classList.toggle('principal', !quedaElComprobante)
       }
 
+      // Contra el error de tipeo: mayúsculas y espacios al inicio o al final no cuentan.
+      function correosCoinciden(correo, repetido) {
+        const normalizar = (texto) => texto.trim().toLowerCase()
+        return normalizar(correo) === normalizar(repetido)
+      }
+
+      // Solo quien escribe un correo nuevo lo repite (Hick: nada de más para quien no lo cambia).
+      campoDelCorreo.addEventListener('input', () => {
+        bloqueDelCorreoRepetido.hidden = campoDelCorreo.value.trim() === ''
+      })
+
       enlaceDeContacto.addEventListener('click', () => {
         enlaceDeContacto.hidden = true
         seccionDeDatos.hidden = false
@@ -478,7 +544,7 @@
         formularioDeDeclaracion.reset()
         formularioDeDeclaracion.hidden = false
         botonDeDeclaracion.disabled = false
-        mensajeDeDeclaracion.textContent = ''
+        mostrarMensaje(mensajeDeDeclaracion, '')
         document.getElementById('dj-nombre').textContent = declaracion.nombreCompleto
         document.getElementById('dj-documento').textContent = declaracion.documento
         document.getElementById('dj-maestria').textContent = declaracion.maestria
@@ -495,9 +561,12 @@
         // El valor vacío suelta el archivo elegido.
         formularioDeIdentidad.elements.archivo.value = ''
         formularioDeFirma.elements.archivo.value = ''
-        mensajeDeIdentidad.textContent = ''
-        mensajeDeFirma.textContent = ''
-        mensajeDeDescarga.textContent = ''
+        mostrarMensaje(mensajeDeIdentidad, '')
+        mostrarMensaje(mensajeDeFirma, '')
+        mostrarMensaje(mensajeDeDescarga, '')
+        mostrarMensaje(mensajeDeDocumentos, '')
+        // H22: lo que subió quien usó la página antes no le abre la pantalla del recibo.
+        subidosEnEstaVisita.clear()
         seccionDeDocumentos.hidden = false
       }
 
@@ -507,7 +576,7 @@
         // comprobante ya subido, que oculta el formulario.
         formularioDelComprobante.elements.archivo.value = ''
         formularioDelComprobante.hidden = false
-        mensajeDelComprobante.textContent = ''
+        mostrarMensaje(mensajeDelComprobante, '')
         seccionDelComprobante.hidden = !puedeSubirlo
       }
 
@@ -516,6 +585,7 @@
         seccionDeDatos.hidden = true
         seccionDeDeclaracion.hidden = true
         seccionDeDocumentos.hidden = true
+        seccionDelRecibo.hidden = true
         seccionDePreinscripcion.hidden = true
         seccionDelComprobante.hidden = true
         botonTerminar.hidden = true
@@ -527,7 +597,7 @@
         ocultarLosPasos()
         borrarLoDelEgresado()
         formulario.hidden = false
-        mensaje.textContent = mensajeDelServidor
+        mostrarMensaje(mensaje, mensajeDelServidor, true)
       }
 
       // En una computadora compartida, quien llegue después no ve nada del egresado: ni sus
@@ -558,6 +628,14 @@
         formulario.hidden = false
       })
 
+      // Todos los mensajes se escriben aquí, con textContent y nunca con innerHTML: se muestran
+      // tal cual, sin interpretar HTML. H22: los que dicen que falta algo o que algo falló
+      // llevan el icono de alerta.
+      function mostrarMensaje(elemento, texto, esAlerta = false) {
+        elemento.textContent = texto
+        elemento.classList.toggle('alerta', esAlerta)
+      }
+
       // H17: mientras se espera al servidor, un aviso animado encima de la página (Joel,
       // 24/12, punto 3).
       function mostrarProcesando(texto) {
@@ -574,13 +652,15 @@
         // Un segundo envío mientras se espera gastaría otro intento.
         if (boton.disabled) return
         boton.disabled = true
-        mensaje.textContent = REVISANDO_SUS_DATOS
+        mostrarMensaje(mensaje, REVISANDO_SUS_DATOS)
         mostrarProcesando(REVISANDO_SUS_DATOS)
         google.script.run
           .withSuccessHandler((resultado) => {
             ocultarProcesando()
-            // textContent, nunca innerHTML: el mensaje se muestra tal cual, sin interpretar HTML.
-            mensaje.textContent = resultado.mensaje
+            // Sin sesión, no entró: no lo reconoció o no puede inscribirse. Con la captura del
+            // pago no válida, le falta subir otra.
+            const esAlerta = !resultado.sesion || Boolean(resultado.capturaNoValida)
+            mostrarMensaje(mensaje, resultado.mensaje, esAlerta)
             boton.disabled = false
             if (resultado.sesion) {
               sesion = resultado.sesion
@@ -596,7 +676,7 @@
           })
           .withFailureHandler(() => {
             ocultarProcesando()
-            mensaje.textContent = MENSAJE_SIN_CONEXION
+            mostrarMensaje(mensaje, MENSAJE_SIN_CONEXION, true)
             boton.disabled = false
           })
           .ingresarALaApp({
@@ -604,6 +684,17 @@
             fechaNacimiento: formulario.elements.fechaNacimiento.value,
           })
       })
+
+      // H22: en la respuesta de cada función del servidor, la clave que dice si el paso avanzó.
+      // Si no avanzó, su mensaje lleva el icono de alerta.
+      const CLAVE_DE_EXITO = {
+        confirmarDatos: 'confirmado',
+        aceptarDeclaracion: 'aceptado',
+        subirDocumento: 'subido',
+        descargarDeclaracion: 'descargado',
+        confirmarPreinscripcion: 'confirmado',
+        subirComprobanteDePago: 'subido',
+      }
 
       // Los pasos que siguen al ingreso (H4 en adelante) se envían igual: uno a la vez,
       // con la respuesta como texto y, si la sesión venció, de vuelta al ingreso.
@@ -620,13 +711,13 @@
               volverAlIngreso(respuesta.mensaje)
               return
             }
-            // textContent, nunca innerHTML, como en el ingreso.
-            mensajeDelPaso.textContent = respuesta.mensaje
+            const avanzo = Boolean(respuesta[CLAVE_DE_EXITO[funcionDelServidor]])
+            mostrarMensaje(mensajeDelPaso, respuesta.mensaje, !avanzo)
             alResponder(respuesta)
           })
           .withFailureHandler(() => {
             ocultarProcesando()
-            mensajeDelPaso.textContent = MENSAJE_SIN_CONEXION
+            mostrarMensaje(mensajeDelPaso, MENSAJE_SIN_CONEXION, true)
             botonDelPaso.disabled = false
           })
         llamada[funcionDelServidor](datos)
@@ -635,6 +726,10 @@
       formularioDeDatos.addEventListener('submit', (evento) => {
         evento.preventDefault()
         const campos = formularioDeDatos.elements
+        if (!correosCoinciden(campos.correoPersonal.value, campos.correoPersonalRepetido.value)) {
+          mostrarMensaje(mensajeDeDatos, MENSAJE_CORREOS_DISTINTOS, true)
+          return
+        }
         const datos = {
           sesion,
           nombres: campos.nombres.value,
@@ -666,17 +761,17 @@
       function subirArchivo(formularioDelArchivo, mensajeDelArchivo, funcionDelServidor, datos, alSubir) {
         const archivo = formularioDelArchivo.elements.archivo.files[0]
         if (!archivo) {
-          mensajeDelArchivo.textContent = 'Elige un archivo antes de subirlo.'
+          mostrarMensaje(mensajeDelArchivo, 'Elige un archivo antes de subirlo.', true)
           return
         }
         // El servidor revisa lo mismo; aquí evita esperar a que suba un archivo que se va a
         // rechazar.
         if (archivo.size > BYTES_MAXIMOS_POR_ARCHIVO) {
-          mensajeDelArchivo.textContent = MENSAJE_ARCHIVO_PESADO
+          mostrarMensaje(mensajeDelArchivo, MENSAJE_ARCHIVO_PESADO, true)
           return
         }
         // Un archivo grande por datos móviles puede tardar.
-        mensajeDelArchivo.textContent = 'Subiendo tu archivo…'
+        mostrarMensaje(mensajeDelArchivo, 'Subiendo tu archivo…')
         const lector = new FileReader()
         lector.addEventListener('load', () => {
           // lector.result es "data:<tipo>;base64,<contenido>". Solo va el contenido: el
@@ -693,8 +788,11 @@
         })
         // Por ejemplo, un archivo de la nube que el celular no llegó a descargar.
         lector.addEventListener('error', () => {
-          mensajeDelArchivo.textContent =
-            'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.'
+          mostrarMensaje(
+            mensajeDelArchivo,
+            'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.',
+            true,
+          )
         })
         lector.readAsDataURL(archivo)
       }
@@ -703,12 +801,43 @@
         evento.preventDefault()
         // Se puede reemplazar: el formulario sigue a la vista.
         const datos = { cual: 'documentoDeIdentidad' }
-        subirArchivo(formularioDeIdentidad, mensajeDeIdentidad, 'subirDocumento', datos, () => {})
+        subirArchivo(formularioDeIdentidad, mensajeDeIdentidad, 'subirDocumento', datos, () =>
+          anotarSubido('documentoDeIdentidad'),
+        )
       })
 
       formularioDeFirma.addEventListener('submit', (evento) => {
         evento.preventDefault()
-        subirArchivo(formularioDeFirma, mensajeDeFirma, 'subirDocumento', { cual: 'firma' }, () => {})
+        subirArchivo(formularioDeFirma, mensajeDeFirma, 'subirDocumento', { cual: 'firma' }, () =>
+          anotarSubido('firma'),
+        )
+      })
+
+      // H22: lo que falta lo vuelve a decir "Continuar"; el aviso anterior ya no vale.
+      function anotarSubido(cual) {
+        subidosEnEstaVisita.add(cual)
+        mostrarMensaje(mensajeDeDocumentos, '')
+      }
+
+      // H22: elegir un archivo no es subirlo. Sin los dos subidos, dice cuáles faltan, como
+      // el servidor al pedir el recibo; con los dos, sigue a la pantalla del recibo.
+      botonContinuar.addEventListener('click', () => {
+        const faltan = Object.keys(NOMBRES_DE_LOS_DOCUMENTOS).filter(
+          (cual) => !subidosEnEstaVisita.has(cual),
+        )
+        if (faltan.length > 0) {
+          const nombres = faltan.map((cual) => NOMBRES_DE_LOS_DOCUMENTOS[cual]).join(' y ')
+          mostrarMensaje(mensajeDeDocumentos, `Antes de pedir tu recibo, sube ${nombres}.`, true)
+          return
+        }
+        mostrarMensaje(mensajeDeDocumentos, '')
+        seccionDeDocumentos.hidden = true
+        seccionDelRecibo.hidden = false
+      })
+
+      document.getElementById('cambiar-documentos').addEventListener('click', () => {
+        seccionDelRecibo.hidden = true
+        seccionDeDocumentos.hidden = false
       })
 
       // H10: la captura del pago, para que Pagos la valide. Mientras está en revisión no se
@@ -717,6 +846,9 @@
         evento.preventDefault()
         subirArchivo(formularioDelComprobante, mensajeDelComprobante, 'subirComprobanteDePago', {}, () => {
           formularioDelComprobante.hidden = true
+          // H22: lo que decía al entrar ("sube aquí la captura", o por qué no la validaron)
+          // ya no vale: su estado es el mensaje de la captura recibida.
+          mostrarMensaje(mensaje, '')
           resaltarTerminarSiEsLoUnico()
         })
       })
@@ -741,7 +873,7 @@
         evento.preventDefault()
         const boton = formularioDeDescarga.querySelector('button')
         // Armar el PDF toma unos segundos.
-        mensajeDeDescarga.textContent = 'Armando tu declaración jurada…'
+        mostrarMensaje(mensajeDeDescarga, 'Armando tu declaración jurada…')
         enviarPaso(boton, mensajeDeDescarga, 'descargarDeclaracion', { sesion }, (respuesta) => {
           if (respuesta.descargado) descargarPdf(respuesta.contenido)
         })
@@ -763,11 +895,13 @@
         })
       })
 
-      // Ya preinscrito: los documentos dejan de verse y queda el mensaje del servidor. No le
-      // queda nada por hacer en esta visita: recién ahora puede terminar (Joel, 24/12).
+      // Ya preinscrito: los documentos y el recibo dejan de verse y queda el mensaje del
+      // servidor. No le queda nada por hacer en esta visita: recién ahora puede terminar
+      // (Joel, 24/12).
       function mostrarPreinscripcionConfirmada(mensajeDelServidor) {
         seccionDeDocumentos.hidden = true
-        mensajeDePreinscripcion.textContent = mensajeDelServidor
+        seccionDelRecibo.hidden = true
+        mostrarMensaje(mensajeDePreinscripcion, mensajeDelServidor)
         seccionDePreinscripcion.hidden = false
         botonTerminar.hidden = false
         resaltarTerminarSiEsLoUnico()

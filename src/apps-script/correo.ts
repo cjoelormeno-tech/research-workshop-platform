@@ -25,9 +25,13 @@ export function enviarCorreo(correo: Correo, adjuntos: GoogleAppsScript.Base.Blo
 // Para los correos que no deben detener lo que ya quedó anotado (H8: la preinscripción;
 // H10: el comprobante): si uno no sale (por ejemplo, sin cuota), se registra y se sigue.
 // cual va al registro en lugar del correo, que tiene datos personales.
-export function enviarSinDetenerse(correo: Correo, cual: string): void {
+export function enviarSinDetenerse(
+  correo: Correo,
+  cual: string,
+  adjuntos: GoogleAppsScript.Base.Blob[] = [],
+): void {
   try {
-    enviarCorreo(correo)
+    enviarCorreo(correo, adjuntos)
   } catch (error) {
     console.error(`No se pudo enviar ${cual}.`, sinDirecciones(String(error)))
   }

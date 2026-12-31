@@ -484,6 +484,23 @@ test('al volver a entrar y subir otra vez la firma, descarga la DJ sin subir de 
   assert.ok(html.includes(`data:image/jpeg;base64,${enBase64(JPG_FICTICIO)}`))
 })
 
+test('si la firma vigente no es la que se subió en esta sesión, descargarDeclaracion pide subirla otra vez', async () => {
+  // Revisión de seguridad de H22 (31/12): quien sube cualquier imagen como firma en su sesión
+  // no se lleva la firma real que el titular subió después en la suya.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const otra = aceptarLaDeclaracion(contexto)
+  contexto.subirDocumento({ sesion: otra, cual: 'firma', contenido: enBase64(JPG_FICTICIO) })
+  subirLosDocumentos(contexto)
+
+  const resultado = await contexto.descargarDeclaracion({ sesion: otra })
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    descargado: false,
+    mensaje: 'Para proteger tu firma, súbela otra vez y luego descarga tu declaración jurada.',
+  })
+})
+
 test('descargarDeclaracion entrega a la página solo el PDF de la DJ, sin el documento de identidad', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)

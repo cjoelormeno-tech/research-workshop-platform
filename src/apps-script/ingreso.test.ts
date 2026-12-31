@@ -14,6 +14,8 @@ import {
   DECLARACION_ACEPTADA,
   ingresar,
   llegarALosDocumentos,
+  PDF_FICTICIO,
+  PNG_FICTICIO,
   servidorEnMemoria,
   servidorHastaLosDocumentos,
   servidorQueTarda,
@@ -57,7 +59,11 @@ test('la página envía a confirmarDatos el código de sesión y los datos del f
   )
   ingresar(dom, '00000000', '15/03/1990')
 
-  confirmar(dom, { 'apellido-materno': 'Corregida', 'correo-personal': 'nuevo@example.com' })
+  confirmar(dom, {
+    'apellido-materno': 'Corregida',
+    'correo-personal': 'nuevo@example.com',
+    'correo-personal-repetido': 'nuevo@example.com',
+  })
 
   assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
     {
@@ -158,7 +164,11 @@ test('al mostrar "Confirma tus datos", la página empieza con el correo, el celu
     servidorEnMemoria({ ingresarALaApp: () => BIENVENIDA, confirmarDatos: () => respuestas.shift() }),
   )
   ingresar(dom, '00000000', '15/03/1990')
-  confirmar(dom, { 'correo-personal': 'nuevo@example.com', celular: '900000001' })
+  confirmar(dom, {
+    'correo-personal': 'nuevo@example.com',
+    'correo-personal-repetido': 'nuevo@example.com',
+    celular: '900000001',
+  })
   confirmar(dom)
 
   ingresar(dom, '00000001', '16/03/1990')
@@ -480,10 +490,6 @@ test('cada selector de archivos ofrece solo los formatos permitidos', () => {
   dom.window.close()
 })
 
-// Archivos ficticios, con los primeros bytes de cada formato.
-const PDF_FICTICIO = [...Buffer.from('%PDF-1.7\ndocumento de identidad ficticio')]
-const PNG_FICTICIO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('firma ficticia')]
-
 function subir(dom: JSDOM, formulario: 'identidad' | 'firma'): void {
   dom.window.document.querySelector<HTMLFormElement>(`#formulario-de-${formulario}`)!.requestSubmit()
 }
@@ -759,13 +765,13 @@ test('al mostrar "Sube tu documento de identidad y tu firma", la página empieza
 })
 
 // H7: el egresado descarga su DJ en PDF.
-test('en el paso de documentos hay un botón "Descargar mi declaración jurada"', () => {
+test('en la pantalla del recibo hay un botón "Descargar mi declaración jurada"', () => {
   const dom = abrirPaginaConServidor(servidorHastaLosDocumentos())
 
   llegarALosDocumentos(dom)
 
-  const seccion = dom.window.document.querySelector<HTMLElement>('#subir-documentos')
-  assert.equal(seccion?.hidden, false)
+  // H22: con el recibo, en la pantalla que sigue a los documentos.
+  const seccion = dom.window.document.querySelector<HTMLElement>('#pedir-recibo')
   assert.equal(
     seccion?.querySelector('#formulario-de-descarga button')?.textContent,
     'Descargar mi declaración jurada',

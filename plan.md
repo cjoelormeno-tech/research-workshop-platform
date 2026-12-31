@@ -1066,7 +1066,8 @@ Antes de publicar (no entra en esta historia):
 - (H8) Un botón "Terminar" que cierre la sesión en el servidor, para que en una computadora
   compartida nadie reemplace el DNI o la firma de quien se fue sin cerrar la pestaña.
 - (Para la universidad) Plazo de conservación de los DNI, las firmas y las filas de
-  "Documentos subidos"; si basta la papelera de 30 días o se borran del todo; quién tiene
+  "Documentos subidos", y desde H22 de los correos T1 con la DJ adjunta que quedan en
+  "Enviados" de la cuenta dueña; si basta la papelera de 30 días o se borran del todo; quién tiene
   acceso a la carpeta; si se avisa al egresado por correo cuando se reemplaza un archivo
   (enviar correos requiere la aprobación de Joel).
 
@@ -2951,6 +2952,118 @@ Antes de publicar:
   su contraseña después de pulsar un enlace de un correo. Confirmar con la universidad que la
   cuenta de Pagos tiene verificación en dos pasos (revisión de seguridad).
 
+## Historia actual: H22 Ajustes del repaso del 31/12 (Joel)
+
+Como egresado, quiero subir mis documentos en una pantalla y pedir mi recibo en la siguiente,
+distinguir con un icono los avisos de que algo falta y recibir mi DJ en el correo de
+confirmación, para no confundirme con tantos botones ni quedarme sin mi DJ.
+
+Qué pasó (31/12, repaso en la copia con 00000004): Joel eligió su DNI y su firma sin pulsar
+"Subir", pulsó "Documentación lista, emitir recibo" y solo vio el aviso "Antes de pedir tu
+recibo, sube tu documento de identidad y tu firma." entre muchos botones. Además olvidó
+descargar su DJ, no la encontró en el correo de confirmación (T1) y la app no deja volver a
+descargarla. La DJ que salió cabe en una hoja con la firma, en Poppins y con el logo (H16).
+
+Lo que pidió Joel (31/12):
+- "Documentación lista, emitir recibo" va en una pantalla siguiente, a la que se llega solo con
+  los dos documentos subidos con sus botones; si no, aparece ese mismo aviso.
+- Un icono de alerta al costado de los avisos de que algo falta, para que se distingan del
+  resto del texto.
+- T1 lleva la DJ en PDF adjunta, con una oración al final que lo diga.
+
+Decisiones técnicas:
+- La pantalla de documentos termina en "Continuar" (botón principal; los de subir quedan
+  secundarios). La página revisa sin ir al servidor lo que el servidor confirmó como subido en
+  esta visita. Quien vuelve otro día sin haber pedido su recibo sube los dos otra vez (con la
+  firma ya pasaba, pregunta 34). El servidor sigue revisando lo mismo al pedir el recibo.
+- "Descargar mi declaración jurada" pasa a la pantalla del recibo: también necesita los dos
+  documentos. Arriba, un enlace pequeño vuelve a los documentos para cambiar uno (Nielsen 3:
+  antes se podía reemplazar en la misma pantalla).
+- El icono va en todo aviso de un paso que no avanzó (falta algo o algo falló), no en las
+  confirmaciones. Es un triángulo con signo de exclamación en el rojo de la marca, dibujado en
+  la hoja de estilos (SVG) y decorativo para el lector de pantalla: el texto ya dice qué falta.
+- T1 adjunta solo la DJ, la misma que se descarga, sin el documento de identidad: un correo
+  está menos protegido que la carpeta privada (minimización). Y solo si la firma se subió en
+  esta sesión, como la descarga (pregunta 34): quien entra con el documento y la fecha de otro
+  y cambia el correo no recibe la firma de esa persona.
+
+Criterios de aceptación:
+- Dado un egresado en "Sube tu documento de identidad y tu firma", entonces ve los dos
+  selectores con sus botones y "Continuar".
+- Dado que no subió los dos con sus botones, cuando pulsa "Continuar", entonces ve "Antes de
+  pedir tu recibo, sube ..." con el icono de alerta y sigue en la misma pantalla.
+- Dado que subió los dos, cuando pulsa "Continuar", entonces ve "Pide tu recibo de pago" con
+  la descarga de su DJ, boleta o factura y "Documentación lista, emitir recibo".
+- Dado un aviso de que algo falta o falló, entonces lleva el icono de alerta; una
+  confirmación, no.
+- Dado que confirma su preinscripción, entonces T1 llega con su DJ en PDF y una oración que
+  lo dice.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+La pantalla del recibo:
+- [x] al llegar a los documentos, la página muestra "Continuar" como botón principal y no
+      muestra el recibo ni la descarga de la DJ
+- [x] "Continuar" sin los dos documentos subidos dice cuáles faltan y no avanza, aunque estén
+      elegidos
+- [x] un archivo que el servidor no aceptó no cuenta como subido (ya lo cumplía: prueba de
+      guarda, comprobada con una mutación)
+- [x] con los dos subidos, "Continuar" muestra "Pide tu recibo de pago" con la descarga de la
+      DJ y el recibo, y oculta los documentos
+- [x] el enlace "Cambiar mi documento o mi firma" vuelve a los documentos
+- [x] al confirmar la preinscripción, o si la sesión vence, la pantalla del recibo se oculta
+- [x] la siguiente persona en la misma computadora empieza sin documentos subidos
+
+El icono de alerta:
+- [x] el aviso de "Continuar" sin documentos lleva el icono de alerta
+- [x] la confirmación de un archivo subido no lleva el icono (va en la prueba siguiente)
+- [x] el aviso de un paso que no avanzó lleva el icono, y se quita cuando el paso avanza
+- [x] los avisos que da la página sin ir al servidor (archivo sin elegir, archivo pesado, sin
+      conexión) llevan el icono
+- [x] mientras sube un archivo, el aviso no lleva el icono (prueba de guarda, comprobada con
+      una mutación)
+- [x] un ingreso no reconocido lleva el icono; uno correcto, no
+- [x] al volver a entrar con la captura del pago no válida, el aviso lleva el icono
+
+La DJ en T1:
+- [x] T1 puede terminar con la oración que dice que va la DJ adjunta
+- [x] al confirmar la preinscripción, T1 lleva la DJ en PDF como declaracion-jurada.pdf, sin
+      el documento de identidad
+- [x] si la firma no se subió en esta sesión, T1 sale sin la DJ y sin esa oración
+
+Salieron de las revisiones (31/12: sin hallazgos críticos):
+- [x] (código, alto) la confirmación de cada paso no lleva el icono: hoy solo una prueba fija
+      una clave de CLAVE_DE_EXITO (prueba de guarda, comprobada con una mutación por clave)
+- [x] (código, medio) al subir los dos documentos, el aviso "Antes de pedir tu recibo, ..." se
+      quita sin tener que volver a pulsar "Continuar"
+- [x] (código, medio) al subir otra captura del pago, el aviso de la captura no válida se quita
+- [x] (seguridad, bajo) T1 y la descarga llevan la DJ solo si la firma vigente es la que se subió
+      en esta sesión: la marca de la caché guarda el ID del archivo, no solo "subida"
+- [x] (seguridad, bajo) si falla preparar la DJ para T1, la preinscripción y los correos siguen,
+      T1 sin la DJ, y se registra: antes quedaba anotada sin T1 ni aviso a Pagos
+- [x] (estructural) los pasos hasta la pantalla del recibo pasan a src/test/pagina-de-ingreso.ts
+      y la prueba de "un solo botón principal" visita esa pantalla (comprobada con una mutación)
+- (seguridad, medio) Si el egresado escribe mal su correo nuevo en H4, la DJ con su firma le
+  llega a otra persona. Ya pasaba con el recibo y con los accesos a Canvas (T3). Pregunta 56:
+  Joel (31/12, tarjeta) eligió pedir el correo nuevo dos veces.
+
+Pregunta 56: el correo nuevo se escribe dos veces (Joel, 31/12). Decisión técnica: lo revisa
+la página antes de enviar. Es una ayuda contra el error de tipeo, no un candado: quien
+manipula la página solo se equivoca a sí mismo. Mayúsculas y espacios no cuentan.
+- [x] al escribir un correo nuevo aparece "Vuelve a escribir tu correo nuevo"; con el campo del
+      correo vacío (sin cambio) no se ve
+- [x] si los dos correos no coinciden, la página no envía los datos y avisa, con el icono de
+      alerta, que no coinciden
+- [x] los dos coinciden aunque difieran en mayúsculas o espacios al inicio o al final
+- [x] la siguiente persona que entra no ve el campo repetido ni lo que escribió la anterior
+- (seguridad, bajo; para la universidad) MailApp guarda en "Enviados" de la cuenta dueña una
+  copia de cada T1 con la DJ adjunta: va en la pregunta de conservación de H6.
+- (código, bajo) Un commit de H22 (f99a96c) mezcló un retorno temprano con la conducta nueva:
+  nota para la disciplina Tidy First.
+
+En la copia de prueba (con la aprobación de Joel para subir esta versión): repetir la parte 1
+con otro egresado ficticio (elegir los archivos sin subirlos y pulsar "Continuar"; luego
+subirlos y seguir) y revisar que T1 llegue con la DJ adjunta.
+
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y
   `src/confirmar-datos/`, pasó a `src/hojas/`.
@@ -2958,6 +3071,11 @@ Antes de publicar:
   `bd-calendario.ts` y en `convocatoriaEnPalabras`. Recorrerlas sin perder la revisión de
   tipos (que hoy da cada `instanceof Date`).
 - `npm run tipos` revisa solo `src/`: `harness/reglas/` tiene errores de tipos propios.
+- (H22, revisión) `ingreso.html` pasó las 800 líneas: separar los estilos o el script en
+  archivos que el empaquetador junte.
+- (H22, revisión) Unas diez pruebas de la página envían el formulario del recibo o de la
+  descarga desde la pantalla de documentos, con el formulario oculto: llevarlas por
+  `llegarAlRecibo`.
   Corregirlos es cambiar el harness y requiere la aprobación de Joel.
 - (Hecho en H4) `ingresar` buscaba al egresado dos veces y `ResultadoDeIngreso` admitía
   estados incoherentes: ahora busca una sola vez y el resultado es una unión discriminada.
@@ -3156,6 +3274,10 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     archivo entero: quien lo edite vería los datos y las contraseñas de los egresados. Si lo
     hará otra persona, conviene pasarla a un archivo propio (solo cambia una propiedad de la
     app). Mientras tanto, proteger la pestaña (revisión de seguridad).
+56. (H22, para Joel) Cuando el egresado cambia su correo, ¿se lo pedimos dos veces? Si lo
+    escribe mal, la DJ con su firma (T1), el recibo y sus accesos a Canvas (T3) le llegarían a
+    otra persona, y no puede notarlo porque la app muestra el correo en parte oculto.
+    **Respondida (Joel, 31/12, tarjeta): sí, pedirlo dos veces.** Va en H22.
 
 ### Respondidas
 
