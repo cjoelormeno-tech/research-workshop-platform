@@ -8,6 +8,7 @@ import { leerValidaciones } from '../pagos/validaciones-de-pago.ts'
 import { leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
 import { correoDeLaVispera } from '../recordatorios/correo-de-la-vispera.ts'
 import { correoDelPrimerRecordatorio } from '../recordatorios/correo-del-primer-recordatorio.ts'
+import { correoDelUltimoDia } from '../recordatorios/correo-del-ultimo-dia.ts'
 import { recordatorioQueToca } from '../recordatorios/recordatorio-que-toca.ts'
 import type { Recordatorio } from '../recordatorios/recordatorio-que-toca.ts'
 import {
@@ -37,6 +38,12 @@ type Pestana = GoogleAppsScript.Spreadsheet.Sheet
 
 // Las filas de una hoja se cuentan desde 1, y la primera es la de los títulos.
 const PRIMERA_FILA_CON_DATOS = 2
+
+const CORREOS = {
+  'T2.1': correoDelPrimerRecordatorio,
+  'T2.2': correoDeLaVispera,
+  'T2.3': correoDelUltimoDia,
+}
 
 export function enviarRecordatorios(): void {
   cadaManana('Los recordatorios de pago no salieron completos.', enviarLosRecordatoriosDe)
@@ -70,9 +77,7 @@ function enviarLosRecordatoriosDe(ahora: Date): void {
       }
       const recordatorio = recordatorioQueToca(pagoPendiente, ahora)
       if (!recordatorio || yaLoRecibio(enviados, documento, recordatorio)) continue
-      const correoDelRecordatorio =
-        recordatorio === 'T2.2' ? correoDeLaVispera : correoDelPrimerRecordatorio
-      const correo = correoDelRecordatorio(
+      const correo = CORREOS[recordatorio](
         egresadoConDocumento(egresados, documento),
         convocatoriaEnPalabras(convocatoria, zonaHoraria),
         urlDeLaApp,

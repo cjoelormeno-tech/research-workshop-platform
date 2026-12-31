@@ -353,6 +353,7 @@ test('no envía a quien ya subió su comprobante: en revisión, no válido o ya 
 
 // H14: los del final del plazo. El cierre del piloto es el miércoles 03/02/2027.
 const VISPERA_DEL_CIERRE = enLaManana('2027-02-02')
+const ULTIMO_DIA = enLaManana('2027-02-03')
 
 test('la víspera del cierre envía T2.2 a quien tiene recibo y no subió comprobante, aunque lo haya recibido el día anterior', async () => {
   // Borrador B7 (Joel, 19/12, P35).
@@ -423,4 +424,34 @@ test('la víspera del cierre envía T2.2 a quien tiene una captura no válida, y
 
   assert.deepEqual(google.filasDeRecordatorios.slice(1), [['00000000', 'T2.2', VISPERA_DEL_CIERRE]])
   assert.equal(google.correosEnviados.length, 1)
+})
+
+test('el día del cierre envía T2.3 a las mismas personas, aunque hayan recibido T2.2', async () => {
+  // Borrador B8 (Joel, 19/12, P35).
+  const google = googleConTresCapturas()
+  const laVispera = await cargarPaquete(google.globales, VISPERA_DEL_CIERRE)
+  laVispera.enviarRecordatorios()
+  const contexto = await cargarPaquete(google.globales, ULTIMO_DIA)
+
+  contexto.enviarRecordatorios()
+
+  assert.deepEqual(google.filasDeRecordatorios.slice(1), [
+    ['00000000', 'T2.2', VISPERA_DEL_CIERRE],
+    ['00000000', 'T2.3', ULTIMO_DIA],
+  ])
+  assert.equal(google.correosEnviados.length, 2)
+  const correo = google.correosEnviados[1]
+  assert.equal(correo?.to, 'egresada@example.com')
+  assert.equal(correo?.subject, 'Hoy vence el plazo para pagar tu taller')
+  assert.equal(
+    correo?.body,
+    [
+      'Hola, Egresada de Prueba: hoy, hasta las 11:59 p. m., puedes pagar y subir tu comprobante.',
+      'Mañana se anulan las preinscripciones sin pago.',
+      'Subir mi comprobante: https://example.com/inscripcion',
+      'Si tienes dudas, escríbenos por WhatsApp.',
+      'WhatsApp: https://wa.me/51963896895',
+      'Atentamente,\nTaller Trabajo de Investigación – USMP Virtual',
+    ].join('\n\n'),
+  )
 })
