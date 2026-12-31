@@ -3000,7 +3000,7 @@ Criterios de aceptación:
 
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
 La pantalla del recibo:
-- [ ] al llegar a los documentos, la página muestra "Continuar" como botón principal y no
+- [x] al llegar a los documentos, la página muestra "Continuar" como botón principal y no
       muestra el recibo ni la descarga de la DJ
 - [ ] "Continuar" sin los dos documentos subidos dice cuáles faltan y no avanza, aunque estén
       elegidos

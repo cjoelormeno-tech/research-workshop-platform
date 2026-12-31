@@ -759,13 +759,13 @@ test('al mostrar "Sube tu documento de identidad y tu firma", la página empieza
 })
 
 // H7: el egresado descarga su DJ en PDF.
-test('en el paso de documentos hay un botón "Descargar mi declaración jurada"', () => {
+test('en la pantalla del recibo hay un botón "Descargar mi declaración jurada"', () => {
   const dom = abrirPaginaConServidor(servidorHastaLosDocumentos())
 
   llegarALosDocumentos(dom)
 
-  const seccion = dom.window.document.querySelector<HTMLElement>('#subir-documentos')
-  assert.equal(seccion?.hidden, false)
+  // H22: con el recibo, en la pantalla que sigue a los documentos.
+  const seccion = dom.window.document.querySelector<HTMLElement>('#pedir-recibo')
   assert.equal(
     seccion?.querySelector('#formulario-de-descarga button')?.textContent,
     'Descargar mi declaración jurada',

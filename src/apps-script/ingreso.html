@@ -314,6 +314,13 @@
           <button type="submit">Subir firma</button>
         </form>
         <p id="mensaje-de-firma" aria-live="polite"></p>
+        <!-- H22: con los dos archivos subidos, el egresado sigue a pedir su recibo en otra
+             pantalla (Joel, 31/12: menos botones en cada una, ley de Hick). -->
+        <button id="continuar-al-recibo" class="principal" type="button">Continuar</button>
+        <p id="mensaje-de-documentos" aria-live="polite"></p>
+      </section>
+      <section id="pedir-recibo" hidden>
+        <h2>Pide tu recibo de pago</h2>
         <!-- H7: con los dos archivos subidos, el egresado descarga su DJ en PDF con su firma. -->
         <form id="formulario-de-descarga">
           <button type="submit">Descargar mi declaración jurada</button>
@@ -321,7 +328,6 @@
         <p id="mensaje-de-descarga" aria-live="polite"></p>
         <!-- H8: con los dos archivos subidos, el egresado elige su comprobante (Joel, 19/12,
              P11) y pide su recibo. -->
-        <h3>Pide tu recibo de pago</h3>
         <form id="formulario-de-recibo">
           <fieldset>
             <legend>¿Qué comprobante necesitas?</legend>

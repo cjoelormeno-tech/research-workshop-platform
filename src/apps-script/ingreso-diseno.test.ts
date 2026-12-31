@@ -82,7 +82,7 @@ test('cada pantalla tiene un solo botón principal', async () => {
     ingreso: ['Ingresar'],
     datos: ['Confirmar mis datos'],
     declaracion: ['Aceptar y continuar'],
-    documentos: ['Documentación lista, emitir recibo'],
+    documentos: ['Continuar'],
     preinscripcionConfirmada: ['Terminar'],
     agradecimiento: ['Volver al inicio'],
     // La pantalla más común de un preinscrito: sin nada por hacer hasta que llegue el recibo.
