@@ -3,11 +3,50 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import type { JSDOM } from 'jsdom'
+
+import { elegirArchivo, esperarHasta } from '../test/archivos-en-la-pagina.ts'
 import {
   abrirPaginaConServidor,
   llegarALosDocumentos,
   servidorHastaLosDocumentos,
+  textoDe,
 } from '../test/pagina-de-ingreso.ts'
+import type { Responder } from '../test/pagina-de-ingreso.ts'
+
+// Archivos ficticios, con los primeros bytes de cada formato.
+const PDF_FICTICIO = [...Buffer.from('%PDF-1.7\ndocumento de identidad ficticio')]
+const PNG_FICTICIO = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('firma ficticia')]
+
+function continuar(dom: JSDOM): void {
+  dom.window.document.querySelector<HTMLButtonElement>('#continuar-al-recibo')!.click()
+}
+
+function seVe(dom: JSDOM, id: string): boolean {
+  return dom.window.document.querySelector<HTMLElement>(`#${id}`)?.hidden === false
+}
+
+// Elige el archivo, pulsa su botón "Subir" y espera la respuesta del servidor.
+async function subir(dom: JSDOM, cual: 'identidad' | 'firma', llamadas: () => number): Promise<void> {
+  const antes = llamadas()
+  if (cual === 'identidad') {
+    elegirArchivo(dom, 'archivo-de-identidad', PDF_FICTICIO, 'dni.pdf', 'application/pdf')
+  } else {
+    elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+  }
+  dom.window.document.querySelector<HTMLFormElement>(`#formulario-de-${cual}`)!.requestSubmit()
+  await esperarHasta(() => llamadas() === antes + 1)
+}
+
+// Un servidor que acepta cada archivo y cuenta cuántos recibió.
+function servidorQueAceptaLosArchivos(respuesta: Responder = () => ({ subido: true, mensaje: 'Recibido.' })) {
+  let llamadas = 0
+  const run = servidorHastaLosDocumentos((datos) => {
+    llamadas += 1
+    return respuesta(datos)
+  })
+  return { run, llamadas: () => llamadas }
+}
 
 test('al llegar a los documentos, la página muestra "Continuar" como botón principal y no muestra el recibo ni la descarga de la DJ', () => {
   const dom = abrirPaginaConServidor(servidorHastaLosDocumentos())
@@ -27,4 +66,36 @@ test('al llegar a los documentos, la página muestra "Continuar" como botón pri
     assert.equal(seccion?.hidden, true, `${id} no debe verse`)
   }
   dom.window.close()
+})
+
+test('"Continuar" sin los dos documentos subidos dice cuáles faltan y no avanza, aunque estén elegidos', async () => {
+  const conElDocumento = servidorQueAceptaLosArchivos()
+  const conLaFirma = servidorQueAceptaLosArchivos()
+  const paginas = [conElDocumento, conLaFirma, servidorQueAceptaLosArchivos()].map((servidor) => {
+    const dom = abrirPaginaConServidor(servidor.run)
+    llegarALosDocumentos(dom)
+    return dom
+  })
+  const [soloElDocumento, soloLaFirma, ninguno] = paginas as [JSDOM, JSDOM, JSDOM]
+  await subir(soloElDocumento, 'identidad', conElDocumento.llamadas)
+  await subir(soloLaFirma, 'firma', conLaFirma.llamadas)
+  // Como Joel el 31/12: eligió los dos archivos y no pulsó sus botones "Subir".
+  elegirArchivo(ninguno, 'archivo-de-identidad', PDF_FICTICIO, 'dni.pdf', 'application/pdf')
+  elegirArchivo(ninguno, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+
+  for (const dom of paginas) continuar(dom)
+
+  assert.deepEqual(
+    paginas.map((dom) => textoDe(dom, 'mensaje-de-documentos')),
+    [
+      'Antes de pedir tu recibo, sube tu firma.',
+      'Antes de pedir tu recibo, sube tu documento de identidad.',
+      'Antes de pedir tu recibo, sube tu documento de identidad y tu firma.',
+    ],
+  )
+  for (const dom of paginas) {
+    assert.equal(seVe(dom, 'subir-documentos'), true)
+    assert.equal(seVe(dom, 'pedir-recibo'), false)
+    dom.window.close()
+  }
 })

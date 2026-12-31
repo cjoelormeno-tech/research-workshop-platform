@@ -3002,7 +3002,7 @@ Criterios de aceptación:
 La pantalla del recibo:
 - [x] al llegar a los documentos, la página muestra "Continuar" como botón principal y no
       muestra el recibo ni la descarga de la DJ
-- [ ] "Continuar" sin los dos documentos subidos dice cuáles faltan y no avanza, aunque estén
+- [x] "Continuar" sin los dos documentos subidos dice cuáles faltan y no avanza, aunque estén
       elegidos
 - [ ] un archivo que el servidor no aceptó no cuenta como subido
 - [ ] con los dos subidos, "Continuar" muestra "Pide tu recibo de pago" con la descarga de la

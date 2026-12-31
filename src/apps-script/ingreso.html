@@ -417,6 +417,8 @@
       const mensajeDeIdentidad = document.getElementById('mensaje-de-identidad')
       const formularioDeFirma = document.getElementById('formulario-de-firma')
       const mensajeDeFirma = document.getElementById('mensaje-de-firma')
+      const botonContinuar = document.getElementById('continuar-al-recibo')
+      const mensajeDeDocumentos = document.getElementById('mensaje-de-documentos')
       const formularioDeDescarga = document.getElementById('formulario-de-descarga')
       const mensajeDeDescarga = document.getElementById('mensaje-de-descarga')
       // Como en src/subir-documentos/revisar-archivo.ts: 10 MB son 10 × 1024 × 1024 bytes.
@@ -439,6 +441,12 @@
 
       // El código que identifica al egresado en los pasos siguientes. Nunca se manda el documento.
       let sesion = null
+      // H22: los documentos que el servidor confirmó como subidos en esta visita.
+      const subidosEnEstaVisita = new Set()
+      const NOMBRES_DE_LOS_DOCUMENTOS = {
+        documentoDeIdentidad: 'tu documento de identidad',
+        firma: 'tu firma',
+      }
 
       // Quien puede inscribirse recibe sus datos: el correo y el celular ya vienen ocultos.
       // Ya preinscrito, solo puede cambiar su correo y su celular (Joel, 19/12, P6).
@@ -709,12 +717,28 @@
         evento.preventDefault()
         // Se puede reemplazar: el formulario sigue a la vista.
         const datos = { cual: 'documentoDeIdentidad' }
-        subirArchivo(formularioDeIdentidad, mensajeDeIdentidad, 'subirDocumento', datos, () => {})
+        subirArchivo(formularioDeIdentidad, mensajeDeIdentidad, 'subirDocumento', datos, () =>
+          subidosEnEstaVisita.add('documentoDeIdentidad'),
+        )
       })
 
       formularioDeFirma.addEventListener('submit', (evento) => {
         evento.preventDefault()
-        subirArchivo(formularioDeFirma, mensajeDeFirma, 'subirDocumento', { cual: 'firma' }, () => {})
+        subirArchivo(formularioDeFirma, mensajeDeFirma, 'subirDocumento', { cual: 'firma' }, () =>
+          subidosEnEstaVisita.add('firma'),
+        )
+      })
+
+      // H22: elegir un archivo no es subirlo. Sin los dos subidos, dice cuáles faltan, como
+      // el servidor al pedir el recibo.
+      botonContinuar.addEventListener('click', () => {
+        const faltan = Object.keys(NOMBRES_DE_LOS_DOCUMENTOS).filter(
+          (cual) => !subidosEnEstaVisita.has(cual),
+        )
+        if (faltan.length > 0) {
+          const nombres = faltan.map((cual) => NOMBRES_DE_LOS_DOCUMENTOS[cual])
+          mensajeDeDocumentos.textContent = `Antes de pedir tu recibo, sube ${nombres.join(' y ')}.`
+        }
       })
 
       // H10: la captura del pago, para que Pagos la valide. Mientras está en revisión no se
