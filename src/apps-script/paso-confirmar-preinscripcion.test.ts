@@ -296,7 +296,7 @@ test('al confirmar, el correo T1 lleva la DJ en PDF como declaracion-jurada.pdf,
 
 test('si la firma no se subió en esta sesión, el correo T1 sale sin la DJ y sin la oración que la anuncia', async () => {
   // Pregunta 34: quien entra con el documento y la fecha de nacimiento de otro, y cambia el
-  // correo, no recibe la firma ni los datos completos de esa persona.
+  // correo, no recibe en T1 la DJ con la firma de esa persona.
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
   completarLosPasos(contexto)
