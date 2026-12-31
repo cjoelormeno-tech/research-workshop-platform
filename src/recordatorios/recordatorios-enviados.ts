@@ -2,14 +2,12 @@
 // enviado, para que cada uno salga una sola vez por egresado.
 import { columnaConTitulo, documentoDeLaCelda, filaBajoSusTitulos } from '../hojas/hoja.ts'
 import type { Hoja } from '../hojas/hoja.ts'
+import type { Recordatorio } from './recordatorio-que-toca.ts'
 
 const NOMBRE_DE_LA_HOJA = 'la pestaña Recordatorios'
 const TITULO_DEL_DOCUMENTO = 'ID'
 const TITULO_DEL_RECORDATORIO = 'Recordatorio'
 const TITULO_DE_LA_FECHA = 'Fecha'
-
-// T2.1 es el de los 3 días (H12).
-export type Recordatorio = 'T2.1'
 
 export type RecordatorioEnviado = {
   // El número de documento del egresado.

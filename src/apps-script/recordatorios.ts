@@ -5,8 +5,9 @@ import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import { documentosConComprobante } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
+import { correoDeLaVispera } from '../recordatorios/correo-de-la-vispera.ts'
 import { correoDelPrimerRecordatorio } from '../recordatorios/correo-del-primer-recordatorio.ts'
-import { tocaElPrimerRecordatorio } from '../recordatorios/primer-recordatorio.ts'
+import { recordatorioQueToca } from '../recordatorios/recordatorio-que-toca.ts'
 import {
   documentosConRecordatorio,
   filaDelRecordatorio,
@@ -56,8 +57,11 @@ function enviarLosRecordatoriosDe(ahora: Date): void {
       const convocatoria = convocatoriaDe(convocatorias, fecha)
       const { cierreDeInscripciones } = convocatoria
       const fechasDelEgresado = { preinscritoEl: fecha, reciboEl: recibo.fecha, cierreDeInscripciones }
-      if (!tocaElPrimerRecordatorio(fechasDelEgresado, ahora)) continue
-      const correo = correoDelPrimerRecordatorio(
+      const recordatorio = recordatorioQueToca(fechasDelEgresado, ahora)
+      if (!recordatorio) continue
+      const correoDelRecordatorio =
+        recordatorio === 'T2.2' ? correoDeLaVispera : correoDelPrimerRecordatorio
+      const correo = correoDelRecordatorio(
         egresadoConDocumento(egresados, documento),
         convocatoriaEnPalabras(convocatoria, zonaHoraria),
         urlDeLaApp,
@@ -67,7 +71,7 @@ function enviarLosRecordatoriosDe(ahora: Date): void {
         // Mientras salían los demás, el egresado pudo subir su comprobante.
         if (yaNoLoNecesitan(comprobantes, recordatorios).has(documento)) return
         const susFilas = (titulos: readonly unknown[]) => [
-          filaDelRecordatorio(titulos, { documento, recordatorio: 'T2.1', fecha: ahora }),
+          filaDelRecordatorio(titulos, { documento, recordatorio, fecha: ahora }),
         ]
         anotarYEnviar(recordatorios, susFilas, correo)
       })

@@ -2358,7 +2358,7 @@ Decisiones técnicas (en lenguaje llano, 31/12):
 - T2.2 no se reintenta a la mañana siguiente, porque dice "mañana": ese día sale T2.3.
 
 Pruebas:
-- [ ] la víspera del cierre envía T2.2 (borrador B7) a quien tiene recibo y no subió
+- [x] la víspera del cierre envía T2.2 (borrador B7) a quien tiene recibo y no subió
       comprobante, aunque lo haya recibido el día anterior, y lo anota como T2.2
 - [ ] también a quien ya recibió T2.1
 - [ ] también a quien Pagos le marcó "no válida" su última captura; no a quien subió otra que
