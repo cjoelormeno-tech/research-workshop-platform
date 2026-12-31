@@ -3,7 +3,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { comoLoRecibeElNavegador } from '../test/dobles-de-google.ts'
-import { googleConTresPreinscritos, PDF_DEL_RECIBO } from '../test/panel-de-pagos.ts'
+import {
+  AYUDA_PARA_ABRIR_EL_PANEL,
+  googleConTresPreinscritos,
+  PDF_DEL_RECIBO,
+} from '../test/panel-de-pagos.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
 // La dirección del panel de pagos, para el botón del aviso a Pagos.
@@ -152,6 +156,8 @@ test('avisa a Pagos con el nombre, el número de recibo y el botón al panel, si
   assert.ok(aviso?.htmlBody.includes(`href="${URL_DEL_PANEL}"`), aviso?.htmlBody)
   assert.ok(aviso?.htmlBody.includes('Abrir el panel de pagos'), aviso?.htmlBody)
   assert.ok(aviso?.body.includes(`Abrir el panel de pagos: ${URL_DEL_PANEL}`), aviso?.body)
+  assert.ok(aviso?.htmlBody.includes(`<p>${AYUDA_PARA_ABRIR_EL_PANEL}</p>`), aviso?.htmlBody)
+  assert.ok(aviso?.body.includes(AYUDA_PARA_ABRIR_EL_PANEL), aviso?.body)
   for (const texto of [aviso?.subject, aviso?.htmlBody, aviso?.body]) {
     assert.ok(!texto?.includes('00000000'), 'El aviso a Pagos lleva el número de documento.')
   }

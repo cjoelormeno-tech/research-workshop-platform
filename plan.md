@@ -2762,7 +2762,7 @@ Criterios de aceptación:
 - [x] si la app abre después de los 10 segundos, el aviso se quita
 - [x] la app se puede mostrar dentro del sitio de la landing; el panel de pagos, no
 - [x] los botones "Inscríbete" llevan a `/inscripcion`
-- [ ] los correos a Pagos dicen cómo abrir el panel si no abre
+- [x] los correos a Pagos dicen cómo abrir el panel si no abre
 - [ ] "Sin acceso" dice qué cuenta usar y cómo
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")
