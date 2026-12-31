@@ -1,8 +1,7 @@
 // Las fechas de la convocatoria vigente de BD_Calendario, que usan la landing y los
 // correos.
-import { leerConvocatorias } from '../calendario/bd-calendario.ts'
+import { leerCalendario } from '../calendario/bd-calendario.ts'
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
-import type { Convocatoria } from '../calendario/convocatoria-vigente.ts'
 import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import type { FechasEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import { abrirPestana } from './compartido.ts'
@@ -24,11 +23,11 @@ export function leerFechasDeLaConvocatoriaVigenteEl(dia: Date): FechasEnPalabras
 
 // Todas las convocatorias, con la zona horaria de la hoja, que hace falta para escribir sus
 // fechas en palabras.
-export function leerBdCalendario(): { convocatorias: Convocatoria[]; zonaHoraria: string } {
+export function leerBdCalendario() {
   const propiedades = PropertiesService.getScriptProperties()
   const hoja = abrirPestana(propiedades, PROPIEDAD_ID_BD_CALENDARIO, PESTANA_BD_CALENDARIO)
   return {
-    convocatorias: leerConvocatorias(hoja, (aviso) => console.warn(aviso)),
+    ...leerCalendario(hoja, (aviso) => console.warn(aviso)),
     zonaHoraria: hoja.getParent().getSpreadsheetTimeZone(),
   }
 }

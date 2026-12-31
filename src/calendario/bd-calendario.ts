@@ -13,19 +13,19 @@ const TITULOS: Record<keyof Convocatoria, string> = {
 }
 
 // Lo que hay en las cuatro columnas de una fila: puede faltar una fecha o ser un texto.
-type FilaDelCalendario = Record<keyof Convocatoria, unknown>
+export type FilaDelCalendario = Record<keyof Convocatoria, unknown>
 
 // Una fila a la que le falta alguna fecha (vacía o escrita como texto) no es una
 // convocatoria: la landing no puede mostrarla completa. avisar recibe un mensaje técnico
 // para el registro, sin contar las filas que aún no tienen ninguna fecha (borradores).
-export function leerConvocatorias(
+export function leerCalendario(
   hoja: Hoja,
   avisar: (mensaje: string) => void = () => {},
-): Convocatoria[] {
+): { convocatorias: Convocatoria[]; filasAMedias: FilaDelCalendario[] } {
   const filas = leerFilas(hoja)
-  const aMedias = filas.filter(tieneFechasAMedias).length
-  if (aMedias > 0) avisar(avisoDeFechasAMedias(aMedias))
-  return filas.filter(esConvocatoria)
+  const filasAMedias = filas.filter(tieneFechasAMedias)
+  if (filasAMedias.length > 0) avisar(avisoDeFechasAMedias(filasAMedias.length))
+  return { convocatorias: filas.filter(esConvocatoria), filasAMedias }
 }
 
 function leerFilas(hoja: Hoja): FilaDelCalendario[] {

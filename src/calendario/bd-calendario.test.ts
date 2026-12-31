@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { hojaEnMemoria } from '../test/dobles-de-google.ts'
-import { leerConvocatorias } from './bd-calendario.ts'
+import { leerCalendario } from './bd-calendario.ts'
 
 // Medianoche en Lima, como entrega Sheets las fechas de una hoja en America/Lima.
 function enLima(dia: string): Date {
@@ -27,7 +27,7 @@ test('avisa cuántas filas de BD_Calendario tienen fechas a medias, sin contar l
     ['De agosto', '', '', '', ''],
   ])
 
-  leerConvocatorias(hoja, (aviso) => avisos.push(aviso))
+  leerCalendario(hoja, (aviso) => avisos.push(aviso))
 
   assert.deepEqual(avisos, [
     'Filas de BD_Calendario con fechas incompletas o escritas como texto: 2. La landing no ' +
@@ -51,7 +51,7 @@ test('lee las convocatorias de BD_Calendario por los títulos de sus columnas, y
     ['', '', '', '', ''],
   ])
 
-  assert.deepEqual(leerConvocatorias(hoja), [
+  assert.deepEqual(leerCalendario(hoja).convocatorias, [
     {
       inicioDeInscripciones: enLima('2026-12-21'),
       cierreDeInscripciones: enLima('2027-02-03'),
