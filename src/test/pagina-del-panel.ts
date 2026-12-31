@@ -15,7 +15,9 @@ export function abrirPanelConServidor(run: unknown) {
   })
 }
 
-// H11: como el asistente, pulsa "Marcar válido" en la fila del documento.
+// H11 y H23: como el asistente, pulsa "Marcar válido" en la fila del documento y lo confirma.
 export function marcarValido(dom: JSDOM, documento: string): void {
-  dom.window.document.querySelector<HTMLButtonElement>(`#marcar-valido-${documento}`)!.click()
+  const { document } = dom.window
+  document.querySelector<HTMLButtonElement>(`#marcar-valido-${documento}`)!.click()
+  document.querySelector<HTMLButtonElement>('#confirmar-validacion')!.click()
 }

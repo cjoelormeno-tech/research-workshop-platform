@@ -1,0 +1,65 @@
+// H23 en el panel (Joel, 31/12): "Marcar válido" pide confirmar, porque inscribe al egresado
+// y le envía sus accesos a Canvas, y no se puede deshacer.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { servidorEnMemoria, textoDe } from '../test/pagina-de-ingreso.ts'
+import { abrirPanelConServidor } from '../test/pagina-del-panel.ts'
+import { PANEL_CON_UNA_CAPTURA_EN_REVISION, VALIDADO } from '../test/panel-de-pagos.ts'
+
+function pulsar(dom: { window: { document: Document } }, selector: string): void {
+  dom.window.document.querySelector<HTMLButtonElement>(selector)!.click()
+}
+
+test('al pulsar "Marcar válido" se abre "¿Validar el pago de <nombre>?" con el aviso de los accesos, y el servidor no recibe nada', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      marcarComprobanteValido: (datos) => {
+        recibidos.push(datos)
+        return { marcado: true, mensaje: VALIDADO }
+      },
+    }),
+  )
+
+  pulsar(dom, '#marcar-valido-00000005')
+
+  const ventana = dom.window.document.querySelector<HTMLElement>('#ventana-de-confirmacion')
+  assert.equal(ventana?.hidden, false)
+  assert.equal(ventana?.getAttribute('role'), 'alertdialog')
+  assert.equal(textoDe(dom, 'titulo-de-la-confirmacion'), '¿Validar el pago de Egresada Cinco Ficticia?')
+  assert.equal(
+    textoDe(dom, 'aviso-de-la-confirmacion'),
+    'Quedará inscrito y recibirá por correo sus accesos a Canvas. Esto no se puede deshacer.',
+  )
+  const botones = [...(ventana?.querySelectorAll('button') ?? [])].map((boton) => boton.textContent?.trim())
+  assert.deepEqual(botones, ['Sí, validar el pago', 'Cancelar'])
+  assert.deepEqual(recibidos, [])
+  dom.window.close()
+})
+
+test('"Sí, validar el pago" marca la captura que vio el asistente y cierra la ventana', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      marcarComprobanteValido: (datos) => {
+        recibidos.push(datos)
+        return { marcado: true, mensaje: VALIDADO }
+      },
+    }),
+  )
+  pulsar(dom, '#marcar-valido-00000005')
+
+  pulsar(dom, '#confirmar-validacion')
+  // Un segundo clic en la ventana ya cerrada no envía otro T3.
+  pulsar(dom, '#confirmar-validacion')
+
+  assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
+    { documento: '00000005', idDelArchivo: 'id-de-la-captura-ficticia' },
+  ])
+  assert.equal(dom.window.document.querySelector<HTMLElement>('#ventana-de-confirmacion')?.hidden, true)
+  assert.equal(textoDe(dom, 'mensaje-del-panel'), `Egresada Cinco Ficticia: ${VALIDADO}`)
+  dom.window.close()
+})
