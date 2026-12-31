@@ -2755,7 +2755,7 @@ Criterios de aceptación:
       Google del navegador
 - [x] mientras abre la app, la página dice "Abriendo la inscripción…" con una ruedita
 - [x] la página de ingreso avisa a la página que la muestra que ya abrió
-- [ ] cuando la app avisa que abrió, "Abriendo la inscripción…" se quita
+- [x] cuando la app avisa que abrió, "Abriendo la inscripción…" se quita
 - [ ] si en 10 segundos la app no abrió, la página sugiere la ventana de incógnito y ofrece
       el WhatsApp
 - [ ] si la app abre después de los 10 segundos, el aviso se quita

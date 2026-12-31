@@ -80,6 +80,17 @@
       <div class="ruedita" aria-hidden="true"></div>
       Abriendo la inscripción…
     </div>
+    <!-- Antes del marco: así la página ya escucha cuando la app avisa que abrió. -->
+    <script>
+      var abriendo = document.getElementById('abriendo')
+
+      // Lo manda la página de ingreso (src/apps-script/ingreso.html) al abrirse. No se revisa
+      // de qué sitio viene: solo cambia lo que se ve en esta página.
+      window.addEventListener('message', function (evento) {
+        if (evento.data !== 'inscripcion-abierta') return
+        abriendo.hidden = true
+      })
+    </script>
     <!-- La app de Apps Script (H20). credentialless: Google no la abre en un navegador con
          varias cuentas de Google abiertas, y así el marco no las lleva (Chrome, Edge y Samsung
          Internet; Safari y Firefox ya las bloquean o las separan). Sin sandbox: el egresado

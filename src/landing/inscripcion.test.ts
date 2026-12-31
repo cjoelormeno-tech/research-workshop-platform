@@ -13,7 +13,16 @@ const PAGINA = readFileSync(new URL('./inscripcion/index.html', import.meta.url)
 const DIRECCION_DE_APP_DE_PRUEBA = 'https://script.google.com/macros/s/IdDeImplementacionDePrueba/exec'
 
 function abrirInscripcion(): Document {
-  return new JSDOM(prepararLanding(PAGINA, DIRECCION_DE_APP_DE_PRUEBA)).window.document
+  return new JSDOM(prepararLanding(PAGINA, DIRECCION_DE_APP_DE_PRUEBA), {
+    runScripts: 'dangerously',
+  }).window.document
+}
+
+// Llega a la página un mensaje, como el que manda la app desde el marco.
+function recibirMensaje(documento: Document, data: unknown): void {
+  const ventana = documento.defaultView
+  assert.ok(ventana)
+  ventana.dispatchEvent(new ventana.MessageEvent('message', { data }))
 }
 
 test('mientras abre la app, dice "Abriendo la inscripción…" con una ruedita', () => {
@@ -42,6 +51,18 @@ async function avisoDeLaApp(): Promise<unknown> {
 
 test('la página de ingreso avisa que ya abrió a la página que la muestra', async () => {
   assert.equal(await avisoDeLaApp(), 'inscripcion-abierta')
+})
+
+test('cuando la app avisa que abrió, "Abriendo la inscripción…" se quita', async () => {
+  const documento = abrirInscripcion()
+  const abriendo = documento.querySelector<HTMLElement>('#abriendo')
+
+  // Google manda sus propios mensajes: esos no cuentan.
+  recibirMensaje(documento, 'otro mensaje')
+  assert.equal(abriendo?.hidden, false)
+
+  recibirMensaje(documento, await avisoDeLaApp())
+  assert.equal(abriendo?.hidden, true)
 })
 
 test('muestra la app en un marco que se abre sin las cuentas de Google del navegador', () => {
