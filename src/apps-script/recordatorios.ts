@@ -1,9 +1,7 @@
 // H12: los recordatorios de pago. Los llama cada mañana un activador diario de Apps Script.
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
 import type { Convocatoria } from '../calendario/convocatoria-vigente.ts'
-import { horaDeLima } from '../calendario/dias-de-lima.ts'
 import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
-import type { Correo } from '../correos/correo.ts'
 import { documentosConComprobante } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
@@ -13,6 +11,8 @@ import {
   documentosConRecordatorio,
   filaDelPrimerRecordatorio,
 } from '../recordatorios/recordatorios-enviados.ts'
+import { anotarYEnviar } from './anotar-y-enviar.ts'
+import { cadaManana } from './cada-manana.ts'
 import { leerBdCalendario } from './calendario.ts'
 import {
   abrirComprobantesDePago,
@@ -20,32 +20,24 @@ import {
   abrirPreinscripciones,
   abrirRecibos,
   abrirRecordatorios,
-  agregarFilaComoTexto,
   conElCandado,
   egresadoConDocumento,
   leerEgresadosAlDia,
   propiedadObligatoria,
 } from './compartido.ts'
-import { enviarCorreo, sinDirecciones } from './correo.ts'
+import { sinDirecciones } from './correo.ts'
 import { PROPIEDAD_URL_DE_LA_APP } from './paso-panel-de-pagos.ts'
 
 type Pestana = GoogleAppsScript.Spreadsheet.Sheet
 
-// El activador corre entre las 8 y las 9 de la mañana, hora de Lima; hasta el mediodía queda
-// margen si se atrasa o si hay que ejecutarlo a mano.
-const HORA_DE_INICIO = 8
-const HORA_DE_FIN = 12
 // Las filas de una hoja se cuentan desde 1, y la primera es la de los títulos.
 const PRIMERA_FILA_CON_DATOS = 2
 
-// Apps Script deja que el navegador llame a cualquier función visible, y Google no documenta
-// que un activador pueda llamar a una que no lo es. Por eso no recibe ni devuelve nada y solo
-// trabaja en la mañana: quien la llame por su cuenta solo consigue que salgan, una vez, los
-// correos que tocaban esa misma mañana.
 export function enviarRecordatorios(): void {
-  const ahora = new Date()
-  const hora = horaDeLima(ahora)
-  if (hora < HORA_DE_INICIO || hora >= HORA_DE_FIN) return
+  cadaManana('Los recordatorios de pago no salieron completos.', enviarLosRecordatoriosDe)
+}
+
+function enviarLosRecordatoriosDe(ahora: Date): void {
   const propiedades = PropertiesService.getScriptProperties()
   const urlDeLaApp = propiedadObligatoria(propiedades, PROPIEDAD_URL_DE_LA_APP)
   const { convocatorias, zonaHoraria } = leerBdCalendario()
@@ -71,7 +63,14 @@ export function enviarRecordatorios(): void {
         urlDeLaApp,
       )
       // Un candado por correo: quien usa la app a esa hora no espera a que salgan todos.
-      conElCandado(() => anotarYEnviar(comprobantes, recordatorios, documento, correo, ahora))
+      conElCandado(() => {
+        // Mientras salían los demás, el egresado pudo subir su comprobante.
+        if (yaNoLoNecesitan(comprobantes, recordatorios).has(documento)) return
+        const susFilas = (titulos: readonly unknown[]) => [
+          filaDelPrimerRecordatorio(titulos, documento, ahora),
+        ]
+        anotarYEnviar(recordatorios, susFilas, correo)
+      })
     } catch (error) {
       fallas += 1
       console.error(
@@ -80,10 +79,7 @@ export function enviarRecordatorios(): void {
       )
     }
   }
-  // Google solo le avisa a la cuenta dueña si la ejecución termina con error.
-  if (fallas > 0) {
-    throw new Error(`Recordatorios de pago que no salieron: ${fallas}. Revisa el registro de ejecuciones.`)
-  }
+  if (fallas > 0) throw new Error(`Recordatorios que no salieron: ${fallas}.`)
 }
 
 // La convocatoria en que se preinscribió, no la vigente: cuando cierra, sus egresados ya no
@@ -95,30 +91,6 @@ function convocatoriaDe(convocatorias: readonly Convocatoria[], preinscritoEl: D
     throw new Error('No hay una convocatoria en BD_Calendario para esa preinscripción.')
   }
   return convocatoria
-}
-
-// Con el candado puesto: vuelve a revisar que haga falta, porque mientras salían los demás
-// el egresado pudo subir su comprobante. A diferencia del recibo, se anota antes de enviar:
-// cualquiera puede llamar a enviarRecordatorios, y si la hoja no guardara la fila, cada
-// llamada repetiría el correo. Si el correo falla, se borra la fila y toca otra vez mañana.
-function anotarYEnviar(
-  comprobantes: Pestana,
-  recordatorios: Pestana,
-  documento: string,
-  correo: Correo,
-  ahora: Date,
-): void {
-  if (yaNoLoNecesitan(comprobantes, recordatorios).has(documento)) return
-  const [titulos = []] = recordatorios.getDataRange().getValues()
-  agregarFilaComoTexto(recordatorios, filaDelPrimerRecordatorio(titulos, documento, ahora))
-  // Sheets rechaza una fila recién al aplicar los cambios.
-  SpreadsheetApp.flush()
-  try {
-    enviarCorreo(correo)
-  } catch (error) {
-    recordatorios.deleteRow(recordatorios.getLastRow())
-    throw error
-  }
 }
 
 // Quienes ya subieron su comprobante o ya recibieron el recordatorio. Quien subió una

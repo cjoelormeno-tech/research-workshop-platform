@@ -2,55 +2,34 @@
 // Lo llama cada mañana su activador diario de Apps Script.
 import { filaDelAbandono, leerPasosAvisados } from '../abandonos/abandonos-avisados.ts'
 import type { PasoAvisado } from '../abandonos/abandonos-avisados.ts'
-import { leerAsesores } from '../abandonos/asesores-de-ventas.ts'
+import { DOMINIO_DE_LOS_ASESORES, leerAsesores } from '../abandonos/asesores-de-ventas.ts'
 import { correoDelResumen } from '../abandonos/correo-del-resumen.ts'
 import type { Abandono } from '../abandonos/correo-del-resumen.ts'
 import { dondeSeQuedo } from '../abandonos/donde-se-quedo.ts'
 import type { PasoPendiente } from '../abandonos/donde-se-quedo.ts'
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
-import { esElMismoDia, horaDeLima } from '../calendario/dias-de-lima.ts'
-import type { Correo } from '../correos/correo.ts'
+import { esElMismoDia } from '../calendario/dias-de-lima.ts'
 import { estanAbiertasLasInscripciones } from '../ingreso/requisitos.ts'
+import { anotarYEnviar } from './anotar-y-enviar.ts'
+import { cadaManana } from './cada-manana.ts'
 import { leerBdCalendario } from './calendario.ts'
 import {
   abrirAbandonosAvisados,
   abrirAsesoresDeVentas,
   abrirDatosActualizados,
-  agregarFilaComoTexto,
   conElCandado,
   egresadoConDocumento,
   leerEgresadosAlDia,
 } from './compartido.ts'
 import type { Propiedades } from './compartido.ts'
-import { enviarCorreo,sinDirecciones } from './correo.ts'
 import { leerRastros } from './rastros.ts'
-
-type Pestana = GoogleAppsScript.Spreadsheet.Sheet
 
 // Joel (19/12, P36): abandonó quien lleva más de 48 horas en el mismo paso.
 const HORAS_PARA_CONTAR_COMO_ABANDONO = 48
 const UNA_HORA_MS = 60 * 60 * 1000
-// Joel (19/12, P37): a las 8 de la mañana. Hasta el mediodía queda margen si el activador se
-// atrasa o si hay que ejecutarlo a mano.
-const HORA_DE_INICIO = 8
-const HORA_DE_FIN = 12
 
-// Como el navegador puede llamar a cualquier función visible, no recibe ni devuelve nada y
-// solo trabaja en la mañana: quien la llame por su cuenta solo consigue que salga, una vez, el
-// resumen que tocaba esa misma mañana.
 export function enviarResumenDeAbandonos(): void {
-  const ahora = new Date()
-  const hora = horaDeLima(ahora)
-  if (hora < HORA_DE_INICIO || hora >= HORA_DE_FIN) return
-  try {
-    enviarElResumenDe(ahora)
-  } catch (error) {
-    // Google le avisa a la cuenta dueña solo si la ejecución termina con error. El detalle va
-    // al registro: los errores de Google pueden llevar el ID de un archivo o la dirección de un
-    // asesor, y los vería quien llame a la función desde el navegador.
-    console.error('El resumen de abandonos no salió completo.', sinDirecciones(String(error)))
-    throw new Error('El resumen de abandonos no salió completo. Revisa el registro de ejecuciones.')
-  }
+  cadaManana('El resumen de abandonos no salió completo.', enviarElResumenDe)
 }
 
 function enviarElResumenDe(ahora: Date): void {
@@ -63,17 +42,20 @@ function enviarElResumenDe(ahora: Date): void {
   const { abandonos, sinRevisar } = buscarAbandonos(propiedades, pasosAvisados, inicio, ahora)
   const porCorregir = sinRevisar > 0 ? [`Egresados que no se pudieron revisar: ${sinRevisar}.`] : []
   if (abandonos.length > 0) {
-    const { correos, filasMalEscritas } = leerAsesores(abrirAsesoresDeVentas(propiedades))
-    if (filasMalEscritas.length > 0) {
-      const filas = filasMalEscritas.join(', ')
-      porCorregir.push(`Correos mal escritos en "Asesores de ventas", en las filas: ${filas}.`)
+    const { correos, filasPorCorregir } = leerAsesores(abrirAsesoresDeVentas(propiedades))
+    if (filasPorCorregir.length > 0) {
+      const filas = filasPorCorregir.join(', ')
+      porCorregir.push(
+        `Correos de "Asesores de ventas" mal escritos o que no son ${DOMINIO_DE_LOS_ASESORES}, en las filas: ${filas}.`,
+      )
     }
     const correo = correoDelResumen(abandonos, correos)
     // El candado va después de leer lo demás: quien usa la app a esa hora casi no espera.
     conElCandado(() => {
       // Otra ejecución pudo enviarlo mientras esta esperaba.
       if (yaSalioHoy(leerPasosAvisados(avisados), ahora)) return
-      anotarYEnviar(avisados, pasosDeHoy(abandonos, ahora), correo)
+      const pasos = pasosDeHoy(abandonos, ahora)
+      anotarYEnviar(avisados, (titulos) => pasos.map((paso) => filaDelAbandono(titulos, paso)), correo)
     })
   }
   if (porCorregir.length > 0) throw new Error(porCorregir.join(' '))
@@ -139,36 +121,4 @@ function esAbandono({ paso, desde }: PasoPendiente, ahora: Date): boolean {
 
 function pasosDeHoy(abandonos: readonly Abandono[], ahora: Date): PasoAvisado[] {
   return abandonos.map(({ egresado: { documento }, paso }) => ({ documento, paso, fecha: ahora }))
-}
-
-// Se anota antes de enviar: cualquiera puede llamar a enviarResumenDeAbandonos, y si la hoja
-// no guardara las filas, cada llamada repetiría el correo. Si una fila o el correo fallan, se
-// borran las que quedaron y toca otra vez mañana.
-function anotarYEnviar(avisados: Pestana, pasos: readonly PasoAvisado[], correo: Correo): void {
-  const [titulos = []] = avisados.getDataRange().getValues()
-  const ultimaFila = avisados.getLastRow()
-  try {
-    for (const paso of pasos) agregarFilaComoTexto(avisados, filaDelAbandono(titulos, paso))
-    // Sheets rechaza una fila recién al aplicar los cambios.
-    SpreadsheetApp.flush()
-    enviarCorreo(correo)
-  } catch (error) {
-    borrarDesde(avisados, ultimaFila + 1)
-    throw error
-  }
-}
-
-// Si tampoco se puede, alguien tiene que hacerlo a mano: con la fila puesta, a ese egresado ya
-// no se le avisaría.
-function borrarDesde(avisados: Pestana, primeraFila: number): void {
-  try {
-    const cuantas = avisados.getLastRow() - primeraFila + 1
-    if (cuantas > 0) avisados.deleteRows(primeraFila, cuantas)
-  } catch (error) {
-    console.error(
-      'Borra a mano las filas de hoy de "Abandonos avisados": el resumen no salió y esos ' +
-        'egresados no se avisarán.',
-      String(error),
-    )
-  }
 }

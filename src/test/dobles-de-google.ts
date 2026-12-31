@@ -480,11 +480,20 @@ export function googleEnMemoria(
     releaseLock()
   }
   type HojaEnMemoria = Hoja & {
+    getName?: () => string
     appendRow?: (fila: unknown[]) => unknown
     getLastRow?: () => number
-    deleteRow?: (fila: number) => unknown
     deleteRows?: (primera: number, cuantas: number) => unknown
   }
+  // Las pestañas en las que la app borra lo que anotó si el correo no sale (H12 y H13).
+  // Como en Sheets, las filas se cuentan desde 1.
+  const pestanaQueSeCorrige = (nombre: string, filasDeLaHoja: unknown[][]): HojaEnMemoria => ({
+    ...pestanaDeBdInscripciones(nombre, filasDeLaHoja),
+    getName: () => nombre,
+    appendRow: agregarA(filasDeLaHoja),
+    getLastRow: () => filasDeLaHoja.length,
+    deleteRows: (primera, cuantas) => filasDeLaHoja.splice(primera - 1, cuantas),
+  })
   const hojas: Record<string, HojaEnMemoria> = {
     [`${ID_DE_BD_EGRESADOS}/BD_Egresados`]: hojaVigilada('BD_Egresados', filas),
     [`${ID_DE_BD_EGRESADOS}/Asesores de ventas`]: hojaVigilada('Asesores de ventas', filasDeAsesores),
@@ -525,20 +534,14 @@ export function googleEnMemoria(
       ...pestanaDeBdInscripciones('Validaciones de pago', filasDeValidacionesDePago),
       appendRow: agregarA(filasDeValidacionesDePago),
     },
-    [`${ID_DE_BD_INSCRIPCIONES}/Recordatorios`]: {
-      ...pestanaDeBdInscripciones('Recordatorios', filasDeRecordatorios),
-      appendRow: agregarA(filasDeRecordatorios),
-      // Como en Sheets, las filas se cuentan desde 1.
-      getLastRow: () => filasDeRecordatorios.length,
-      deleteRow: (fila: number) => filasDeRecordatorios.splice(fila - 1, 1),
-    },
-    [`${ID_DE_BD_INSCRIPCIONES}/Abandonos avisados`]: {
-      ...pestanaDeBdInscripciones('Abandonos avisados', filasDeAbandonosAvisados),
-      appendRow: agregarA(filasDeAbandonosAvisados),
-      getLastRow: () => filasDeAbandonosAvisados.length,
-      deleteRows: (primera: number, cuantas: number) =>
-        filasDeAbandonosAvisados.splice(primera - 1, cuantas),
-    },
+    [`${ID_DE_BD_INSCRIPCIONES}/Recordatorios`]: pestanaQueSeCorrige(
+      'Recordatorios',
+      filasDeRecordatorios,
+    ),
+    [`${ID_DE_BD_INSCRIPCIONES}/Abandonos avisados`]: pestanaQueSeCorrige(
+      'Abandonos avisados',
+      filasDeAbandonosAvisados,
+    ),
     [`${ID_DE_BD_CALENDARIO}/BD_Calendario`]: hojaVigilada(
       'BD_Calendario',
       filasDeCalendario,

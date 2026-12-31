@@ -14,6 +14,10 @@ const enLaManana = (dia: string) => new Date(`${dia}T08:30:00-05:00`)
 const LUNES = new Date('2026-12-28T08:00:00-05:00')
 const EL_MIERCOLES = enLaManana('2026-12-30')
 
+// Los asesores usan el correo de la universidad (Joel, 30/12, pregunta 54).
+const CORREO_DE_LA_ASESORA = 'asesora.ficticia@usmpvirtual.edu.pe'
+const CORREO_DEL_ASESOR = 'asesor.ficticio@usmpvirtual.edu.pe'
+
 // Cualquiera puede llamar a la función desde el navegador: el error no lleva ningún detalle.
 const ERROR_SIN_DETALLE = {
   message: 'El resumen de abandonos no salió completo. Revisa el registro de ejecuciones.',
@@ -28,8 +32,8 @@ function googleConAsesores(...otrosEgresados: [documento: string, nombres: strin
     ...otrosEgresados.map(([documento, nombres]) => [documento, egresada[1], nombres, ...egresada.slice(3)]),
   ])
   google.filasDeAsesores.push(
-    ['Asesora Ficticia', 'asesora@example.com'],
-    ['Asesor Ficticio', 'asesor@example.com'],
+    ['Asesora Ficticia', CORREO_DE_LA_ASESORA],
+    ['Asesor Ficticio', CORREO_DEL_ASESOR],
   )
   return google
 }
@@ -57,7 +61,7 @@ test('el activador llama a enviarResumenDeAbandonos, que envía a los asesores d
 
   assert.equal(google.correosEnviados.length, 1)
   const [correo] = google.correosEnviados
-  assert.equal(correo?.to, 'asesora@example.com,asesor@example.com')
+  assert.equal(correo?.to, `${CORREO_DE_LA_ASESORA},${CORREO_DEL_ASESOR}`)
   assert.equal(correo?.subject, 'Inscripciones a medias del Taller Trabajo de Investigación')
   assert.equal(
     correo?.body,
@@ -248,17 +252,17 @@ test('si no hay ningún asesor con correo, no anota el aviso y termina con error
   assert.equal(google.correosEnviados.length, 0)
   assert.equal(google.filasDeAbandonosAvisados.length, 1, 'solo los títulos')
 
-  google.filasDeAsesores.push(['Asesor Ficticio', ' asesor@example.com '])
+  google.filasDeAsesores.push(['Asesor Ficticio', ` ${CORREO_DEL_ASESOR} `])
   contexto.enviarResumenDeAbandonos()
 
-  assert.equal(google.correosEnviados[0]?.to, 'asesor@example.com')
+  assert.equal(google.correosEnviados[0]?.to, CORREO_DEL_ASESOR)
 })
 
 test('un correo mal escrito en "Asesores de ventas" no detiene a los demás asesores: se registra su fila y termina con error', async () => {
   const google = googleConAsesores()
   google.filasDeIngresos.push(['00000000', LUNES])
   google.filasDeAsesores.push(
-    ['Dos En Una Celda', 'uno@example.com; dos@example.com'],
+    ['Dos En Una Celda', `${CORREO_DE_LA_ASESORA}; ${CORREO_DEL_ASESOR}`],
     ['Sin Correo Todavía', ''],
     ['Sin Dominio', 'asesora'],
   )
@@ -266,10 +270,31 @@ test('un correo mal escrito en "Asesores de ventas" no detiene a los demás ases
 
   assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
 
-  assert.equal(google.correosEnviados[0]?.to, 'asesora@example.com,asesor@example.com')
+  assert.equal(google.correosEnviados[0]?.to, `${CORREO_DE_LA_ASESORA},${CORREO_DEL_ASESOR}`)
   assert.equal(google.filasDeAbandonosAvisados.length, 2, 'los títulos y la egresada avisada')
   assert.deepEqual(google.errores, [
-    'El resumen de abandonos no salió completo. Error: Correos mal escritos en "Asesores de ventas", en las filas: 4, 6.',
+    'El resumen de abandonos no salió completo. Error: Correos de "Asesores de ventas" mal escritos o que no son @usmpvirtual.edu.pe, en las filas: 4, 6.',
+  ])
+})
+
+test('un correo de "Asesores de ventas" que no es @usmpvirtual.edu.pe no recibe el resumen: se registra su fila y termina con error', async () => {
+  const google = googleConAsesores()
+  google.filasDeIngresos.push(['00000000', LUNES])
+  google.filasDeAsesores.splice(
+    1,
+    2,
+    ['Otro Dominio', 'asesora.ficticia@example.com'],
+    ['Dominio Mal Escrito', 'asesora.ficticia@usmpvirtual.edu.pe.example.com'],
+    ['Parecido', 'asesora.ficticia@otra-usmpvirtual.edu.pe'],
+    ['Con Mayúsculas', 'Asesor.Ficticio@USMPvirtual.edu.pe'],
+  )
+  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
+
+  assert.equal(google.correosEnviados[0]?.to, 'Asesor.Ficticio@USMPvirtual.edu.pe')
+  assert.deepEqual(google.errores, [
+    'El resumen de abandonos no salió completo. Error: Correos de "Asesores de ventas" mal escritos o que no son @usmpvirtual.edu.pe, en las filas: 2, 3, 4.',
   ])
 })
 
@@ -280,7 +305,7 @@ test('si el correo falla, borra lo anotado, lo registra sin datos personales y t
   google.filasDeAbandonosAvisados.push(avisadoAntes)
   const { sendEmail } = google.globales.MailApp
   google.globales.MailApp.sendEmail = () => {
-    throw new Error('Invalid email: asesora@example.com')
+    throw new Error(`Invalid email: ${CORREO_DE_LA_ASESORA}`)
   }
   const enviarEl = async (ahora: Date) =>
     (await cargarPaquete(google.globales, ahora)).enviarResumenDeAbandonos()
@@ -332,9 +357,10 @@ test('si falla la segunda fila de "Abandonos avisados", borra la primera y no en
   assert.equal(google.filasDeAbandonosAvisados.length, 1, 'solo los títulos')
 })
 
-test('si tampoco se puede borrar lo anotado, lo registra para borrarlo a mano', async () => {
-  const google = googleConAsesores()
-  google.filasDeIngresos.push(['00000000', LUNES])
+test('si tampoco se puede borrar lo anotado, registra qué filas hay que vaciar a mano', async () => {
+  const google = googleConAsesores(['00000001', 'Con DJ'])
+  google.filasDeIngresos.push(['00000000', LUNES], ['00000001', LUNES])
+  google.filasDeAbandonosAvisados.push(['00000009', 'Confirmar su preinscripción', enLaManana('2026-12-29')])
   google.globales.MailApp.sendEmail = () => {
     throw new Error('Service invoked too many times for one day: email.')
   }
@@ -346,9 +372,59 @@ test('si tampoco se puede borrar lo anotado, lo registra para borrarlo a mano', 
   assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
 
   assert.deepEqual(google.errores, [
-    'Borra a mano las filas de hoy de "Abandonos avisados": el resumen no salió y esos egresados no se avisarán. Error: Service Spreadsheets failed',
+    'Vacía a mano estas filas de "Abandonos avisados", o su correo no saldrá: 3, 4. Error: Service Spreadsheets failed',
     'El resumen de abandonos no salió completo. Error: Service invoked too many times for one day: email.',
   ])
+})
+
+test('si Sheets rechaza el borrado recién al aplicar los cambios, también registra qué filas hay que vaciar', async () => {
+  const google = googleConAsesores()
+  google.filasDeIngresos.push(['00000000', LUNES])
+  google.globales.MailApp.sendEmail = () => {
+    throw new Error('Service invoked too many times for one day: email.')
+  }
+  const { SpreadsheetApp } = google.globales
+  const { flush } = SpreadsheetApp
+  pestanaDeAvisados(google).deleteRows = () => {
+    SpreadsheetApp.flush = () => {
+      SpreadsheetApp.flush = flush
+      throw new Error('Service Spreadsheets failed')
+    }
+  }
+  const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
+
+  assert.deepEqual(google.errores, [
+    'Vacía a mano estas filas de "Abandonos avisados", o su correo no saldrá: 2. Error: Service Spreadsheets failed',
+    'El resumen de abandonos no salió completo. Error: Service invoked too many times for one day: email.',
+  ])
+})
+
+test('si no se puede anotar ni borrar, solo pide vaciar las filas que se llegaron a anotar', async () => {
+  // Las demás pueden ser, más tarde, de otros egresados.
+  const pideVaciar: Record<string, RegExp[]> = { 0: [], 1: [/^Vacía a mano .*: 2\. / ] }
+  for (const [seAnotan, esperados] of Object.entries(pideVaciar)) {
+    const google = googleConAsesores(['00000001', 'Con DJ'])
+    google.filasDeIngresos.push(['00000000', LUNES], ['00000001', LUNES])
+    const pestana = pestanaDeAvisados(google)
+    const { appendRow } = pestana
+    pestana.appendRow = (fila) => {
+      if (google.filasDeAbandonosAvisados.length <= Number(seAnotan)) return appendRow?.(fila)
+      // Desde aquí, Sheets no responde.
+      pestana.getLastRow = () => {
+        throw new Error('Service Spreadsheets failed')
+      }
+      throw new Error('Service Spreadsheets failed')
+    }
+    const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+    assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
+
+    const avisos = google.errores.slice(0, -1)
+    assert.equal(avisos.length, esperados.length, `con ${seAnotan} anotadas: ${avisos.join('\n')}`)
+    for (const [i, esperado] of esperados.entries()) assert.match(avisos[i] ?? '', esperado)
+  }
 })
 
 test('sale un solo resumen por día, aunque alguien llame a la función varias veces', async () => {

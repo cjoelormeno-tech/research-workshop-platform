@@ -131,9 +131,9 @@ usa tres pestañas que se crean antes:
   `Paso` y `Fecha`: la app anota a quién ya avisó, para no repetirlo. Protege las dos para
   que solo las edite la cuenta dueña de la app.
 - `Asesores de ventas`, en el mismo archivo que BD_Egresados, con las columnas `Nombre` y
-  `Correo institucional` (un solo correo por fila). Todos los correos de esa lista reciben
-  nombres y celulares de egresados: protege la pestaña para que solo la edite quien la
-  mantiene al día.
+  `Correo institucional` (un solo correo por fila, y solo `@usmpvirtual.edu.pe`: la app no
+  envía el resumen a otros). Todos los de esa lista reciben nombres y celulares de egresados:
+  protege la pestaña para que solo la edite quien la mantiene al día.
 
 Para detener el resumen, borra su activador y cambia el nombre de la pestaña `Abandonos
 avisados`: sin ella no sale.

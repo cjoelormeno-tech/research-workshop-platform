@@ -2278,11 +2278,34 @@ Pruebas que pidieron las revisiones de código y de seguridad (26/12, sin críti
 - [x] el correo pide confirmar con quién se habla antes de tratar pagos o deudas, y no
       reenviar la lista
 
+Ajustes con H12 y H13 ya en main (30/12): la respuesta de Joel a la pregunta 54, y lo que las
+revisiones dejaron para cuando los dos correos diarios estuvieran juntos.
+- [x] un correo de "Asesores de ventas" que no es @usmpvirtual.edu.pe no recibe el resumen: se
+      registra su fila, los demás asesores lo reciben y termina con error
+- [x] el error que ve quien llama a `enviarRecordatorios` no dice nada de las hojas (cambian
+      los mensajes que esperaban las pruebas de fallas de H12)
+- [x] si no se puede borrar lo anotado del resumen, el registro dice qué filas borrar a mano
+- [x] si tampoco se puede borrar un recordatorio que no salió, lo registra para borrarlo a mano
+- Los dos comparten ahora la ventana de 8 a. m. a 12 m. con su error sin detalles
+  (`cada-manana.ts`), y anotar, enviar y borrar si falla (`anotar-y-enviar.ts`). Con eso, los
+  recordatorios también borran la fila si Sheets la rechaza al aplicarla, como el resumen.
+
+Pruebas que pidieron las revisiones de estos ajustes (30/12, sin críticos):
+- [x] el registro pide vaciar las filas, no borrarlas (al borrar una, las de abajo cambian de
+      número), y solo las que se llegaron a anotar
+- [x] si Sheets rechaza el borrado recién al aplicar los cambios, también lo registra
+- [x] el error del borrado va al registro sin direcciones de correo
+
 Pendiente de otras historias (lo encontraron las revisiones de H13):
-- Cuando H12 y H13 estén en main: juntar lo que repiten (la ventana de 8 a. m. a 12 m. y
-  anotar, enviar y borrar si falla) y dar a `enviarRecordatorios` el mismo error sin detalles.
 - Al abrir la segunda convocatoria (E5): el recibo, la captura y la deuda de una anterior aún
   cuentan en el resumen. Hoy no pasa: la app trata como preinscrito a quien ya lo fue.
+- (30/12, sin apuro) `conElCandado`: si falla el `flush` del final, no se suelta el candado
+  hasta que termina la ejecución.
+- (30/12, sin apuro) Un correo con puntos seguidos o al final del nombre (`a..b@`) pasa como
+  bien escrito. Si Google lo rechaza en "Asesores de ventas", no sale el resumen de nadie.
+- (30/12, sin apuro) Si Google corta la ejecución entre anotar y enviar (dura como máximo 6
+  minutos), la fila queda y ese correo no sale. Si un correo sale pero Google responde con
+  error, puede salir otra vez la misma mañana. Con unos 100 egresados por año es poco probable.
 
 Antes de publicar (no entra en esta historia):
 - Crear en BD_Inscripciones las pestañas "Ingresos" (ID y Fecha) y "Abandonos avisados" (ID,
@@ -2291,10 +2314,15 @@ Antes de publicar (no entra en esta historia):
   Si falta alguna, no sale el resumen, pero la app y el panel siguen funcionando.
 - Joel crea la pestaña "Asesores de ventas" en el archivo de egresados, con los títulos
   exactos "Nombre" y "Correo institucional", y la protege: quien esté en esa lista recibe
-  nombres y celulares de egresados. El 26/12 aún no existía.
+  nombres y celulares de egresados. El 26/12 aún no existía. Solo valen los correos
+  @usmpvirtual.edu.pe, también en la copia de prueba.
 - Con la cuenta dueña, en Apps Script: Activadores > Añadir activador > función
   `enviarResumenDeAbandonos`, implementación "Principal", fuente "Según tiempo",
   "Temporizador por días", "8 a. m. a 9 a. m.", y avisos de error "Notificarme de inmediato".
+- Cada vez que se suba el código, publicar también una versión nueva de la app: el activador
+  corre lo último que se subió, pero quien llama a la función desde el navegador corre la
+  versión publicada, con las reglas de antes (revisión de seguridad, 30/12).
+- En la copia de prueba, lanzar dos veces seguidas la misma función: debe llegar un solo correo.
 - En BD_Calendario, el "Inicio de inscripciones y pagos" no debe quedar después del día en que
   se abre la app: lo que pase antes de esa fecha no se cuenta.
 - Si Pagos marca una deuda a mano en la pestaña "Deudas", que llene también la "Fecha": sin
@@ -2883,11 +2911,13 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 53. (H17, para Joel, sin apuro) En una computadora compartida, la DJ descargada queda en la
     carpeta de descargas. ¿La pantalla de "¡Gracias!" debería recordar que hay que borrarla?
     (Revisión de seguridad.)
-54. (H13, para Joel) ¿Todos los asesores de Ventas usan un correo `@usmpvirtual.edu.pe`? Si es
-    así, la app rechazaría cualquier otro: hoy, un dominio mal escrito en "Asesores de
-    ventas" recibiría nombres y celulares (revisión de seguridad).
+54. (Respondida el 30/12: ver abajo.)
 
 ### Respondidas
+
+- (Pregunta 54, Joel, 30/12.) Todos los asesores de Ventas usan un correo
+  `@usmpvirtual.edu.pe`: la app no le envía el resumen a ningún otro, porque un dominio mal
+  escrito llevaría nombres y celulares de egresados a un extraño. Ver H13.
 
 - (Pregunta 50, Joel, 20/12.) La pestaña "Accesos" va en Egresados | USMP Virtual, no en un
   archivo aparte. La propiedad ID_ACCESOS_A_CANVAS lleva el ID de ese archivo. Ver H11,
