@@ -1,7 +1,9 @@
-// H12: los recordatorios de pago. Los llama cada mañana un activador diario de Apps Script.
+// H12 y H14: los recordatorios de pago. Los llama cada mañana un activador diario de Apps
+// Script.
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
 import type { Convocatoria } from '../calendario/convocatoria-vigente.ts'
 import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
+import type { Correo } from '../correos/correo.ts'
 import { comprobantesEnRevision, documentosConComprobante } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { leerValidaciones } from '../pagos/validaciones-de-pago.ts'
@@ -15,7 +17,10 @@ import {
   filaDelRecordatorio,
   leerRecordatoriosEnviados,
 } from '../recordatorios/recordatorios-enviados.ts'
-import type { RecordatorioAnotado } from '../recordatorios/recordatorios-enviados.ts'
+import type {
+  RecordatorioAnotado,
+  RecordatorioEnviado,
+} from '../recordatorios/recordatorios-enviados.ts'
 import { anotarYEnviar } from './anotar-y-enviar.ts'
 import { cadaManana } from './cada-manana.ts'
 import { leerBdCalendario } from './calendario.ts'
@@ -35,6 +40,12 @@ import { sinDirecciones } from './correo.ts'
 import { PROPIEDAD_URL_DE_LA_APP } from './paso-panel-de-pagos.ts'
 
 type Pestana = GoogleAppsScript.Spreadsheet.Sheet
+// Se leen al empezar y otra vez antes de cada correo.
+type PestanasDeLosPagos = {
+  readonly comprobantes: Pestana
+  readonly validaciones: Pestana
+  readonly recordatorios: Pestana
+}
 
 // Las filas de una hoja se cuentan desde 1, y la primera es la de los títulos.
 const PRIMERA_FILA_CON_DATOS = 2
@@ -55,18 +66,21 @@ function enviarLosRecordatoriosDe(ahora: Date): void {
   const { convocatorias, zonaHoraria } = leerBdCalendario()
   const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
   const recibos = recibosVigentes(abrirRecibos(propiedades))
-  const comprobantes = abrirComprobantesDePago(propiedades)
-  const recordatorios = abrirRecordatorios(propiedades)
-  const validaciones = abrirValidacionesDePago(propiedades)
-  const yaPagaron = documentosConPago(comprobantes, validaciones)
-  const conComprobante = documentosConComprobante(comprobantes)
-  const enviados = leerRecordatoriosEnviados(recordatorios)
+  const pestanas = {
+    comprobantes: abrirComprobantesDePago(propiedades),
+    validaciones: abrirValidacionesDePago(propiedades),
+    recordatorios: abrirRecordatorios(propiedades),
+  }
+  const yaPagaron = documentosConPago(pestanas)
+  const conComprobante = documentosConComprobante(pestanas.comprobantes)
+  const enviados = leerRecordatoriosEnviados(pestanas.recordatorios)
   const preinscripciones = leerPreinscripciones(abrirPreinscripciones(propiedades))
   let fallas = 0
   for (const [indice, { documento, fecha }] of preinscripciones.entries()) {
     const recibo = recibos.get(documento)
     if (!recibo || yaPagaron.has(documento)) continue
-    // Si uno falla, se intenta la mañana siguiente, y los demás salen igual.
+    // Si uno falla, los demás salen igual. T2.1 se intenta la mañana siguiente; T2.2 y T2.3
+    // solo valen ese día: antes de las 12 m. se puede ejecutar otra vez a mano.
     try {
       const convocatoria = convocatoriaDe(convocatorias, fecha)
       const pagoPendiente = {
@@ -82,17 +96,7 @@ function enviarLosRecordatoriosDe(ahora: Date): void {
         convocatoriaEnPalabras(convocatoria, zonaHoraria),
         urlDeLaApp,
       )
-      // Un candado por correo: quien usa la app a esa hora no espera a que salgan todos.
-      conElCandado(() => {
-        // Mientras salían los demás, el egresado pudo subir su comprobante, u otra ejecución
-        // pudo enviarle el suyo.
-        if (documentosConPago(comprobantes, validaciones).has(documento)) return
-        if (yaLoRecibio(leerRecordatoriosEnviados(recordatorios), documento, recordatorio)) return
-        const susFilas = (titulos: readonly unknown[]) => [
-          filaDelRecordatorio(titulos, { documento, recordatorio, fecha: ahora }),
-        ]
-        anotarYEnviar(recordatorios, susFilas, correo)
-      })
+      enviarSiAunLoNecesita(pestanas, { documento, recordatorio, fecha: ahora }, correo)
     } catch (error) {
       fallas += 1
       console.error(
@@ -115,8 +119,25 @@ function convocatoriaDe(convocatorias: readonly Convocatoria[], preinscritoEl: D
   return convocatoria
 }
 
+// Un candado por correo: quien usa la app a esa hora no espera a que salgan todos.
+function enviarSiAunLoNecesita(
+  pestanas: PestanasDeLosPagos,
+  porEnviar: RecordatorioEnviado,
+  correo: Correo,
+): void {
+  const { documento, recordatorio } = porEnviar
+  const { recordatorios } = pestanas
+  conElCandado(() => {
+    // Mientras salían los demás, el egresado pudo subir su comprobante, u otra ejecución pudo
+    // enviarle el suyo.
+    if (documentosConPago(pestanas).has(documento)) return
+    if (yaLoRecibio(leerRecordatoriosEnviados(recordatorios), documento, recordatorio)) return
+    anotarYEnviar(recordatorios, (titulos) => [filaDelRecordatorio(titulos, porEnviar)], correo)
+  })
+}
+
 // Los inscritos y quienes esperan que Pagos revise su última captura.
-function documentosConPago(comprobantes: Pestana, validaciones: Pestana): Set<string> {
+function documentosConPago({ comprobantes, validaciones }: PestanasDeLosPagos): Set<string> {
   const { revisadas, inscritos } = leerValidaciones(validaciones)
   return new Set([...inscritos.keys(), ...comprobantesEnRevision(comprobantes, revisadas).keys()])
 }
