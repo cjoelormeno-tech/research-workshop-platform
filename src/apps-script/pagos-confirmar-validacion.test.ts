@@ -63,3 +63,27 @@ test('"Sí, validar el pago" marca la captura que vio el asistente y cierra la v
   assert.equal(textoDe(dom, 'mensaje-del-panel'), `Egresada Cinco Ficticia: ${VALIDADO}`)
   dom.window.close()
 })
+
+test('"Cancelar" cierra la ventana sin marcar y deja "Marcar válido" disponible', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      marcarComprobanteValido: (datos) => {
+        recibidos.push(datos)
+        return { marcado: true, mensaje: VALIDADO }
+      },
+    }),
+  )
+  pulsar(dom, '#marcar-valido-00000005')
+
+  pulsar(dom, '#cancelar-validacion')
+  // Cancelado, "Sí, validar el pago" ya no marca.
+  pulsar(dom, '#confirmar-validacion')
+
+  const { document } = dom.window
+  assert.equal(document.querySelector<HTMLElement>('#ventana-de-confirmacion')?.hidden, true)
+  assert.equal(document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')?.disabled, false)
+  assert.deepEqual(recibidos, [])
+  dom.window.close()
+})

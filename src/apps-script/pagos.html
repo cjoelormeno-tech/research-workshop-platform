@@ -761,6 +761,13 @@
         ventanaDeConfirmacion.hidden = false
       }
 
+      function cancelarLaConfirmacion() {
+        alConfirmar = null
+        ventanaDeConfirmacion.hidden = true
+      }
+
+      document.querySelector('#cancelar-validacion').addEventListener('click', cancelarLaConfirmacion)
+
       document.querySelector('#confirmar-validacion').addEventListener('click', () => {
         const accion = alConfirmar
         if (!accion) return

@@ -3093,7 +3093,7 @@ Criterios de aceptación:
 - [x] al pulsar "Marcar válido" se abre "¿Validar el pago de <nombre>?" con el aviso de los
       accesos, y el servidor no recibe nada
 - [x] "Sí, validar el pago" marca la captura que vio el asistente y cierra la ventana
-- [ ] "Cancelar" cierra la ventana sin marcar y deja "Marcar válido" disponible
+- [x] "Cancelar" cierra la ventana sin marcar y deja "Marcar válido" disponible
 - [ ] Escape también cancela
 - [ ] al abrirse, el foco va a "Cancelar"; al cerrarse, vuelve a "Marcar válido"
 
