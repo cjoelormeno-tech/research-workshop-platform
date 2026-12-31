@@ -2,6 +2,7 @@
 // Recibe la hoja de Google Sheets (en las pruebas, un doble en memoria).
 import { columnaConTitulo } from '../hojas/hoja.ts'
 import type { Hoja } from '../hojas/hoja.ts'
+import { yaPasoElCierre } from './convocatoria-vigente.ts'
 import type { Convocatoria } from './convocatoria-vigente.ts'
 import { diasEntre } from './dias-de-lima.ts'
 
@@ -75,7 +76,7 @@ export function podriaSerLaAbierta(fila: FilaDelCalendario, ahora: Date): boolea
   const { inicioDeInscripciones, cierreDeInscripciones } = fila
   const aunNoAbre = inicioDeInscripciones instanceof Date && inicioDeInscripciones > ahora
   const yaCerro =
-    cierreDeInscripciones instanceof Date && diasEntre(cierreDeInscripciones, ahora) > 0
+    cierreDeInscripciones instanceof Date && yaPasoElCierre(cierreDeInscripciones, ahora)
   return !aunNoAbre && !yaCerro
 }
 

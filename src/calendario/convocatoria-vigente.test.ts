@@ -18,6 +18,14 @@ function convocatoriaQueCierraEl(cierre: string): Convocatoria {
   }
 }
 
+test('si el cierre se escribe con hora, la convocatoria cierra igual al terminar ese día', () => {
+  const aLasOnceYMedia = new Date('2027-02-03T23:30:00-05:00')
+  const piloto = { ...convocatoriaQueCierraEl('2027-02-03'), cierreDeInscripciones: aLasOnceYMedia }
+
+  assert.equal(convocatoriaVigente([piloto], new Date('2027-02-03T23:59:00-05:00')), piloto)
+  assert.equal(convocatoriaVigente([piloto], enLima('2027-02-04')), undefined)
+})
+
 test('elige la convocatoria más próxima cuyo cierre aún no pasó', () => {
   const piloto = convocatoriaQueCierraEl('2027-02-03')
   const deJunio = convocatoriaQueCierraEl('2027-06-30')
