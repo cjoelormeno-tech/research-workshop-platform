@@ -620,8 +620,18 @@ export function comoLoRecibeElNavegador(valor: unknown): unknown {
 
 // Anota cómo se arma la página que devuelve doGet.
 export function htmlServiceEnMemoria() {
-  const pagina = { archivo: '', titulo: '', metaEtiquetas: {} as Record<string, string> }
+  // dentroDeOtrosSitios: sin setXFrameOptionsMode, Apps Script usa DEFAULT, que lo impide.
+  const pagina = {
+    archivo: '',
+    titulo: '',
+    metaEtiquetas: {} as Record<string, string>,
+    dentroDeOtrosSitios: 'DEFAULT',
+  }
   const salida = {
+    setXFrameOptionsMode(modo: string) {
+      pagina.dentroDeOtrosSitios = modo
+      return salida
+    },
     setTitle(titulo: string) {
       pagina.titulo = titulo
       return salida
@@ -632,6 +642,7 @@ export function htmlServiceEnMemoria() {
     },
   }
   const HtmlService = {
+    XFrameOptionsMode: { ALLOWALL: 'ALLOWALL', DEFAULT: 'DEFAULT' },
     createHtmlOutputFromFile(archivo: string) {
       pagina.archivo = archivo
       return salida
