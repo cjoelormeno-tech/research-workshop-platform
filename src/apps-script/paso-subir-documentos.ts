@@ -130,13 +130,14 @@ export function llegoAlTopeDeSubidas(
 
 // Guarda el archivo en la carpeta privada, lo anota en "Documentos subidos" y manda
 // a la papelera el que reemplaza. No guarda nada si el egresado ya llegó al tope de
-// subidas o ya está preinscrito (H8). También guarda el PDF de la DJ (H7).
+// subidas o ya está preinscrito (H8). También guarda el PDF de la DJ (H7). Devuelve el ID
+// del archivo nuevo en Drive.
 export function guardarEnLugarDelAnterior(
   documento: string,
   cual: DocumentoGuardado,
   bytes: GoogleAppsScript.Byte[],
   formato: Formato,
-): 'guardado' | 'llegoAlTope' | 'yaPreinscrito' {
+): { readonly id: string } | 'llegoAlTope' | 'yaPreinscrito' {
   const propiedades = PropertiesService.getScriptProperties()
   const carpeta = abrirCarpetaPrivada(propiedades)
   const pestana = abrirPestana(propiedades, PROPIEDAD_ID_BD_INSCRIPCIONES, PESTANA_DOCUMENTOS_SUBIDOS)
@@ -168,7 +169,7 @@ export function guardarEnLugarDelAnterior(
     // El nuevo reemplaza al anterior: la papelera de Drive lo borra a los 30 días, así
     // no quedan copias de más del documento de identidad.
     if (anterior !== undefined) mandarALaPapelera(anterior)
-    return 'guardado'
+    return { id: archivo.getId() }
   })
 }
 
