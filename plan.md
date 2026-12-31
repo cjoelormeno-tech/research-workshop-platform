@@ -2766,6 +2766,9 @@ Criterios de aceptación:
 - [x] los correos a Pagos dicen cómo abrir el panel si no abre
 - [x] "Sin acceso" dice qué cuenta usar y cómo
 
+Salieron de las revisiones (31/12: sin hallazgos críticos ni altos):
+- [x] si el panel carga pero no logra abrir, también sugiere la ventana de incógnito
+
 Demostración (31/12): las páginas reales en Chromium, en escritorio y en celular, con un sitio
 que imita a Google con varias cuentas abiertas. La dirección directa y un marco común dan el
 error; desde `/inscripcion` la app abre, y se puede ingresar, subir un archivo y descargar la

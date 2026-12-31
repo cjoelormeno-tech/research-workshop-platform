@@ -977,6 +977,7 @@
             mensajeDelPanel.textContent = botonActualizar.hidden
               ? 'No pudimos abrir el panel. Revisa tu conexión y vuelve a cargar la página.'
               : 'No pudimos actualizar el panel. Revisa tu conexión y pulsa "Actualizar".'
+            document.querySelector('#ayuda-sin-acceso').hidden = !botonActualizar.hidden
           },
         )
       }

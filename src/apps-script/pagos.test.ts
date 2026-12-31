@@ -997,6 +997,27 @@ test('el aviso de "procesando" sigue a la vista mientras quede una llamada en cu
   dom.window.close()
 })
 
+test('si el panel no abre, también sugiere la ventana de incógnito; si falla "Actualizar", no', () => {
+  const listas = servidorQueTarda('abrirPanelDePagos')
+  const queNoAbre = abrirPanelConServidor(listas.run)
+  const queAbrio = abrirPanelConServidor(listas.run)
+  const ayudaOculta = (dom: JSDOM) =>
+    dom.window.document.querySelector<HTMLElement>('#ayuda-sin-acceso')?.hidden
+  const error = new Error('Sin conexión')
+
+  listas.llamadas[0]?.fallar(error)
+  listas.llamadas[1]?.responder(PANEL_CON_DOS_PENDIENTES)
+  queAbrio.window.document.querySelector<HTMLButtonElement>('#actualizar')!.click()
+  listas.llamadas[2]?.fallar(error)
+
+  // La página puede cargar y fallar la llamada: revisar la conexión no basta.
+  assert.equal(ayudaOculta(queNoAbre), false)
+  // Ya había abierto: su cuenta es la correcta.
+  assert.equal(ayudaOculta(queAbrio), true)
+  queNoAbre.window.close()
+  queAbrio.window.close()
+})
+
 test('si la cuenta pierde el acceso con el panel abierto, "Actualizar" retira las listas', () => {
   // Revisión de seguridad: nada nuevo sale del servidor, pero tampoco debe quedar lo anterior.
   let conAcceso = true
