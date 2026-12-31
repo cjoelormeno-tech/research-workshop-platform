@@ -57,8 +57,23 @@ function tieneSusCuatroFechas(fila: FilaDelCalendario): fila is Convocatoria {
 }
 
 // Por ejemplo, con el año mal escrito en el inicio o en el cierre.
-function cierraAntesDeAbrir({ inicioDeInscripciones, cierreDeInscripciones }: Convocatoria): boolean {
-  return diasEntre(inicioDeInscripciones, cierreDeInscripciones) < 0
+function cierraAntesDeAbrir({
+  inicioDeInscripciones,
+  cierreDeInscripciones,
+}: FilaDelCalendario): boolean {
+  return (
+    inicioDeInscripciones instanceof Date &&
+    cierreDeInscripciones instanceof Date &&
+    diasEntre(inicioDeInscripciones, cierreDeInscripciones) < 0
+  )
+}
+
+// Si una fila que no cuenta podría ser la de la convocatoria abierta. No lo es la siguiente,
+// que alguien está llenando y aún no abre.
+export function podriaSerLaAbierta(fila: FilaDelCalendario, ahora: Date): boolean {
+  if (cierraAntesDeAbrir(fila)) return true
+  const { inicioDeInscripciones } = fila
+  return !(inicioDeInscripciones instanceof Date && inicioDeInscripciones > ahora)
 }
 
 function tieneFechasAMedias(fila: FilaDelCalendario): boolean {

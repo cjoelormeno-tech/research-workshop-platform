@@ -565,6 +565,24 @@ test('si el cierre se movió y la fila de la convocatoria abierta tiene una fech
   assert.match(google.errores.join('\n'), /BD_Calendario no tiene la convocatoria abierta/)
 })
 
+test('si el inicio o el cierre de la convocatoria abierta tiene el año equivocado, termina con error', async () => {
+  const [titulos = [], , piloto = []] = FILAS_DE_PRUEBA_BD_CALENDARIO
+  const [nombre, inicio, , ...lasDemas] = piloto
+  const inicioUnAñoDespues = new Date('2027-12-21T00:00:00-05:00')
+  const cierreUnAñoAntes = new Date('2026-02-03T00:00:00-05:00')
+  for (const fila of [
+    [nombre, inicioUnAñoDespues, piloto[2], ...lasDemas],
+    [nombre, inicio, cierreUnAñoAntes, ...lasDemas],
+  ]) {
+    const google = googleEnMemoria(undefined, undefined, [titulos, fila])
+    const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+    assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
+
+    assert.match(google.errores.join('\n'), /BD_Calendario no tiene la convocatoria abierta/)
+  }
+})
+
 test('una convocatoria que aún no abre y a la que le faltan fechas no es un error', async () => {
   const deJunioALlenar = ['De junio', new Date('2027-06-01T00:00:00-05:00'), '', '', '']
   const calendario = [...FILAS_DE_PRUEBA_BD_CALENDARIO, deJunioALlenar]

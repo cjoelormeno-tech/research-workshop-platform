@@ -7,7 +7,7 @@ import { correoDelResumen } from '../abandonos/correo-del-resumen.ts'
 import type { Abandono } from '../abandonos/correo-del-resumen.ts'
 import { dondeSeQuedo } from '../abandonos/donde-se-quedo.ts'
 import type { PasoPendiente } from '../abandonos/donde-se-quedo.ts'
-import type { FilaDelCalendario } from '../calendario/bd-calendario.ts'
+import { podriaSerLaAbierta } from '../calendario/bd-calendario.ts'
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
 import { esElMismoDia } from '../calendario/dias-de-lima.ts'
 import { anotarYEnviar } from './anotar-y-enviar.ts'
@@ -70,16 +70,10 @@ function inicioDeLaConvocatoriaAbierta(ahora: Date): Date | undefined {
   if (convocatoria && convocatoria.inicioDeInscripciones <= ahora) {
     return convocatoria.inicioDeInscripciones
   }
-  if (filasAMedias.some((fila) => !abreDespuesDe(ahora, fila))) {
+  if (filasAMedias.some((fila) => podriaSerLaAbierta(fila, ahora))) {
     throw new Error('BD_Calendario no tiene la convocatoria abierta: revisa sus cuatro fechas.')
   }
   return undefined
-}
-
-// La siguiente convocatoria, que alguien está llenando: no es la abierta con una fecha mal
-// escrita.
-function abreDespuesDe(ahora: Date, { inicioDeInscripciones }: FilaDelCalendario): boolean {
-  return inicioDeInscripciones instanceof Date && inicioDeInscripciones > ahora
 }
 
 // Los que aún no se avisan en esta convocatoria, y cuántos egresados no se pudieron revisar.
