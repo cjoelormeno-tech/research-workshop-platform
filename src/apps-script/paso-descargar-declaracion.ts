@@ -78,8 +78,8 @@ async function descargarConLaSesion({ sesion }: SolicitudDeDescarga): Promise<Re
   }
   // Pregunta 34: quien entra solo con el documento y la fecha de nacimiento de otro no se
   // lleva su firma ni sus datos completos.
-  // Hasta que la descarga tenga su propia prueba (H22), cualquier firma de esta sesión.
-  if (CacheService.getScriptCache().get(PREFIJO_DE_FIRMA + sesion) === null) {
+  // H22: y solo si la firma vigente es la que subió en esta sesión.
+  if (CacheService.getScriptCache().get(PREFIJO_DE_FIRMA + sesion) !== idDeLaFirma) {
     return { descargado: false, mensaje: MENSAJE_FIRMA_DE_OTRA_SESION }
   }
   // Antes de lo más pesado (leer la firma y convertir), para no trabajar de balde. El
