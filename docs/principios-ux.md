@@ -73,11 +73,13 @@ hoja con la firma.
 | Letra Poppins de 8,5 puntos, con Arial de respaldo. | Marca USMP Virtual y legibilidad | Poppins es la letra de la marca y tiene letras minúsculas altas, así que se lee bien en tamaño pequeño. Va dentro del PDF; si el conversor de Google no la acepta, sale en Arial sin romper nada. |
 | Texto negro sobre fondo blanco. | Accesibilidad | Es el contraste más alto posible (21:1), también al imprimirla. |
 
-## App del egresado (H17)
+## App del egresado (H17 y H22)
 
 La usa el egresado, casi siempre desde el celular, para ingresar, confirmar sus datos,
 aceptar la DJ, subir sus documentos y su comprobante de pago. Joel (24/12) pidió "Terminar"
-solo al final, el aviso de "procesando" y el cambio de contacto como enlace pequeño.
+solo al final, el aviso de "procesando" y el cambio de contacto como enlace pequeño. Tras el
+repaso del 31/12 pidió pedir el recibo en otra pantalla y un icono en los avisos de que algo
+falta (H22).
 
 | Pantalla | Decisión | Principio | Por qué |
 |----------|----------|-----------|---------|
@@ -88,6 +90,10 @@ solo al final, el aviso de "procesando" y el cambio de contacto como enlace pequ
 | Ya preinscrito | "¿Cambió tu correo o tu celular? Actualízalo" como enlace pequeño arriba; el formulario aparece solo si lo pulsa. | Ley de Hick y Nielsen 8 (diseño minimalista) | Lo principal es su estado o subir su comprobante. |
 | Final | "Terminar" solo cuando no queda nada que hacer en la visita, y luego "¡Gracias!" con "Volver al inicio". | Nielsen 3 (control y libertad) | Cierra la visita con claridad y deja la página lista para otra persona: no queda a la vista nada del egresado. |
 | Todas | WhatsApp como enlace pequeño al pie. | Ley de Hick | Sigue a mano, pero no compite con la acción principal. |
+| Documentos | Solo los dos selectores con sus botones "Subir" (secundarios) y "Continuar" (principal). La descarga de la DJ y el recibo pasan a la pantalla siguiente. | Ley de Hick y Nielsen 8 (diseño minimalista) | En el repaso, tres botones en una pantalla confundieron: Joel eligió sus archivos sin subirlos y pidió el recibo. |
+| Documentos | "Continuar" sin los dos subidos dice cuál falta ("Antes de pedir tu recibo, sube tu firma.") y no avanza. | Nielsen 5 y 9 (prevenir errores, mensajes claros) | Elegir un archivo no es subirlo: el aviso dice qué hacer para seguir. |
+| Pide tu recibo de pago | "Cambiar mi documento o mi firma" como enlace pequeño arriba. | Nielsen 3 (control y libertad) | Antes de pedir el recibo todavía puede reemplazar un archivo, sin que compita con "Documentación lista, emitir recibo". |
+| Todas | Los avisos de que algo falta o falló llevan un icono de alerta (triángulo rojo con signo de exclamación) a la izquierda; las confirmaciones, no. | Von Restorff y Nielsen 9 | Se distinguen del resto del texto cuando el proceso no avanza (Joel, 31/12). El icono es decorativo: el texto dice qué falta. |
 | Todas | Foco visible en naranja `#ff4222` y contraste AA (blanco sobre rojo, unos 6,4:1). | Accesibilidad | Se puede usar con el teclado y se lee bien. |
 
 ## Panel de pagos (H18)
