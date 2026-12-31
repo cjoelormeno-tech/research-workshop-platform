@@ -3094,7 +3094,7 @@ Criterios de aceptación:
       accesos, y el servidor no recibe nada
 - [x] "Sí, validar el pago" marca la captura que vio el asistente y cierra la ventana
 - [x] "Cancelar" cierra la ventana sin marcar y deja "Marcar válido" disponible
-- [ ] Escape también cancela
+- [x] Escape también cancela
 - [ ] al abrirse, el foco va a "Cancelar"; al cerrarse, vuelve a "Marcar válido"
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")

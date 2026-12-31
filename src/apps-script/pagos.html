@@ -767,6 +767,9 @@
       }
 
       document.querySelector('#cancelar-validacion').addEventListener('click', cerrarLaConfirmacion)
+      document.addEventListener('keydown', (evento) => {
+        if (evento.key === 'Escape') cerrarLaConfirmacion()
+      })
 
       document.querySelector('#confirmar-validacion').addEventListener('click', () => {
         const accion = alConfirmar

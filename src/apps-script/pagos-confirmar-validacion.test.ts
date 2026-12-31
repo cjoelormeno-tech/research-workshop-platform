@@ -87,3 +87,25 @@ test('"Cancelar" cierra la ventana sin marcar y deja "Marcar válido" disponible
   assert.deepEqual(recibidos, [])
   dom.window.close()
 })
+
+test('Escape también cancela la validación', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      marcarComprobanteValido: (datos) => {
+        recibidos.push(datos)
+        return { marcado: true, mensaje: VALIDADO }
+      },
+    }),
+  )
+  pulsar(dom, '#marcar-valido-00000005')
+  const { document, KeyboardEvent } = dom.window
+
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  pulsar(dom, '#confirmar-validacion')
+
+  assert.equal(document.querySelector<HTMLElement>('#ventana-de-confirmacion')?.hidden, true)
+  assert.deepEqual(recibidos, [])
+  dom.window.close()
+})
