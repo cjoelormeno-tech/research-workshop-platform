@@ -12,15 +12,12 @@ import { correoDeLaVispera } from '../recordatorios/correo-de-la-vispera.ts'
 import { correoDelPrimerRecordatorio } from '../recordatorios/correo-del-primer-recordatorio.ts'
 import { correoDelUltimoDia } from '../recordatorios/correo-del-ultimo-dia.ts'
 import { recordatorioQueToca } from '../recordatorios/recordatorio-que-toca.ts'
-import type { Recordatorio } from '../recordatorios/recordatorio-que-toca.ts'
 import {
   filaDelRecordatorio,
   leerRecordatoriosEnviados,
+  yaLoRecibio,
 } from '../recordatorios/recordatorios-enviados.ts'
-import type {
-  RecordatorioAnotado,
-  RecordatorioEnviado,
-} from '../recordatorios/recordatorios-enviados.ts'
+import type { RecordatorioEnviado } from '../recordatorios/recordatorios-enviados.ts'
 import { anotarYEnviar } from './anotar-y-enviar.ts'
 import { cadaManana } from './cada-manana.ts'
 import { leerBdCalendario } from './calendario.ts'
@@ -90,13 +87,15 @@ function enviarLosRecordatoriosDe(ahora: Date): void {
         tieneCapturaNoValida: conComprobante.has(documento),
       }
       const recordatorio = recordatorioQueToca(pagoPendiente, ahora)
-      if (!recordatorio || yaLoRecibio(enviados, documento, recordatorio)) continue
+      if (!recordatorio) continue
+      const porEnviar = { documento, recordatorio, fecha: ahora }
+      if (yaLoRecibio(enviados, porEnviar)) continue
       const correo = CORREOS[recordatorio](
         egresadoConDocumento(egresados, documento),
         convocatoriaEnPalabras(convocatoria, zonaHoraria),
         urlDeLaApp,
       )
-      enviarSiAunLoNecesita(pestanas, { documento, recordatorio, fecha: ahora }, correo)
+      enviarSiAunLoNecesita(pestanas, porEnviar, correo)
     } catch (error) {
       fallas += 1
       console.error(
@@ -125,13 +124,12 @@ function enviarSiAunLoNecesita(
   porEnviar: RecordatorioEnviado,
   correo: Correo,
 ): void {
-  const { documento, recordatorio } = porEnviar
   const { recordatorios } = pestanas
   conElCandado(() => {
     // Mientras salían los demás, el egresado pudo subir su comprobante, u otra ejecución pudo
     // enviarle el suyo.
-    if (documentosConPago(pestanas).has(documento)) return
-    if (yaLoRecibio(leerRecordatoriosEnviados(recordatorios), documento, recordatorio)) return
+    if (documentosConPago(pestanas).has(porEnviar.documento)) return
+    if (yaLoRecibio(leerRecordatoriosEnviados(recordatorios), porEnviar)) return
     anotarYEnviar(recordatorios, (titulos) => [filaDelRecordatorio(titulos, porEnviar)], correo)
   })
 }
@@ -140,14 +138,4 @@ function enviarSiAunLoNecesita(
 function documentosConPago({ comprobantes, validaciones }: PestanasDeLosPagos): Set<string> {
   const { revisadas, inscritos } = leerValidaciones(validaciones)
   return new Set([...inscritos.keys(), ...comprobantesEnRevision(comprobantes, revisadas).keys()])
-}
-
-function yaLoRecibio(
-  enviados: readonly RecordatorioAnotado[],
-  documento: string,
-  recordatorio: Recordatorio,
-): boolean {
-  return enviados.some(
-    (enviado) => enviado.documento === documento && enviado.recordatorio === recordatorio,
-  )
 }

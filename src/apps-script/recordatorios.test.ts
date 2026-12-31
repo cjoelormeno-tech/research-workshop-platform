@@ -471,6 +471,35 @@ test('cada recordatorio del cierre sale una sola vez por egresado, y al día sig
   }
 })
 
+test('si el cierre se mueve en BD_Calendario después de enviar T2.2 y T2.3, salen otra vez con la fecha nueva', async () => {
+  // Joel (31/12): el cierre de pagos del 03/02/2027 está en evaluación.
+  const [titulos = [], abril = [], piloto = []] = FILAS_DE_PRUEBA_BD_CALENDARIO
+  const calendario = [titulos, abril, piloto]
+  const google = googleConUnaPreinscritaYCalendario(calendario)
+  const enviarEl = async (dia: string) => {
+    const contexto = await cargarPaquete(google.globales, enLaManana(dia))
+    contexto.enviarRecordatorios()
+    contexto.enviarRecordatorios()
+  }
+  // T2.1, T2.2 y T2.3.
+  for (const dia of ['2026-12-28', '2027-02-02', '2027-02-03']) await enviarEl(dia)
+  assert.equal(google.correosEnviados.length, 3)
+  google.correosEnviados.length = 0
+  const medianoche = (dia: string) => new Date(`${dia}T00:00:00-05:00`)
+  calendario[2] = ['Piloto', piloto[1], medianoche('2027-02-17'), medianoche('2027-02-18'), medianoche('2027-02-22')]
+
+  await enviarEl('2027-02-15')
+  assert.equal(google.correosEnviados.length, 0)
+  await enviarEl('2027-02-16')
+  await enviarEl('2027-02-17')
+
+  assert.deepEqual(
+    google.correosEnviados.map(({ subject }) => subject),
+    ['Mañana vence el plazo para pagar tu taller', 'Hoy vence el plazo para pagar tu taller'],
+  )
+  assert.match(google.correosEnviados[0]?.body ?? '', /mañana, miércoles 17 de febrero de 2027, vence/)
+})
+
 test('si tras una captura no válida el egresado sube otra mientras salen los demás, ya no recibe T2.2', async () => {
   const google = googleConTresRecibos()
   const { candado, filasDeComprobantesDePago, filasDeValidacionesDePago } = google

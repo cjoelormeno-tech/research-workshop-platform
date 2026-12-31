@@ -2344,6 +2344,8 @@ Criterios de aceptación (Joel aprobó los textos el 19/12, P35: borradores B7 y
 - T2.2 sale la mañana del martes 02/02/2027 y T2.3 la mañana del miércoles 03/02/2027.
 - Los reciben quienes tienen recibo y no tienen un comprobante válido ni en revisión.
 - Cada uno sale una sola vez por egresado.
+- (Joel, 31/12) El inicio del taller y el cierre de pagos están en evaluación: los dos
+  recordatorios siguen el cierre que diga BD_Calendario.
 
 Decisiones técnicas (en lenguaje llano, 31/12):
 - Salen con el mismo activador de H12, `enviarRecordatorios`: no hay que crear otro, ni otra
@@ -2356,6 +2358,11 @@ Decisiones técnicas (en lenguaje llano, 31/12):
 - Haber recibido un recordatorio no quita los siguientes: cada uno se anota con su nombre.
 - No esperan los 3 días de T2.1: los recibe también quien tuvo su recibo el día anterior.
 - T2.2 no se reintenta a la mañana siguiente, porque dice "mañana": ese día sale T2.3.
+- Si el cierre se mueve cuando ya salieron, salen otra vez con la fecha nueva: si no, lo
+  último que habría leído el egresado es un plazo que ya no vale. Dentro del mismo día no se
+  repiten.
+- Las fechas van en palabras ("miércoles 3 de febrero de 2027"), como en los demás correos, y
+  no como "03/02" en el borrador: así nadie confunde el día con el mes.
 
 Pruebas:
 - [x] la víspera del cierre envía T2.2 (borrador B7) a quien tiene recibo y no subió
@@ -2371,26 +2378,46 @@ Pruebas:
 - [x] (respaldo) si tras una captura no válida el egresado sube otra mientras salen los demás,
       ya no recibe el suyo (candado)
 
+- [x] si el cierre se mueve en BD_Calendario después de enviar T2.2 y T2.3, salen otra vez con
+      la fecha nueva (la pidieron las revisiones de código y de seguridad del 31/12, sin
+      críticos, y la respuesta de Joel de ese día)
+
 Las tres de respaldo pasaron a la primera: cuidan lo que ya hacía H12 con los correos nuevos.
 
 Antes de publicar (no entra en esta historia):
-- Nada nuevo que crear: usa la pestaña "Recordatorios" y el activador de H12. Basta con subir
-  la versión antes del 02/02/2027.
-- El 02 y el 03/02, si a la cuenta dueña le llega el aviso de error de Google, revisar el
-  registro y ejecutar `enviarRecordatorios` otra vez desde el editor antes de las 12 m.: solo
-  salen los que faltan. A la mañana siguiente ya no se puede.
+- Usa la pestaña "Recordatorios" y el activador de H12. Basta con subir la versión antes de la
+  víspera del cierre.
+- Conviene un segundo activador igual para `enviarRecordatorios`, de "10 a. m. a 11 a. m.": si
+  algo falla a las 8, reintenta solo los que faltan ese mismo día.
+- **Si cambia el cierre, no basta con BD_Calendario:** la entrada a la app todavía usa las
+  fechas fijas del piloto (`src/ingreso/requisitos.ts`), y desde el 04/02/2027 diría que las
+  inscripciones están cerradas, aunque los correos den otro plazo. Hay que adelantar esa parte
+  de E5 antes de mover la fecha.
+- Al mover el cierre, cambiar también la anulación (el día después del cierre: T2.3 dice
+  "Mañana se anulan las preinscripciones sin pago") y el inicio del taller. BD_Calendario debe
+  seguir en la zona horaria de Lima (lo está desde el 13/12): con otra, "mañana" y "hoy"
+  podrían salir un día antes.
+- La víspera y el día del cierre, si a la cuenta dueña le llega el aviso de error de Google,
+  revisar el registro y ejecutar `enviarRecordatorios` otra vez desde el editor antes de las
+  12 m.: solo salen los que faltan. A la mañana siguiente ya no se puede.
+- Quien tiene una captura no válida, o ya recibió T2.1, ahora se revisa cada mañana: si su
+  preinscripción tiene la fecha dañada, o si se borró la fila de su convocatoria en
+  BD_Calendario, la ejecución termina con error hasta que se corrija (antes no avisaba).
 - En la copia de prueba, después del repaso que está en curso: con un egresado ficticio con
   recibo, poner en el BD_Calendario de la copia el cierre para el día siguiente y ejecutar
   `enviarRecordatorios` entre las 8 a. m. y las 12 m.: llega T2.2. Poner el cierre para ese
   mismo día y ejecutarla otra vez: llega T2.3. Al ejecutarla una vez más no llega nada. Al
-  terminar, devolver el cierre al 03/02/2027.
+  terminar, devolver el cierre a su fecha. A diferencia de T2.1, salen a todos los pendientes
+  la misma mañana: probar también con unos 20 egresados ficticios y medir cuánto demora
+  (Google corta cada ejecución a los 6 minutos).
 
-Pendiente de E5 (convocatorias siguientes):
-- T2.3 dice "Mañana se anulan las preinscripciones sin pago": en BD_Calendario, la anulación
-  tiene que ser el día después del cierre, como en el piloto.
-- Si un cierre cae cerca del 25/12 o del 01/01, decidir si T2.2 y T2.3 salen esos días: a
+Pendiente de otras historias:
+- (E5) Si un cierre cae cerca del 25/12 o del 01/01, decidir si T2.2 y T2.3 salen esos días: a
   diferencia de T2.1 (P34), no pueden pasar al día siguiente.
-- Un egresado que ya recibió un recordatorio en una convocatoria no lo recibe en la siguiente.
+- (E5) Quien ya recibió T2.1 en una convocatoria no lo recibe en la siguiente.
+- (H15) Si alguien escribe a mano "Válido" en "Validaciones de pago", con mayúscula o un
+  espacio de más, la app no cuenta a esa persona como inscrita: le llegarían T2.2 y T2.3, y en
+  H15 quedaría "Sin comprobante". Desde el panel se escribe siempre bien.
 
 #### H15 Cerrar la convocatoria: sin comprobante, validado o anulado (lista antes del 04/02/2027)
 
