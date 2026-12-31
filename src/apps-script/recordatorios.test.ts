@@ -1,4 +1,4 @@
-// H12: el activador diario de Apps Script llama a enviarRecordatorios cada mañana.
+// H12 y H14: el activador diario de Apps Script llama a enviarRecordatorios cada mañana.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -349,4 +349,178 @@ test('no envía a quien ya subió su comprobante: en revisión, no válido o ya 
   contexto.enviarRecordatorios()
 
   assert.deepEqual(google.correosEnviados, [])
+})
+
+// H14: los del final del plazo. El cierre del piloto es el miércoles 03/02/2027.
+const VISPERA_DEL_CIERRE = enLaManana('2027-02-02')
+const ULTIMO_DIA = enLaManana('2027-02-03')
+
+test('la víspera del cierre envía T2.2 a quien tiene recibo y no subió comprobante, aunque lo haya recibido el día anterior', async () => {
+  // Borrador B7 (Joel, 19/12, P35).
+  const google = googleConTresPreinscritos()
+  google.filasDeRecibos.push(reciboDe('00000000', '2027-02-01T17:00:00Z'))
+  const contexto = await cargarPaquete(google.globales, VISPERA_DEL_CIERRE)
+
+  contexto.enviarRecordatorios()
+
+  assert.equal(google.correosEnviados.length, 1)
+  const [correo] = google.correosEnviados
+  assert.equal(correo?.to, 'egresada@example.com')
+  assert.equal(correo?.subject, 'Mañana vence el plazo para pagar tu taller')
+  assert.equal(
+    correo?.body,
+    [
+      'Hola, Egresada de Prueba: mañana, miércoles 3 de febrero de 2027, vence el plazo para pagar tu recibo y subir tu comprobante.',
+      'Si no lo haces, tu preinscripción se anulará el jueves 4 de febrero de 2027.',
+      'Subir mi comprobante: https://example.com/inscripcion',
+      'Si tienes dudas, escríbenos por WhatsApp.',
+      'WhatsApp: https://wa.me/51963896895',
+      'Atentamente,\nTaller Trabajo de Investigación – USMP Virtual',
+    ].join('\n\n'),
+  )
+  assert.ok(correo?.htmlBody.includes('href="https://example.com/inscripcion"'), correo?.htmlBody)
+  assert.deepEqual(google.filasDeRecordatorios.slice(1), [['00000000', 'T2.2', VISPERA_DEL_CIERRE]])
+})
+
+test('la víspera del cierre envía T2.2 también a quien ya recibió T2.1', async () => {
+  const google = googleConTresRecibos()
+  const contextoDelT21 = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
+  contextoDelT21.enviarRecordatorios()
+  google.correosEnviados.length = 0
+  const contexto = await cargarPaquete(google.globales, VISPERA_DEL_CIERRE)
+
+  contexto.enviarRecordatorios()
+
+  assert.deepEqual(
+    google.correosEnviados.map(({ subject }) => subject),
+    Array(3).fill('Mañana vence el plazo para pagar tu taller'),
+  )
+})
+
+// Las capturas de los tres: la de 00000000 no es válida, la última de 00000001 sigue en
+// revisión (la primera no fue válida) y 00000002 ya está inscrita.
+function googleConTresCapturas() {
+  const google = googleConTresRecibos()
+  const fecha = new Date('2027-01-20T15:00:00Z')
+  google.filasDeComprobantesDePago.push(
+    ['00000000', 'B001-00000000', 'captura-no-valida-de-0', fecha],
+    ['00000001', 'B001-00000001', 'captura-no-valida-de-1', fecha],
+    ['00000002', 'B001-00000002', 'captura-valida-de-2', fecha],
+    ['00000001', 'B001-00000001', 'captura-en-revision-de-1', fecha],
+  )
+  google.filasDeValidacionesDePago.push(
+    ['00000000', 'captura-no-valida-de-0', 'no válido', 'monto incompleto', fecha, 'pagos@example.com'],
+    ['00000001', 'captura-no-valida-de-1', 'no válido', 'monto incompleto', fecha, 'pagos@example.com'],
+    ['00000002', 'captura-valida-de-2', 'válido', '', fecha, 'pagos@example.com'],
+  )
+  return google
+}
+
+test('la víspera del cierre envía T2.2 a quien tiene una captura no válida, y no a quien subió otra que sigue en revisión ni al inscrito', async () => {
+  const google = googleConTresCapturas()
+  const contexto = await cargarPaquete(google.globales, VISPERA_DEL_CIERRE)
+
+  contexto.enviarRecordatorios()
+
+  assert.deepEqual(google.filasDeRecordatorios.slice(1), [['00000000', 'T2.2', VISPERA_DEL_CIERRE]])
+  assert.equal(google.correosEnviados.length, 1)
+})
+
+test('el día del cierre envía T2.3 a las mismas personas, aunque hayan recibido T2.2', async () => {
+  // Borrador B8 (Joel, 19/12, P35).
+  const google = googleConTresCapturas()
+  const laVispera = await cargarPaquete(google.globales, VISPERA_DEL_CIERRE)
+  laVispera.enviarRecordatorios()
+  const contexto = await cargarPaquete(google.globales, ULTIMO_DIA)
+
+  contexto.enviarRecordatorios()
+
+  assert.deepEqual(google.filasDeRecordatorios.slice(1), [
+    ['00000000', 'T2.2', VISPERA_DEL_CIERRE],
+    ['00000000', 'T2.3', ULTIMO_DIA],
+  ])
+  assert.equal(google.correosEnviados.length, 2)
+  const correo = google.correosEnviados[1]
+  assert.equal(correo?.to, 'egresada@example.com')
+  assert.equal(correo?.subject, 'Hoy vence el plazo para pagar tu taller')
+  assert.equal(
+    correo?.body,
+    [
+      'Hola, Egresada de Prueba: hoy, hasta las 11:59 p. m., puedes pagar y subir tu comprobante.',
+      'Mañana se anulan las preinscripciones sin pago.',
+      'Subir mi comprobante: https://example.com/inscripcion',
+      'Si tienes dudas, escríbenos por WhatsApp.',
+      'WhatsApp: https://wa.me/51963896895',
+      'Atentamente,\nTaller Trabajo de Investigación – USMP Virtual',
+    ].join('\n\n'),
+  )
+})
+
+test('cada recordatorio del cierre sale una sola vez por egresado, y al día siguiente del cierre ninguno', async () => {
+  const google = googleConTresRecibos()
+
+  for (const [dia, enviadosHastaHoy] of [
+    [VISPERA_DEL_CIERRE, 3],
+    [ULTIMO_DIA, 6],
+    [enLaManana('2027-02-04'), 6],
+  ] as const) {
+    const contexto = await cargarPaquete(google.globales, dia)
+    contexto.enviarRecordatorios()
+    contexto.enviarRecordatorios()
+    assert.equal(google.correosEnviados.length, enviadosHastaHoy, dia.toISOString())
+  }
+})
+
+test('si el cierre se mueve en BD_Calendario después de enviar T2.2 y T2.3, salen otra vez con la fecha nueva', async () => {
+  // Joel (31/12): el cierre de pagos del 03/02/2027 está en evaluación.
+  const [titulos = [], abril = [], piloto = []] = FILAS_DE_PRUEBA_BD_CALENDARIO
+  const calendario = [titulos, abril, piloto]
+  const google = googleConUnaPreinscritaYCalendario(calendario)
+  const enviarEl = async (dia: string) => {
+    const contexto = await cargarPaquete(google.globales, enLaManana(dia))
+    contexto.enviarRecordatorios()
+    contexto.enviarRecordatorios()
+  }
+  // T2.1, T2.2 y T2.3.
+  for (const dia of ['2026-12-28', '2027-02-02', '2027-02-03']) await enviarEl(dia)
+  assert.equal(google.correosEnviados.length, 3)
+  google.correosEnviados.length = 0
+  const medianoche = (dia: string) => new Date(`${dia}T00:00:00-05:00`)
+  calendario[2] = ['Piloto', piloto[1], medianoche('2027-02-17'), medianoche('2027-02-18'), medianoche('2027-02-22')]
+
+  await enviarEl('2027-02-15')
+  assert.equal(google.correosEnviados.length, 0)
+  await enviarEl('2027-02-16')
+  await enviarEl('2027-02-17')
+
+  assert.deepEqual(
+    google.correosEnviados.map(({ subject }) => subject),
+    ['Mañana vence el plazo para pagar tu taller', 'Hoy vence el plazo para pagar tu taller'],
+  )
+  assert.match(google.correosEnviados[0]?.body ?? '', /mañana, miércoles 17 de febrero de 2027, vence/)
+})
+
+test('si tras una captura no válida el egresado sube otra mientras salen los demás, ya no recibe T2.2', async () => {
+  const google = googleConTresRecibos()
+  const { candado, filasDeComprobantesDePago, filasDeValidacionesDePago } = google
+  const { waitLock } = candado
+  const fecha = new Date('2027-01-20T15:00:00Z')
+  filasDeComprobantesDePago.push(['00000000', 'B001-00000000', 'captura-no-valida', fecha])
+  filasDeValidacionesDePago.push(
+    ['00000000', 'captura-no-valida', 'no válido', 'monto incompleto', fecha, 'pagos@example.com'],
+  )
+  // La sube mientras la app espera el candado del primer correo (00000001).
+  candado.waitLock = (espera: number) => {
+    candado.waitLock = waitLock
+    filasDeComprobantesDePago.push(['00000000', 'B001-00000000', 'otra-captura', VISPERA_DEL_CIERRE])
+    waitLock(espera)
+  }
+  const contexto = await cargarPaquete(google.globales, VISPERA_DEL_CIERRE)
+
+  contexto.enviarRecordatorios()
+
+  assert.deepEqual(
+    google.filasDeRecordatorios.slice(1).map(([documento]) => documento),
+    ['00000001', '00000002'],
+  )
 })

@@ -78,7 +78,7 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
   Lima" (Archivo > Configuración): así las fechas de aceptación, de subida y de los datos
   actualizados se ven en hora de Lima. Si el archivo está en otra zona, la app no guarda la
   aceptación de la DJ ni los archivos y lo anota en el registro de ejecuciones.
-  Para los recordatorios de pago (H12) tiene la pestaña `Recordatorios`, con las columnas
+  Para los recordatorios de pago (H12 y H14) tiene la pestaña `Recordatorios`, con las columnas
   `ID` (en texto sin formato), `Recordatorio` y `Fecha`: la app anota cada recordatorio
   enviado para no repetirlo. Protégela para que solo la edite la cuenta dueña de la app.
 - `ID_CARPETA_DOCUMENTOS`: el ID de la carpeta de Drive, de la cuenta dueña de la app, donde
@@ -112,13 +112,15 @@ Quien edite el proyecto puede ver estas propiedades: la lista de editores debe s
 
 ## Activadores diarios (Apps Script)
 
-Los recordatorios de pago (H12) salen solos cada mañana con un activador. Se crea una sola
-vez, con la cuenta dueña de la app y después de crear la pestaña `Recordatorios`, en
+Los recordatorios de pago (H12 y H14) salen solos cada mañana con un activador: a los 3 días
+de la preinscripción (T2.1), la víspera del cierre (T2.2) y el día del cierre (T2.3), según
+BD_Calendario. Se crea una sola vez, con la cuenta dueña de la app y después de crear la pestaña `Recordatorios`, en
 Activadores > Añadir activador: función `enviarRecordatorios`, implementación "Principal",
 fuente del evento "Según tiempo", tipo "Temporizador por días", hora "8 a. m. a 9 a. m." y
 notificación de errores "Notificarme de inmediato". La función solo trabaja de 8 a. m. a
 12 m., hora de Lima. "Principal" corre el último código que se subió al proyecto, no la
-versión publicada. Para detener los recordatorios, borra el activador y cambia el nombre de
+versión publicada. T2.2 y T2.3 solo valen ese día: si llega un aviso de error, ejecuta la
+función otra vez desde el editor antes de las 12 m., y solo salen los que faltan. Para detener los recordatorios, borra el activador y cambia el nombre de
 la pestaña `Recordatorios`: sin ella no sale ninguno.
 
 El resumen para Ventas (H13) dice cada mañana quién lleva más de 48 horas en el mismo paso de
