@@ -7,19 +7,26 @@ const NOMBRE_DE_LA_HOJA = 'la pestaña Recordatorios'
 const TITULO_DEL_DOCUMENTO = 'ID'
 const TITULO_DEL_RECORDATORIO = 'Recordatorio'
 const TITULO_DE_LA_FECHA = 'Fecha'
-// El de los 3 días. T2.2 y T2.3 (H14) irán en la misma pestaña.
-const PRIMER_RECORDATORIO = 'T2.1'
 
-export function filaDelPrimerRecordatorio(
+// T2.1 es el de los 3 días (H12).
+export type Recordatorio = 'T2.1'
+
+export type RecordatorioEnviado = {
+  // El número de documento del egresado.
+  readonly documento: string
+  readonly recordatorio: Recordatorio
+  readonly fecha: Date
+}
+
+export function filaDelRecordatorio(
   titulos: readonly unknown[],
-  documento: string,
-  fecha: Date,
+  { documento, recordatorio, fecha }: RecordatorioEnviado,
 ): unknown[] {
   return filaBajoSusTitulos(
     titulos,
     {
       [TITULO_DEL_DOCUMENTO]: documento,
-      [TITULO_DEL_RECORDATORIO]: PRIMER_RECORDATORIO,
+      [TITULO_DEL_RECORDATORIO]: recordatorio,
       [TITULO_DE_LA_FECHA]: fecha,
     },
     NOMBRE_DE_LA_HOJA,

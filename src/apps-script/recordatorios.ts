@@ -9,7 +9,7 @@ import { correoDelPrimerRecordatorio } from '../recordatorios/correo-del-primer-
 import { tocaElPrimerRecordatorio } from '../recordatorios/primer-recordatorio.ts'
 import {
   documentosConRecordatorio,
-  filaDelPrimerRecordatorio,
+  filaDelRecordatorio,
 } from '../recordatorios/recordatorios-enviados.ts'
 import { anotarYEnviar } from './anotar-y-enviar.ts'
 import { cadaManana } from './cada-manana.ts'
@@ -67,7 +67,7 @@ function enviarLosRecordatoriosDe(ahora: Date): void {
         // Mientras salían los demás, el egresado pudo subir su comprobante.
         if (yaNoLoNecesitan(comprobantes, recordatorios).has(documento)) return
         const susFilas = (titulos: readonly unknown[]) => [
-          filaDelPrimerRecordatorio(titulos, documento, ahora),
+          filaDelRecordatorio(titulos, { documento, recordatorio: 'T2.1', fecha: ahora }),
         ]
         anotarYEnviar(recordatorios, susFilas, correo)
       })
