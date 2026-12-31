@@ -565,6 +565,18 @@ test('si el cierre se movió y la fila de la convocatoria abierta tiene una fech
   assert.match(google.errores.join('\n'), /BD_Calendario no tiene la convocatoria abierta/)
 })
 
+test('una convocatoria que aún no abre y a la que le faltan fechas no es un error', async () => {
+  const deJunioALlenar = ['De junio', new Date('2027-06-01T00:00:00-05:00'), '', '', '']
+  const calendario = [...FILAS_DE_PRUEBA_BD_CALENDARIO, deJunioALlenar]
+  const google = googleEnMemoria(undefined, undefined, calendario)
+  const contexto = await cargarPaquete(google.globales, enLaManana('2027-05-03'))
+
+  contexto.enviarResumenDeAbandonos()
+
+  assert.deepEqual(google.correosEnviados, [])
+  assert.deepEqual(google.errores, [])
+})
+
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {
   const sinNadie = googleConAsesores()
   const conCuarentaYOchoHoras = googleConAsesores()

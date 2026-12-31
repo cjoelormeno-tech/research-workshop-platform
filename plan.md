@@ -2455,7 +2455,7 @@ Decisiones técnicas (en lenguaje llano, 31/12):
 Pruebas:
 - [x] (H13) si la convocatoria abierta tiene una fecha mal escrita, el resumen de abandonos
       termina con error también después del 03/02/2027
-- [ ] (H13) una convocatoria que aún no abre y a la que le faltan fechas no es un error
+- [x] (H13) una convocatoria que aún no abre y a la que le faltan fechas no es un error
 - [ ] si el cierre se mueve en BD_Calendario, la app deja entrar hasta el final de ese día y al
       día siguiente ya no (cambian las pruebas que esperaban las fechas fijas)
 - [ ] antes de que abra, el aviso de "inscripciones cerradas" lleva las fechas de BD_Calendario
