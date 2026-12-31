@@ -3064,6 +3064,39 @@ En la copia de prueba (con la aprobación de Joel para subir esta versión): rep
 con otro egresado ficticio (elegir los archivos sin subirlos y pulsar "Continuar"; luego
 subirlos y seguir) y revisar que T1 llegue con la DJ adjunta.
 
+## Historia actual: H23 Confirmar antes de validar un pago (Joel, 31/12)
+
+Como asistente de pagos, quiero que "Marcar válido" me pida confirmar, para no inscribir por
+error a un egresado ni enviarle sus accesos a Canvas.
+
+Origen: en la parte 2 del repaso (31/12), Joel marcó "válido" por accidente una captura que
+quería rechazar. Ese clic inscribe al egresado y le envía T3 con sus accesos, y no se puede
+deshacer. Joel aceptó (31/12) la propuesta de pedir confirmación.
+
+Decisiones técnicas:
+- Una ventana dentro del panel, con la marca, en lugar del `confirm()` del navegador: se ve
+  igual en todos los navegadores y se puede probar.
+- Al abrirse, el foco va a "Cancelar": un Enter apurado no valida (Nielsen 5).
+- Solo en "Marcar válido". "Marcar no válido" ya pide elegir un motivo, y el egresado puede
+  subir otra captura.
+- El servidor no cambia: su candado (`idDelArchivo`) sigue igual.
+
+Criterios de aceptación:
+- Dado un comprobante en revisión, cuando el asistente pulsa "Marcar válido", entonces ve
+  "¿Validar el pago de <nombre>?" con el aviso de que quedará inscrito y recibirá sus accesos
+  a Canvas, y todavía no se marca nada.
+- Cuando pulsa "Sí, validar el pago", se marca como hoy. Cuando pulsa "Cancelar" o Escape,
+  la ventana se cierra sin marcar.
+
+### Pruebas (en orden)
+- [ ] (estructural) las pruebas del panel pulsan "Marcar válido" con una función común
+- [ ] al pulsar "Marcar válido" se abre "¿Validar el pago de <nombre>?" con el aviso de los
+      accesos, y el servidor no recibe nada
+- [ ] "Sí, validar el pago" marca la captura que vio el asistente y cierra la ventana
+- [ ] "Cancelar" cierra la ventana sin marcar y deja "Marcar válido" disponible
+- [ ] Escape también cancela
+- [ ] al abrirse, el foco va a "Cancelar"; al cerrarse, vuelve a "Marcar válido"
+
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y
   `src/confirmar-datos/`, pasó a `src/hojas/`.
