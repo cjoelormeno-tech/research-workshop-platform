@@ -11,6 +11,10 @@ import type { Egresado } from './reconocer-egresado.ts'
 const PROGRAMA_DEL_PILOTO = 'MAESTRÍA EN SOLUCIÓN DE CONFLICTOS (A DISTANCIA)'
 export const NOMBRE_DEL_PROGRAMA_DEL_PILOTO = 'Maestría en Solución de Conflictos'
 
+// Lo mismo que dice la landing entre convocatorias (Joel, 19/12, P42).
+const MENSAJE_SIN_CONVOCATORIA =
+  'Las inscripciones están cerradas. Pronto anunciaremos las nuevas fechas.'
+
 // Las convocatorias de BD_Calendario, con la zona horaria de la hoja.
 export type Calendario = {
   readonly convocatorias: readonly Convocatoria[]
@@ -26,7 +30,7 @@ export function avisoDeInscripcionesCerradas(
   abrirAntesParaPruebas = false,
 ): string | null {
   const convocatoria = convocatoriaVigente(convocatorias, ahora)
-  if (!convocatoria) return 'Las inscripciones están cerradas.'
+  if (!convocatoria) return MENSAJE_SIN_CONVOCATORIA
   if (abrirAntesParaPruebas || convocatoria.inicioDeInscripciones <= ahora) return null
   const fechas = convocatoriaEnPalabras(convocatoria, zonaHoraria)
   return (

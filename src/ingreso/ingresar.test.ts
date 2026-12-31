@@ -178,7 +178,11 @@ const INSCRIPCIONES_CERRADAS = {
     'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21 de diciembre ' +
     'de 2026 al miércoles 3 de febrero de 2027, hora de Lima.',
 }
-const SIN_CONVOCATORIA = { reconocido: false, mensaje: 'Las inscripciones están cerradas.' }
+// Como la landing entre convocatorias (Joel, 19/12, P42).
+const SIN_CONVOCATORIA = {
+  reconocido: false,
+  mensaje: 'Las inscripciones están cerradas. Pronto anunciaremos las nuevas fechas.',
+}
 
 test('antes del 21/12/2026 a las 00:00 de Lima muestra "inscripciones cerradas" a cualquiera, sin revisar sus datos ni contar intentos', () => {
   const dependencias = dependenciasALas(new Date('2026-12-20T23:59:59-05:00'))
