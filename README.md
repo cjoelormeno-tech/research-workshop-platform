@@ -103,13 +103,16 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
   así que lleva el mismo ID que `ID_BD_EGRESADOS`. No la pongas en BD_Inscripciones: quien
   edite las fechas no necesita ver la pestaña `Deudas`. Configura el archivo en la zona
   horaria "(GMT-05:00) Lima" (Archivo > Configuración): el cierre cuenta hasta la
-  medianoche de esa zona. La cuenta dueña de la app debe poder leerlo.
+  medianoche de esa zona. La cuenta dueña de la app debe poder leerlo. Con estas fechas abre y
+  cierra la entrada a la app (H21): una fila con alguna de sus cuatro fechas vacía o escrita
+  como texto, o con el cierre antes del inicio, no cuenta, y la app se cierra como si no
+  hubiera convocatoria. Protege la pestaña para que solo la edite quien decide las fechas.
 - `SECRETO_INTENTOS`: un valor al azar de 32 bytes o más (por ejemplo, 64 caracteres
   hexadecimales). Firma los documentos que fallan al entrar. Cambiarlo reinicia la cuenta
   de intentos; las entradas viejas que empiezan con `intentos_` se pueden borrar.
-- `ABRIR_ANTES_PARA_PRUEBAS` (opcional, solo en la copia de prueba): con `si`, abre las
-  inscripciones antes del 21/12/2026 para la demostración con datos ficticios. Nunca la
-  pongas en la app con datos reales.
+- `ABRIR_ANTES_PARA_PRUEBAS` (opcional, solo en la copia de prueba): con `si`, abre la
+  convocatoria de `BD_Calendario` antes de su fecha de inicio, para una demostración con datos
+  ficticios. Nunca la pongas en la app con datos reales.
 
 Quien edite el proyecto puede ver estas propiedades: la lista de editores debe ser mínima.
 

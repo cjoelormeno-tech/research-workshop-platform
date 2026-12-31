@@ -35,8 +35,22 @@ function registroEnMemoria(): RegistroDeIntentos {
 
 type Dependencias = Parameters<typeof ingresar>[1]
 
+// La convocatoria del piloto, como la entrega BD_Calendario.
+const PILOTO = {
+  inicioDeInscripciones: new Date('2026-12-21T00:00:00-05:00'),
+  cierreDeInscripciones: new Date('2027-02-03T00:00:00-05:00'),
+  anulacionDeRecibos: new Date('2027-02-04T00:00:00-05:00'),
+  inicioDelTaller: new Date('2027-02-08T00:00:00-05:00'),
+}
+
 function dependenciasALas(ahora: Date): Dependencias {
-  return { egresados: EGRESADOS, intentos: registroEnMemoria(), ahora, conDeuda: new Set() }
+  return {
+    egresados: EGRESADOS,
+    intentos: registroEnMemoria(),
+    calendario: { convocatorias: [PILOTO], zonaHoraria: 'America/Lima' },
+    ahora,
+    conDeuda: new Set(),
+  }
 }
 
 function minutosDespues(dependencias: Dependencias, minutos: number): Dependencias {
@@ -161,8 +175,13 @@ test('tras 10 fallos seguidos sin un ingreso correcto, bloquea el documento 6 ho
 const INSCRIPCIONES_CERRADAS = {
   reconocido: false,
   mensaje:
-    'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
-    'al miércoles 03/02/2027, hora de Lima.',
+    'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21 de diciembre ' +
+    'de 2026 al miércoles 3 de febrero de 2027, hora de Lima.',
+}
+// Como la landing entre convocatorias (Joel, 19/12, P42).
+const SIN_CONVOCATORIA = {
+  reconocido: false,
+  mensaje: 'Las inscripciones están cerradas. Pronto anunciaremos las nuevas fechas.',
 }
 
 test('antes del 21/12/2026 a las 00:00 de Lima muestra "inscripciones cerradas" a cualquiera, sin revisar sus datos ni contar intentos', () => {
@@ -186,7 +205,7 @@ test('abre el 21/12/2026 a las 00:00, acepta el 03/02/2027 a las 23:59 y cierra 
 
   assert.equal(alAbrir.reconocido, true)
   assert.equal(elUltimoMinuto.reconocido, true)
-  assert.deepEqual(alCerrar, INSCRIPCIONES_CERRADAS)
+  assert.deepEqual(alCerrar, SIN_CONVOCATORIA)
 })
 
 const EN_EL_PERIODO_DE_INSCRIPCION = new Date('2026-12-21T15:00:00Z')

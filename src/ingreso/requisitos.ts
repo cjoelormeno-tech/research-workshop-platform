@@ -1,26 +1,42 @@
 // Requisitos del piloto (H2): inscribirse dentro del periodo de inscripción, ser
 // egresado de la Maestría en Solución de Conflictos (MSC) y no tener deudas con
 // la USMP.
+import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
+import type { Convocatoria } from '../calendario/convocatoria-vigente.ts'
+import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import type { Egresado } from './reconocer-egresado.ts'
 
-// Inscripciones del piloto, en hora de Lima (UTC-5 todo el año): desde el
-// 21/12/2026 a las 00:00 hasta el final del 03/02/2027.
-const INICIO_DE_INSCRIPCIONES = new Date('2026-12-21T00:00:00-05:00')
-const CIERRE_DE_INSCRIPCIONES = new Date('2027-02-04T00:00:00-05:00')
 // El piloto es solo para la MSC. Así aparece en la columna Programa de
 // BD_Egresados (Joel, 12/12); al egresado se le muestra con su nombre corto.
 const PROGRAMA_DEL_PILOTO = 'MAESTRÍA EN SOLUCIÓN DE CONFLICTOS (A DISTANCIA)'
 export const NOMBRE_DEL_PROGRAMA_DEL_PILOTO = 'Maestría en Solución de Conflictos'
 
-export const MENSAJE_INSCRIPCIONES_CERRADAS =
-  'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
-  'al miércoles 03/02/2027, hora de Lima.'
+// Lo mismo que dice la landing entre convocatorias (Joel, 19/12, P42).
+const MENSAJE_SIN_CONVOCATORIA =
+  'Las inscripciones están cerradas. Pronto anunciaremos las nuevas fechas.'
 
-// abrirAntesParaPruebas solo se usa en la copia de prueba, para la demostración
-// con datos ficticios antes del 21/12. Nunca abre después del cierre.
-export function estanAbiertasLasInscripciones(ahora: Date, abrirAntesParaPruebas = false): boolean {
-  const yaAbrieron = abrirAntesParaPruebas || INICIO_DE_INSCRIPCIONES.getTime() <= ahora.getTime()
-  return yaAbrieron && ahora.getTime() < CIERRE_DE_INSCRIPCIONES.getTime()
+// Las convocatorias de BD_Calendario, con la zona horaria de la hoja.
+export type Calendario = {
+  readonly convocatorias: readonly Convocatoria[]
+  readonly zonaHoraria: string
+}
+
+// Devuelve el mensaje de "inscripciones cerradas", o null si están abiertas según
+// BD_Calendario (H21). abrirAntesParaPruebas solo se usa en la copia de prueba, para una
+// demostración con datos ficticios antes de que abra la convocatoria.
+export function avisoDeInscripcionesCerradas(
+  { convocatorias, zonaHoraria }: Calendario,
+  ahora: Date,
+  abrirAntesParaPruebas = false,
+): string | null {
+  const convocatoria = convocatoriaVigente(convocatorias, ahora)
+  if (!convocatoria) return MENSAJE_SIN_CONVOCATORIA
+  if (abrirAntesParaPruebas || convocatoria.inicioDeInscripciones <= ahora) return null
+  const fechas = convocatoriaEnPalabras(convocatoria, zonaHoraria)
+  return (
+    'Las inscripciones están cerradas. El periodo de inscripción va del ' +
+    `${fechas.inicioDeInscripciones} al ${fechas.cierreDeInscripciones}, hora de Lima.`
+  )
 }
 
 // Devuelve el mensaje que explica por qué la persona no puede inscribirse, o null

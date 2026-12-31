@@ -8,11 +8,12 @@ import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.t
 import { filaDelIngreso, leerIngresos } from '../ingreso/ingresos.ts'
 import { normalizarDocumento } from '../ingreso/reconocer-egresado.ts'
 import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
-import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
+import { avisoDeInscripcionesCerradas } from '../ingreso/requisitos.ts'
 import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { leerValidaciones } from '../pagos/validaciones-de-pago.ts'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
+import { leerBdCalendario } from './calendario.ts'
 import {
   abrirComprobantesDePago,
   abrirDatosActualizados,
@@ -32,11 +33,11 @@ import { abrirSesion } from './sesion.ts'
 import type { RespuestaDeIngreso } from './sesion.ts'
 
 const PROPIEDAD_SECRETO_INTENTOS = 'SECRETO_INTENTOS'
-// Solo en la copia de prueba, con "si": abre las inscripciones antes del 21/12
-// para la demostración con datos ficticios. Nunca en la app con datos reales.
+// Solo en la copia de prueba, con "si": abre la convocatoria antes de su fecha para una
+// demostración con datos ficticios. Nunca en la app con datos reales.
 const PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS = 'ABRIR_ANTES_PARA_PRUEBAS'
 const AVISO_APERTURA_ANTICIPADA =
-  'Inscripciones abiertas antes del 21/12/2026 por ABRIR_ANTES_PARA_PRUEBAS: ' +
+  'Inscripciones abiertas antes de su fecha en BD_Calendario por ABRIR_ANTES_PARA_PRUEBAS: ' +
   'úsala solo en la copia de prueba, nunca con datos reales.'
 const PREFIJO_DE_INTENTOS = 'intentos_'
 const PROPIEDAD_ULTIMA_LIMPIEZA = 'ultima_limpieza_de_intentos'
@@ -157,14 +158,16 @@ function yaEntroHoy(
 function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso {
   const propiedades = PropertiesService.getScriptProperties()
   const abrirAntesParaPruebas = propiedades.getProperty(PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS) === 'si'
-  // Fuera de fechas no hace falta abrir las hojas: se ahorra tiempo y cuota, y una
+  // Fuera de fechas no hace falta abrir las demás hojas: se ahorra tiempo y cuota, y una
   // hoja mal configurada no cambia el mensaje de "inscripciones cerradas".
+  const calendario = leerBdCalendario()
   const alLlegar = new Date()
-  if (!estanAbiertasLasInscripciones(alLlegar, abrirAntesParaPruebas)) {
-    return { reconocido: false, mensaje: MENSAJE_INSCRIPCIONES_CERRADAS }
-  }
+  const cerradas = avisoDeInscripcionesCerradas(calendario, alLlegar, abrirAntesParaPruebas)
+  if (cerradas !== null) return { reconocido: false, mensaje: cerradas }
   // Si la propiedad quedara puesta en la app con datos reales, el registro lo delata.
-  if (!estanAbiertasLasInscripciones(alLlegar)) console.warn(AVISO_APERTURA_ANTICIPADA)
+  if (avisoDeInscripcionesCerradas(calendario, alLlegar) !== null) {
+    console.warn(AVISO_APERTURA_ANTICIPADA)
+  }
   const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
   const conDeuda = leerDocumentosConDeuda(
     abrirDeudas(propiedades),
@@ -174,7 +177,14 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
     const ahora = new Date()
     borrarIntentosVencidos(propiedades, ahora)
     const intentos = registroEnPropiedades(propiedades)
-    return ingresar(solicitud, { egresados, intentos, ahora, conDeuda, abrirAntesParaPruebas })
+    return ingresar(solicitud, {
+      egresados,
+      intentos,
+      calendario,
+      ahora,
+      conDeuda,
+      abrirAntesParaPruebas,
+    })
   })
 }
 

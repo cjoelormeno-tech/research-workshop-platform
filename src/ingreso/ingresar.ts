@@ -13,11 +13,8 @@ import {
   validarSolicitud,
 } from './reconocer-egresado.ts'
 import type { Egresado, ResultadoDeIngreso, SolicitudDeIngreso } from './reconocer-egresado.ts'
-import {
-  estanAbiertasLasInscripciones,
-  MENSAJE_INSCRIPCIONES_CERRADAS,
-  motivoParaNoInscribirse,
-} from './requisitos.ts'
+import { avisoDeInscripcionesCerradas, motivoParaNoInscribirse } from './requisitos.ts'
+import type { Calendario } from './requisitos.ts'
 
 export type IntentosFallidos = {
   readonly cantidad: number
@@ -62,18 +59,19 @@ export function ingresar(
   dependencias: {
     readonly egresados: readonly Egresado[]
     readonly intentos: RegistroDeIntentos
+    // Dice si las inscripciones están abiertas.
+    readonly calendario: Calendario
     readonly ahora: Date
     // Documentos (normalizados) que el asistente de pagos marcó "con deuda".
     readonly conDeuda: ReadonlySet<string>
-    // Solo en la copia de prueba: abre las inscripciones antes del 21/12.
+    // Solo en la copia de prueba: abre las inscripciones antes de su fecha.
     readonly abrirAntesParaPruebas?: boolean
   },
 ): ResultadoDeIngreso {
-  const { egresados, intentos, ahora, conDeuda, abrirAntesParaPruebas } = dependencias
+  const { egresados, intentos, calendario, ahora, conDeuda, abrirAntesParaPruebas } = dependencias
   // Fuera de fechas no se revisa nada: no se gastan intentos ni se revela si los datos eran correctos.
-  if (!estanAbiertasLasInscripciones(ahora, abrirAntesParaPruebas)) {
-    return { reconocido: false, mensaje: MENSAJE_INSCRIPCIONES_CERRADAS }
-  }
+  const cerradas = avisoDeInscripcionesCerradas(calendario, ahora, abrirAntesParaPruebas)
+  if (cerradas !== null) return { reconocido: false, mensaje: cerradas }
   // Un dato mal escrito no prueba ninguna fecha: se corrige sin gastar intentos.
   const errorDeFormato = validarSolicitud(solicitud)
   if (errorDeFormato !== null) return { reconocido: false, mensaje: errorDeFormato }

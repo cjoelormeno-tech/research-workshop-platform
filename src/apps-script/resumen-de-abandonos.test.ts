@@ -553,6 +553,59 @@ test('con las inscripciones abiertas, si BD_Calendario no tiene la convocatoria,
   }
 })
 
+test('si el cierre se movió y la fila de la convocatoria abierta tiene una fecha mal escrita, termina con error', async () => {
+  const [titulos = [], , piloto = []] = FILAS_DE_PRUEBA_BD_CALENDARIO
+  const nuevoCierre = new Date('2027-02-17T00:00:00-05:00')
+  const pilotoDañado = [...piloto.slice(0, 2), nuevoCierre, '18/02/2027', piloto[4]]
+  const google = googleEnMemoria(undefined, undefined, [titulos, pilotoDañado])
+  const contexto = await cargarPaquete(google.globales, enLaManana('2027-02-10'))
+
+  assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
+
+  assert.match(google.errores.join('\n'), /BD_Calendario no tiene la convocatoria abierta/)
+})
+
+test('si el inicio o el cierre de la convocatoria abierta tiene el año equivocado, termina con error', async () => {
+  const [titulos = [], , piloto = []] = FILAS_DE_PRUEBA_BD_CALENDARIO
+  const [nombre, inicio, , ...lasDemas] = piloto
+  const inicioUnAñoDespues = new Date('2027-12-21T00:00:00-05:00')
+  const cierreUnAñoAntes = new Date('2026-02-03T00:00:00-05:00')
+  for (const fila of [
+    [nombre, inicioUnAñoDespues, piloto[2], ...lasDemas],
+    [nombre, inicio, cierreUnAñoAntes, ...lasDemas],
+  ]) {
+    const google = googleEnMemoria(undefined, undefined, [titulos, fila])
+    const contexto = await cargarPaquete(google.globales, EL_MIERCOLES)
+
+    assert.throws(() => contexto.enviarResumenDeAbandonos(), ERROR_SIN_DETALLE)
+
+    assert.match(google.errores.join('\n'), /BD_Calendario no tiene la convocatoria abierta/)
+  }
+})
+
+test('una convocatoria que aún no abre y a la que le faltan fechas no es un error', async () => {
+  const deJunioALlenar = ['De junio', new Date('2027-06-01T00:00:00-05:00'), '', '', '']
+  const calendario = [...FILAS_DE_PRUEBA_BD_CALENDARIO, deJunioALlenar]
+  const google = googleEnMemoria(undefined, undefined, calendario)
+  const contexto = await cargarPaquete(google.globales, enLaManana('2027-05-03'))
+
+  contexto.enviarResumenDeAbandonos()
+
+  assert.deepEqual(google.correosEnviados, [])
+  assert.deepEqual(google.errores, [])
+})
+
+test('una fila incompleta de una convocatoria que ya cerró no es un error', async () => {
+  const [titulos = [], abril = [], piloto = []] = FILAS_DE_PRUEBA_BD_CALENDARIO
+  const pilotoConUnaNota = [...piloto.slice(0, 3), 'anulados', piloto[4]]
+  const google = googleEnMemoria(undefined, undefined, [titulos, abril, pilotoConUnaNota])
+  const contexto = await cargarPaquete(google.globales, enLaManana('2027-02-04'))
+
+  contexto.enviarResumenDeAbandonos()
+
+  assert.deepEqual(google.errores, [])
+})
+
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {
   const sinNadie = googleConAsesores()
   const conCuarentaYOchoHoras = googleConAsesores()

@@ -286,7 +286,8 @@ Decisiones técnicas (en lenguaje llano):
   con una lista desplegable "con deuda" / "sin deuda". El ID de la hoja va en la propiedad
   del script ID_BD_INSCRIPCIONES.
 - Para la demostración con datos ficticios antes del 21/12, una propiedad del script de la
-  copia de prueba abre las inscripciones antes de tiempo. No las abre después del 03/02.
+  copia de prueba abre las inscripciones antes de tiempo. (Desde H21 abre antes de su fecha la
+  convocatoria que siga en BD_Calendario; si no hay ninguna, no abre nada.)
 - La página de ingreso tiene siempre a la vista un botón de WhatsApp que abre un chat con
   Ventas (+51 963 896 895): sirve para el aviso de H2 y para los demás mensajes que dicen
   "escríbenos por WhatsApp".
@@ -458,8 +459,8 @@ Decisiones técnicas (en lenguaje llano):
 - La landing muestra la convocatoria más próxima cuyo cierre aún no pasó. Si no hay ninguna,
   quedan las fechas de la página. Cambia con la pregunta 19: ver "Respuestas de Joel del
   19/12", más abajo.
-- La página de ingreso (H1 y H2) todavía abre y cierra con las fechas fijas del piloto. Que
-  también lea BD_Calendario es E5; con estas pruebas, E5 se achica.
+- (Hecho en H21) La página de ingreso (H1 y H2) también abre y cierra con las fechas de
+  BD_Calendario.
 - Al pedir las fechas, Google (donde corre la app) se entera de la visita, como ya ocurre al
   entrar a la app. El pedido va sin cookies y sin la dirección de origen.
 
@@ -604,7 +605,8 @@ Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - [ ] antes de difundir la landing de forma masiva: la app guarda las fechas un rato (por
       ejemplo, 30 minutos) para no abrir BD_Calendario en cada visita, que comparte la cuota
       de Apps Script con el ingreso; la respuesta vacía por error no se guarda (revisión de
-      seguridad)
+      seguridad). La entrada a la app (H21) también lee BD_Calendario en cada intento: si usa
+      esas fechas guardadas, que sea por pocos minutos, para no atrasar el cierre
 - Opcional (revisión de seguridad): una política de seguridad de contenido en la página
   que solo permita su propio programa y pedir a Apps Script.
 - [ ] deja la landing preparada en una carpeta propia (no en `dist/`, que sube clasp) con
@@ -2390,10 +2392,8 @@ Antes de publicar (no entra en esta historia):
   víspera del cierre.
 - Conviene un segundo activador igual para `enviarRecordatorios`, de "10 a. m. a 11 a. m.": si
   algo falla a las 8, reintenta solo los que faltan ese mismo día.
-- **Si cambia el cierre, no basta con BD_Calendario:** la entrada a la app todavía usa las
-  fechas fijas del piloto (`src/ingreso/requisitos.ts`), y desde el 04/02/2027 diría que las
-  inscripciones están cerradas, aunque los correos den otro plazo. Hay que adelantar esa parte
-  de E5 antes de mover la fecha.
+- Para mover el cierre basta con cambiarlo en BD_Calendario: desde H21 la entrada a la app
+  también sigue esa fecha.
 - Al mover el cierre, cambiar también la anulación (el día después del cierre: T2.3 dice
   "Mañana se anulan las preinscripciones sin pago") y el inicio del taller. BD_Calendario debe
   seguir en la zona horaria de Lima (lo está desde el 13/12): con otra, "mañana" y "hoy"
@@ -2419,6 +2419,89 @@ Pendiente de otras historias:
 - (H15) Si alguien escribe a mano "Válido" en "Validaciones de pago", con mayúscula o un
   espacio de más, la app no cuenta a esa persona como inscrita: le llegarían T2.2 y T2.3, y en
   H15 quedaría "Sin comprobante". Desde el panel se escribe siempre bien.
+
+#### H21 La entrada a la app sigue las fechas de BD_Calendario (historia terminada; falta probarla en la copia)
+
+Como egresado, quiero entrar a la app mientras las inscripciones estén abiertas de verdad,
+para no encontrarla cerrada si la universidad mueve la fecha de cierre.
+
+Joel la aprobó el 31/12 ("que sea lo siguiente"). Es la parte de E5 que lee las fechas; el
+resto de E5 no entra. El inicio del taller y el cierre de pagos están en evaluación: esta
+historia no cambia ninguna fecha, solo hace que baste con cambiarlas en BD_Calendario.
+
+Criterios de aceptación:
+- Dado que el cierre se mueve en BD_Calendario, cuando un egresado entra, entonces puede
+  entrar hasta las 11:59 p. m. del nuevo día de cierre, y al día siguiente ya no.
+- Dado que la convocatoria aún no abre, cuando alguien entra, entonces ve "Las inscripciones
+  están cerradas" con las fechas de BD_Calendario.
+- Dado que no hay una convocatoria abierta ni por abrir, cuando alguien entra, entonces ve
+  "Las inscripciones están cerradas. Pronto anunciaremos las nuevas fechas", como en la
+  landing (Joel, 19/12, P42).
+
+Decisiones técnicas (en lenguaje llano, 31/12):
+- La app elige la convocatoria igual que la landing y los correos: la más próxima cuyo cierre
+  aún no pasó. Así las tres dicen siempre lo mismo.
+- Las fechas del aviso van en palabras ("miércoles 3 de febrero de 2027"), como en la landing
+  y los correos.
+- Si BD_Calendario no se puede leer, la app no deja entrar: muestra el mensaje de "inténtalo
+  de nuevo o escríbenos por WhatsApp" y lo anota en el registro.
+- Fuera de fechas, la app abre solo BD_Calendario: sigue sin tocar los datos de nadie.
+- H13 comparaba BD_Calendario con las fechas fijas para avisar si la fila de la convocatoria
+  abierta estaba mal escrita. Ahora avisa si no hay una convocatoria abierta y hay una fila
+  mal escrita: con el cierre antes del inicio, o con fechas incompletas o escritas como texto
+  (salvo que aún no abra, porque es la siguiente y alguien la está llenando, o que ya haya
+  cerrado). Si se borra la fila entera, ese aviso ya no sale: para la app, la landing y los
+  correos, no hay convocatoria.
+
+Pruebas:
+- [x] (H13) si la convocatoria abierta tiene una fecha mal escrita, el resumen de abandonos
+      termina con error también después del 03/02/2027
+- [x] (H13) una convocatoria que aún no abre y a la que le faltan fechas no es un error
+- [x] si el cierre se mueve en BD_Calendario, la app deja entrar hasta el final de ese día y al
+      día siguiente ya no (cambian las pruebas que esperaban las fechas fijas)
+- [x] antes de que abra, el aviso de "inscripciones cerradas" lleva las fechas de BD_Calendario
+- [x] sin una convocatoria abierta ni por abrir, dice "Pronto anunciaremos las nuevas fechas"
+- [x] el aviso de ABRIR_ANTES_PARA_PRUEBAS en el registro ya no lleva una fecha fija
+- [x] (respaldo) si falta ID_BD_CALENDARIO, no deja entrar, muestra el mensaje amable y lo
+      registra
+- [x] el aviso de filas con fechas a medias dice que tampoco cuentan para la app
+
+Salieron de las revisiones de código y de seguridad (31/12: sin críticos, un alto):
+- [x] una fila con el cierre antes del inicio (un año mal escrito, por ejemplo) no cuenta como
+      convocatoria, y queda en el registro
+- [x] (H13) con una fila así, el resumen de abandonos termina con error: la app está cerrada y
+      nadie lo notaría
+- [x] (H13) una fila incompleta cuyo cierre ya pasó no es un error
+- [x] si el cierre se escribe con hora, la app cierra igual al terminar ese día
+
+Cuando Joel dé las fechas definitivas:
+- Cambiar juntas en BD_Calendario las cuatro fechas de la fila (inicio, cierre, anulación e
+  inicio del taller), sin dejar ninguna vacía mientras se decide: con una vacía o escrita como
+  texto, la app se cierra y la landing dice "Pronto anunciaremos las nuevas fechas".
+- Escribir siempre el año completo y, al terminar, abrir la landing y leer las fechas: la app
+  no puede saber si un cierre en 2072 es un error, y seguiría abierta.
+- Cambiar también las fechas escritas en `src/landing/index.html`, que se ven mientras la app
+  responde o si no responde, y las de "Fechas y reglas del piloto" de este plan.
+
+Pendiente de otras historias (lo encontraron las revisiones de H21):
+- (E5) Al cargar en BD_Calendario la fila de la siguiente convocatoria, la app abre sola en su
+  fecha de inicio. Antes de cargarla, terminar lo que este plan marca con E5. Llenar primero el
+  inicio: sin él, el resumen de abandonos la toma por la abierta y da error cada mañana.
+- (E5) Confirmar la preinscripción solo exige que haya una convocatoria abierta o por abrir:
+  quien entró el último día y confirma pasada la medianoche quedaría preinscrito con las
+  fechas de la siguiente, si ya está cargada. Usar ahí `avisoDeInscripcionesCerradas`.
+- (E5) Si una convocatoria corta cierra antes que otra más larga ya abierta, la app sigue a la
+  corta. No pasa con una convocatoria a la vez.
+- (Sin apuro) Nada revisa que el archivo de BD_Calendario siga en hora de Lima: con otra zona,
+  la app abriría y cerraría a otra hora. Hoy lo está (31/12).
+
+En la copia de prueba (con la aprobación de Joel para subir esta versión):
+- En el BD_Calendario de la copia, poner el cierre en el día anterior: al entrar, la app dice
+  "Las inscripciones están cerradas. Pronto anunciaremos las nuevas fechas". Devolverlo a su
+  fecha: se puede entrar.
+- Poner el inicio y el cierre en días que aún no llegan: la app dice esas fechas en palabras.
+  Devolverlos. No hacerlo mientras se prueban los correos de la mañana, que usan esas fechas.
+- La copia tiene ABRIR_ANTES_PARA_PRUEBAS en "si": para ver ese segundo aviso hay que quitarla.
 
 #### H15 Cerrar la convocatoria: sin comprobante, validado o anulado (lista antes del 04/02/2027)
 
@@ -2460,8 +2543,8 @@ sistema, para usar mi firma digital. Se planifica si Joel la prioriza.
   pago) para matricularlos en Canvas. Tiene que estar antes del 08/02/2027.
 - **E3 Módulo Comercial:** trazabilidad en tiempo real, abandonos y KPI para los asesores.
 - **E4 Vista del Decisor:** avance de la convocatoria e históricos para los jefes.
-- **E5 Convocatorias siguientes:** fechas tomadas de BD_Calendario en lugar de las fechas
-  fijas del piloto.
+- **E5 Convocatorias siguientes:** lo que falta para abrir una segunda convocatoria (las notas
+  marcadas con E5 en este plan). La entrada a la app ya toma las fechas de BD_Calendario (H21).
 
 Respuestas de Joel (19/12): el orden es E1, E2, E3 y E4, después IA1 e IA2 (P45). E1: tres
 envíos (07/01, 18/01 y 27/01); las piezas las aprueba el encargado de Marketing y las
@@ -2960,6 +3043,9 @@ Antes de publicar:
   PNG o JPG ni su peso: si la propiedad apuntara por error a otro archivo, iría en cada DJ
   y en cada correo. Revisarlo como `revisarArchivo`, con un peso máximo; si no cumple,
   sale sin logo y se registra el motivo.
+- (H21) ABRIR_ANTES_PARA_PRUEBAS ya no hace falta: en la copia de prueba basta con poner un
+  inicio anterior en su BD_Calendario. Quitarla simplifica la entrada y evita que quede puesta
+  por error en la app real, pero borra sus tres pruebas: avisar a Joel antes.
 - (H16, revisión) Un JPG con bytes de relleno 0xFF entre marcas (los permite la norma) no
   da medidas y la firma va con el ancho del recuadro: inofensivo, y raro en fotos.
 
@@ -3065,6 +3151,11 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     carpeta de descargas. ¿La pantalla de "¡Gracias!" debería recordar que hay que borrarla?
     (Revisión de seguridad.)
 54. (Respondida el 30/12: ver abajo.)
+55. (H21, para Joel, sin apuro) ¿Alguien más, además de ti, cambiará las fechas en
+    BD_Calendario? Está en el mismo archivo que BD_Egresados y "Accesos", y Google comparte el
+    archivo entero: quien lo edite vería los datos y las contraseñas de los egresados. Si lo
+    hará otra persona, conviene pasarla a un archivo propio (solo cambia una propiedad de la
+    app). Mientras tanto, proteger la pestaña (revisión de seguridad).
 
 ### Respondidas
 

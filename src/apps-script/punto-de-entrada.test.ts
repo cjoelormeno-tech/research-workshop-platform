@@ -38,8 +38,12 @@ const BIENVENIDA = {
 const INSCRIPCIONES_CERRADAS = {
   reconocido: false,
   mensaje:
-    'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
-    'al miércoles 03/02/2027, hora de Lima.',
+    'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21 de diciembre ' +
+    'de 2026 al miércoles 3 de febrero de 2027, hora de Lima.',
+}
+const SIN_CONVOCATORIA = {
+  reconocido: false,
+  mensaje: 'Las inscripciones están cerradas. Pronto anunciaremos las nuevas fechas.',
 }
 const ERROR_INESPERADO = {
   reconocido: false,
@@ -132,8 +136,8 @@ test('doGet lleva al registro el aviso de filas de BD_Calendario con fechas a me
   contexto.doGet({ parameter: { datos: 'calendario' } })
 
   assert.deepEqual(google.avisos, [
-    'Filas de BD_Calendario con fechas incompletas o escritas como texto: 1. La landing no ' +
-      'las muestra; revisa que sus cuatro fechas sean fechas.',
+    'Filas de BD_Calendario con fechas incompletas, escritas como texto o con el cierre antes ' +
+      'del inicio: 1. No cuentan para la app, la landing ni los correos; revisa sus cuatro fechas.',
   ])
 })
 
@@ -1197,8 +1201,43 @@ test('ingresarALaApp lleva al registro el aviso de marcas desconocidas en Deudas
   ])
 })
 
+test('si el cierre se mueve en BD_Calendario, ingresarALaApp deja entrar hasta el final de ese día y al día siguiente ya no', async () => {
+  const [titulos = [], , piloto = []] = FILAS_DE_PRUEBA_BD_CALENDARIO
+  const nuevoCierre = new Date('2027-02-17T00:00:00-05:00')
+  const conElCierreMovido = [titulos, [...piloto.slice(0, 2), nuevoCierre, ...piloto.slice(3)]]
+  const google = googleEnMemoria(undefined, undefined, conElCierreMovido)
+  const ingresarEl = async (fechaYHora: string) =>
+    (await cargarPaquete(google.globales, new Date(fechaYHora))).ingresarALaApp(DATOS_CORRECTOS)
+
+  const enElUltimoMinuto = await ingresarEl('2027-02-17T23:59:59-05:00')
+  const alDiaSiguiente = await ingresarEl('2027-02-18T00:00:00-05:00')
+
+  assert.deepEqual(comoLoRecibeElNavegador(enElUltimoMinuto), BIENVENIDA)
+  assert.equal(alDiaSiguiente.reconocido, false)
+  assert.match(alDiaSiguiente.mensaje, /^Las inscripciones están cerradas\./)
+})
+
+test('antes de que abra la convocatoria, ingresarALaApp dice las fechas de BD_Calendario', async () => {
+  // Cerró el piloto y BD_Calendario ya tiene la convocatoria de abril.
+  const contexto = await cargarPaquete(
+    googleEnMemoria().globales,
+    new Date('2027-02-04T00:00:00-05:00'),
+  )
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    reconocido: false,
+    mensaje:
+      'Las inscripciones están cerradas. El periodo de inscripción va del lunes 5 de abril de ' +
+      '2027 al viernes 30 de abril de 2027, hora de Lima.',
+  })
+})
+
 test('con ABRIR_ANTES_PARA_PRUEBAS en "si", ingresarALaApp deja entrar antes del 21/12, pero no después del 03/02', async () => {
-  const google = googleEnMemoria()
+  // Solo el piloto: con otra convocatoria por abrir, la propiedad también la abriría antes.
+  const [titulos = [], , piloto = []] = FILAS_DE_PRUEBA_BD_CALENDARIO
+  const google = googleEnMemoria(undefined, undefined, [titulos, piloto])
   google.propiedades.valores.set('ABRIR_ANTES_PARA_PRUEBAS', 'si')
   const antesDeAbrir = await cargarPaquete(google.globales, new Date('2026-12-20T10:00:00-05:00'))
   const alCerrar = await cargarPaquete(google.globales, new Date('2027-02-04T00:00:00-05:00'))
@@ -1207,7 +1246,7 @@ test('con ABRIR_ANTES_PARA_PRUEBAS en "si", ingresarALaApp deja entrar antes del
   const resultadoAlCerrar = alCerrar.ingresarALaApp(DATOS_CORRECTOS)
 
   assert.deepEqual(comoLoRecibeElNavegador(resultadoAntesDeAbrir), BIENVENIDA)
-  assert.deepEqual(comoLoRecibeElNavegador(resultadoAlCerrar), INSCRIPCIONES_CERRADAS)
+  assert.deepEqual(comoLoRecibeElNavegador(resultadoAlCerrar), SIN_CONVOCATORIA)
 })
 
 test('cuando ABRIR_ANTES_PARA_PRUEBAS abre antes de tiempo, ingresarALaApp lo anota en el registro', async () => {
@@ -1226,7 +1265,7 @@ test('cuando ABRIR_ANTES_PARA_PRUEBAS abre antes de tiempo, ingresarALaApp lo an
   contextoYaAbierto.ingresarALaApp(DATOS_CORRECTOS)
 
   assert.deepEqual(antesDeAbrir.avisos, [
-    'Inscripciones abiertas antes del 21/12/2026 por ABRIR_ANTES_PARA_PRUEBAS: ' +
+    'Inscripciones abiertas antes de su fecha en BD_Calendario por ABRIR_ANTES_PARA_PRUEBAS: ' +
       'úsala solo en la copia de prueba, nunca con datos reales.',
   ])
   assert.deepEqual(yaAbierto.avisos, [], 'desde el 21/12 la propiedad no cambia nada')
@@ -1243,7 +1282,7 @@ test('sin ABRIR_ANTES_PARA_PRUEBAS, ingresarALaApp muestra "inscripciones cerrad
   assert.deepEqual(comoLoRecibeElNavegador(resultado), INSCRIPCIONES_CERRADAS)
 })
 
-test('fuera de fechas, ingresarALaApp responde "inscripciones cerradas" sin abrir las hojas', async () => {
+test('fuera de fechas, ingresarALaApp responde "inscripciones cerradas" y solo abre BD_Calendario', async () => {
   const google = googleEnMemoria()
   const hojasAbiertas: string[] = []
   const globales = {
@@ -1260,11 +1299,16 @@ test('fuera de fechas, ingresarALaApp responde "inscripciones cerradas" sin abri
   const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
 
   assert.deepEqual(comoLoRecibeElNavegador(resultado), INSCRIPCIONES_CERRADAS)
-  assert.deepEqual(hojasAbiertas, [])
+  assert.deepEqual(hojasAbiertas, [google.propiedades.getProperty('ID_BD_CALENDARIO')])
 })
 
 test('ingresarALaApp no atiende el ingreso si falta una propiedad del script obligatoria', async () => {
-  for (const propiedad of ['SECRETO_INTENTOS', 'ID_BD_EGRESADOS', 'ID_BD_INSCRIPCIONES']) {
+  for (const propiedad of [
+    'ID_BD_CALENDARIO',
+    'SECRETO_INTENTOS',
+    'ID_BD_EGRESADOS',
+    'ID_BD_INSCRIPCIONES',
+  ]) {
     const google = googleEnMemoria()
     google.propiedades.valores.delete(propiedad)
     const contexto = await cargarPaquete(google.globales)
