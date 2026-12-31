@@ -16,8 +16,9 @@ const TITULOS: Record<keyof Convocatoria, string> = {
 export type FilaDelCalendario = Record<keyof Convocatoria, unknown>
 
 // Una fila a la que le falta alguna fecha (vacía o escrita como texto) no es una
-// convocatoria: la landing no puede mostrarla completa. avisar recibe un mensaje técnico
-// para el registro, sin contar las filas que aún no tienen ninguna fecha (borradores).
+// convocatoria: la landing no puede mostrarla completa ni la app abrir con ella. avisar
+// recibe un mensaje técnico para el registro, sin contar las filas que aún no tienen ninguna
+// fecha (borradores).
 export function leerCalendario(
   hoja: Hoja,
   avisar: (mensaje: string) => void = () => {},

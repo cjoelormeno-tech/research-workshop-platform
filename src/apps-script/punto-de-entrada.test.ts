@@ -1303,7 +1303,12 @@ test('fuera de fechas, ingresarALaApp responde "inscripciones cerradas" y solo a
 })
 
 test('ingresarALaApp no atiende el ingreso si falta una propiedad del script obligatoria', async () => {
-  for (const propiedad of ['SECRETO_INTENTOS', 'ID_BD_EGRESADOS', 'ID_BD_INSCRIPCIONES']) {
+  for (const propiedad of [
+    'ID_BD_CALENDARIO',
+    'SECRETO_INTENTOS',
+    'ID_BD_EGRESADOS',
+    'ID_BD_INSCRIPCIONES',
+  ]) {
     const google = googleEnMemoria()
     google.propiedades.valores.delete(propiedad)
     const contexto = await cargarPaquete(google.globales)

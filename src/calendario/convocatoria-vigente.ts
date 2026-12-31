@@ -1,4 +1,5 @@
-// La convocatoria que muestra la landing, entre las filas de BD_Calendario.
+// La convocatoria que rige en la app, la landing y los correos, entre las filas de
+// BD_Calendario.
 
 export type Convocatoria = {
   inicioDeInscripciones: Date

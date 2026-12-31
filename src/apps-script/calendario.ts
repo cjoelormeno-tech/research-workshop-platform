@@ -1,5 +1,4 @@
-// Las fechas de la convocatoria vigente de BD_Calendario, que usan la landing y los
-// correos.
+// Las fechas de BD_Calendario, que usan la entrada a la app, la landing y los correos.
 import { leerCalendario } from '../calendario/bd-calendario.ts'
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
 import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'

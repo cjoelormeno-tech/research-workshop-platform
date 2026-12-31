@@ -458,8 +458,8 @@ Decisiones técnicas (en lenguaje llano):
 - La landing muestra la convocatoria más próxima cuyo cierre aún no pasó. Si no hay ninguna,
   quedan las fechas de la página. Cambia con la pregunta 19: ver "Respuestas de Joel del
   19/12", más abajo.
-- La página de ingreso (H1 y H2) todavía abre y cierra con las fechas fijas del piloto. Que
-  también lea BD_Calendario es E5; con estas pruebas, E5 se achica.
+- (Hecho en H21) La página de ingreso (H1 y H2) también abre y cierra con las fechas de
+  BD_Calendario.
 - Al pedir las fechas, Google (donde corre la app) se entera de la visita, como ya ocurre al
   entrar a la app. El pedido va sin cookies y sin la dirección de origen.
 
@@ -2390,10 +2390,8 @@ Antes de publicar (no entra en esta historia):
   víspera del cierre.
 - Conviene un segundo activador igual para `enviarRecordatorios`, de "10 a. m. a 11 a. m.": si
   algo falla a las 8, reintenta solo los que faltan ese mismo día.
-- **Si cambia el cierre, no basta con BD_Calendario:** la entrada a la app todavía usa las
-  fechas fijas del piloto (`src/ingreso/requisitos.ts`), y desde el 04/02/2027 diría que las
-  inscripciones están cerradas, aunque los correos den otro plazo. Hay que adelantar esa parte
-  de E5 antes de mover la fecha.
+- Para mover el cierre basta con cambiarlo en BD_Calendario: desde H21 la entrada a la app
+  también sigue esa fecha.
 - Al mover el cierre, cambiar también la anulación (el día después del cierre: T2.3 dice
   "Mañana se anulan las preinscripciones sin pago") y el inicio del taller. BD_Calendario debe
   seguir en la zona horaria de Lima (lo está desde el 13/12): con otra, "mañana" y "hoy"
@@ -2461,9 +2459,24 @@ Pruebas:
 - [x] antes de que abra, el aviso de "inscripciones cerradas" lleva las fechas de BD_Calendario
 - [x] sin una convocatoria abierta ni por abrir, dice "Pronto anunciaremos las nuevas fechas"
 - [x] el aviso de ABRIR_ANTES_PARA_PRUEBAS en el registro ya no lleva una fecha fija
-- [ ] (respaldo) si falta ID_BD_CALENDARIO, no deja entrar, muestra el mensaje amable y lo
+- [x] (respaldo) si falta ID_BD_CALENDARIO, no deja entrar, muestra el mensaje amable y lo
       registra
 - [x] el aviso de filas con fechas a medias dice que tampoco cuentan para la app
+
+Cuando Joel dé las fechas definitivas:
+- Cambiar juntas en BD_Calendario las cuatro fechas de la fila (inicio, cierre, anulación e
+  inicio del taller), sin dejar ninguna vacía mientras se decide: con una vacía o escrita como
+  texto, la app se cierra y la landing dice "Pronto anunciaremos las nuevas fechas".
+- Cambiar también las fechas escritas en `src/landing/index.html`, que se ven mientras la app
+  responde o si no responde, y las de "Fechas y reglas del piloto" de este plan.
+
+En la copia de prueba (con la aprobación de Joel para subir esta versión):
+- En el BD_Calendario de la copia, poner el cierre en el día anterior: al entrar, la app dice
+  "Las inscripciones están cerradas. Pronto anunciaremos las nuevas fechas". Devolverlo a su
+  fecha: se puede entrar.
+- Poner el inicio y el cierre en días que aún no llegan: la app dice esas fechas en palabras.
+  Devolverlos. No hacerlo mientras se prueban los correos de la mañana, que usan esas fechas.
+- La copia tiene ABRIR_ANTES_PARA_PRUEBAS en "si": para ver ese segundo aviso hay que quitarla.
 
 #### H15 Cerrar la convocatoria: sin comprobante, validado o anulado (lista antes del 04/02/2027)
 
@@ -2505,8 +2518,8 @@ sistema, para usar mi firma digital. Se planifica si Joel la prioriza.
   pago) para matricularlos en Canvas. Tiene que estar antes del 08/02/2027.
 - **E3 Módulo Comercial:** trazabilidad en tiempo real, abandonos y KPI para los asesores.
 - **E4 Vista del Decisor:** avance de la convocatoria e históricos para los jefes.
-- **E5 Convocatorias siguientes:** fechas tomadas de BD_Calendario en lugar de las fechas
-  fijas del piloto.
+- **E5 Convocatorias siguientes:** lo que falta para abrir una segunda convocatoria (las notas
+  marcadas con E5 en este plan). La entrada a la app ya toma las fechas de BD_Calendario (H21).
 
 Respuestas de Joel (19/12): el orden es E1, E2, E3 y E4, después IA1 e IA2 (P45). E1: tres
 envíos (07/01, 18/01 y 27/01); las piezas las aprueba el encargado de Marketing y las
@@ -3005,6 +3018,9 @@ Antes de publicar:
   PNG o JPG ni su peso: si la propiedad apuntara por error a otro archivo, iría en cada DJ
   y en cada correo. Revisarlo como `revisarArchivo`, con un peso máximo; si no cumple,
   sale sin logo y se registra el motivo.
+- (H21) ABRIR_ANTES_PARA_PRUEBAS ya no hace falta: en la copia de prueba basta con poner un
+  inicio anterior en su BD_Calendario. Quitarla simplifica la entrada y evita que quede puesta
+  por error en la app real, pero borra sus tres pruebas: avisar a Joel antes.
 - (H16, revisión) Un JPG con bytes de relleno 0xFF entre marcas (los permite la norma) no
   da medidas y la firma va con el ancho del recuadro: inofensivo, y raro en fotos.
 
