@@ -1066,7 +1066,8 @@ Antes de publicar (no entra en esta historia):
 - (H8) Un botón "Terminar" que cierre la sesión en el servidor, para que en una computadora
   compartida nadie reemplace el DNI o la firma de quien se fue sin cerrar la pestaña.
 - (Para la universidad) Plazo de conservación de los DNI, las firmas y las filas de
-  "Documentos subidos"; si basta la papelera de 30 días o se borran del todo; quién tiene
+  "Documentos subidos", y desde H22 de los correos T1 con la DJ adjunta que quedan en
+  "Enviados" de la cuenta dueña; si basta la papelera de 30 días o se borran del todo; quién tiene
   acceso a la carpeta; si se avisa al egresado por correo cuando se reemplaza un archivo
   (enviar correos requiere la aprobación de Joel).
 
@@ -3029,6 +3030,26 @@ La DJ en T1:
       el documento de identidad
 - [x] si la firma no se subió en esta sesión, T1 sale sin la DJ y sin esa oración
 
+Salieron de las revisiones (31/12: sin hallazgos críticos):
+- [ ] (código, alto) la confirmación de cada paso no lleva el icono: hoy solo una prueba fija
+      una clave de CLAVE_DE_EXITO
+- [ ] (código, medio) al subir los dos documentos, el aviso "Antes de pedir tu recibo, ..." se
+      quita sin tener que volver a pulsar "Continuar"
+- [ ] (código, medio) al subir otra captura del pago, el aviso de la captura no válida se quita
+- [ ] (seguridad, bajo) T1 y la descarga llevan la DJ solo si la firma vigente es la que se subió
+      en esta sesión: la marca de la caché guarda el ID del archivo, no solo "subida"
+- [ ] (seguridad, bajo) el adjunto de T1 se prepara antes de anotar la preinscripción: si falla,
+      no queda preinscrito sin correos
+- [ ] (estructural) los pasos hasta la pantalla del recibo pasan a src/test/pagina-de-ingreso.ts
+      y la prueba de "un solo botón principal" visita esa pantalla
+- (seguridad, medio; pregunta 56 para Joel) Si el egresado escribe mal su correo nuevo en H4,
+  la DJ con su firma le llega a otra persona. Ya pasaba con el recibo y con los accesos a
+  Canvas (T3). Propuesta: pedir el correo nuevo dos veces.
+- (seguridad, bajo; para la universidad) MailApp guarda en "Enviados" de la cuenta dueña una
+  copia de cada T1 con la DJ adjunta: va en la pregunta de conservación de H6.
+- (código, bajo) Un commit de H22 (f99a96c) mezcló un retorno temprano con la conducta nueva:
+  nota para la disciplina Tidy First.
+
 En la copia de prueba (con la aprobación de Joel para subir esta versión): repetir la parte 1
 con otro egresado ficticio (elegir los archivos sin subirlos y pulsar "Continuar"; luego
 subirlos y seguir) y revisar que T1 llegue con la DJ adjunta.
@@ -3040,6 +3061,11 @@ subirlos y seguir) y revisar que T1 llegue con la DJ adjunta.
   `bd-calendario.ts` y en `convocatoriaEnPalabras`. Recorrerlas sin perder la revisión de
   tipos (que hoy da cada `instanceof Date`).
 - `npm run tipos` revisa solo `src/`: `harness/reglas/` tiene errores de tipos propios.
+- (H22, revisión) `ingreso.html` pasó las 800 líneas: separar los estilos o el script en
+  archivos que el empaquetador junte.
+- (H22, revisión) Unas diez pruebas de la página envían el formulario del recibo o de la
+  descarga desde la pantalla de documentos, con el formulario oculto: llevarlas por
+  `llegarAlRecibo`.
   Corregirlos es cambiar el harness y requiere la aprobación de Joel.
 - (Hecho en H4) `ingresar` buscaba al egresado dos veces y `ResultadoDeIngreso` admitía
   estados incoherentes: ahora busca una sola vez y el resultado es una unión discriminada.
@@ -3238,6 +3264,9 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
     archivo entero: quien lo edite vería los datos y las contraseñas de los egresados. Si lo
     hará otra persona, conviene pasarla a un archivo propio (solo cambia una propiedad de la
     app). Mientras tanto, proteger la pestaña (revisión de seguridad).
+56. (H22, para Joel) Cuando el egresado cambia su correo, ¿se lo pedimos dos veces? Si lo
+    escribe mal, la DJ con su firma (T1), el recibo y sus accesos a Canvas (T3) le llegarían a
+    otra persona, y no puede notarlo porque la app muestra el correo en parte oculto.
 
 ### Respondidas
 
