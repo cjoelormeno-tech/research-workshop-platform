@@ -105,7 +105,8 @@ Apps Script). Sus valores nunca se escriben en este repositorio:
   horaria "(GMT-05:00) Lima" (Archivo > Configuración): el cierre cuenta hasta la
   medianoche de esa zona. La cuenta dueña de la app debe poder leerlo. Con estas fechas abre y
   cierra la entrada a la app (H21): una fila con alguna de sus cuatro fechas vacía o escrita
-  como texto no cuenta, y la app se cierra como si no hubiera convocatoria.
+  como texto, o con el cierre antes del inicio, no cuenta, y la app se cierra como si no
+  hubiera convocatoria. Protege la pestaña para que solo la edite quien decide las fechas.
 - `SECRETO_INTENTOS`: un valor al azar de 32 bytes o más (por ejemplo, 64 caracteres
   hexadecimales). Firma los documentos que fallan al entrar. Cambiarlo reinicia la cuenta
   de intentos; las entradas viejas que empiezan con `intentos_` se pueden borrar.
