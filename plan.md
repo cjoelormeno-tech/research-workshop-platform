@@ -2360,7 +2360,7 @@ Decisiones técnicas (en lenguaje llano, 31/12):
 Pruebas:
 - [x] la víspera del cierre envía T2.2 (borrador B7) a quien tiene recibo y no subió
       comprobante, aunque lo haya recibido el día anterior, y lo anota como T2.2
-- [ ] también a quien ya recibió T2.1
+- [x] también a quien ya recibió T2.1
 - [ ] también a quien Pagos le marcó "no válida" su última captura; no a quien subió otra que
       sigue en revisión ni al inscrito
 - [ ] el día del cierre envía T2.3 (borrador B8) a las mismas personas, aunque hayan recibido

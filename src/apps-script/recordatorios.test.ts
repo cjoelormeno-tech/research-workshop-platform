@@ -380,3 +380,18 @@ test('la víspera del cierre envía T2.2 a quien tiene recibo y no subió compro
   assert.ok(correo?.htmlBody.includes('href="https://example.com/inscripcion"'), correo?.htmlBody)
   assert.deepEqual(google.filasDeRecordatorios.slice(1), [['00000000', 'T2.2', VISPERA_DEL_CIERRE]])
 })
+
+test('la víspera del cierre envía T2.2 también a quien ya recibió T2.1', async () => {
+  const google = googleConTresRecibos()
+  const contextoDelT21 = await cargarPaquete(google.globales, enLaManana('2026-12-28'))
+  contextoDelT21.enviarRecordatorios()
+  google.correosEnviados.length = 0
+  const contexto = await cargarPaquete(google.globales, VISPERA_DEL_CIERRE)
+
+  contexto.enviarRecordatorios()
+
+  assert.deepEqual(
+    google.correosEnviados.map(({ subject }) => subject),
+    Array(3).fill('Mañana vence el plazo para pagar tu taller'),
+  )
+})

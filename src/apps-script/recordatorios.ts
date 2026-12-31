@@ -8,10 +8,12 @@ import { leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
 import { correoDeLaVispera } from '../recordatorios/correo-de-la-vispera.ts'
 import { correoDelPrimerRecordatorio } from '../recordatorios/correo-del-primer-recordatorio.ts'
 import { recordatorioQueToca } from '../recordatorios/recordatorio-que-toca.ts'
+import type { Recordatorio } from '../recordatorios/recordatorio-que-toca.ts'
 import {
-  documentosConRecordatorio,
   filaDelRecordatorio,
+  leerRecordatoriosEnviados,
 } from '../recordatorios/recordatorios-enviados.ts'
+import type { RecordatorioAnotado } from '../recordatorios/recordatorios-enviados.ts'
 import { anotarYEnviar } from './anotar-y-enviar.ts'
 import { cadaManana } from './cada-manana.ts'
 import { leerBdCalendario } from './calendario.ts'
@@ -29,8 +31,6 @@ import {
 import { sinDirecciones } from './correo.ts'
 import { PROPIEDAD_URL_DE_LA_APP } from './paso-panel-de-pagos.ts'
 
-type Pestana = GoogleAppsScript.Spreadsheet.Sheet
-
 // Las filas de una hoja se cuentan desde 1, y la primera es la de los títulos.
 const PRIMERA_FILA_CON_DATOS = 2
 
@@ -46,19 +46,20 @@ function enviarLosRecordatoriosDe(ahora: Date): void {
   const recibos = recibosVigentes(abrirRecibos(propiedades))
   const comprobantes = abrirComprobantesDePago(propiedades)
   const recordatorios = abrirRecordatorios(propiedades)
-  const sinPendiente = yaNoLoNecesitan(comprobantes, recordatorios)
+  const conComprobante = documentosConComprobante(comprobantes)
+  const enviados = leerRecordatoriosEnviados(recordatorios)
   const preinscripciones = leerPreinscripciones(abrirPreinscripciones(propiedades))
   let fallas = 0
   for (const [indice, { documento, fecha }] of preinscripciones.entries()) {
     const recibo = recibos.get(documento)
-    if (!recibo || sinPendiente.has(documento)) continue
+    if (!recibo || conComprobante.has(documento)) continue
     // Si uno falla, se intenta la mañana siguiente, y los demás salen igual.
     try {
       const convocatoria = convocatoriaDe(convocatorias, fecha)
       const { cierreDeInscripciones } = convocatoria
       const fechasDelEgresado = { preinscritoEl: fecha, reciboEl: recibo.fecha, cierreDeInscripciones }
       const recordatorio = recordatorioQueToca(fechasDelEgresado, ahora)
-      if (!recordatorio) continue
+      if (!recordatorio || yaLoRecibio(enviados, documento, recordatorio)) continue
       const correoDelRecordatorio =
         recordatorio === 'T2.2' ? correoDeLaVispera : correoDelPrimerRecordatorio
       const correo = correoDelRecordatorio(
@@ -68,8 +69,10 @@ function enviarLosRecordatoriosDe(ahora: Date): void {
       )
       // Un candado por correo: quien usa la app a esa hora no espera a que salgan todos.
       conElCandado(() => {
-        // Mientras salían los demás, el egresado pudo subir su comprobante.
-        if (yaNoLoNecesitan(comprobantes, recordatorios).has(documento)) return
+        // Mientras salían los demás, el egresado pudo subir su comprobante, u otra ejecución
+        // pudo enviarle el suyo.
+        if (documentosConComprobante(comprobantes).has(documento)) return
+        if (yaLoRecibio(leerRecordatoriosEnviados(recordatorios), documento, recordatorio)) return
         const susFilas = (titulos: readonly unknown[]) => [
           filaDelRecordatorio(titulos, { documento, recordatorio, fecha: ahora }),
         ]
@@ -97,11 +100,12 @@ function convocatoriaDe(convocatorias: readonly Convocatoria[], preinscritoEl: D
   return convocatoria
 }
 
-// Quienes ya subieron su comprobante o ya recibieron el recordatorio. Quien subió una
-// captura no válida tampoco lo necesita: ya recibió el correo B4, con el motivo (H11).
-function yaNoLoNecesitan(comprobantes: Pestana, recordatorios: Pestana): Set<string> {
-  return new Set([
-    ...documentosConComprobante(comprobantes),
-    ...documentosConRecordatorio(recordatorios),
-  ])
+function yaLoRecibio(
+  enviados: readonly RecordatorioAnotado[],
+  documento: string,
+  recordatorio: Recordatorio,
+): boolean {
+  return enviados.some(
+    (enviado) => enviado.documento === documento && enviado.recordatorio === recordatorio,
+  )
 }

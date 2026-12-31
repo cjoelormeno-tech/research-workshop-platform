@@ -31,15 +31,23 @@ export function filaDelRecordatorio(
   )
 }
 
-// Los documentos de quienes ya recibieron algún recordatorio. La pestaña se crea a mano:
-// exige todas las columnas antes de enviar, porque un correo que no se puede anotar saldría
-// otra vez cada mañana.
-export function documentosConRecordatorio(hoja: Hoja): Set<string> {
+export type RecordatorioAnotado = {
+  readonly documento: string
+  // Como está escrito en la pestaña.
+  readonly recordatorio: string
+}
+
+// La pestaña se crea a mano: exige todas las columnas antes de enviar, porque un correo que
+// no se puede anotar saldría otra vez con cada llamada.
+export function leerRecordatoriosEnviados(hoja: Hoja): RecordatorioAnotado[] {
   const [titulos = [], ...filas] = hoja.getDataRange().getValues()
-  const [columnaDelDocumento = 0] = [
+  const [documento = 0, recordatorio = 0] = [
     TITULO_DEL_DOCUMENTO,
     TITULO_DEL_RECORDATORIO,
     TITULO_DE_LA_FECHA,
   ].map((titulo) => columnaConTitulo(titulos, titulo, NOMBRE_DE_LA_HOJA))
-  return new Set(filas.map((fila) => documentoDeLaCelda(fila[columnaDelDocumento])))
+  return filas.map((fila) => ({
+    documento: documentoDeLaCelda(fila[documento]),
+    recordatorio: String(fila[recordatorio]),
+  }))
 }
