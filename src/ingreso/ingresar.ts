@@ -4,6 +4,7 @@
 // Cuenta los intentos de cualquier documento, exista o no, para no revelar
 // cuáles están registrados. Después de reconocer al egresado, revisa los
 // requisitos del piloto (requisitos.ts).
+import type { Convocatoria } from '../calendario/convocatoria-vigente.ts'
 import { datosParaConfirmar } from '../confirmar-datos/datos-de-contacto.ts'
 import {
   bienvenida,
@@ -62,16 +63,18 @@ export function ingresar(
   dependencias: {
     readonly egresados: readonly Egresado[]
     readonly intentos: RegistroDeIntentos
+    // Las de BD_Calendario: dicen si las inscripciones están abiertas.
+    readonly convocatorias: readonly Convocatoria[]
     readonly ahora: Date
     // Documentos (normalizados) que el asistente de pagos marcó "con deuda".
     readonly conDeuda: ReadonlySet<string>
-    // Solo en la copia de prueba: abre las inscripciones antes del 21/12.
+    // Solo en la copia de prueba: abre las inscripciones antes de su fecha.
     readonly abrirAntesParaPruebas?: boolean
   },
 ): ResultadoDeIngreso {
-  const { egresados, intentos, ahora, conDeuda, abrirAntesParaPruebas } = dependencias
+  const { egresados, intentos, convocatorias, ahora, conDeuda, abrirAntesParaPruebas } = dependencias
   // Fuera de fechas no se revisa nada: no se gastan intentos ni se revela si los datos eran correctos.
-  if (!estanAbiertasLasInscripciones(ahora, abrirAntesParaPruebas)) {
+  if (!estanAbiertasLasInscripciones(convocatorias, ahora, abrirAntesParaPruebas)) {
     return { reconocido: false, mensaje: MENSAJE_INSCRIPCIONES_CERRADAS }
   }
   // Un dato mal escrito no prueba ninguna fecha: se corrige sin gastar intentos.

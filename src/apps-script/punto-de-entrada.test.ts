@@ -1197,8 +1197,26 @@ test('ingresarALaApp lleva al registro el aviso de marcas desconocidas en Deudas
   ])
 })
 
+test('si el cierre se mueve en BD_Calendario, ingresarALaApp deja entrar hasta el final de ese día y al día siguiente ya no', async () => {
+  const [titulos = [], , piloto = []] = FILAS_DE_PRUEBA_BD_CALENDARIO
+  const nuevoCierre = new Date('2027-02-17T00:00:00-05:00')
+  const conElCierreMovido = [titulos, [...piloto.slice(0, 2), nuevoCierre, ...piloto.slice(3)]]
+  const google = googleEnMemoria(undefined, undefined, conElCierreMovido)
+  const ingresarEl = async (fechaYHora: string) =>
+    (await cargarPaquete(google.globales, new Date(fechaYHora))).ingresarALaApp(DATOS_CORRECTOS)
+
+  const enElUltimoMinuto = await ingresarEl('2027-02-17T23:59:59-05:00')
+  const alDiaSiguiente = await ingresarEl('2027-02-18T00:00:00-05:00')
+
+  assert.deepEqual(comoLoRecibeElNavegador(enElUltimoMinuto), BIENVENIDA)
+  assert.equal(alDiaSiguiente.reconocido, false)
+  assert.match(alDiaSiguiente.mensaje, /^Las inscripciones están cerradas\./)
+})
+
 test('con ABRIR_ANTES_PARA_PRUEBAS en "si", ingresarALaApp deja entrar antes del 21/12, pero no después del 03/02', async () => {
-  const google = googleEnMemoria()
+  // Solo el piloto: con otra convocatoria por abrir, la propiedad también la abriría antes.
+  const [titulos = [], , piloto = []] = FILAS_DE_PRUEBA_BD_CALENDARIO
+  const google = googleEnMemoria(undefined, undefined, [titulos, piloto])
   google.propiedades.valores.set('ABRIR_ANTES_PARA_PRUEBAS', 'si')
   const antesDeAbrir = await cargarPaquete(google.globales, new Date('2026-12-20T10:00:00-05:00'))
   const alCerrar = await cargarPaquete(google.globales, new Date('2027-02-04T00:00:00-05:00'))
@@ -1243,7 +1261,7 @@ test('sin ABRIR_ANTES_PARA_PRUEBAS, ingresarALaApp muestra "inscripciones cerrad
   assert.deepEqual(comoLoRecibeElNavegador(resultado), INSCRIPCIONES_CERRADAS)
 })
 
-test('fuera de fechas, ingresarALaApp responde "inscripciones cerradas" sin abrir las hojas', async () => {
+test('fuera de fechas, ingresarALaApp responde "inscripciones cerradas" y solo abre BD_Calendario', async () => {
   const google = googleEnMemoria()
   const hojasAbiertas: string[] = []
   const globales = {
@@ -1260,7 +1278,7 @@ test('fuera de fechas, ingresarALaApp responde "inscripciones cerradas" sin abri
   const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
 
   assert.deepEqual(comoLoRecibeElNavegador(resultado), INSCRIPCIONES_CERRADAS)
-  assert.deepEqual(hojasAbiertas, [])
+  assert.deepEqual(hojasAbiertas, [google.propiedades.getProperty('ID_BD_CALENDARIO')])
 })
 
 test('ingresarALaApp no atiende el ingreso si falta una propiedad del script obligatoria', async () => {

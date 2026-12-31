@@ -35,8 +35,22 @@ function registroEnMemoria(): RegistroDeIntentos {
 
 type Dependencias = Parameters<typeof ingresar>[1]
 
+// La convocatoria del piloto, como la entrega BD_Calendario.
+const PILOTO = {
+  inicioDeInscripciones: new Date('2026-12-21T00:00:00-05:00'),
+  cierreDeInscripciones: new Date('2027-02-03T00:00:00-05:00'),
+  anulacionDeRecibos: new Date('2027-02-04T00:00:00-05:00'),
+  inicioDelTaller: new Date('2027-02-08T00:00:00-05:00'),
+}
+
 function dependenciasALas(ahora: Date): Dependencias {
-  return { egresados: EGRESADOS, intentos: registroEnMemoria(), ahora, conDeuda: new Set() }
+  return {
+    egresados: EGRESADOS,
+    intentos: registroEnMemoria(),
+    convocatorias: [PILOTO],
+    ahora,
+    conDeuda: new Set(),
+  }
 }
 
 function minutosDespues(dependencias: Dependencias, minutos: number): Dependencias {

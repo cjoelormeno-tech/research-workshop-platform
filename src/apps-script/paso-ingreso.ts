@@ -13,6 +13,7 @@ import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { leerValidaciones } from '../pagos/validaciones-de-pago.ts'
 import { estaPreinscrito } from '../preinscripcion/preinscripciones.ts'
+import { leerBdCalendario } from './calendario.ts'
 import {
   abrirComprobantesDePago,
   abrirDatosActualizados,
@@ -157,14 +158,17 @@ function yaEntroHoy(
 function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso {
   const propiedades = PropertiesService.getScriptProperties()
   const abrirAntesParaPruebas = propiedades.getProperty(PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS) === 'si'
-  // Fuera de fechas no hace falta abrir las hojas: se ahorra tiempo y cuota, y una
+  // Fuera de fechas no hace falta abrir las demás hojas: se ahorra tiempo y cuota, y una
   // hoja mal configurada no cambia el mensaje de "inscripciones cerradas".
+  const { convocatorias } = leerBdCalendario()
   const alLlegar = new Date()
-  if (!estanAbiertasLasInscripciones(alLlegar, abrirAntesParaPruebas)) {
+  if (!estanAbiertasLasInscripciones(convocatorias, alLlegar, abrirAntesParaPruebas)) {
     return { reconocido: false, mensaje: MENSAJE_INSCRIPCIONES_CERRADAS }
   }
   // Si la propiedad quedara puesta en la app con datos reales, el registro lo delata.
-  if (!estanAbiertasLasInscripciones(alLlegar)) console.warn(AVISO_APERTURA_ANTICIPADA)
+  if (!estanAbiertasLasInscripciones(convocatorias, alLlegar)) {
+    console.warn(AVISO_APERTURA_ANTICIPADA)
+  }
   const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
   const conDeuda = leerDocumentosConDeuda(
     abrirDeudas(propiedades),
@@ -174,7 +178,14 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
     const ahora = new Date()
     borrarIntentosVencidos(propiedades, ahora)
     const intentos = registroEnPropiedades(propiedades)
-    return ingresar(solicitud, { egresados, intentos, ahora, conDeuda, abrirAntesParaPruebas })
+    return ingresar(solicitud, {
+      egresados,
+      intentos,
+      convocatorias,
+      ahora,
+      conDeuda,
+      abrirAntesParaPruebas,
+    })
   })
 }
 

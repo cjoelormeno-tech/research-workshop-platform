@@ -200,19 +200,20 @@ test('al confirmar, envía el correo T1 al correo actualizado del egresado, con 
 })
 
 test('sin convocatoria vigente, confirmarPreinscripcion no confirma ni anota nada y dice que la inscripción está cerrada', async () => {
-  const soloUnaConvocatoriaPasada = [
-    FILAS_DE_PRUEBA_BD_CALENDARIO[0] ?? [],
-    [
-      'Ficticia pasada',
-      new Date('2026-11-02T05:00:00Z'),
-      new Date('2026-11-30T05:00:00Z'),
-      new Date('2026-12-01T05:00:00Z'),
-      new Date('2026-12-07T05:00:00Z'),
-    ],
+  const convocatoriaPasada = [
+    'Ficticia pasada',
+    new Date('2026-11-02T05:00:00Z'),
+    new Date('2026-11-30T05:00:00Z'),
+    new Date('2026-12-01T05:00:00Z'),
+    new Date('2026-12-07T05:00:00Z'),
   ]
-  const google = googleEnMemoria(undefined, undefined, soloUnaConvocatoriaPasada)
+  const calendario = [...FILAS_DE_PRUEBA_BD_CALENDARIO]
+  const google = googleEnMemoria(undefined, undefined, calendario)
   const contexto = await cargarPaquete(google.globales)
   const sesion = completarLosPasos(contexto)
+  // Entró con las inscripciones abiertas, y se cerraron antes de que confirmara (H21: sin
+  // convocatoria vigente ya no se puede entrar).
+  calendario.splice(1, calendario.length, convocatoriaPasada)
 
   const respuesta = await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
 
