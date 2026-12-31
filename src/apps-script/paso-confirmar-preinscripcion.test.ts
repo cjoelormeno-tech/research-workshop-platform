@@ -761,6 +761,34 @@ test('ante un error inesperado, confirmarPreinscripcion registra el contexto sin
   assert.deepEqual(google.correosEnviados, [])
 })
 
+test('si no se puede preparar la DJ que va en T1, confirma y envía los correos, T1 sin la DJ, y lo registra', async () => {
+  // Revisión de seguridad de H22 (31/12): como con cualquier correo, una falla no deja la
+  // preinscripción anotada sin aviso a Pagos ni T1.
+  const google = googleEnMemoria()
+  const newBlob = google.globales.Utilities.newBlob
+  const utilidades = {
+    ...google.globales.Utilities,
+    newBlob: (bytes: number[], tipo: string, nombre: string) => {
+      if (nombre === 'declaracion-jurada.pdf') throw new Error('Falla ficticia al armar el adjunto.')
+      return newBlob(bytes, tipo, nombre)
+    },
+  }
+  const contexto = await cargarPaquete({ ...google.globales, Utilities: utilidades })
+  const sesion = completarLosPasos(contexto)
+
+  const respuesta = await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  assert.equal((comoLoRecibeElNavegador(respuesta) as { confirmado: boolean }).confirmado, true)
+  assert.equal(google.filasDePreinscripciones.length, 2)
+  const t1 = correoT1(google)
+  assert.equal(t1.attachments, undefined)
+  assert.ok(!t1.body.includes('Te adjuntamos en PDF'), t1.body)
+  assert.equal(google.correosEnviados.length, 2, 'T1 y el aviso a Pagos')
+  assert.deepEqual(google.errores, [
+    'No se pudo preparar la DJ para el correo T1; sale sin ella. Error: Falla ficticia al armar el adjunto.',
+  ])
+})
+
 test('si falla el envío de un correo, la preinscripción queda confirmada y el error se registra sin datos personales', async () => {
   // La fila ya está anotada: Pagos la ve en su panel (H9) aunque no le llegue el aviso.
   const google = googleEnMemoria()

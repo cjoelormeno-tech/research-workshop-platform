@@ -122,6 +122,7 @@ async function confirmarConLaSesion(
   if (declaracion === null) {
     return { confirmado: false, mensaje: MENSAJE_LIMITE_DE_ARCHIVOS }
   }
+  const adjuntosDeT1 = declaracionParaT1(sesion, archivos, declaracion)
   const anotacion = anotarSiEsNueva(
     preinscripciones,
     propiedades,
@@ -134,18 +135,11 @@ async function confirmarConLaSesion(
   }
   if (anotacion === 'anotada') {
     // Fuera del candado: enviar correos tarda, y los demás egresados esperarían.
-    // H22 (Joel, 31/12): con su DJ, por si olvidó descargarla. Solo la DJ, sin el documento
-    // de identidad: un correo está menos protegido que la carpeta privada. Y, como la
-    // descarga (pregunta 34), solo si subió la firma en esta sesión: quien entra con el
-    // documento y la fecha de otro, y cambia el correo, no recibe la firma de esa persona.
-    const conLaDeclaracionAdjunta =
-      CacheService.getScriptCache().get(PREFIJO_DE_FIRMA + sesion) === archivos.idDeLaFirma
+    const conLaDeclaracionAdjunta = adjuntosDeT1.length > 0
     enviarSinDetenerse(
       correoDeConfirmacion(egresado, fechas.cierreDeInscripciones, { conLaDeclaracionAdjunta }),
       'el correo de confirmación al egresado',
-      conLaDeclaracionAdjunta
-        ? [Utilities.newBlob(declaracion, TIPO_PDF, NOMBRE_DE_LA_DECLARACION_ADJUNTA)]
-        : [],
+      adjuntosDeT1,
     )
     enviarSinDetenerse(
       avisoAPagos(egresado, revision.comprobante, correoDePagos, urlDelPanel),
@@ -153,6 +147,28 @@ async function confirmarConLaSesion(
     )
   }
   return { confirmado: true, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
+}
+
+// H22 (Joel, 31/12): T1 lleva la DJ, por si olvidó descargarla. Solo la DJ, sin el documento
+// de identidad: un correo está menos protegido que la carpeta privada. Y, como la descarga
+// (pregunta 34), solo si la firma vigente es la que subió en esta sesión: quien entra con el
+// documento y la fecha de otro, y cambia el correo, no recibe la firma de esa persona.
+// Si algo falla al prepararla, T1 sale sin ella, como cualquier correo que falla: no detiene
+// la preinscripción ni el aviso a Pagos.
+function declaracionParaT1(
+  sesion: string,
+  archivos: ArchivosVigentes,
+  declaracion: GoogleAppsScript.Byte[],
+): GoogleAppsScript.Base.Blob[] {
+  try {
+    const firmaDeEstaSesion = CacheService.getScriptCache().get(PREFIJO_DE_FIRMA + sesion)
+    if (firmaDeEstaSesion !== archivos.idDeLaFirma) return []
+    return [Utilities.newBlob(declaracion, TIPO_PDF, NOMBRE_DE_LA_DECLARACION_ADJUNTA)]
+  } catch (error) {
+    // Solo el error técnico: nunca el documento ni la DJ.
+    console.error('No se pudo preparar la DJ para el correo T1; sale sin ella.', String(error))
+    return []
+  }
 }
 
 // Lo que llega del navegador puede venir manipulado: un código de sesión de largo

@@ -3038,8 +3038,8 @@ Salieron de las revisiones (31/12: sin hallazgos críticos):
 - [x] (código, medio) al subir otra captura del pago, el aviso de la captura no válida se quita
 - [x] (seguridad, bajo) T1 y la descarga llevan la DJ solo si la firma vigente es la que se subió
       en esta sesión: la marca de la caché guarda el ID del archivo, no solo "subida"
-- [ ] (seguridad, bajo) el adjunto de T1 se prepara antes de anotar la preinscripción: si falla,
-      no queda preinscrito sin correos
+- [x] (seguridad, bajo) si falla preparar la DJ para T1, la preinscripción y los correos siguen,
+      T1 sin la DJ, y se registra: antes quedaba anotada sin T1 ni aviso a Pagos
 - [ ] (estructural) los pasos hasta la pantalla del recibo pasan a src/test/pagina-de-ingreso.ts
       y la prueba de "un solo botón principal" visita esa pantalla
 - (seguridad, medio; pregunta 56 para Joel) Si el egresado escribe mal su correo nuevo en H4,
