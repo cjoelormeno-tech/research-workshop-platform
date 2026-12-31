@@ -68,12 +68,15 @@ function cierraAntesDeAbrir({
   )
 }
 
-// Si una fila que no cuenta podría ser la de la convocatoria abierta. No lo es la siguiente,
-// que alguien está llenando y aún no abre.
+// Si una fila que no cuenta podría ser la de la convocatoria abierta. No lo son la siguiente,
+// que alguien está llenando y aún no abre, ni una que ya cerró.
 export function podriaSerLaAbierta(fila: FilaDelCalendario, ahora: Date): boolean {
   if (cierraAntesDeAbrir(fila)) return true
-  const { inicioDeInscripciones } = fila
-  return !(inicioDeInscripciones instanceof Date && inicioDeInscripciones > ahora)
+  const { inicioDeInscripciones, cierreDeInscripciones } = fila
+  const aunNoAbre = inicioDeInscripciones instanceof Date && inicioDeInscripciones > ahora
+  const yaCerro =
+    cierreDeInscripciones instanceof Date && diasEntre(cierreDeInscripciones, ahora) > 0
+  return !aunNoAbre && !yaCerro
 }
 
 function tieneFechasAMedias(fila: FilaDelCalendario): boolean {

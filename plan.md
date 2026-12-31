@@ -2468,7 +2468,7 @@ Salieron de las revisiones de código y de seguridad (31/12: sin críticos, un a
       convocatoria, y queda en el registro
 - [x] (H13) con una fila así, el resumen de abandonos termina con error: la app está cerrada y
       nadie lo notaría
-- [ ] (H13) una fila incompleta cuyo cierre ya pasó no es un error
+- [x] (H13) una fila incompleta cuyo cierre ya pasó no es un error
 - [ ] si el cierre se escribe con hora, la app cierra igual al terminar ese día
 
 Cuando Joel dé las fechas definitivas:

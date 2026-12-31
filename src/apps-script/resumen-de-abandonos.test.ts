@@ -595,6 +595,17 @@ test('una convocatoria que aún no abre y a la que le faltan fechas no es un err
   assert.deepEqual(google.errores, [])
 })
 
+test('una fila incompleta de una convocatoria que ya cerró no es un error', async () => {
+  const [titulos = [], abril = [], piloto = []] = FILAS_DE_PRUEBA_BD_CALENDARIO
+  const pilotoConUnaNota = [...piloto.slice(0, 3), 'anulados', piloto[4]]
+  const google = googleEnMemoria(undefined, undefined, [titulos, abril, pilotoConUnaNota])
+  const contexto = await cargarPaquete(google.globales, enLaManana('2027-02-04'))
+
+  contexto.enviarResumenDeAbandonos()
+
+  assert.deepEqual(google.errores, [])
+})
+
 test('no envía el resumen si nadie lleva más de 48 horas en el mismo paso', async () => {
   const sinNadie = googleConAsesores()
   const conCuarentaYOchoHoras = googleConAsesores()
