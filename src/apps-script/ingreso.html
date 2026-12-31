@@ -813,6 +813,9 @@
         evento.preventDefault()
         subirArchivo(formularioDelComprobante, mensajeDelComprobante, 'subirComprobanteDePago', {}, () => {
           formularioDelComprobante.hidden = true
+          // H22: lo que decía al entrar ("sube aquí la captura", o por qué no la validaron)
+          // ya no vale: su estado es el mensaje de la captura recibida.
+          mostrarMensaje(mensaje, '')
           resaltarTerminarSiEsLoUnico()
         })
       })

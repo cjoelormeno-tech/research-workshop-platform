@@ -3035,7 +3035,7 @@ Salieron de las revisiones (31/12: sin hallazgos críticos):
       una clave de CLAVE_DE_EXITO (prueba de guarda, comprobada con una mutación por clave)
 - [x] (código, medio) al subir los dos documentos, el aviso "Antes de pedir tu recibo, ..." se
       quita sin tener que volver a pulsar "Continuar"
-- [ ] (código, medio) al subir otra captura del pago, el aviso de la captura no válida se quita
+- [x] (código, medio) al subir otra captura del pago, el aviso de la captura no válida se quita
 - [ ] (seguridad, bajo) T1 y la descarga llevan la DJ solo si la firma vigente es la que se subió
       en esta sesión: la marca de la caché guarda el ID del archivo, no solo "subida"
 - [ ] (seguridad, bajo) el adjunto de T1 se prepara antes de anotar la preinscripción: si falla,

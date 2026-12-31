@@ -416,3 +416,30 @@ test('la confirmación de cada paso no lleva el icono', async () => {
     dom.window.close()
   }
 })
+
+test('al subir otra captura del pago, el aviso de la captura no válida se quita', async () => {
+  const dom = abrirPaginaConServidor(
+    servidorConLosPasos({
+      ingresarALaApp: () => ({
+        ...BIENVENIDA,
+        preinscrito: true,
+        puedeSubirComprobanteDePago: true,
+        capturaNoValida: true,
+        mensaje: 'Bienvenido(a), Egresada de Prueba. Pagos no pudo validar la captura de tu pago.',
+      }),
+      subirComprobanteDePago: () => ({ subido: true, mensaje: 'Recibimos la captura de tu pago.' }),
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+
+  await subirImagen(
+    dom,
+    'archivo-de-comprobante-de-pago',
+    'formulario-de-comprobante-de-pago',
+    'mensaje-de-comprobante-de-pago',
+  )
+
+  assert.equal(textoDe(dom, 'mensaje'), '')
+  assert.equal(textoDe(dom, 'mensaje-de-comprobante-de-pago'), 'Recibimos la captura de tu pago.')
+  dom.window.close()
+})
