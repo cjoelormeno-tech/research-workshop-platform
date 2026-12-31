@@ -777,6 +777,11 @@
       formularioDeRecibo.addEventListener('change', () => {
         datosDeLaFactura.hidden = formularioDeRecibo.elements.comprobante.value !== 'factura'
       })
+
+      // H20: /inscripcion (src/landing/inscripcion/) muestra esta página en un marco y espera
+      // este aviso para saber que abrió. Es top y no parent: Apps Script pone esta página dentro
+      // de su propio marco. Va a cualquier sitio ('*') porque no lleva ningún dato.
+      window.top.postMessage('inscripcion-abierta', '*')
     </script>
   </body>
 </html>

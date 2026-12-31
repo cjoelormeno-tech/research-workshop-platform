@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inscripción | Taller Trabajo de Investigación</title>
+    <style>
+      /* La misma letra, colores y ruedita de la landing y de la app. */
+      @font-face {
+        font-family: Poppins;
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('../fuentes/poppins-latin-400-normal.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: Poppins;
+        font-style: normal;
+        font-weight: 700;
+        font-display: swap;
+        src: url('../fuentes/poppins-latin-700-normal.woff2') format('woff2');
+      }
+      body {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        /* En el celular, sin lo que ocupa la barra del navegador. */
+        height: 100dvh;
+        margin: 0;
+        font-family: Poppins, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        line-height: 1.5;
+        color: #1f1f1f;
+        background: #f6f3f2;
+      }
+      /* Lo oculto se oculta aunque su clase le dé otra forma de mostrarse (flex). */
+      [hidden] {
+        display: none !important;
+      }
+      iframe {
+        flex: 1;
+        width: 100%;
+        border: 0;
+      }
+      .no-abre {
+        padding: 1rem 1.5rem;
+        background: #ffffff;
+        border-bottom: 4px solid #ff4222;
+      }
+      .no-abre p {
+        max-width: 44rem;
+        margin: 0 auto;
+      }
+      .no-abre a {
+        font-weight: 700;
+        color: #bc1714;
+      }
+      .no-abre a:focus-visible {
+        outline: 3px solid #ff4222;
+        outline-offset: 3px;
+      }
+      /* Tapa el marco, en blanco mientras carga. */
+      .abriendo {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        background: #f6f3f2;
+      }
+      .ruedita {
+        width: 3rem;
+        height: 3rem;
+        border: 0.3rem solid #ffffff;
+        border-top-color: #bc1714;
+        border-radius: 50%;
+        animation: girar 0.8s linear infinite;
+      }
+      @keyframes girar {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      /* Quien pidió menos movimiento en su equipo ve la ruedita quieta y el texto. */
+      @media (prefers-reduced-motion: reduce) {
+        .ruedita {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="abriendo" class="abriendo" role="status">
+      <div class="ruedita" aria-hidden="true"></div>
+      Abriendo la inscripción…
+    </div>
+    <!-- Va encima del marco, sin taparlo: si la app abrió pero su aviso no llegó, igual se usa. -->
+    <div id="no-abre" class="no-abre" role="alert" hidden>
+      <p><strong>¿No se abre la inscripción?</strong></p>
+      <p>
+        Suele pasar cuando hay varias cuentas de Google abiertas en el navegador. Copia la
+        dirección de esta página y ábrela en una ventana de incógnito (en iPhone, una pestaña
+        privada). Si sigue sin abrir,
+        <a href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer"
+          >escríbenos por WhatsApp</a
+        >.
+      </p>
+    </div>
+    <!-- Antes del marco: así la página ya escucha cuando la app avisa que abrió. -->
+    <script>
+      // Lo que se espera a la app antes de sugerir la ventana de incógnito: después de 10
+      // segundos sin novedades, la persona deja de esperar (Nielsen).
+      var MILISEGUNDOS_PARA_ABRIR = 10 * 1000
+      var abriendo = document.getElementById('abriendo')
+      var noAbre = document.getElementById('no-abre')
+
+      setTimeout(function () {
+        if (abriendo.hidden) return
+        abriendo.hidden = true
+        noAbre.hidden = false
+      }, MILISEGUNDOS_PARA_ABRIR)
+
+      // Lo manda la página de ingreso (src/apps-script/ingreso.html) al abrirse. No se revisa
+      // de qué sitio viene: solo cambia lo que se ve en esta página.
+      window.addEventListener('message', function (evento) {
+        if (evento.data !== 'inscripcion-abierta') return
+        abriendo.hidden = true
+        noAbre.hidden = true
+      })
+    </script>
+    <!-- La app de Apps Script (H20). credentialless: Google no la abre en un navegador con
+         varias cuentas de Google abiertas, y así el marco no las lleva (Chrome, Edge y Samsung
+         Internet; Safari y Firefox ya las bloquean o las separan). Sin sandbox: el egresado
+         descarga su DJ desde aquí. -->
+    <iframe
+      credentialless
+      src="{{DIRECCION_DE_LA_APP}}"
+      title="Inscripción al Taller Trabajo de Investigación"
+    ></iframe>
+  </body>
+</html>

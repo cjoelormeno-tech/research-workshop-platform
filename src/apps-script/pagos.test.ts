@@ -100,6 +100,22 @@ test('la página del panel muestra "Sin acceso" a una cuenta no autorizada', () 
   dom.window.close()
 })
 
+test('"Sin acceso" dice qué cuenta usar y sugiere la ventana de incógnito; con acceso, esa ayuda no se ve', () => {
+  // Con varias cuentas de Google abiertas, Google puede entregar otra en lugar de la de Pagos.
+  const abrirCon = (respuesta: unknown) =>
+    abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: () => respuesta }))
+  const sinAcceso = abrirCon({ autorizado: false, mensaje: 'Sin acceso' })
+  const conAcceso = abrirCon(PANEL_CON_DOS_PENDIENTES)
+  const ayudaDe = (dom: JSDOM) =>
+    dom.window.document.querySelector<HTMLElement>('#ayuda-sin-acceso')
+
+  assert.equal(ayudaDe(sinAcceso)?.hidden, false)
+  assert.match(textoDe(sinAcceso, 'ayuda-sin-acceso') ?? '', /cuenta de Pagos.*ventana de incógnito/s)
+  assert.equal(ayudaDe(conAcceso)?.hidden, true)
+  sinAcceso.window.close()
+  conAcceso.window.close()
+})
+
 test('la página del panel lista a los pendientes y sube el recibo con su número', async () => {
   const recibidos: unknown[] = []
   const dom = abrirPanelConServidor(
@@ -979,6 +995,27 @@ test('el aviso de "procesando" sigue a la vista mientras quede una llamada en cu
   assert.equal(conUnaEnCurso, true)
   assert.equal(seVeProcesando(dom), false)
   dom.window.close()
+})
+
+test('si el panel no abre, también sugiere la ventana de incógnito; si falla "Actualizar", no', () => {
+  const listas = servidorQueTarda('abrirPanelDePagos')
+  const queNoAbre = abrirPanelConServidor(listas.run)
+  const queAbrio = abrirPanelConServidor(listas.run)
+  const ayudaOculta = (dom: JSDOM) =>
+    dom.window.document.querySelector<HTMLElement>('#ayuda-sin-acceso')?.hidden
+  const error = new Error('Sin conexión')
+
+  listas.llamadas[0]?.fallar(error)
+  listas.llamadas[1]?.responder(PANEL_CON_DOS_PENDIENTES)
+  queAbrio.window.document.querySelector<HTMLButtonElement>('#actualizar')!.click()
+  listas.llamadas[2]?.fallar(error)
+
+  // La página puede cargar y fallar la llamada: revisar la conexión no basta.
+  assert.equal(ayudaOculta(queNoAbre), false)
+  // Ya había abierto: su cuenta es la correcta.
+  assert.equal(ayudaOculta(queAbrio), true)
+  queNoAbre.window.close()
+  queAbrio.window.close()
 })
 
 test('si la cuenta pierde el acceso con el panel abierto, "Actualizar" retira las listas', () => {

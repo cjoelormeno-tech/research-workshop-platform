@@ -540,8 +540,8 @@
       <p class="aviso-sin-convocatoria" data-sin-convocatoria hidden>
         Pronto anunciaremos las nuevas fechas.
       </p>
-      <!-- La dirección se pone al preparar la página para publicarla (preparar-landing.ts). -->
-      <a class="boton" href="{{DIRECCION_DE_LA_APP}}" data-con-convocatoria>Inscríbete</a>
+      <!-- /inscripcion muestra la app de Apps Script en un marco (H20). -->
+      <a class="boton" href="inscripcion/" data-con-convocatoria>Inscríbete</a>
       <p class="nota-portada" data-con-convocatoria>
         Inscripción en línea 24/7, ingresando con tu número de documento.
       </p>
@@ -794,7 +794,7 @@
             <span data-fecha="anulacionDeRecibos">jueves 4 de febrero de 2027</span>.
           </p>
         </div>
-        <a class="boton" href="{{DIRECCION_DE_LA_APP}}" data-con-convocatoria>Inscríbete</a>
+        <a class="boton" href="inscripcion/" data-con-convocatoria>Inscríbete</a>
       </section>
       <section class="preguntas">
         <h2>Preguntas frecuentes</h2>
@@ -903,11 +903,11 @@
         })
       }
 
-      // Al pulsar "Inscríbete", el botón avisa que está abriendo la inscripción: la app de
-      // Apps Script puede tardar unos segundos en abrir (H19, Nielsen 1). Si la abre en otra
+      // Al pulsar "Inscríbete", el botón avisa que está abriendo la inscripción (H19, Nielsen 1),
+      // y /inscripcion sigue con el mismo aviso hasta que abre la app (H20). Si la abre en otra
       // pestaña o ventana, la landing sigue a la vista y el botón no cambia.
       var botonesInscribete = Array.prototype.slice.call(
-        document.querySelectorAll('a[href="{{DIRECCION_DE_LA_APP}}"]'),
+        document.querySelectorAll('a[href="inscripcion/"]'),
       )
       var textosDeLosBotones = botonesInscribete.map(function (boton) {
         return boton.textContent

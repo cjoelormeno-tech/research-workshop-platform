@@ -10,8 +10,11 @@ export const BOTON_DE_WHATSAPP =
   'background:#25d366;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold">' +
   'Escríbenos por WhatsApp</a></p>'
 
-// Los avisos a Pagos llevan este botón al panel (H10, y H18 en "Recibo por emitir").
-export const TEXTO_DEL_BOTON_AL_PANEL = 'Abrir el panel de pagos'
+const TEXTO_DEL_BOTON_AL_PANEL = 'Abrir el panel de pagos'
+const AYUDA_PARA_ABRIR_EL_PANEL =
+  'Si el panel no abre o no te da acceso, suele ser porque hay varias cuentas de Google ' +
+  'abiertas en el navegador: ábrelo en una ventana de incógnito e inicia sesión solo con la ' +
+  'cuenta de Pagos.'
 
 // El botón rojo de la marca que lleva a la app o al panel (H8 en adelante).
 export function botonDelCorreo(url: string, texto: string): string {
@@ -36,6 +39,18 @@ export function botonYAyudaPorWhatsApp(url: string, texto: string) {
       'Si tienes dudas, escríbenos por WhatsApp.',
       `WhatsApp: ${ENLACE_DE_WHATSAPP}`,
     ],
+  }
+}
+
+// Cómo terminan los avisos a Pagos (H8 y H10): el botón al panel (Joel, 24/12, punto 1) y qué
+// hacer si no abre. La pantalla de error es de Google, así que la ayuda va aquí (H20).
+export function botonAlPanel(urlDelPanel: string) {
+  return {
+    htmlFinal: [
+      botonDelCorreo(urlDelPanel, TEXTO_DEL_BOTON_AL_PANEL),
+      `<p>${AYUDA_PARA_ABRIR_EL_PANEL}</p>`,
+    ],
+    textoFinal: [`${TEXTO_DEL_BOTON_AL_PANEL}: ${urlDelPanel}`, AYUDA_PARA_ABRIR_EL_PANEL],
   }
 }
 

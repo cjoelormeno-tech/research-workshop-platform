@@ -3,6 +3,11 @@
 import { FILAS_DE_PRUEBA_BD_EGRESADOS, googleEnMemoria } from './dobles-de-google.ts'
 
 export const SIN_ACCESO = { autorizado: false, mensaje: 'Sin acceso' }
+// Lo que dicen los avisos a Pagos junto al botón al panel (H20).
+export const AYUDA_PARA_ABRIR_EL_PANEL =
+  'Si el panel no abre o no te da acceso, suele ser porque hay varias cuentas de Google ' +
+  'abiertas en el navegador: ábrelo en una ventana de incógnito e inicia sesión solo con la ' +
+  'cuenta de Pagos.'
 // Un archivo ficticio en PDF, como lo sube el panel: en base64.
 export const PDF_DEL_RECIBO = Buffer.from('%PDF-1.4 recibo ficticio').toString('base64')
 export const GUIA_FICTICIA = [...Buffer.from('%PDF-1.4 guia de pagos ficticia')]

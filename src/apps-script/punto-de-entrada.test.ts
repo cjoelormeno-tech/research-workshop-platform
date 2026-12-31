@@ -57,6 +57,8 @@ test('doGet muestra la página de ingreso', async () => {
     archivo: 'ingreso',
     titulo: 'Inscripción | Taller Trabajo de Investigación',
     metaEtiquetas: { viewport: 'width=device-width, initial-scale=1' },
+    // La muestra /inscripcion, en el sitio de la landing (H20).
+    dentroDeOtrosSitios: 'ALLOWALL',
   })
 })
 
@@ -71,6 +73,9 @@ test('doGet con ?vista=pagos muestra la página del panel de pagos', async () =>
     archivo: 'pagos',
     titulo: 'Panel de pagos | Taller Trabajo de Investigación',
     metaEtiquetas: { viewport: 'width=device-width, initial-scale=1' },
+    // El panel reconoce al asistente por su cuenta de Google: si otro sitio lo mostrara, podría
+    // engañarlo para que pulse un botón sin saberlo (clickjacking).
+    dentroDeOtrosSitios: 'DEFAULT',
   })
 })
 

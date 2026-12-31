@@ -597,8 +597,8 @@ Notas de la revisión para más adelante (con E5, cuando haya otra convocatoria)
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
   y la app en esa misma dirección, terminada en /inscripcion. Los registros los configura
-  Sistemas más adelante. Falta decidir cómo /inscripcion abre la app de Apps Script
-  (redirección o marco); entonces los botones "Inscríbete" apuntarán a /inscripcion.
+  Sistemas más adelante. (Decidido en H20: /inscripcion muestra la app en un marco y los
+  botones "Inscríbete" apuntan a /inscripcion.)
 - Comprobar en la copia de prueba que la página, abierta desde GitHub Pages, recibe las
   fechas de la app (Apps Script responde desde otra dirección y el navegador debe aceptarlo).
 - [ ] antes de difundir la landing de forma masiva: la app guarda las fechas un rato (por
@@ -608,8 +608,9 @@ Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Opcional (revisión de seguridad): una política de seguridad de contenido en la página
   que solo permita su propio programa y pedir a Apps Script.
 - [ ] deja la landing preparada en una carpeta propia (no en `dist/`, que sube clasp) con
-      la dirección de la app, y copia también `fuentes/` (con `OFL.txt`) e `imagenes/`;
-      falla si la dirección falta o no es válida
+      la dirección de la app en la landing y en `inscripcion/index.html` (H20), y copia
+      también `fuentes/` (con `OFL.txt`) e `imagenes/`; falla si la dirección falta o no es
+      válida
 - Publicar esa carpeta en GitHub Pages y comprobar en un celular que los dos botones
   "Inscríbete" abren la app y que los de WhatsApp abren el chat de Ventas.
 - Ya publicada en su dirección, compartir el enlace por WhatsApp y comprobar que aparece la
@@ -2781,6 +2782,91 @@ Revisión de código (24/12): un ALTO y siete BAJOS, todos atendidos.
       si se quita cualquiera de los dos)
 - [x] (estructural) docs/principios-ux.md: un solo nombre para el naranja `#ff4222`, el
       contraste de letra grande y "sigue la idea" del aviso de la app
+
+## Historia actual: H20 Abrir la inscripción con varias cuentas de Google abiertas (Joel, 31/12)
+
+Como egresado, quiero que la inscripción abra aunque tenga varias cuentas de Google abiertas
+en mi navegador, para no quedarme en una pantalla de error que no entiendo.
+
+Qué pasa (31/12): en una laptop con varias cuentas de Google abiertas, Google cambió la
+dirección de la app a `/macros/u/6/s/...` y mostró "No se pudo abrir el archivo en este
+momento". Google documenta que las apps de Apps Script no admiten varias cuentas abiertas a la
+vez y recomienda una ventana de incógnito
+(developers.google.com/apps-script/guides/support/troubleshooting). Hay reportes también en
+celulares, sobre todo en iPhone. Esa pantalla es de Google: la app no llega a abrir y no puede
+mostrar nada en ella.
+
+Decisión técnica: `/inscripcion` es una página propia del sitio de la landing que muestra la
+app en un marco (`iframe`), y así queda resuelto lo que faltaba decidir desde H3 (redirección
+o marco).
+- En Chrome, Edge y Samsung Internet, el atributo `credentialless` abre el marco sin las
+  cuentas del navegador, como en incógnito
+  (developer.chrome.com/blog/iframe-credentialless). Un marco común no basta: ensayado en
+  Chromium el 31/12 con un sitio que imita a Google, el marco común también da el error y el
+  marco con `credentialless` abre.
+- Safari y Firefox no conocen ese atributo, pero ya bloquean o separan las cuentas de otros
+  sitios dentro de un marco.
+- El panel de pagos necesita la cuenta de Google de quien entra: ahí no se puede evitar. El
+  aviso va en lo que sí controlamos, los correos a Pagos y el mensaje "Sin acceso".
+
+Criterios de aceptación:
+- Dado un egresado con varias cuentas de Google abiertas, cuando pulsa "Inscríbete", entonces
+  la inscripción abre en `/inscripcion` sin usar esas cuentas.
+- Dado que la app tarda, entonces la página dice "Abriendo la inscripción…".
+- Dado que la app no abrió en 10 segundos, entonces la página sugiere la ventana de incógnito
+  y ofrece el WhatsApp; si la app abre después, ese aviso se quita.
+- Dado un asistente de pagos, cuando el panel no le abre o le dice "Sin acceso", entonces
+  sabe que debe abrirlo en incógnito solo con su cuenta de Pagos.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+- [x] la página de inscripción muestra la app en un marco que se abre sin las cuentas de
+      Google del navegador
+- [x] mientras abre la app, la página dice "Abriendo la inscripción…" con una ruedita
+- [x] la página de ingreso avisa a la página que la muestra que ya abrió
+- [x] cuando la app avisa que abrió, "Abriendo la inscripción…" se quita
+- [x] si en 10 segundos la app no abrió, la página sugiere la ventana de incógnito y ofrece
+      el WhatsApp
+- [x] si la app abrió a tiempo, ese aviso no aparece
+- [x] si la app abre después de los 10 segundos, el aviso se quita
+- [x] la app se puede mostrar dentro del sitio de la landing; el panel de pagos, no
+- [x] los botones "Inscríbete" llevan a `/inscripcion`
+- [x] los correos a Pagos dicen cómo abrir el panel si no abre
+- [x] "Sin acceso" dice qué cuenta usar y cómo
+
+Salieron de las revisiones (31/12: sin hallazgos críticos ni altos):
+- [x] si el panel carga pero no logra abrir, también sugiere la ventana de incógnito
+- [x] (estructural) la prueba del aviso abre la página de ingreso dos marcos adentro, como
+      Google: falla si el aviso va a `parent` en lugar de `top`
+- [ ] (seguridad, bajo; antes de usar datos reales) la app no muestra el ingreso si la abre un
+      sitio que no es el de la landing ni el de Google (`location.ancestorOrigins`): un sitio
+      falso podría rodear la app verdadera con un "paga a esta cuenta". No puede leer lo que
+      hay en ella, y copiar la página ya era posible.
+
+Demostración (31/12): las páginas reales en Chromium, en escritorio y en celular, con un sitio
+que imita a Google con varias cuentas abiertas. La dirección directa y un marco común dan el
+error; desde `/inscripcion` la app abre, y se puede ingresar, subir un archivo y descargar la
+DJ. Falta probarlo con Google de verdad: solo se puede en la copia de prueba.
+
+En la copia de prueba (con la aprobación de Joel para subir esta versión):
+- Abrir la página `/inscripcion` con la dirección de la copia en la laptop que dio el error,
+  sin cerrar las cuentas de Google, y hacer el recorrido hasta descargar la DJ. En la laptop
+  basta con un archivo HTML preparado, sin publicar nada.
+- Repetirlo en un Android con dos o más cuentas de Google y en un iPhone (Safari). En el
+  celular la página debe estar publicada: se hace cuando Joel apruebe publicar el sitio.
+- Comprobar que Google no deja mostrar el panel (`?vista=pagos`) dentro de otro sitio.
+- Abrir el panel en esa laptop: comprobar el mensaje de "Sin acceso" o el error de Google, y
+  que en incógnito, solo con la cuenta de Pagos, abre. Probar si con la forma
+  `https://script.google.com/a/macros/usmpvirtual.edu.pe/s/<ID>/exec?vista=pagos` Google elige
+  solo la cuenta institucional: si funciona, esa va en `URL_DEL_PANEL_DE_PAGOS`. (No está
+  documentada para esto; hay quien reporta que no siempre sirve.)
+
+Antes de publicar:
+- Poner en `URL_DE_LA_APP` la dirección de `/inscripcion`, no la de Apps Script: los correos
+  al egresado abren la app desde ahí. `URL_DEL_PANEL_DE_PAGOS` sigue siendo la de Apps Script.
+- Difundir solo la dirección de la landing o la de `/inscripcion`, nunca la de Apps Script.
+- Pagos guarda el panel en sus marcadores y lo abre desde ahí: así no se acostumbra a escribir
+  su contraseña después de pulsar un enlace de un correo. Confirmar con la universidad que la
+  cuenta de Pagos tiene verificación en dos pasos (revisión de seguridad).
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y

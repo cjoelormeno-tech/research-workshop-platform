@@ -10,6 +10,7 @@ import {
   htmlDelPdf,
   TITULOS_DE_PREINSCRIPCIONES,
 } from '../test/dobles-de-google.ts'
+import { AYUDA_PARA_ABRIR_EL_PANEL } from '../test/panel-de-pagos.ts'
 import { AHORA_DE_PRUEBA, cargarPaquete } from '../test/paquete.ts'
 
 type Contexto = Awaited<ReturnType<typeof cargarPaquete>>
@@ -348,6 +349,19 @@ test('el aviso "Recibo por emitir" lleva el botón "Abrir el panel de pagos", co
   const aviso = google.correosEnviados.find((correo) => correo.to === 'pagos@example.com')
   assert.match(aviso?.htmlBody ?? '', /<a href="https:\/\/example\.com\/exec\?vista=pagos"[^>]*>Abrir el panel de pagos<\/a>/)
   assert.ok(aviso?.body.includes('Abrir el panel de pagos: https://example.com/exec?vista=pagos'), aviso?.body)
+})
+
+test('el aviso "Recibo por emitir" dice cómo abrir el panel si no abre por tener varias cuentas de Google', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+
+  await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  const aviso = google.correosEnviados.find((correo) => correo.to === 'pagos@example.com')
+  // La pantalla de error es de Google (Joel, 31/12): la ayuda solo puede ir aquí.
+  assert.ok(aviso?.htmlBody.includes(`<p>${AYUDA_PARA_ABRIR_EL_PANEL}</p>`), aviso?.htmlBody)
+  assert.ok(aviso?.body.includes(AYUDA_PARA_ABRIR_EL_PANEL), aviso?.body)
 })
 
 test('confirmar dos veces no repite la fila ni los correos', async () => {

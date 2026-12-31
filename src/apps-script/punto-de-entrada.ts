@@ -40,7 +40,14 @@ export function doGet(
   if (evento?.parameter?.vista === VISTA_DE_PAGOS) {
     return pagina(PAGINA_DEL_PANEL_DE_PAGOS, TITULO_DEL_PANEL_DE_PAGOS)
   }
-  return pagina(PAGINA_DE_INGRESO, TITULO_DE_LA_PAGINA)
+  // La muestra /inscripcion en un marco (H20). Apps Script no deja elegir un solo sitio:
+  // ALLOWALL permite cualquiera. La página se abre siempre vacía, y el otro sitio no puede
+  // leer lo que se ve en ella (el riesgo que queda está en plan.md, H20). El panel no se
+  // permite: reconoce a quien entra por su cuenta de Google, y otro sitio podría engañarlo
+  // para que pulse un botón (clickjacking).
+  return pagina(PAGINA_DE_INGRESO, TITULO_DE_LA_PAGINA).setXFrameOptionsMode(
+    HtmlService.XFrameOptionsMode.ALLOWALL,
+  )
 }
 
 function pagina(archivo: string, titulo: string): GoogleAppsScript.HTML.HtmlOutput {
