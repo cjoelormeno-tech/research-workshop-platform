@@ -3025,7 +3025,7 @@ El icono de alerta:
 
 La DJ en T1:
 - [x] T1 puede terminar con la oración que dice que va la DJ adjunta
-- [ ] al confirmar la preinscripción, T1 lleva la DJ en PDF como declaracion-jurada.pdf, sin
+- [x] al confirmar la preinscripción, T1 lleva la DJ en PDF como declaracion-jurada.pdf, sin
       el documento de identidad
 - [ ] si la firma no se subió en esta sesión, T1 sale sin la DJ y sin esa oración
 

@@ -33,6 +33,9 @@ import {
 } from './sesion.ts'
 
 const MENSAJE_DECLARACION_SIN_ACEPTAR = 'Primero acepta la declaración jurada para pedir tu recibo.'
+// El mismo nombre con que la descarga la página (H7).
+const NOMBRE_DE_LA_DECLARACION_ADJUNTA = 'declaracion-jurada.pdf'
+const TIPO_PDF = 'application/pdf'
 // Joel (19/12, P5): Pagos emite el recibo en un plazo máximo de 1 día hábil.
 const MENSAJE_PREINSCRIPCION_CONFIRMADA =
   'Confirmamos tu preinscripción. En un plazo máximo de 1 día hábil te enviaremos a tu correo tu recibo de pago.'
@@ -114,7 +117,8 @@ async function confirmarConLaSesion(
   const egresado = egresadoAlDia(propiedades, documento)
   // Joel (14/12): al confirmar, la carpeta privada guarda la DJ firmada con el documento,
   // aunque el egresado no la haya descargado.
-  if ((await guardarElPdfUnico(egresado, archivos)) === null) {
+  const declaracion = await guardarElPdfUnico(egresado, archivos)
+  if (declaracion === null) {
     return { confirmado: false, mensaje: MENSAJE_LIMITE_DE_ARCHIVOS }
   }
   const anotacion = anotarSiEsNueva(
@@ -129,9 +133,12 @@ async function confirmarConLaSesion(
   }
   if (anotacion === 'anotada') {
     // Fuera del candado: enviar correos tarda, y los demás egresados esperarían.
+    // H22 (Joel, 31/12): con su DJ, por si olvidó descargarla. Solo la DJ, sin el documento
+    // de identidad: un correo está menos protegido que la carpeta privada.
     enviarSinDetenerse(
-      correoDeConfirmacion(egresado, fechas.cierreDeInscripciones),
+      correoDeConfirmacion(egresado, fechas.cierreDeInscripciones, { conLaDeclaracionAdjunta: true }),
       'el correo de confirmación al egresado',
+      [Utilities.newBlob(declaracion, TIPO_PDF, NOMBRE_DE_LA_DECLARACION_ADJUNTA)],
     )
     enviarSinDetenerse(
       avisoAPagos(egresado, revision.comprobante, correoDePagos, urlDelPanel),

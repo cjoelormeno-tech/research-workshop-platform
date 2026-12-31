@@ -270,6 +270,30 @@ test('el correo T1 termina con el botón de WhatsApp, "Atentamente," y el logo d
   )
 })
 
+// H22 (Joel, 31/12): así el egresado tiene su DJ aunque haya olvidado descargarla.
+test('al confirmar, el correo T1 lleva la DJ en PDF como declaracion-jurada.pdf, sin el documento de identidad, y lo dice', async () => {
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const sesion = completarLosPasos(contexto)
+
+  await contexto.confirmarPreinscripcion({ sesion, comprobante: 'boleta' })
+
+  const correo = correoT1(google)
+  const adjuntos = correo.attachments ?? []
+  assert.deepEqual(
+    Array.from(adjuntos, (adjunto) => adjunto.getName()),
+    ['declaracion-jurada.pdf'],
+  )
+  const bytes = adjuntos[0]?.getBytes() ?? []
+  assert.match(htmlDelPdf(bytes), /Yo, Egresada de Prueba Ficticia Inventada/)
+  // Solo la DJ: la imagen del documento de identidad se queda en la carpeta privada.
+  assert.equal((await hojasDe(sinSigno(bytes))).length, 1)
+  assert.ok(
+    correo.body.includes('Te adjuntamos en PDF la declaración jurada que aceptaste en la app.'),
+    correo.body,
+  )
+})
+
 test('sin la propiedad ID_LOGO_CORREO, el correo T1 sale sin logo y lo registra', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
