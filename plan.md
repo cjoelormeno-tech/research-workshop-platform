@@ -3004,7 +3004,8 @@ La pantalla del recibo:
       muestra el recibo ni la descarga de la DJ
 - [x] "Continuar" sin los dos documentos subidos dice cuáles faltan y no avanza, aunque estén
       elegidos
-- [ ] un archivo que el servidor no aceptó no cuenta como subido
+- [x] un archivo que el servidor no aceptó no cuenta como subido (ya lo cumplía: prueba de
+      guarda, comprobada con una mutación)
 - [ ] con los dos subidos, "Continuar" muestra "Pide tu recibo de pago" con la descarga de la
       DJ y el recibo, y oculta los documentos
 - [ ] el enlace "Cambiar mi documento o mi firma" vuelve a los documentos

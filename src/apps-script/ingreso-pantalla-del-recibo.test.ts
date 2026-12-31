@@ -99,3 +99,22 @@ test('"Continuar" sin los dos documentos subidos dice cuáles faltan y no avanza
     dom.window.close()
   }
 })
+
+test('un archivo que el servidor no aceptó no cuenta como subido', async () => {
+  // Por ejemplo, un PDF que dice ser una imagen: el servidor lo rechaza y la página lo dice.
+  const servidor = servidorQueAceptaLosArchivos(() => ({
+    subido: false,
+    mensaje: 'Sube tu firma como imagen PNG o JPG.',
+  }))
+  const dom = abrirPaginaConServidor(servidor.run)
+  llegarALosDocumentos(dom)
+  await subir(dom, 'firma', servidor.llamadas)
+
+  continuar(dom)
+
+  assert.equal(
+    textoDe(dom, 'mensaje-de-documentos'),
+    'Antes de pedir tu recibo, sube tu documento de identidad y tu firma.',
+  )
+  dom.window.close()
+})
