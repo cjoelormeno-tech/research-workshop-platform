@@ -1,4 +1,4 @@
-// H12: el activador diario de Apps Script llama a enviarRecordatorios cada mañana.
+// H12 y H14: el activador diario de Apps Script llama a enviarRecordatorios cada mañana.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 

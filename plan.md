@@ -2373,6 +2373,25 @@ Pruebas:
 
 Las tres de respaldo pasaron a la primera: cuidan lo que ya hacía H12 con los correos nuevos.
 
+Antes de publicar (no entra en esta historia):
+- Nada nuevo que crear: usa la pestaña "Recordatorios" y el activador de H12. Basta con subir
+  la versión antes del 02/02/2027.
+- El 02 y el 03/02, si a la cuenta dueña le llega el aviso de error de Google, revisar el
+  registro y ejecutar `enviarRecordatorios` otra vez desde el editor antes de las 12 m.: solo
+  salen los que faltan. A la mañana siguiente ya no se puede.
+- En la copia de prueba, después del repaso que está en curso: con un egresado ficticio con
+  recibo, poner en el BD_Calendario de la copia el cierre para el día siguiente y ejecutar
+  `enviarRecordatorios` entre las 8 a. m. y las 12 m.: llega T2.2. Poner el cierre para ese
+  mismo día y ejecutarla otra vez: llega T2.3. Al ejecutarla una vez más no llega nada. Al
+  terminar, devolver el cierre al 03/02/2027.
+
+Pendiente de E5 (convocatorias siguientes):
+- T2.3 dice "Mañana se anulan las preinscripciones sin pago": en BD_Calendario, la anulación
+  tiene que ser el día después del cierre, como en el piloto.
+- Si un cierre cae cerca del 25/12 o del 01/01, decidir si T2.2 y T2.3 salen esos días: a
+  diferencia de T2.1 (P34), no pueden pasar al día siguiente.
+- Un egresado que ya recibió un recordatorio en una convocatoria no lo recibe en la siguiente.
+
 #### H15 Cerrar la convocatoria: sin comprobante, validado o anulado (lista antes del 04/02/2027)
 
 Como asistente de pagos, quiero que la mañana del 04/02 el sistema me muestre a quienes no
