@@ -2759,7 +2759,7 @@ Criterios de aceptación:
 - [x] si en 10 segundos la app no abrió, la página sugiere la ventana de incógnito y ofrece
       el WhatsApp
 - [x] si la app abrió a tiempo, ese aviso no aparece
-- [ ] si la app abre después de los 10 segundos, el aviso se quita
+- [x] si la app abre después de los 10 segundos, el aviso se quita
 - [ ] la app se puede mostrar dentro del sitio de la landing; el panel de pagos, no
 - [ ] los botones "Inscríbete" llevan a `/inscripcion`
 - [ ] los correos a Pagos dicen cómo abrir el panel si no abre

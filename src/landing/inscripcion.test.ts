@@ -120,6 +120,18 @@ test('si la app abrió a tiempo, el aviso de incógnito no aparece', async () =>
   assert.equal(documento.querySelector<HTMLElement>('#no-abre')?.hidden, true)
 })
 
+test('si la app abre después de los 10 segundos, el aviso de incógnito se quita', async () => {
+  const { documento, pasarSegundos } = abrirInscripcionConReloj()
+  const noAbre = documento.querySelector<HTMLElement>('#no-abre')
+
+  pasarSegundos(10)
+  assert.equal(noAbre?.hidden, false)
+  recibirMensaje(documento, await avisoDeLaApp())
+
+  // Con un internet lento, la app abrió tarde pero bien.
+  assert.equal(noAbre?.hidden, true)
+})
+
 test('muestra la app en un marco que se abre sin las cuentas de Google del navegador', () => {
   const document = abrirInscripcion()
 
