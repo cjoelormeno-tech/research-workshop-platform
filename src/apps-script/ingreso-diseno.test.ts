@@ -13,9 +13,11 @@ import {
   ingresar,
   confirmar,
   CONFIRMACION_CON_DJ,
+  continuarAlRecibo,
   DECLARACION_ACEPTADA,
   pedirElRecibo,
   servidorEnMemoria,
+  subirEnLaPagina,
 } from '../test/pagina-de-ingreso.ts'
 
 // Los botones principales que se ven: sin el atributo hidden en ellos ni en lo que los
@@ -38,8 +40,17 @@ const SERVIDOR_COMPLETO = {
 test('cada pantalla tiene un solo botón principal', async () => {
   // Hick y Von Restorff: una sola acción resalta; las demás son secundarias.
   const pantallas: Record<string, string[]> = {}
+  let archivos = 0
+  const archivosRecibidos = () => archivos
   const nuevo = abrirPaginaConServidor(
-    servidorEnMemoria({ ingresarALaApp: () => BIENVENIDA, ...SERVIDOR_COMPLETO }),
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      ...SERVIDOR_COMPLETO,
+      subirDocumento: () => {
+        archivos += 1
+        return { subido: true, mensaje: 'Recibido.' }
+      },
+    }),
   )
   pantallas.ingreso = principalesALaVista(nuevo)
   ingresar(nuevo, '00000000', '15/03/1990')
@@ -48,6 +59,10 @@ test('cada pantalla tiene un solo botón principal', async () => {
   pantallas.declaracion = principalesALaVista(nuevo)
   aceptar(nuevo, true)
   pantallas.documentos = principalesALaVista(nuevo)
+  await subirEnLaPagina(nuevo, 'identidad', archivosRecibidos)
+  await subirEnLaPagina(nuevo, 'firma', archivosRecibidos)
+  continuarAlRecibo(nuevo)
+  pantallas.pedirRecibo = principalesALaVista(nuevo)
   pedirElRecibo(nuevo)
   pantallas.preinscripcionConfirmada = principalesALaVista(nuevo)
   nuevo.window.document.querySelector<HTMLButtonElement>('#terminar')!.click()
@@ -83,6 +98,7 @@ test('cada pantalla tiene un solo botón principal', async () => {
     datos: ['Confirmar mis datos'],
     declaracion: ['Aceptar y continuar'],
     documentos: ['Continuar'],
+    pedirRecibo: ['Documentación lista, emitir recibo'],
     preinscripcionConfirmada: ['Terminar'],
     agradecimiento: ['Volver al inicio'],
     // La pantalla más común de un preinscrito: sin nada por hacer hasta que llegue el recibo.

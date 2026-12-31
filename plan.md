@@ -3040,8 +3040,8 @@ Salieron de las revisiones (31/12: sin hallazgos críticos):
       en esta sesión: la marca de la caché guarda el ID del archivo, no solo "subida"
 - [x] (seguridad, bajo) si falla preparar la DJ para T1, la preinscripción y los correos siguen,
       T1 sin la DJ, y se registra: antes quedaba anotada sin T1 ni aviso a Pagos
-- [ ] (estructural) los pasos hasta la pantalla del recibo pasan a src/test/pagina-de-ingreso.ts
-      y la prueba de "un solo botón principal" visita esa pantalla
+- [x] (estructural) los pasos hasta la pantalla del recibo pasan a src/test/pagina-de-ingreso.ts
+      y la prueba de "un solo botón principal" visita esa pantalla (comprobada con una mutación)
 - (seguridad, medio; pregunta 56 para Joel) Si el egresado escribe mal su correo nuevo en H4,
   la DJ con su firma le llega a otra persona. Ya pasaba con el recibo y con los accesos a
   Canvas (T3). Propuesta: pedir el correo nuevo dos veces.
