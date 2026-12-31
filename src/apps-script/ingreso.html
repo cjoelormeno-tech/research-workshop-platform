@@ -479,6 +479,8 @@
       let sesion = null
       // H22: los documentos que el servidor confirmó como subidos en esta visita.
       const subidosEnEstaVisita = new Set()
+      const MENSAJE_CORREOS_DISTINTOS =
+        'Los dos correos que escribiste no coinciden. Revísalos y vuelve a intentarlo.'
       const NOMBRES_DE_LOS_DOCUMENTOS = {
         documentoDeIdentidad: 'tu documento de identidad',
         firma: 'tu firma',
@@ -717,6 +719,10 @@
       formularioDeDatos.addEventListener('submit', (evento) => {
         evento.preventDefault()
         const campos = formularioDeDatos.elements
+        if (campos.correoPersonal.value !== campos.correoPersonalRepetido.value) {
+          mostrarMensaje(mensajeDeDatos, MENSAJE_CORREOS_DISTINTOS, true)
+          return
+        }
         const datos = {
           sesion,
           nombres: campos.nombres.value,

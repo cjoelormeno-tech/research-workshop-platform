@@ -3051,7 +3051,7 @@ la página antes de enviar. Es una ayuda contra el error de tipeo, no un candado
 manipula la página solo se equivoca a sí mismo. Mayúsculas y espacios no cuentan.
 - [x] al escribir un correo nuevo aparece "Vuelve a escribir tu correo nuevo"; con el campo del
       correo vacío (sin cambio) no se ve
-- [ ] si los dos correos no coinciden, la página no envía los datos y avisa, con el icono de
+- [x] si los dos correos no coinciden, la página no envía los datos y avisa, con el icono de
       alerta, que no coinciden
 - [ ] los dos coinciden aunque difieran en mayúsculas o espacios al inicio o al final
 - [ ] la siguiente persona que entra no ve el campo repetido ni lo que escribió la anterior

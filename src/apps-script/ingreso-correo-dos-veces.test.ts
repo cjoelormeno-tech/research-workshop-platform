@@ -8,9 +8,11 @@ import type { JSDOM } from 'jsdom'
 import {
   abrirPaginaConServidor,
   BIENVENIDA,
+  confirmar,
   CONFIRMACION_CON_DJ,
   ingresar,
   servidorEnMemoria,
+  textoDe,
 } from '../test/pagina-de-ingreso.ts'
 
 function escribir(dom: JSDOM, id: string, valor: string): void {
@@ -47,5 +49,33 @@ test('al escribir un correo nuevo aparece "Vuelve a escribir tu correo nuevo"; c
   const etiqueta = dom.window.document.querySelector('label[for="correo-personal-repetido"]')
   assert.equal(etiqueta?.textContent?.trim(), 'Vuelve a escribir tu correo nuevo')
   assert.deepEqual({ antes, conCorreoNuevo, sinCambio }, { antes: false, conCorreoNuevo: true, sinCambio: false })
+  dom.window.close()
+})
+
+test('si los dos correos no coinciden, la página no envía los datos y avisa, con el icono de alerta, que no coinciden', () => {
+  const recibidos: unknown[] = []
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: (datos) => {
+        recibidos.push(datos)
+        return CONFIRMACION_CON_DJ
+      },
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  escribir(dom, 'correo-personal', 'nuevo@example.com')
+
+  confirmar(dom, { 'correo-personal-repetido': 'nuevo@exmaple.com' })
+
+  assert.deepEqual(recibidos, [])
+  assert.equal(
+    textoDe(dom, 'mensaje-de-datos'),
+    'Los dos correos que escribiste no coinciden. Revísalos y vuelve a intentarlo.',
+  )
+  assert.equal(dom.window.document.querySelector('#mensaje-de-datos')?.classList.contains('alerta'), true)
+  // Sigue en sus datos, con el botón listo para intentarlo otra vez.
+  assert.equal(dom.window.document.querySelector<HTMLElement>('#confirmar-datos')?.hidden, false)
+  assert.equal(dom.window.document.querySelector<HTMLButtonElement>('#formulario-de-datos button')?.disabled, false)
   dom.window.close()
 })

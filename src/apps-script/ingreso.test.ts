@@ -59,7 +59,11 @@ test('la página envía a confirmarDatos el código de sesión y los datos del f
   )
   ingresar(dom, '00000000', '15/03/1990')
 
-  confirmar(dom, { 'apellido-materno': 'Corregida', 'correo-personal': 'nuevo@example.com' })
+  confirmar(dom, {
+    'apellido-materno': 'Corregida',
+    'correo-personal': 'nuevo@example.com',
+    'correo-personal-repetido': 'nuevo@example.com',
+  })
 
   assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
     {
@@ -160,7 +164,11 @@ test('al mostrar "Confirma tus datos", la página empieza con el correo, el celu
     servidorEnMemoria({ ingresarALaApp: () => BIENVENIDA, confirmarDatos: () => respuestas.shift() }),
   )
   ingresar(dom, '00000000', '15/03/1990')
-  confirmar(dom, { 'correo-personal': 'nuevo@example.com', celular: '900000001' })
+  confirmar(dom, {
+    'correo-personal': 'nuevo@example.com',
+    'correo-personal-repetido': 'nuevo@example.com',
+    celular: '900000001',
+  })
   confirmar(dom)
 
   ingresar(dom, '00000001', '16/03/1990')

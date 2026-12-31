@@ -169,7 +169,10 @@ test('al volver a entrar ya preinscrito, la página muestra el estado y solo el 
     seccionOculta: seccion?.hidden,
     enlaceOculto: enlace?.hidden,
   }
-  confirmar(dom, { 'correo-personal': 'correo-nuevo@example.com' })
+  confirmar(dom, {
+    'correo-personal': 'correo-nuevo@example.com',
+    'correo-personal-repetido': 'correo-nuevo@example.com',
+  })
 
   assert.equal(antesDeIngresar, true)
   assert.deepEqual(alEntrar, {
