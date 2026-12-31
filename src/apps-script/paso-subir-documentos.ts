@@ -24,7 +24,6 @@ import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
   esCodigoDeSesion,
-  FIRMA_SUBIDA,
   MENSAJE_SESION_VENCIDA,
   PREFIJO_DE_DECLARACION,
   PREFIJO_DE_FIRMA,
@@ -104,9 +103,10 @@ function subirConLaSesion(solicitud: SolicitudDeSubida): RespuestaDeSubida {
   const guardado = guardarEnLugarDelAnterior(documento, cual, bytes, revision.formato)
   if (guardado === 'yaPreinscrito') return { subido: false, mensaje: MENSAJE_PREINSCRIPCION_CONFIRMADA }
   if (guardado === 'llegoAlTope') return { subido: false, mensaje: MENSAJE_LIMITE_DE_SUBIDAS }
-  // La DJ con la firma solo se descarga en la sesión en que se subió la firma (H7).
+  // La DJ con la firma solo se descarga en la sesión en que se subió la firma (H7), y solo
+  // con esa firma (H22).
   if (cual === 'firma') {
-    CacheService.getScriptCache().put(PREFIJO_DE_FIRMA + sesion, FIRMA_SUBIDA, SEGUNDOS_DE_SESION)
+    CacheService.getScriptCache().put(PREFIJO_DE_FIRMA + sesion, guardado.id, SEGUNDOS_DE_SESION)
   }
   return { subido: true, mensaje: MENSAJES_DE_ARCHIVO_RECIBIDO[cual] }
 }

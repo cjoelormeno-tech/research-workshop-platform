@@ -9,10 +9,9 @@ export const SEGUNDOS_DE_SESION = 60 * 60
 export const PREFIJO_DE_DECLARACION = 'declaracion_'
 export const DECLARACION_MOSTRADA = 'mostrada'
 export const DECLARACION_ACEPTADA = 'aceptada'
-// En la caché, por sesión: la firma que el egresado subió en esa misma sesión (H7,
-// pregunta 34).
+// En la caché, por sesión: el ID en Drive de la firma que el egresado subió en esa misma
+// sesión (H7, pregunta 34). H22: la DJ sale solo si esa sigue siendo la firma vigente.
 export const PREFIJO_DE_FIRMA = 'firma_'
-export const FIRMA_SUBIDA = 'subida'
 
 // Un código vencido (la caché lo borra a la hora, o antes) y uno inventado se tratan igual.
 export const MENSAJE_SESION_VENCIDA =

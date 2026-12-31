@@ -28,7 +28,6 @@ import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
   esCodigoDeSesion,
-  FIRMA_SUBIDA,
   MENSAJE_SESION_VENCIDA,
   PREFIJO_DE_DECLARACION,
   PREFIJO_DE_FIRMA,
@@ -140,7 +139,7 @@ async function confirmarConLaSesion(
     // descarga (pregunta 34), solo si subió la firma en esta sesión: quien entra con el
     // documento y la fecha de otro, y cambia el correo, no recibe la firma de esa persona.
     const conLaDeclaracionAdjunta =
-      CacheService.getScriptCache().get(PREFIJO_DE_FIRMA + sesion) === FIRMA_SUBIDA
+      CacheService.getScriptCache().get(PREFIJO_DE_FIRMA + sesion) === archivos.idDeLaFirma
     enviarSinDetenerse(
       correoDeConfirmacion(egresado, fechas.cierreDeInscripciones, { conLaDeclaracionAdjunta }),
       'el correo de confirmación al egresado',

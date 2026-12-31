@@ -11,7 +11,6 @@ import {
   DECLARACION_ACEPTADA,
   documentoDeLaSesion,
   esCodigoDeSesion,
-  FIRMA_SUBIDA,
   MENSAJE_SESION_VENCIDA,
   PREFIJO_DE_DECLARACION,
   PREFIJO_DE_FIRMA,
@@ -79,7 +78,8 @@ async function descargarConLaSesion({ sesion }: SolicitudDeDescarga): Promise<Re
   }
   // Pregunta 34: quien entra solo con el documento y la fecha de nacimiento de otro no se
   // lleva su firma ni sus datos completos.
-  if (CacheService.getScriptCache().get(PREFIJO_DE_FIRMA + sesion) !== FIRMA_SUBIDA) {
+  // Hasta que la descarga tenga su propia prueba (H22), cualquier firma de esta sesión.
+  if (CacheService.getScriptCache().get(PREFIJO_DE_FIRMA + sesion) === null) {
     return { descargado: false, mensaje: MENSAJE_FIRMA_DE_OTRA_SESION }
   }
   // Antes de lo más pesado (leer la firma y convertir), para no trabajar de balde. El

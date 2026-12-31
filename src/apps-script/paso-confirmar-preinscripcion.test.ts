@@ -313,6 +313,25 @@ test('si la firma no se subió en esta sesión, el correo T1 sale sin la DJ y si
   assert.ok(!correo.body.includes('Te adjuntamos en PDF'), correo.body)
 })
 
+test('si la firma vigente no es la que se subió en esta sesión, el correo T1 sale sin la DJ', async () => {
+  // Revisión de seguridad (31/12): alguien entra con el documento y la fecha de nacimiento de
+  // otro, cambia el correo y sube cualquier imagen como firma; después, en su propia sesión,
+  // el titular sube su firma real. Quien confirma primero no recibe la firma real.
+  const google = googleEnMemoria()
+  const contexto = await cargarPaquete(google.globales)
+  const { sesion: otra } = contexto.ingresarALaApp(DATOS_CORRECTOS)
+  contexto.confirmarDatos({ sesion: otra, ...SIN_CAMBIOS, correoPersonal: 'otra-persona@example.com' })
+  contexto.aceptarDeclaracion({ sesion: otra, acepto: true })
+  subirLaFirma(contexto, otra)
+  completarLosPasos(contexto)
+
+  await contexto.confirmarPreinscripcion({ sesion: otra, comprobante: 'boleta' })
+
+  const correo = google.correosEnviados.find((enviado) => enviado.to === 'otra-persona@example.com')
+  assert.ok(correo, 'No se envió el correo T1.')
+  assert.equal(correo.attachments, undefined)
+})
+
 test('sin la propiedad ID_LOGO_CORREO, el correo T1 sale sin logo y lo registra', async () => {
   const google = googleEnMemoria()
   const contexto = await cargarPaquete(google.globales)
