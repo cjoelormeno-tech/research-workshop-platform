@@ -8,21 +8,7 @@ import type { JSDOM } from 'jsdom'
 import { elegirArchivo, enBase64, esperarHasta } from '../test/archivos-en-la-pagina.ts'
 import { servidorEnMemoria, servidorQueTarda, textoDe } from '../test/pagina-de-ingreso.ts'
 import { abrirPanelConServidor, marcarValido } from '../test/pagina-del-panel.ts'
-
-// Lo que responde abrirPanelDePagos a una cuenta de Pagos: las listas dadas, y vacías las
-// demás.
-function panelCon<Listas extends Record<string, unknown[]>>(listas: Listas) {
-  const vacia: unknown[] = []
-  return {
-    autorizado: true,
-    pendientes: vacia,
-    conRecibo: vacia,
-    enRevision: vacia,
-    conDeuda: vacia,
-    inscritos: vacia,
-    ...listas,
-  }
-}
+import { PANEL_CON_UNA_CAPTURA_EN_REVISION, panelCon, VALIDADO } from '../test/panel-de-pagos.ts'
 
 // Dos preinscritos ficticios que esperan su recibo.
 const PANEL_CON_DOS_PENDIENTES = panelCon({
@@ -48,21 +34,6 @@ const PANEL_CON_DOS_PENDIENTES = panelCon({
 })
 
 // H11: un egresado ficticio con la captura de su pago en revisión.
-const PANEL_CON_UNA_CAPTURA_EN_REVISION = panelCon({
-  enRevision: [
-    {
-      documento: '00000005',
-      nombre: 'Egresada Cinco Ficticia',
-      preinscritoEl: '21 de diciembre de 2026',
-      comprobante: { tipo: 'boleta' },
-      numeroDeRecibo: 'B001-0000005',
-      subidoEl: '22 de diciembre de 2026',
-      idDelArchivo: 'id-de-la-captura-ficticia',
-    },
-  ],
-})
-
-const VALIDADO = 'El pago quedó validado: el egresado ya está inscrito.'
 const AVISADO_PARA_OTRA_CAPTURA = 'Le avisamos al egresado para que suba otra captura.'
 
 const PDF_DEL_RECIBO = [...Buffer.from('%PDF-1.7\nrecibo ficticio')]
