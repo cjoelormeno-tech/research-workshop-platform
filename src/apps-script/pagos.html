@@ -797,7 +797,7 @@
         const mensaje = mensajeDeEstado('mensaje-de-la-revision-' + enRevision.documento)
         boton.addEventListener('click', () => {
           pedirConfirmacion(boton, enRevision.nombre, () => {
-            // Un doble clic enviaría dos correos T3 al egresado.
+            // Mientras responde el servidor, no se vuelve a pedir la confirmación.
             boton.disabled = true
             // Validado, el egresado pasa a "Inscritos".
             enviarLaAccion({

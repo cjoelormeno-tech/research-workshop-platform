@@ -3101,7 +3101,7 @@ Salieron de las revisiones (31/12: sin hallazgos críticos ni altos):
 - [x] (código, medio; seguridad, bajo) al recargar las listas, la ventana de confirmación se
       cierra y "Sí, validar el pago" ya no marca: si no, el aviso del servidor se escribía en
       una fila que ya no está y el asistente no veía nada
-- [ ] (estructural) el comentario del doble clic y un ayudante para el servidor de las pruebas
+- [x] (estructural) el comentario del doble clic y un ayudante para el servidor de las pruebas
 - (accesibilidad, bajo) las dos ventanas del panel dicen ser modales, pero Tab sale de ellas:
   dejar `inert` la página de atrás. Ya pasaba con la captura; va en "Ordenamientos pendientes".
 

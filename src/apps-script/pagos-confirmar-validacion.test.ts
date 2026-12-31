@@ -11,7 +11,8 @@ function pulsar(dom: { window: { document: Document } }, selector: string): void
   dom.window.document.querySelector<HTMLButtonElement>(selector)!.click()
 }
 
-test('al pulsar "Marcar válido" se abre "¿Validar el pago de <nombre>?" con el aviso de los accesos, y el servidor no recibe nada', () => {
+// El panel con una captura en revisión, y lo que recibe el servidor al marcarla válida.
+function panelQueValida() {
   const recibidos: unknown[] = []
   const dom = abrirPanelConServidor(
     servidorEnMemoria({
@@ -22,6 +23,11 @@ test('al pulsar "Marcar válido" se abre "¿Validar el pago de <nombre>?" con el
       },
     }),
   )
+  return { dom, recibidos }
+}
+
+test('al pulsar "Marcar válido" se abre "¿Validar el pago de <nombre>?" con el aviso de los accesos, y el servidor no recibe nada', () => {
+  const { dom, recibidos } = panelQueValida()
 
   pulsar(dom, '#marcar-valido-00000005')
 
@@ -40,16 +46,7 @@ test('al pulsar "Marcar válido" se abre "¿Validar el pago de <nombre>?" con el
 })
 
 test('"Sí, validar el pago" marca la captura que vio el asistente y cierra la ventana', () => {
-  const recibidos: unknown[] = []
-  const dom = abrirPanelConServidor(
-    servidorEnMemoria({
-      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
-      marcarComprobanteValido: (datos) => {
-        recibidos.push(datos)
-        return { marcado: true, mensaje: VALIDADO }
-      },
-    }),
-  )
+  const { dom, recibidos } = panelQueValida()
   pulsar(dom, '#marcar-valido-00000005')
 
   pulsar(dom, '#confirmar-validacion')
@@ -65,16 +62,7 @@ test('"Sí, validar el pago" marca la captura que vio el asistente y cierra la v
 })
 
 test('"Cancelar" cierra la ventana sin marcar y deja "Marcar válido" disponible', () => {
-  const recibidos: unknown[] = []
-  const dom = abrirPanelConServidor(
-    servidorEnMemoria({
-      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
-      marcarComprobanteValido: (datos) => {
-        recibidos.push(datos)
-        return { marcado: true, mensaje: VALIDADO }
-      },
-    }),
-  )
+  const { dom, recibidos } = panelQueValida()
   pulsar(dom, '#marcar-valido-00000005')
 
   pulsar(dom, '#cancelar-validacion')
@@ -89,16 +77,7 @@ test('"Cancelar" cierra la ventana sin marcar y deja "Marcar válido" disponible
 })
 
 test('Escape también cancela la validación', () => {
-  const recibidos: unknown[] = []
-  const dom = abrirPanelConServidor(
-    servidorEnMemoria({
-      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
-      marcarComprobanteValido: (datos) => {
-        recibidos.push(datos)
-        return { marcado: true, mensaje: VALIDADO }
-      },
-    }),
-  )
+  const { dom, recibidos } = panelQueValida()
   pulsar(dom, '#marcar-valido-00000005')
   const { document, KeyboardEvent } = dom.window
 
@@ -131,16 +110,7 @@ test('al abrirse, el foco va a "Cancelar"; al cerrarse, vuelve a "Marcar válido
 test('al recargar las listas, la ventana de confirmación se cierra y "Sí, validar el pago" ya no marca', () => {
   // Revisiones de H23 (31/12): con el teclado, "Actualizar" se alcanza con la ventana abierta.
   // Si no se cerrara, el aviso del servidor iría a una fila que ya no está en la página.
-  const recibidos: unknown[] = []
-  const dom = abrirPanelConServidor(
-    servidorEnMemoria({
-      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
-      marcarComprobanteValido: (datos) => {
-        recibidos.push(datos)
-        return { marcado: true, mensaje: VALIDADO }
-      },
-    }),
-  )
+  const { dom, recibidos } = panelQueValida()
   pulsar(dom, '#marcar-valido-00000005')
 
   pulsar(dom, '#actualizar')
