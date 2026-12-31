@@ -395,3 +395,32 @@ test('la víspera del cierre envía T2.2 también a quien ya recibió T2.1', asy
     Array(3).fill('Mañana vence el plazo para pagar tu taller'),
   )
 })
+
+// Las capturas de los tres: la de 00000000 no es válida, la última de 00000001 sigue en
+// revisión (la primera no fue válida) y 00000002 ya está inscrita.
+function googleConTresCapturas() {
+  const google = googleConTresRecibos()
+  const fecha = new Date('2027-01-20T15:00:00Z')
+  google.filasDeComprobantesDePago.push(
+    ['00000000', 'B001-00000000', 'captura-no-valida-de-0', fecha],
+    ['00000001', 'B001-00000001', 'captura-no-valida-de-1', fecha],
+    ['00000002', 'B001-00000002', 'captura-valida-de-2', fecha],
+    ['00000001', 'B001-00000001', 'captura-en-revision-de-1', fecha],
+  )
+  google.filasDeValidacionesDePago.push(
+    ['00000000', 'captura-no-valida-de-0', 'no válido', 'monto incompleto', fecha, 'pagos@example.com'],
+    ['00000001', 'captura-no-valida-de-1', 'no válido', 'monto incompleto', fecha, 'pagos@example.com'],
+    ['00000002', 'captura-valida-de-2', 'válido', '', fecha, 'pagos@example.com'],
+  )
+  return google
+}
+
+test('la víspera del cierre envía T2.2 a quien tiene una captura no válida, y no a quien subió otra que sigue en revisión ni al inscrito', async () => {
+  const google = googleConTresCapturas()
+  const contexto = await cargarPaquete(google.globales, VISPERA_DEL_CIERRE)
+
+  contexto.enviarRecordatorios()
+
+  assert.deepEqual(google.filasDeRecordatorios.slice(1), [['00000000', 'T2.2', VISPERA_DEL_CIERRE]])
+  assert.equal(google.correosEnviados.length, 1)
+})

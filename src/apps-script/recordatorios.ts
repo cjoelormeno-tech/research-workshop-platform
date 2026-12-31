@@ -2,8 +2,9 @@
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
 import type { Convocatoria } from '../calendario/convocatoria-vigente.ts'
 import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
-import { documentosConComprobante } from '../pagos/comprobantes-de-pago.ts'
+import { comprobantesEnRevision, documentosConComprobante } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
+import { leerValidaciones } from '../pagos/validaciones-de-pago.ts'
 import { leerPreinscripciones } from '../preinscripcion/preinscripciones.ts'
 import { correoDeLaVispera } from '../recordatorios/correo-de-la-vispera.ts'
 import { correoDelPrimerRecordatorio } from '../recordatorios/correo-del-primer-recordatorio.ts'
@@ -23,6 +24,7 @@ import {
   abrirPreinscripciones,
   abrirRecibos,
   abrirRecordatorios,
+  abrirValidacionesDePago,
   conElCandado,
   egresadoConDocumento,
   leerEgresadosAlDia,
@@ -30,6 +32,8 @@ import {
 } from './compartido.ts'
 import { sinDirecciones } from './correo.ts'
 import { PROPIEDAD_URL_DE_LA_APP } from './paso-panel-de-pagos.ts'
+
+type Pestana = GoogleAppsScript.Spreadsheet.Sheet
 
 // Las filas de una hoja se cuentan desde 1, y la primera es la de los títulos.
 const PRIMERA_FILA_CON_DATOS = 2
@@ -46,19 +50,25 @@ function enviarLosRecordatoriosDe(ahora: Date): void {
   const recibos = recibosVigentes(abrirRecibos(propiedades))
   const comprobantes = abrirComprobantesDePago(propiedades)
   const recordatorios = abrirRecordatorios(propiedades)
+  const validaciones = abrirValidacionesDePago(propiedades)
+  const yaPagaron = documentosConPago(comprobantes, validaciones)
   const conComprobante = documentosConComprobante(comprobantes)
   const enviados = leerRecordatoriosEnviados(recordatorios)
   const preinscripciones = leerPreinscripciones(abrirPreinscripciones(propiedades))
   let fallas = 0
   for (const [indice, { documento, fecha }] of preinscripciones.entries()) {
     const recibo = recibos.get(documento)
-    if (!recibo || conComprobante.has(documento)) continue
+    if (!recibo || yaPagaron.has(documento)) continue
     // Si uno falla, se intenta la mañana siguiente, y los demás salen igual.
     try {
       const convocatoria = convocatoriaDe(convocatorias, fecha)
-      const { cierreDeInscripciones } = convocatoria
-      const fechasDelEgresado = { preinscritoEl: fecha, reciboEl: recibo.fecha, cierreDeInscripciones }
-      const recordatorio = recordatorioQueToca(fechasDelEgresado, ahora)
+      const pagoPendiente = {
+        preinscritoEl: fecha,
+        reciboEl: recibo.fecha,
+        cierreDeInscripciones: convocatoria.cierreDeInscripciones,
+        tieneCapturaNoValida: conComprobante.has(documento),
+      }
+      const recordatorio = recordatorioQueToca(pagoPendiente, ahora)
       if (!recordatorio || yaLoRecibio(enviados, documento, recordatorio)) continue
       const correoDelRecordatorio =
         recordatorio === 'T2.2' ? correoDeLaVispera : correoDelPrimerRecordatorio
@@ -71,7 +81,7 @@ function enviarLosRecordatoriosDe(ahora: Date): void {
       conElCandado(() => {
         // Mientras salían los demás, el egresado pudo subir su comprobante, u otra ejecución
         // pudo enviarle el suyo.
-        if (documentosConComprobante(comprobantes).has(documento)) return
+        if (documentosConPago(comprobantes, validaciones).has(documento)) return
         if (yaLoRecibio(leerRecordatoriosEnviados(recordatorios), documento, recordatorio)) return
         const susFilas = (titulos: readonly unknown[]) => [
           filaDelRecordatorio(titulos, { documento, recordatorio, fecha: ahora }),
@@ -98,6 +108,12 @@ function convocatoriaDe(convocatorias: readonly Convocatoria[], preinscritoEl: D
     throw new Error('No hay una convocatoria en BD_Calendario para esa preinscripción.')
   }
   return convocatoria
+}
+
+// Los inscritos y quienes esperan que Pagos revise su última captura.
+function documentosConPago(comprobantes: Pestana, validaciones: Pestana): Set<string> {
+  const { revisadas, inscritos } = leerValidaciones(validaciones)
+  return new Set([...inscritos.keys(), ...comprobantesEnRevision(comprobantes, revisadas).keys()])
 }
 
 function yaLoRecibio(
