@@ -10,8 +10,7 @@ export const BOTON_DE_WHATSAPP =
   'background:#25d366;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold">' +
   'Escríbenos por WhatsApp</a></p>'
 
-// Los avisos a Pagos llevan este botón al panel (H10, y H18 en "Recibo por emitir").
-export const TEXTO_DEL_BOTON_AL_PANEL = 'Abrir el panel de pagos'
+const TEXTO_DEL_BOTON_AL_PANEL = 'Abrir el panel de pagos'
 
 // El botón rojo de la marca que lleva a la app o al panel (H8 en adelante).
 export function botonDelCorreo(url: string, texto: string): string {
@@ -36,6 +35,14 @@ export function botonYAyudaPorWhatsApp(url: string, texto: string) {
       'Si tienes dudas, escríbenos por WhatsApp.',
       `WhatsApp: ${ENLACE_DE_WHATSAPP}`,
     ],
+  }
+}
+
+// Cómo terminan los avisos a Pagos (H8 y H10): el botón al panel (Joel, 24/12, punto 1).
+export function botonAlPanel(urlDelPanel: string) {
+  return {
+    htmlFinal: [botonDelCorreo(urlDelPanel, TEXTO_DEL_BOTON_AL_PANEL)],
+    textoFinal: [`${TEXTO_DEL_BOTON_AL_PANEL}: ${urlDelPanel}`],
   }
 }
 
