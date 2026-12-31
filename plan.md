@@ -3042,9 +3042,19 @@ Salieron de las revisiones (31/12: sin hallazgos críticos):
       T1 sin la DJ, y se registra: antes quedaba anotada sin T1 ni aviso a Pagos
 - [x] (estructural) los pasos hasta la pantalla del recibo pasan a src/test/pagina-de-ingreso.ts
       y la prueba de "un solo botón principal" visita esa pantalla (comprobada con una mutación)
-- (seguridad, medio; pregunta 56 para Joel) Si el egresado escribe mal su correo nuevo en H4,
-  la DJ con su firma le llega a otra persona. Ya pasaba con el recibo y con los accesos a
-  Canvas (T3). Propuesta: pedir el correo nuevo dos veces.
+- (seguridad, medio) Si el egresado escribe mal su correo nuevo en H4, la DJ con su firma le
+  llega a otra persona. Ya pasaba con el recibo y con los accesos a Canvas (T3). Pregunta 56:
+  Joel (31/12, tarjeta) eligió pedir el correo nuevo dos veces.
+
+Pregunta 56: el correo nuevo se escribe dos veces (Joel, 31/12). Decisión técnica: lo revisa
+la página antes de enviar. Es una ayuda contra el error de tipeo, no un candado: quien
+manipula la página solo se equivoca a sí mismo. Mayúsculas y espacios no cuentan.
+- [x] al escribir un correo nuevo aparece "Vuelve a escribir tu correo nuevo"; con el campo del
+      correo vacío (sin cambio) no se ve
+- [ ] si los dos correos no coinciden, la página no envía los datos y avisa, con el icono de
+      alerta, que no coinciden
+- [ ] los dos coinciden aunque difieran en mayúsculas o espacios al inicio o al final
+- [ ] la siguiente persona que entra no ve el campo repetido ni lo que escribió la anterior
 - (seguridad, bajo; para la universidad) MailApp guarda en "Enviados" de la cuenta dueña una
   copia de cada T1 con la DJ adjunta: va en la pregunta de conservación de H6.
 - (código, bajo) Un commit de H22 (f99a96c) mezcló un retorno temprano con la conducta nueva:
@@ -3267,6 +3277,7 @@ Se preguntan de a una o dos, en este orden, a medida que se llega a cada histori
 56. (H22, para Joel) Cuando el egresado cambia su correo, ¿se lo pedimos dos veces? Si lo
     escribe mal, la DJ con su firma (T1), el recibo y sus accesos a Canvas (T3) le llegarían a
     otra persona, y no puede notarlo porque la app muestra el correo en parte oculto.
+    **Respondida (Joel, 31/12, tarjeta): sí, pedirlo dos veces.** Va en H22.
 
 ### Respondidas
 

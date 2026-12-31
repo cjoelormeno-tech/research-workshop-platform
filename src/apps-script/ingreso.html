@@ -267,6 +267,19 @@
             inputmode="email"
             autocomplete="email"
           />
+          <!-- H22, pregunta 56 (Joel, 31/12): el correo nuevo se escribe dos veces, porque se ve en
+               parte oculto y un error de tipeo mandaría la DJ, el recibo y los accesos a otro. -->
+          <div id="repetir-correo" hidden>
+            <label for="correo-personal-repetido">Vuelve a escribir tu correo nuevo</label>
+            <input
+              id="correo-personal-repetido"
+              name="correoPersonalRepetido"
+              type="text"
+              maxlength="100"
+              inputmode="email"
+              autocomplete="off"
+            />
+          </div>
           <label for="celular">Celular (registrado: <span id="celular-registrado"></span>)</label>
           <input
             id="celular"
@@ -500,6 +513,13 @@
         const quedaElComprobante = !seccionDelComprobante.hidden && !formularioDelComprobante.hidden
         botonTerminar.classList.toggle('principal', !quedaElComprobante)
       }
+
+      // Solo quien escribe un correo nuevo lo repite (Hick: nada de más para quien no lo cambia).
+      const campoDelCorreo = formularioDeDatos.elements.correoPersonal
+      const bloqueDelCorreoRepetido = document.getElementById('repetir-correo')
+      campoDelCorreo.addEventListener('input', () => {
+        bloqueDelCorreoRepetido.hidden = campoDelCorreo.value.trim() === ''
+      })
 
       enlaceDeContacto.addEventListener('click', () => {
         enlaceDeContacto.hidden = true
