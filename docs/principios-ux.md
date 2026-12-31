@@ -97,7 +97,7 @@ falta (H22).
 | Todas | Los avisos de que algo falta o falló llevan un icono de alerta (triángulo rojo con signo de exclamación) a la izquierda; las confirmaciones, no. | Von Restorff y Nielsen 9 | Se distinguen del resto del texto cuando el proceso no avanza (Joel, 31/12). El icono es decorativo: el texto dice qué falta. |
 | Todas | Foco visible en naranja `#ff4222` y contraste AA (blanco sobre rojo, unos 6,4:1). | Accesibilidad | Se puede usar con el teclado y se lee bien. |
 
-## Panel de pagos (H18)
+## Panel de pagos (H18 y H23)
 
 Lo usa el asistente de pagos en escritorio para emitir recibos, marcar deudas y validar
 capturas. Joel (24/12) pidió filtros, "Actualizar", el aviso de "procesando", la captura en
@@ -115,6 +115,7 @@ grande, el comprobante rechazado a la vista y "Validado el" en Inscritos.
 | La ruedita queda quieta si el equipo pide menos movimiento. | Accesibilidad | Respeta `prefers-reduced-motion`. |
 | Tras "Ver captura", una miniatura con cursor de lupa; al hacer clic, la captura en grande en una ventana centrada. | Ley de Jakob | Es el patrón conocido de las galerías de fotos. |
 | La ventana se cierra con "Cerrar" o con Escape; el foco va a "Cerrar" al abrirla y vuelve a la miniatura al cerrarla. | Nielsen 3 (control y libertad) y accesibilidad | Quien usa el teclado no pierde su lugar en la lista. |
+| "Marcar válido" abre "¿Validar el pago de …?" con el aviso de que quedará inscrito y recibirá sus accesos a Canvas: "Sí, validar el pago" (rojo) o "Cancelar". Escape cancela; el foco va a "Cancelar" y vuelve a "Marcar válido" al cerrar (H23). | Nielsen 5 (prevenir errores) | Validar no se puede deshacer: inscribe al egresado y le envía sus accesos. En el repaso del 31/12, Joel lo marcó por accidente. Con el foco en "Cancelar", un Enter apurado no valida. |
 | "Con recibo emitido" muestra "Comprobante rechazado el …" con el motivo, o "Aún no la sube". | Nielsen 9 (errores claros) y ley de proximidad | El estado de la captura y su motivo van en la fila del egresado, hasta que suba otra. |
 | "Validado el" con la fecha en Inscritos, en lugar de la columna "Aviso". | Nielsen 1 y diseño minimalista | La columna "Aviso" salía vacía al recargar; la fecha siempre dice algo útil. |
 | Cada lista vacía dice "No hay egresados en esta lista.". | Estados vacíos (guía de diseño) | Antes quedaba solo la fila de títulos de la tabla. |
