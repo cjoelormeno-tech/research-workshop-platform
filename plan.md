@@ -2951,6 +2951,85 @@ Antes de publicar:
   su contraseña después de pulsar un enlace de un correo. Confirmar con la universidad que la
   cuenta de Pagos tiene verificación en dos pasos (revisión de seguridad).
 
+## Historia actual: H22 Ajustes del repaso del 31/12 (Joel)
+
+Como egresado, quiero subir mis documentos en una pantalla y pedir mi recibo en la siguiente,
+distinguir con un icono los avisos de que algo falta y recibir mi DJ en el correo de
+confirmación, para no confundirme con tantos botones ni quedarme sin mi DJ.
+
+Qué pasó (31/12, repaso en la copia con 00000004): Joel eligió su DNI y su firma sin pulsar
+"Subir", pulsó "Documentación lista, emitir recibo" y solo vio el aviso "Antes de pedir tu
+recibo, sube tu documento de identidad y tu firma." entre muchos botones. Además olvidó
+descargar su DJ, no la encontró en el correo de confirmación (T1) y la app no deja volver a
+descargarla. La DJ que salió cabe en una hoja con la firma, en Poppins y con el logo (H16).
+
+Lo que pidió Joel (31/12):
+- "Documentación lista, emitir recibo" va en una pantalla siguiente, a la que se llega solo con
+  los dos documentos subidos con sus botones; si no, aparece ese mismo aviso.
+- Un icono de alerta al costado de los avisos de que algo falta, para que se distingan del
+  resto del texto.
+- T1 lleva la DJ en PDF adjunta, con una oración al final que lo diga.
+
+Decisiones técnicas:
+- La pantalla de documentos termina en "Continuar" (botón principal; los de subir quedan
+  secundarios). La página revisa sin ir al servidor lo que el servidor confirmó como subido en
+  esta visita. Quien vuelve otro día sin haber pedido su recibo sube los dos otra vez (con la
+  firma ya pasaba, pregunta 34). El servidor sigue revisando lo mismo al pedir el recibo.
+- "Descargar mi declaración jurada" pasa a la pantalla del recibo: también necesita los dos
+  documentos. Arriba, un enlace pequeño vuelve a los documentos para cambiar uno (Nielsen 3:
+  antes se podía reemplazar en la misma pantalla).
+- El icono va en todo aviso de un paso que no avanzó (falta algo o algo falló), no en las
+  confirmaciones. Es un triángulo con signo de exclamación en el rojo de la marca, dibujado en
+  la hoja de estilos (SVG) y decorativo para el lector de pantalla: el texto ya dice qué falta.
+- T1 adjunta solo la DJ, la misma que se descarga, sin el documento de identidad: un correo
+  está menos protegido que la carpeta privada (minimización). Y solo si la firma se subió en
+  esta sesión, como la descarga (pregunta 34): quien entra con el documento y la fecha de otro
+  y cambia el correo no recibe la firma de esa persona.
+
+Criterios de aceptación:
+- Dado un egresado en "Sube tu documento de identidad y tu firma", entonces ve los dos
+  selectores con sus botones y "Continuar".
+- Dado que no subió los dos con sus botones, cuando pulsa "Continuar", entonces ve "Antes de
+  pedir tu recibo, sube ..." con el icono de alerta y sigue en la misma pantalla.
+- Dado que subió los dos, cuando pulsa "Continuar", entonces ve "Pide tu recibo de pago" con
+  la descarga de su DJ, boleta o factura y "Documentación lista, emitir recibo".
+- Dado un aviso de que algo falta o falló, entonces lleva el icono de alerta; una
+  confirmación, no.
+- Dado que confirma su preinscripción, entonces T1 llega con su DJ en PDF y una oración que
+  lo dice.
+
+### Pruebas (en orden; "go" implementa la primera sin marcar)
+La pantalla del recibo:
+- [ ] al llegar a los documentos, la página muestra "Continuar" como botón principal y no
+      muestra el recibo ni la descarga de la DJ
+- [ ] "Continuar" sin los dos documentos subidos dice cuáles faltan y no avanza, aunque estén
+      elegidos
+- [ ] un archivo que el servidor no aceptó no cuenta como subido
+- [ ] con los dos subidos, "Continuar" muestra "Pide tu recibo de pago" con la descarga de la
+      DJ y el recibo, y oculta los documentos
+- [ ] el enlace "Cambiar mi documento o mi firma" vuelve a los documentos
+- [ ] al confirmar la preinscripción, o si la sesión vence, la pantalla del recibo se oculta
+- [ ] la siguiente persona en la misma computadora empieza sin documentos subidos
+
+El icono de alerta:
+- [ ] el aviso de "Continuar" sin documentos lleva el icono de alerta
+- [ ] la confirmación de un archivo subido no lleva el icono
+- [ ] el aviso de un paso que no avanzó lleva el icono, y se quita cuando el paso avanza
+- [ ] los avisos que da la página sin ir al servidor (archivo sin elegir, archivo pesado, sin
+      conexión) llevan el icono
+- [ ] un ingreso no reconocido lleva el icono; uno correcto, no
+- [ ] al volver a entrar con la captura del pago no válida, el aviso lleva el icono
+
+La DJ en T1:
+- [ ] T1 puede terminar con la oración que dice que va la DJ adjunta
+- [ ] al confirmar la preinscripción, T1 lleva la DJ en PDF como declaracion-jurada.pdf, sin
+      el documento de identidad
+- [ ] si la firma no se subió en esta sesión, T1 sale sin la DJ y sin esa oración
+
+En la copia de prueba (con la aprobación de Joel para subir esta versión): repetir la parte 1
+con otro egresado ficticio (elegir los archivos sin subirlos y pulsar "Continuar"; luego
+subirlos y seguir) y revisar que T1 llegue con la DJ adjunta.
+
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y
   `src/confirmar-datos/`, pasó a `src/hojas/`.
