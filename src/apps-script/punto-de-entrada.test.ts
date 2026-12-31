@@ -38,9 +38,10 @@ const BIENVENIDA = {
 const INSCRIPCIONES_CERRADAS = {
   reconocido: false,
   mensaje:
-    'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
-    'al miércoles 03/02/2027, hora de Lima.',
+    'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21 de diciembre ' +
+    'de 2026 al miércoles 3 de febrero de 2027, hora de Lima.',
 }
+const SIN_CONVOCATORIA = { reconocido: false, mensaje: 'Las inscripciones están cerradas.' }
 const ERROR_INESPERADO = {
   reconocido: false,
   mensaje:
@@ -1213,6 +1214,23 @@ test('si el cierre se mueve en BD_Calendario, ingresarALaApp deja entrar hasta e
   assert.match(alDiaSiguiente.mensaje, /^Las inscripciones están cerradas\./)
 })
 
+test('antes de que abra la convocatoria, ingresarALaApp dice las fechas de BD_Calendario', async () => {
+  // Cerró el piloto y BD_Calendario ya tiene la convocatoria de abril.
+  const contexto = await cargarPaquete(
+    googleEnMemoria().globales,
+    new Date('2027-02-04T00:00:00-05:00'),
+  )
+
+  const resultado = contexto.ingresarALaApp(DATOS_CORRECTOS)
+
+  assert.deepEqual(comoLoRecibeElNavegador(resultado), {
+    reconocido: false,
+    mensaje:
+      'Las inscripciones están cerradas. El periodo de inscripción va del lunes 5 de abril de ' +
+      '2027 al viernes 30 de abril de 2027, hora de Lima.',
+  })
+})
+
 test('con ABRIR_ANTES_PARA_PRUEBAS en "si", ingresarALaApp deja entrar antes del 21/12, pero no después del 03/02', async () => {
   // Solo el piloto: con otra convocatoria por abrir, la propiedad también la abriría antes.
   const [titulos = [], , piloto = []] = FILAS_DE_PRUEBA_BD_CALENDARIO
@@ -1225,7 +1243,7 @@ test('con ABRIR_ANTES_PARA_PRUEBAS en "si", ingresarALaApp deja entrar antes del
   const resultadoAlCerrar = alCerrar.ingresarALaApp(DATOS_CORRECTOS)
 
   assert.deepEqual(comoLoRecibeElNavegador(resultadoAntesDeAbrir), BIENVENIDA)
-  assert.deepEqual(comoLoRecibeElNavegador(resultadoAlCerrar), INSCRIPCIONES_CERRADAS)
+  assert.deepEqual(comoLoRecibeElNavegador(resultadoAlCerrar), SIN_CONVOCATORIA)
 })
 
 test('cuando ABRIR_ANTES_PARA_PRUEBAS abre antes de tiempo, ingresarALaApp lo anota en el registro', async () => {

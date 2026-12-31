@@ -8,7 +8,7 @@ import type { IntentosFallidos, RegistroDeIntentos } from '../ingreso/ingresar.t
 import { filaDelIngreso, leerIngresos } from '../ingreso/ingresos.ts'
 import { normalizarDocumento } from '../ingreso/reconocer-egresado.ts'
 import type { ResultadoDeIngreso, SolicitudDeIngreso } from '../ingreso/reconocer-egresado.ts'
-import { estanAbiertasLasInscripciones, MENSAJE_INSCRIPCIONES_CERRADAS } from '../ingreso/requisitos.ts'
+import { avisoDeInscripcionesCerradas } from '../ingreso/requisitos.ts'
 import { comprobantesEnRevision } from '../pagos/comprobantes-de-pago.ts'
 import { recibosVigentes } from '../pagos/recibos.ts'
 import { leerValidaciones } from '../pagos/validaciones-de-pago.ts'
@@ -160,13 +160,12 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
   const abrirAntesParaPruebas = propiedades.getProperty(PROPIEDAD_ABRIR_ANTES_PARA_PRUEBAS) === 'si'
   // Fuera de fechas no hace falta abrir las demás hojas: se ahorra tiempo y cuota, y una
   // hoja mal configurada no cambia el mensaje de "inscripciones cerradas".
-  const { convocatorias } = leerBdCalendario()
+  const calendario = leerBdCalendario()
   const alLlegar = new Date()
-  if (!estanAbiertasLasInscripciones(convocatorias, alLlegar, abrirAntesParaPruebas)) {
-    return { reconocido: false, mensaje: MENSAJE_INSCRIPCIONES_CERRADAS }
-  }
+  const cerradas = avisoDeInscripcionesCerradas(calendario, alLlegar, abrirAntesParaPruebas)
+  if (cerradas !== null) return { reconocido: false, mensaje: cerradas }
   // Si la propiedad quedara puesta en la app con datos reales, el registro lo delata.
-  if (!estanAbiertasLasInscripciones(convocatorias, alLlegar)) {
+  if (avisoDeInscripcionesCerradas(calendario, alLlegar) !== null) {
     console.warn(AVISO_APERTURA_ANTICIPADA)
   }
   const egresados = leerEgresadosAlDia(propiedades, abrirDatosActualizados(propiedades))
@@ -181,7 +180,7 @@ function ingresarConElCandado(solicitud: SolicitudDeIngreso): ResultadoDeIngreso
     return ingresar(solicitud, {
       egresados,
       intentos,
-      convocatorias,
+      calendario,
       ahora,
       conDeuda,
       abrirAntesParaPruebas,

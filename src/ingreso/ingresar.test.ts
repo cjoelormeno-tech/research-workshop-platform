@@ -47,7 +47,7 @@ function dependenciasALas(ahora: Date): Dependencias {
   return {
     egresados: EGRESADOS,
     intentos: registroEnMemoria(),
-    convocatorias: [PILOTO],
+    calendario: { convocatorias: [PILOTO], zonaHoraria: 'America/Lima' },
     ahora,
     conDeuda: new Set(),
   }
@@ -175,9 +175,10 @@ test('tras 10 fallos seguidos sin un ingreso correcto, bloquea el documento 6 ho
 const INSCRIPCIONES_CERRADAS = {
   reconocido: false,
   mensaje:
-    'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
-    'al miércoles 03/02/2027, hora de Lima.',
+    'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21 de diciembre ' +
+    'de 2026 al miércoles 3 de febrero de 2027, hora de Lima.',
 }
+const SIN_CONVOCATORIA = { reconocido: false, mensaje: 'Las inscripciones están cerradas.' }
 
 test('antes del 21/12/2026 a las 00:00 de Lima muestra "inscripciones cerradas" a cualquiera, sin revisar sus datos ni contar intentos', () => {
   const dependencias = dependenciasALas(new Date('2026-12-20T23:59:59-05:00'))
@@ -200,7 +201,7 @@ test('abre el 21/12/2026 a las 00:00, acepta el 03/02/2027 a las 23:59 y cierra 
 
   assert.equal(alAbrir.reconocido, true)
   assert.equal(elUltimoMinuto.reconocido, true)
-  assert.deepEqual(alCerrar, INSCRIPCIONES_CERRADAS)
+  assert.deepEqual(alCerrar, SIN_CONVOCATORIA)
 })
 
 const EN_EL_PERIODO_DE_INSCRIPCION = new Date('2026-12-21T15:00:00Z')

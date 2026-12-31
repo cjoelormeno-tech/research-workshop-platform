@@ -3,6 +3,7 @@
 // la USMP.
 import { convocatoriaVigente } from '../calendario/convocatoria-vigente.ts'
 import type { Convocatoria } from '../calendario/convocatoria-vigente.ts'
+import { convocatoriaEnPalabras } from '../calendario/fecha-en-palabras.ts'
 import type { Egresado } from './reconocer-egresado.ts'
 
 // El piloto es solo para la MSC. Así aparece en la columna Programa de
@@ -10,20 +11,28 @@ import type { Egresado } from './reconocer-egresado.ts'
 const PROGRAMA_DEL_PILOTO = 'MAESTRÍA EN SOLUCIÓN DE CONFLICTOS (A DISTANCIA)'
 export const NOMBRE_DEL_PROGRAMA_DEL_PILOTO = 'Maestría en Solución de Conflictos'
 
-export const MENSAJE_INSCRIPCIONES_CERRADAS =
-  'Las inscripciones están cerradas. El periodo de inscripción va del lunes 21/12/2026 ' +
-  'al miércoles 03/02/2027, hora de Lima.'
+// Las convocatorias de BD_Calendario, con la zona horaria de la hoja.
+export type Calendario = {
+  readonly convocatorias: readonly Convocatoria[]
+  readonly zonaHoraria: string
+}
 
-// Las fechas son las de BD_Calendario (H21). abrirAntesParaPruebas solo se usa en la copia
-// de prueba, para una demostración con datos ficticios antes de que abra la convocatoria.
-export function estanAbiertasLasInscripciones(
-  convocatorias: readonly Convocatoria[],
+// Devuelve el mensaje de "inscripciones cerradas", o null si están abiertas según
+// BD_Calendario (H21). abrirAntesParaPruebas solo se usa en la copia de prueba, para una
+// demostración con datos ficticios antes de que abra la convocatoria.
+export function avisoDeInscripcionesCerradas(
+  { convocatorias, zonaHoraria }: Calendario,
   ahora: Date,
   abrirAntesParaPruebas = false,
-): boolean {
+): string | null {
   const convocatoria = convocatoriaVigente(convocatorias, ahora)
-  if (!convocatoria) return false
-  return abrirAntesParaPruebas || convocatoria.inicioDeInscripciones <= ahora
+  if (!convocatoria) return 'Las inscripciones están cerradas.'
+  if (abrirAntesParaPruebas || convocatoria.inicioDeInscripciones <= ahora) return null
+  const fechas = convocatoriaEnPalabras(convocatoria, zonaHoraria)
+  return (
+    'Las inscripciones están cerradas. El periodo de inscripción va del ' +
+    `${fechas.inicioDeInscripciones} al ${fechas.cierreDeInscripciones}, hora de Lima.`
+  )
 }
 
 // Devuelve el mensaje que explica por qué la persona no puede inscribirse, o null
