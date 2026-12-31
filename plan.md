@@ -3020,7 +3020,7 @@ El icono de alerta:
       conexión) llevan el icono
 - [x] mientras sube un archivo, el aviso no lleva el icono (prueba de guarda, comprobada con
       una mutación)
-- [ ] un ingreso no reconocido lleva el icono; uno correcto, no
+- [x] un ingreso no reconocido lleva el icono; uno correcto, no
 - [ ] al volver a entrar con la captura del pago no válida, el aviso lleva el icono
 
 La DJ en T1:

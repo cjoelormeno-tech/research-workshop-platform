@@ -252,3 +252,26 @@ test('mientras sube un archivo, el aviso no lleva el icono', () => {
   assert.equal(tieneIcono(dom, 'mensaje-de-firma'), false)
   dom.window.close()
 })
+
+test('un ingreso no reconocido lleva el icono; uno correcto, no', () => {
+  let intentos = 0
+  const dom = abrirPaginaConServidor(
+    servidorConLosPasos({
+      ingresarALaApp: () => {
+        intentos += 1
+        return intentos === 1
+          ? { reconocido: false, mensaje: 'Revisa tu número de documento y tu fecha de nacimiento.' }
+          : BIENVENIDA
+      },
+    }),
+  )
+
+  ingresar(dom, '00000000', '01/01/1990')
+  const noReconocido = tieneIcono(dom, 'mensaje')
+  ingresar(dom, '00000000', '15/03/1990')
+
+  assert.equal(noReconocido, true)
+  assert.equal(textoDe(dom, 'mensaje'), BIENVENIDA.mensaje)
+  assert.equal(tieneIcono(dom, 'mensaje'), false)
+  dom.window.close()
+})

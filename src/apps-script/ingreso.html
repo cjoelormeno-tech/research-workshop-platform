@@ -628,7 +628,8 @@
         google.script.run
           .withSuccessHandler((resultado) => {
             ocultarProcesando()
-            mostrarMensaje(mensaje, resultado.mensaje)
+            // Sin sesión, no entró: no lo reconoció o no puede inscribirse.
+            mostrarMensaje(mensaje, resultado.mensaje, !resultado.sesion)
             boton.disabled = false
             if (resultado.sesion) {
               sesion = resultado.sesion
