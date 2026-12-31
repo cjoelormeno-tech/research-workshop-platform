@@ -3010,7 +3010,7 @@ La pantalla del recibo:
       DJ y el recibo, y oculta los documentos
 - [x] el enlace "Cambiar mi documento o mi firma" vuelve a los documentos
 - [x] al confirmar la preinscripción, o si la sesión vence, la pantalla del recibo se oculta
-- [ ] la siguiente persona en la misma computadora empieza sin documentos subidos
+- [x] la siguiente persona en la misma computadora empieza sin documentos subidos
 
 El icono de alerta:
 - [ ] el aviso de "Continuar" sin documentos lleva el icono de alerta

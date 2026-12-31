@@ -8,9 +8,12 @@ import type { JSDOM } from 'jsdom'
 import { elegirArchivo, esperarHasta } from '../test/archivos-en-la-pagina.ts'
 import {
   abrirPaginaConServidor,
+  aceptar,
   BIENVENIDA,
+  confirmar,
   CONFIRMACION_CON_DJ,
   DECLARACION_ACEPTADA,
+  ingresar,
   llegarALosDocumentos,
   pedirElRecibo,
   PREINSCRIPCION_CONFIRMADA,
@@ -218,4 +221,27 @@ test('al confirmar la preinscripción, o si la sesión vence, la pantalla del re
   assert.equal(seVe(vencida, 'pedir-recibo'), false)
   assert.equal(seVe(vencida, 'formulario-de-ingreso'), true)
   for (const dom of paginas) dom.window.close()
+})
+
+test('la siguiente persona en la misma computadora empieza sin documentos subidos', async () => {
+  // Lo que subió quien usó la página antes no le abre a otro la pantalla del recibo.
+  const servidor = servidorQueAceptaLosArchivos()
+  const dom = abrirPaginaConServidor(servidor.run)
+  llegarALosDocumentos(dom)
+  continuar(dom)
+  await subir(dom, 'identidad', servidor.llamadas)
+  await subir(dom, 'firma', servidor.llamadas)
+
+  ingresar(dom, '00000001', '16/03/1990')
+  confirmar(dom)
+  aceptar(dom, true)
+  assert.equal(textoDe(dom, 'mensaje-de-documentos'), '', 'sin el aviso de la persona anterior')
+  continuar(dom)
+
+  assert.equal(seVe(dom, 'pedir-recibo'), false)
+  assert.equal(
+    textoDe(dom, 'mensaje-de-documentos'),
+    'Antes de pedir tu recibo, sube tu documento de identidad y tu firma.',
+  )
+  dom.window.close()
 })
