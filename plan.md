@@ -3013,7 +3013,7 @@ La pantalla del recibo:
 - [x] la siguiente persona en la misma computadora empieza sin documentos subidos
 
 El icono de alerta:
-- [ ] el aviso de "Continuar" sin documentos lleva el icono de alerta
+- [x] el aviso de "Continuar" sin documentos lleva el icono de alerta
 - [ ] la confirmación de un archivo subido no lleva el icono
 - [ ] el aviso de un paso que no avanzó lleva el icono, y se quita cuando el paso avanza
 - [ ] los avisos que da la página sin ir al servidor (archivo sin elegir, archivo pesado, sin

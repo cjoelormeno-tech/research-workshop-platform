@@ -171,6 +171,23 @@
         border-left: 4px solid #bc1714;
         border-radius: 0.5rem;
       }
+      /* H22: los avisos de que algo falta o falló llevan un icono de alerta al costado (Joel,
+         31/12), para que se distingan del resto del texto. Un triángulo con signo de
+         exclamación en el rojo de la marca. Es decorativo: el texto ya dice qué falta. */
+      [aria-live].alerta:not(:empty) {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+      }
+      [aria-live].alerta:not(:empty)::before {
+        content: '';
+        flex: none;
+        width: 1.5rem;
+        height: 1.5rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23bc1714' d='M10.3 3.4 1.6 18.5A2 2 0 0 0 3.3 21.5h17.4a2 2 0 0 0 1.7-3L13.7 3.4a2 2 0 0 0-3.4 0z'/%3E%3Cpath fill='%23fff' d='M11 8.5h2v6h-2zm0 8h2v2h-2z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-size: contain;
+      }
       #whatsapp {
         display: block;
         margin-top: 2rem;
@@ -583,9 +600,11 @@
       })
 
       // Todos los mensajes se escriben aquí, con textContent y nunca con innerHTML: se muestran
-      // tal cual, sin interpretar HTML.
-      function mostrarMensaje(elemento, texto) {
+      // tal cual, sin interpretar HTML. H22: los que dicen que falta algo o que algo falló
+      // llevan el icono de alerta.
+      function mostrarMensaje(elemento, texto, esAlerta = false) {
         elemento.textContent = texto
+        elemento.classList.toggle('alerta', esAlerta)
       }
 
       // H17: mientras se espera al servidor, un aviso animado encima de la página (Joel,
@@ -753,7 +772,7 @@
         )
         if (faltan.length > 0) {
           const nombres = faltan.map((cual) => NOMBRES_DE_LOS_DOCUMENTOS[cual]).join(' y ')
-          mostrarMensaje(mensajeDeDocumentos, `Antes de pedir tu recibo, sube ${nombres}.`)
+          mostrarMensaje(mensajeDeDocumentos, `Antes de pedir tu recibo, sube ${nombres}.`, true)
           return
         }
         mostrarMensaje(mensajeDeDocumentos, '')
