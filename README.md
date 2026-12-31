@@ -26,9 +26,12 @@ Kent Beck: desarrollo guiado por pruebas, commits pequeños y diseño simple.
 - `npm run empaquetar` deja en `dist/` lo que se sube a Apps Script con clasp.
 - La landing del taller es `src/landing/index.html`, una página estática para GitHub Pages,
   con su tipografía en `src/landing/fuentes/` (Poppins, licencia OFL) y sus imágenes en
-  `src/landing/imagenes/`: se publican juntas. Sus botones "Inscríbete" llevan un marcador:
+  `src/landing/imagenes/`: se publican juntas. Sus botones "Inscríbete" llevan a
+  `src/landing/inscripcion/index.html`, que muestra la app en un marco sin las cuentas de
+  Google del navegador (con varias abiertas, Google no abre las apps de Apps Script) y sugiere
+  la ventana de incógnito si la app no abre. Las dos páginas llevan un marcador:
   `prepararLanding` (en `src/landing/preparar-landing.ts`) pone la dirección de la app web
-  publicada antes de publicar la página. Al abrirse, la página pide a esa app las fechas de
+  publicada antes de publicarlas. Al abrirse, la landing pide a esa app las fechas de
   la convocatoria vigente (`?datos=calendario`); si no responde, quedan las fechas escritas
   en la página. Si BD_Calendario no tiene una convocatoria vigente, la app responde
   `{"sinConvocatoria": true}` y la página dice "Pronto anunciaremos las nuevas fechas": oculta

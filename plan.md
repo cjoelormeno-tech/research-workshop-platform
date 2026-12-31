@@ -597,8 +597,8 @@ Notas de la revisión para más adelante (con E5, cuando haya otra convocatoria)
 Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Joel decidió (12/12) que la landing irá en taller-trabajo-investigacion.usmpvirtual.edu.pe
   y la app en esa misma dirección, terminada en /inscripcion. Los registros los configura
-  Sistemas más adelante. Falta decidir cómo /inscripcion abre la app de Apps Script
-  (redirección o marco); entonces los botones "Inscríbete" apuntarán a /inscripcion.
+  Sistemas más adelante. (Decidido en H20: /inscripcion muestra la app en un marco y los
+  botones "Inscríbete" apuntan a /inscripcion.)
 - Comprobar en la copia de prueba que la página, abierta desde GitHub Pages, recibe las
   fechas de la app (Apps Script responde desde otra dirección y el navegador debe aceptarlo).
 - [ ] antes de difundir la landing de forma masiva: la app guarda las fechas un rato (por
@@ -608,8 +608,9 @@ Antes de publicar la landing (con la aprobación de Joel, junto con la app):
 - Opcional (revisión de seguridad): una política de seguridad de contenido en la página
   que solo permita su propio programa y pedir a Apps Script.
 - [ ] deja la landing preparada en una carpeta propia (no en `dist/`, que sube clasp) con
-      la dirección de la app, y copia también `fuentes/` (con `OFL.txt`) e `imagenes/`;
-      falla si la dirección falta o no es válida
+      la dirección de la app en la landing y en `inscripcion/index.html` (H20), y copia
+      también `fuentes/` (con `OFL.txt`) e `imagenes/`; falla si la dirección falta o no es
+      válida
 - Publicar esa carpeta en GitHub Pages y comprobar en un celular que los dos botones
   "Inscríbete" abren la app y que los de WhatsApp abren el chat de Ventas.
 - Ya publicada en su dirección, compartir el enlace por WhatsApp y comprobar que aparece la
@@ -2764,6 +2765,26 @@ Criterios de aceptación:
 - [x] los botones "Inscríbete" llevan a `/inscripcion`
 - [x] los correos a Pagos dicen cómo abrir el panel si no abre
 - [x] "Sin acceso" dice qué cuenta usar y cómo
+
+Demostración (31/12): las páginas reales en Chromium, en escritorio y en celular, con un sitio
+que imita a Google con varias cuentas abiertas. La dirección directa y un marco común dan el
+error; desde `/inscripcion` la app abre, y se puede ingresar, subir un archivo y descargar la
+DJ. Falta probarlo con Google de verdad: solo se puede en la copia de prueba.
+
+En la copia de prueba (con la aprobación de Joel para subir esta versión):
+- Abrir la página `/inscripcion` con la dirección de la copia en la laptop que dio el error,
+  sin cerrar las cuentas de Google, y hacer el recorrido hasta descargar la DJ.
+- Repetirlo en un Android con dos o más cuentas de Google y en un iPhone (Safari).
+- Abrir el panel en esa laptop: comprobar el mensaje de "Sin acceso" o el error de Google, y
+  que en incógnito, solo con la cuenta de Pagos, abre. Probar si con la forma
+  `https://script.google.com/a/macros/usmpvirtual.edu.pe/s/<ID>/exec?vista=pagos` Google elige
+  solo la cuenta institucional: si funciona, esa va en `URL_DEL_PANEL_DE_PAGOS`. (No está
+  documentada para esto; hay quien reporta que no siempre sirve.)
+
+Antes de publicar:
+- Poner en `URL_DE_LA_APP` la dirección de `/inscripcion`, no la de Apps Script: los correos
+  al egresado abren la app desde ahí. `URL_DEL_PANEL_DE_PAGOS` sigue siendo la de Apps Script.
+- Difundir solo la dirección de la landing o la de `/inscripcion`, nunca la de Apps Script.
 
 ## Ordenamientos pendientes (Tidy First, "más tarde")
 - (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y

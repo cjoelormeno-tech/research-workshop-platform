@@ -43,6 +43,19 @@ botón de la portada al pasar el ratón. Sus textos e imágenes son los que apro
 | Toda la página | Contraste AA: blanco sobre rojo 6,4:1 y naranja sobre negro 6:1. El blanco sobre naranja va solo en letra grande y negrita (3,5:1; AA pide 3:1 en letra grande). Foco visible en naranja, y en blanco sobre el rojo y el negro. | Accesibilidad | Se lee bien y se puede recorrer con el teclado. |
 | Toda la página | Pensada primero para el celular (revisada a 360 px el 24/12), con el texto en un ancho de hasta 44rem en escritorio. Las listas sin viñetas se siguen anunciando como listas. | Mobile first y accesibilidad | El enlace circula por WhatsApp y por correo, que se abren sobre todo en el celular. |
 
+## Página de inscripción del sitio (H20)
+
+`/inscripcion` muestra la app dentro del sitio de la landing. Joel (31/12) encontró que, con
+varias cuentas de Google abiertas, la app no abría y se veía un error de Google Drive.
+
+| Decisión | Principio | Por qué |
+|----------|-----------|---------|
+| La app se abre sin las cuentas de Google del navegador. | Ley de Tesler | El problema lo resuelve el sistema: el egresado no tiene que cerrar cuentas ni saber qué es una ventana de incógnito. |
+| "Abriendo la inscripción…" con una ruedita hasta que la app avisa que abrió. | Nielsen 1 (estado visible) y Nielsen 4 (consistencia) | Sigue el aviso del botón "Inscríbete" de la landing: no se ve una página en blanco. Con "menos movimiento", la ruedita queda quieta. |
+| Si en 10 segundos la app no abrió, un aviso dice qué pasa, sugiere la ventana de incógnito y ofrece el WhatsApp. | Nielsen 9 (errores claros) y Nielsen 10 (ayuda) | La pantalla de error de Google no dice cómo seguir. Diez segundos es lo que una persona espera sin novedades (Nielsen). |
+| El aviso va encima de la app, sin taparla, y se quita si la app abre después. | Nielsen 5 (prevención de errores) | Con un internet lento, la app puede abrir tarde y el egresado la usa igual. |
+| La misma letra, colores y foco visible de la landing y la app. | Marca USMP Virtual y accesibilidad | No parece otro sitio. Los lectores de pantalla anuncian los dos avisos. |
+
 ## Declaración jurada en PDF (H16)
 
 El egresado la descarga y queda guardada junto con su documento de identidad. Joel (24/12)
@@ -101,4 +114,5 @@ grande, el comprobante rechazado a la vista y "Validado el" en Inscritos.
 | Botones de 44 px de alto y foco visible en naranja (`#ff4222`). | Ley de Fitts y accesibilidad | Botones fáciles de pulsar y de seguir con el teclado. |
 | En celular, cada tabla se desplaza de lado dentro de su lista. | Mobile first | La página entra en 360 px de ancho; en escritorio, a 1280 px, caben los seis filtros y las tablas. |
 | Texto `#1f1f1f` sobre fondo `#f6f3f2` y blanco, sin los azules de antes. | Marca USMP Virtual y accesibilidad | Los colores del proyecto, los mismos de la app del egresado, con contraste alto. |
+| "Sin acceso" dice qué cuenta usar y sugiere la ventana de incógnito; los correos a Pagos lo dicen junto al botón (H20). | Nielsen 9 (errores claros) | Con varias cuentas de Google abiertas, Google puede entregar otra cuenta o no abrir el panel, y ahí no hay cómo evitarlo. |
 | Letra Poppins dentro de la página y el logo blanco de USMP Virtual en la franja roja de la cabecera (H18b). | Nielsen 4 (consistencia) y marca USMP Virtual | El panel se reconoce como parte del mismo sistema que la app del egresado y la landing. |
