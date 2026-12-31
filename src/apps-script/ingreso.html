@@ -464,7 +464,7 @@
           : 'Confirma tus datos'
         // Sin restos de quien usó la página antes: su correo, su celular o su mensaje.
         formularioDeDatos.reset()
-        mensajeDeDatos.textContent = ''
+        mostrarMensaje(mensajeDeDatos, '')
         formularioDeDatos.elements.nombres.value = datos.nombres
         formularioDeDatos.elements.apellidoPaterno.value = datos.apellidoPaterno
         formularioDeDatos.elements.apellidoMaterno.value = datos.apellidoMaterno
@@ -498,7 +498,7 @@
         formularioDeDeclaracion.reset()
         formularioDeDeclaracion.hidden = false
         botonDeDeclaracion.disabled = false
-        mensajeDeDeclaracion.textContent = ''
+        mostrarMensaje(mensajeDeDeclaracion, '')
         document.getElementById('dj-nombre').textContent = declaracion.nombreCompleto
         document.getElementById('dj-documento').textContent = declaracion.documento
         document.getElementById('dj-maestria').textContent = declaracion.maestria
@@ -515,10 +515,10 @@
         // El valor vacío suelta el archivo elegido.
         formularioDeIdentidad.elements.archivo.value = ''
         formularioDeFirma.elements.archivo.value = ''
-        mensajeDeIdentidad.textContent = ''
-        mensajeDeFirma.textContent = ''
-        mensajeDeDescarga.textContent = ''
-        mensajeDeDocumentos.textContent = ''
+        mostrarMensaje(mensajeDeIdentidad, '')
+        mostrarMensaje(mensajeDeFirma, '')
+        mostrarMensaje(mensajeDeDescarga, '')
+        mostrarMensaje(mensajeDeDocumentos, '')
         // H22: lo que subió quien usó la página antes no le abre la pantalla del recibo.
         subidosEnEstaVisita.clear()
         seccionDeDocumentos.hidden = false
@@ -530,7 +530,7 @@
         // comprobante ya subido, que oculta el formulario.
         formularioDelComprobante.elements.archivo.value = ''
         formularioDelComprobante.hidden = false
-        mensajeDelComprobante.textContent = ''
+        mostrarMensaje(mensajeDelComprobante, '')
         seccionDelComprobante.hidden = !puedeSubirlo
       }
 
@@ -551,7 +551,7 @@
         ocultarLosPasos()
         borrarLoDelEgresado()
         formulario.hidden = false
-        mensaje.textContent = mensajeDelServidor
+        mostrarMensaje(mensaje, mensajeDelServidor)
       }
 
       // En una computadora compartida, quien llegue después no ve nada del egresado: ni sus
@@ -582,6 +582,12 @@
         formulario.hidden = false
       })
 
+      // Todos los mensajes se escriben aquí, con textContent y nunca con innerHTML: se muestran
+      // tal cual, sin interpretar HTML.
+      function mostrarMensaje(elemento, texto) {
+        elemento.textContent = texto
+      }
+
       // H17: mientras se espera al servidor, un aviso animado encima de la página (Joel,
       // 24/12, punto 3).
       function mostrarProcesando(texto) {
@@ -598,13 +604,12 @@
         // Un segundo envío mientras se espera gastaría otro intento.
         if (boton.disabled) return
         boton.disabled = true
-        mensaje.textContent = REVISANDO_SUS_DATOS
+        mostrarMensaje(mensaje, REVISANDO_SUS_DATOS)
         mostrarProcesando(REVISANDO_SUS_DATOS)
         google.script.run
           .withSuccessHandler((resultado) => {
             ocultarProcesando()
-            // textContent, nunca innerHTML: el mensaje se muestra tal cual, sin interpretar HTML.
-            mensaje.textContent = resultado.mensaje
+            mostrarMensaje(mensaje, resultado.mensaje)
             boton.disabled = false
             if (resultado.sesion) {
               sesion = resultado.sesion
@@ -620,7 +625,7 @@
           })
           .withFailureHandler(() => {
             ocultarProcesando()
-            mensaje.textContent = MENSAJE_SIN_CONEXION
+            mostrarMensaje(mensaje, MENSAJE_SIN_CONEXION)
             boton.disabled = false
           })
           .ingresarALaApp({
@@ -644,13 +649,12 @@
               volverAlIngreso(respuesta.mensaje)
               return
             }
-            // textContent, nunca innerHTML, como en el ingreso.
-            mensajeDelPaso.textContent = respuesta.mensaje
+            mostrarMensaje(mensajeDelPaso, respuesta.mensaje)
             alResponder(respuesta)
           })
           .withFailureHandler(() => {
             ocultarProcesando()
-            mensajeDelPaso.textContent = MENSAJE_SIN_CONEXION
+            mostrarMensaje(mensajeDelPaso, MENSAJE_SIN_CONEXION)
             botonDelPaso.disabled = false
           })
         llamada[funcionDelServidor](datos)
@@ -690,17 +694,17 @@
       function subirArchivo(formularioDelArchivo, mensajeDelArchivo, funcionDelServidor, datos, alSubir) {
         const archivo = formularioDelArchivo.elements.archivo.files[0]
         if (!archivo) {
-          mensajeDelArchivo.textContent = 'Elige un archivo antes de subirlo.'
+          mostrarMensaje(mensajeDelArchivo, 'Elige un archivo antes de subirlo.')
           return
         }
         // El servidor revisa lo mismo; aquí evita esperar a que suba un archivo que se va a
         // rechazar.
         if (archivo.size > BYTES_MAXIMOS_POR_ARCHIVO) {
-          mensajeDelArchivo.textContent = MENSAJE_ARCHIVO_PESADO
+          mostrarMensaje(mensajeDelArchivo, MENSAJE_ARCHIVO_PESADO)
           return
         }
         // Un archivo grande por datos móviles puede tardar.
-        mensajeDelArchivo.textContent = 'Subiendo tu archivo…'
+        mostrarMensaje(mensajeDelArchivo, 'Subiendo tu archivo…')
         const lector = new FileReader()
         lector.addEventListener('load', () => {
           // lector.result es "data:<tipo>;base64,<contenido>". Solo va el contenido: el
@@ -717,8 +721,10 @@
         })
         // Por ejemplo, un archivo de la nube que el celular no llegó a descargar.
         lector.addEventListener('error', () => {
-          mensajeDelArchivo.textContent =
-            'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.'
+          mostrarMensaje(
+            mensajeDelArchivo,
+            'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.',
+          )
         })
         lector.readAsDataURL(archivo)
       }
@@ -746,11 +752,11 @@
           (cual) => !subidosEnEstaVisita.has(cual),
         )
         if (faltan.length > 0) {
-          const nombres = faltan.map((cual) => NOMBRES_DE_LOS_DOCUMENTOS[cual])
-          mensajeDeDocumentos.textContent = `Antes de pedir tu recibo, sube ${nombres.join(' y ')}.`
+          const nombres = faltan.map((cual) => NOMBRES_DE_LOS_DOCUMENTOS[cual]).join(' y ')
+          mostrarMensaje(mensajeDeDocumentos, `Antes de pedir tu recibo, sube ${nombres}.`)
           return
         }
-        mensajeDeDocumentos.textContent = ''
+        mostrarMensaje(mensajeDeDocumentos, '')
         seccionDeDocumentos.hidden = true
         seccionDelRecibo.hidden = false
       })
@@ -790,7 +796,7 @@
         evento.preventDefault()
         const boton = formularioDeDescarga.querySelector('button')
         // Armar el PDF toma unos segundos.
-        mensajeDeDescarga.textContent = 'Armando tu declaración jurada…'
+        mostrarMensaje(mensajeDeDescarga, 'Armando tu declaración jurada…')
         enviarPaso(boton, mensajeDeDescarga, 'descargarDeclaracion', { sesion }, (respuesta) => {
           if (respuesta.descargado) descargarPdf(respuesta.contenido)
         })
@@ -818,7 +824,7 @@
       function mostrarPreinscripcionConfirmada(mensajeDelServidor) {
         seccionDeDocumentos.hidden = true
         seccionDelRecibo.hidden = true
-        mensajeDePreinscripcion.textContent = mensajeDelServidor
+        mostrarMensaje(mensajeDePreinscripcion, mensajeDelServidor)
         seccionDePreinscripcion.hidden = false
         botonTerminar.hidden = false
         resaltarTerminarSiEsLoUnico()
