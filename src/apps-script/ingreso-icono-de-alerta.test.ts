@@ -190,3 +190,65 @@ test('el aviso de un paso que no avanzó lleva el icono, y se quita cuando el pa
   assert.equal(tieneIcono(dom, 'mensaje-de-firma'), false)
   dom.window.close()
 })
+
+test('los avisos que da la página sin ir al servidor (archivo sin elegir, archivo pesado, sin conexión) llevan el icono', async () => {
+  const sinConexion = () => {
+    throw new Error('NetworkError: Connection failure due to HTTP 0')
+  }
+  const dom = abrirPaginaConServidor(servidorConLosPasos({ subirDocumento: sinConexion }))
+  llegarALosDocumentos(dom)
+  const { document } = dom.window
+  // Sin un archivo elegido.
+  document.querySelector<HTMLFormElement>('#formulario-de-identidad')!.requestSubmit()
+  // Un archivo de más de 10 MB.
+  const pesado = [...PNG_FICTICIO, ...new Array<number>(10 * 1024 * 1024).fill(0)]
+  elegirArchivo(dom, 'archivo-de-firma', pesado, 'firma.png', 'image/png')
+  document.querySelector<HTMLFormElement>('#formulario-de-firma')!.requestSubmit()
+  const avisos = ['mensaje-de-identidad', 'mensaje-de-firma'].map((id) => tieneIcono(dom, id))
+  // Sin conexión al subir.
+  await subirImagen(dom, 'archivo-de-firma', 'formulario-de-firma', 'mensaje-de-firma')
+  avisos.push(tieneIcono(dom, 'mensaje-de-firma'))
+  dom.window.close()
+
+  // Un archivo que no se pudo leer.
+  const otra = abrirPaginaConServidor(servidorConLosPasos({}))
+  class LectorQueFalla extends otra.window.EventTarget {
+    readAsDataURL(): void {
+      setTimeout(() => this.dispatchEvent(new otra.window.Event('error')))
+    }
+  }
+  Object.defineProperty(otra.window, 'FileReader', { value: LectorQueFalla, configurable: true })
+  llegarALosDocumentos(otra)
+  await subirImagen(otra, 'archivo-de-firma', 'formulario-de-firma', 'mensaje-de-firma')
+  avisos.push(tieneIcono(otra, 'mensaje-de-firma'))
+  otra.window.close()
+
+  // Sin conexión al ingresar.
+  const ingreso = abrirPaginaConServidor(servidorConLosPasos({ ingresarALaApp: sinConexion }))
+  ingresar(ingreso, '00000000', '15/03/1990')
+  avisos.push(tieneIcono(ingreso, 'mensaje'))
+  ingreso.window.close()
+
+  assert.deepEqual(avisos, [true, true, true, true, true])
+})
+
+test('mientras sube un archivo, el aviso no lleva el icono', () => {
+  const servidor = servidorEnMemoria({
+    ingresarALaApp: () => BIENVENIDA,
+    confirmarDatos: () => CONFIRMACION_CON_DJ,
+    aceptarDeclaracion: () => DECLARACION_ACEPTADA,
+    // No responde: la página sigue esperando.
+    subirDocumento: () => new Promise(() => {}),
+  })
+  const dom = abrirPaginaConServidor(servidor)
+  llegarALosDocumentos(dom)
+  // Antes: un aviso de que falta elegir el archivo.
+  dom.window.document.querySelector<HTMLFormElement>('#formulario-de-firma')!.requestSubmit()
+
+  elegirArchivo(dom, 'archivo-de-firma', PNG_FICTICIO, 'firma.png', 'image/png')
+  dom.window.document.querySelector<HTMLFormElement>('#formulario-de-firma')!.requestSubmit()
+
+  assert.equal(textoDe(dom, 'mensaje-de-firma'), 'Subiendo tu archivo…')
+  assert.equal(tieneIcono(dom, 'mensaje-de-firma'), false)
+  dom.window.close()
+})

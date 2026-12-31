@@ -3016,8 +3016,10 @@ El icono de alerta:
 - [x] el aviso de "Continuar" sin documentos lleva el icono de alerta
 - [x] la confirmación de un archivo subido no lleva el icono (va en la prueba siguiente)
 - [x] el aviso de un paso que no avanzó lleva el icono, y se quita cuando el paso avanza
-- [ ] los avisos que da la página sin ir al servidor (archivo sin elegir, archivo pesado, sin
+- [x] los avisos que da la página sin ir al servidor (archivo sin elegir, archivo pesado, sin
       conexión) llevan el icono
+- [x] mientras sube un archivo, el aviso no lleva el icono (prueba de guarda, comprobada con
+      una mutación)
 - [ ] un ingreso no reconocido lleva el icono; uno correcto, no
 - [ ] al volver a entrar con la captura del pago no válida, el aviso lleva el icono
 

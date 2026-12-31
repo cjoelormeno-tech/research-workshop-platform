@@ -644,7 +644,7 @@
           })
           .withFailureHandler(() => {
             ocultarProcesando()
-            mostrarMensaje(mensaje, MENSAJE_SIN_CONEXION)
+            mostrarMensaje(mensaje, MENSAJE_SIN_CONEXION, true)
             boton.disabled = false
           })
           .ingresarALaApp({
@@ -685,7 +685,7 @@
           })
           .withFailureHandler(() => {
             ocultarProcesando()
-            mostrarMensaje(mensajeDelPaso, MENSAJE_SIN_CONEXION)
+            mostrarMensaje(mensajeDelPaso, MENSAJE_SIN_CONEXION, true)
             botonDelPaso.disabled = false
           })
         llamada[funcionDelServidor](datos)
@@ -725,13 +725,13 @@
       function subirArchivo(formularioDelArchivo, mensajeDelArchivo, funcionDelServidor, datos, alSubir) {
         const archivo = formularioDelArchivo.elements.archivo.files[0]
         if (!archivo) {
-          mostrarMensaje(mensajeDelArchivo, 'Elige un archivo antes de subirlo.')
+          mostrarMensaje(mensajeDelArchivo, 'Elige un archivo antes de subirlo.', true)
           return
         }
         // El servidor revisa lo mismo; aquí evita esperar a que suba un archivo que se va a
         // rechazar.
         if (archivo.size > BYTES_MAXIMOS_POR_ARCHIVO) {
-          mostrarMensaje(mensajeDelArchivo, MENSAJE_ARCHIVO_PESADO)
+          mostrarMensaje(mensajeDelArchivo, MENSAJE_ARCHIVO_PESADO, true)
           return
         }
         // Un archivo grande por datos móviles puede tardar.
@@ -755,6 +755,7 @@
           mostrarMensaje(
             mensajeDelArchivo,
             'No pudimos leer el archivo. Elige otro archivo e inténtalo de nuevo.',
+            true,
           )
         })
         lector.readAsDataURL(archivo)
