@@ -250,6 +250,11 @@
         </div>
         <p id="mensaje-del-panel" role="status"></p>
       </div>
+      <!-- H20: con varias cuentas de Google abiertas, Google puede entregar otra cuenta. -->
+      <p id="ayuda-sin-acceso" hidden>
+        Entra con tu cuenta de Pagos. Si tienes varias cuentas de Google abiertas, abre el panel
+        en una ventana de incógnito e inicia sesión solo con esa cuenta.
+      </p>
       <section id="pendientes" hidden>
         <h2>Preinscritos que esperan su recibo</h2>
         <div class="tabla">
@@ -907,6 +912,7 @@
             if (!respuesta.autorizado) {
               retirarLasListas()
               mensajeDelPanel.textContent = respuesta.mensaje
+              document.querySelector('#ayuda-sin-acceso').hidden = false
               return
             }
             mostrarLista(

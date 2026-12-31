@@ -100,6 +100,22 @@ test('la página del panel muestra "Sin acceso" a una cuenta no autorizada', () 
   dom.window.close()
 })
 
+test('"Sin acceso" dice qué cuenta usar y sugiere la ventana de incógnito; con acceso, esa ayuda no se ve', () => {
+  // Con varias cuentas de Google abiertas, Google puede entregar otra en lugar de la de Pagos.
+  const abrirCon = (respuesta: unknown) =>
+    abrirPanelConServidor(servidorEnMemoria({ abrirPanelDePagos: () => respuesta }))
+  const sinAcceso = abrirCon({ autorizado: false, mensaje: 'Sin acceso' })
+  const conAcceso = abrirCon(PANEL_CON_DOS_PENDIENTES)
+  const ayudaDe = (dom: JSDOM) =>
+    dom.window.document.querySelector<HTMLElement>('#ayuda-sin-acceso')
+
+  assert.equal(ayudaDe(sinAcceso)?.hidden, false)
+  assert.match(textoDe(sinAcceso, 'ayuda-sin-acceso') ?? '', /cuenta de Pagos.*ventana de incógnito/s)
+  assert.equal(ayudaDe(conAcceso)?.hidden, true)
+  sinAcceso.window.close()
+  conAcceso.window.close()
+})
+
 test('la página del panel lista a los pendientes y sube el recibo con su número', async () => {
   const recibidos: unknown[] = []
   const dom = abrirPanelConServidor(
