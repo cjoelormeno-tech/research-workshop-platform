@@ -42,6 +42,23 @@
         width: 100%;
         border: 0;
       }
+      .no-abre {
+        padding: 1rem 1.5rem;
+        background: #ffffff;
+        border-bottom: 4px solid #ff4222;
+      }
+      .no-abre p {
+        max-width: 44rem;
+        margin: 0 auto;
+      }
+      .no-abre a {
+        font-weight: 700;
+        color: #bc1714;
+      }
+      .no-abre a:focus-visible {
+        outline: 3px solid #ff4222;
+        outline-offset: 3px;
+      }
       /* Tapa el marco, en blanco mientras carga. */
       .abriendo {
         position: absolute;
@@ -80,9 +97,31 @@
       <div class="ruedita" aria-hidden="true"></div>
       Abriendo la inscripción…
     </div>
+    <!-- Va encima del marco, sin taparlo: si la app abrió pero su aviso no llegó, igual se usa. -->
+    <div id="no-abre" class="no-abre" role="alert" hidden>
+      <p><strong>¿No se abre la inscripción?</strong></p>
+      <p>
+        Suele pasar cuando hay varias cuentas de Google abiertas en el navegador. Copia la
+        dirección de esta página y ábrela en una ventana de incógnito (en iPhone, una pestaña
+        privada). Si sigue sin abrir,
+        <a href="https://wa.me/51963896895" target="_blank" rel="noopener noreferrer"
+          >escríbenos por WhatsApp</a
+        >.
+      </p>
+    </div>
     <!-- Antes del marco: así la página ya escucha cuando la app avisa que abrió. -->
     <script>
+      // Lo que se espera a la app antes de sugerir la ventana de incógnito: después de 10
+      // segundos sin novedades, la persona deja de esperar (Nielsen).
+      var MILISEGUNDOS_PARA_ABRIR = 10 * 1000
       var abriendo = document.getElementById('abriendo')
+      var noAbre = document.getElementById('no-abre')
+
+      setTimeout(function () {
+        if (abriendo.hidden) return
+        abriendo.hidden = true
+        noAbre.hidden = false
+      }, MILISEGUNDOS_PARA_ABRIR)
 
       // Lo manda la página de ingreso (src/apps-script/ingreso.html) al abrirse. No se revisa
       // de qué sitio viene: solo cambia lo que se ve en esta página.

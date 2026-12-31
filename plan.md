@@ -2756,8 +2756,9 @@ Criterios de aceptación:
 - [x] mientras abre la app, la página dice "Abriendo la inscripción…" con una ruedita
 - [x] la página de ingreso avisa a la página que la muestra que ya abrió
 - [x] cuando la app avisa que abrió, "Abriendo la inscripción…" se quita
-- [ ] si en 10 segundos la app no abrió, la página sugiere la ventana de incógnito y ofrece
+- [x] si en 10 segundos la app no abrió, la página sugiere la ventana de incógnito y ofrece
       el WhatsApp
+- [x] si la app abrió a tiempo, ese aviso no aparece
 - [ ] si la app abre después de los 10 segundos, el aviso se quita
 - [ ] la app se puede mostrar dentro del sitio de la landing; el panel de pagos, no
 - [ ] los botones "Inscríbete" llevan a `/inscripcion`

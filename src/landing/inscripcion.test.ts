@@ -13,9 +13,31 @@ const PAGINA = readFileSync(new URL('./inscripcion/index.html', import.meta.url)
 const DIRECCION_DE_APP_DE_PRUEBA = 'https://script.google.com/macros/s/IdDeImplementacionDePrueba/exec'
 
 function abrirInscripcion(): Document {
-  return new JSDOM(prepararLanding(PAGINA, DIRECCION_DE_APP_DE_PRUEBA), {
+  return abrirInscripcionConReloj().documento
+}
+
+// La página con un reloj propio, que avanza solo cuando la prueba lo dice.
+function abrirInscripcionConReloj() {
+  let ahora = 0
+  let pendientes: { cuando: number; accion: () => void }[] = []
+  const { window } = new JSDOM(prepararLanding(PAGINA, DIRECCION_DE_APP_DE_PRUEBA), {
     runScripts: 'dangerously',
-  }).window.document
+    beforeParse(ventana) {
+      Object.assign(ventana, {
+        setTimeout: (accion: () => void, espera: number) =>
+          pendientes.push({ cuando: ahora + espera, accion }),
+      })
+    },
+  })
+  return {
+    documento: window.document,
+    pasarSegundos(segundos: number) {
+      ahora += segundos * 1000
+      const vencidos = pendientes.filter(({ cuando }) => cuando <= ahora)
+      pendientes = pendientes.filter(({ cuando }) => cuando > ahora)
+      for (const { accion } of vencidos) accion()
+    },
+  }
 }
 
 // Llega a la página un mensaje, como el que manda la app desde el marco.
@@ -63,6 +85,39 @@ test('cuando la app avisa que abrió, "Abriendo la inscripción…" se quita', a
 
   recibirMensaje(documento, await avisoDeLaApp())
   assert.equal(abriendo?.hidden, true)
+})
+
+test('si en 10 segundos la app no abrió, sugiere la ventana de incógnito y ofrece el WhatsApp', () => {
+  const { documento, pasarSegundos } = abrirInscripcionConReloj()
+  const abriendo = documento.querySelector<HTMLElement>('#abriendo')
+  const noAbre = documento.querySelector<HTMLElement>('#no-abre')
+  assert.equal(noAbre?.hidden, true, 'mientras abre, no se ve')
+
+  pasarSegundos(9)
+  assert.equal(noAbre?.hidden, true, 'antes de los 10 segundos, no se ve')
+
+  pasarSegundos(1)
+  // Deja de tapar el marco: ahí puede estar el error de Google, o la app sin su aviso.
+  assert.equal(abriendo?.hidden, true)
+  assert.equal(noAbre?.hidden, false)
+  assert.equal(noAbre?.getAttribute('role'), 'alert')
+  const texto = noAbre?.textContent?.replace(/\s+/g, ' ') ?? ''
+  assert.match(texto, /varias cuentas de Google abiertas/)
+  assert.match(texto, /ventana de incógnito/)
+  const whatsapp = noAbre?.querySelector('a')
+  assert.equal(whatsapp?.href, 'https://wa.me/51963896895')
+  // Se abre aparte: el egresado no pierde esta página.
+  assert.equal(whatsapp?.target, '_blank')
+  assert.equal(whatsapp?.rel, 'noopener noreferrer')
+})
+
+test('si la app abrió a tiempo, el aviso de incógnito no aparece', async () => {
+  const { documento, pasarSegundos } = abrirInscripcionConReloj()
+
+  recibirMensaje(documento, await avisoDeLaApp())
+  pasarSegundos(10)
+
+  assert.equal(documento.querySelector<HTMLElement>('#no-abre')?.hidden, true)
 })
 
 test('muestra la app en un marco que se abre sin las cuentas de Google del navegador', () => {
