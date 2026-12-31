@@ -3053,7 +3053,7 @@ manipula la página solo se equivoca a sí mismo. Mayúsculas y espacios no cuen
       correo vacío (sin cambio) no se ve
 - [x] si los dos correos no coinciden, la página no envía los datos y avisa, con el icono de
       alerta, que no coinciden
-- [ ] los dos coinciden aunque difieran en mayúsculas o espacios al inicio o al final
+- [x] los dos coinciden aunque difieran en mayúsculas o espacios al inicio o al final
 - [ ] la siguiente persona que entra no ve el campo repetido ni lo que escribió la anterior
 - (seguridad, bajo; para la universidad) MailApp guarda en "Enviados" de la cuenta dueña una
   copia de cada T1 con la DJ adjunta: va en la pregunta de conservación de H6.

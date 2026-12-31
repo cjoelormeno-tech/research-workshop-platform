@@ -79,3 +79,26 @@ test('si los dos correos no coinciden, la página no envía los datos y avisa, c
   assert.equal(dom.window.document.querySelector<HTMLButtonElement>('#formulario-de-datos button')?.disabled, false)
   dom.window.close()
 })
+
+test('los dos correos coinciden aunque difieran en mayúsculas o espacios al inicio o al final', () => {
+  const recibidos: Array<{ correoPersonal: string }> = []
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: (datos) => {
+        recibidos.push(datos as { correoPersonal: string })
+        return CONFIRMACION_CON_DJ
+      },
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  escribir(dom, 'correo-personal', 'Nuevo@Example.com')
+
+  confirmar(dom, { 'correo-personal-repetido': '  nuevo@example.com ' })
+
+  assert.deepEqual(
+    recibidos.map((datos) => datos.correoPersonal),
+    ['Nuevo@Example.com'],
+  )
+  dom.window.close()
+})

@@ -516,6 +516,12 @@
         botonTerminar.classList.toggle('principal', !quedaElComprobante)
       }
 
+      // Contra el error de tipeo: mayúsculas y espacios al inicio o al final no cuentan.
+      function correosCoinciden(correo, repetido) {
+        const normalizar = (texto) => texto.trim().toLowerCase()
+        return normalizar(correo) === normalizar(repetido)
+      }
+
       // Solo quien escribe un correo nuevo lo repite (Hick: nada de más para quien no lo cambia).
       const campoDelCorreo = formularioDeDatos.elements.correoPersonal
       const bloqueDelCorreoRepetido = document.getElementById('repetir-correo')
@@ -719,7 +725,7 @@
       formularioDeDatos.addEventListener('submit', (evento) => {
         evento.preventDefault()
         const campos = formularioDeDatos.elements
-        if (campos.correoPersonal.value !== campos.correoPersonalRepetido.value) {
+        if (!correosCoinciden(campos.correoPersonal.value, campos.correoPersonalRepetido.value)) {
           mostrarMensaje(mensajeDeDatos, MENSAJE_CORREOS_DISTINTOS, true)
           return
         }
