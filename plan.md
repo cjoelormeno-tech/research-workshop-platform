@@ -3021,7 +3021,7 @@ El icono de alerta:
 - [x] mientras sube un archivo, el aviso no lleva el icono (prueba de guarda, comprobada con
       una mutación)
 - [x] un ingreso no reconocido lleva el icono; uno correcto, no
-- [ ] al volver a entrar con la captura del pago no válida, el aviso lleva el icono
+- [x] al volver a entrar con la captura del pago no válida, el aviso lleva el icono
 
 La DJ en T1:
 - [ ] T1 puede terminar con la oración que dice que va la DJ adjunta

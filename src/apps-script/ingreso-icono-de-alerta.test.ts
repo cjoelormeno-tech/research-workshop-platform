@@ -275,3 +275,24 @@ test('un ingreso no reconocido lleva el icono; uno correcto, no', () => {
   assert.equal(tieneIcono(dom, 'mensaje'), false)
   dom.window.close()
 })
+
+test('al volver a entrar con la captura del pago no válida, el aviso lleva el icono', () => {
+  const dom = abrirPaginaConServidor(
+    servidorConLosPasos({
+      ingresarALaApp: () => ({
+        ...BIENVENIDA,
+        preinscrito: true,
+        puedeSubirComprobanteDePago: true,
+        capturaNoValida: true,
+        mensaje:
+          'Bienvenido(a), Egresada de Prueba. Pagos no pudo validar la captura de tu pago por este ' +
+          'motivo: La captura no muestra el monto. Sube otra captura aquí.',
+      }),
+    }),
+  )
+
+  ingresar(dom, '00000000', '15/03/1990')
+
+  assert.equal(tieneIcono(dom, 'mensaje'), true)
+  dom.window.close()
+})

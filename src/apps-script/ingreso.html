@@ -628,8 +628,10 @@
         google.script.run
           .withSuccessHandler((resultado) => {
             ocultarProcesando()
-            // Sin sesión, no entró: no lo reconoció o no puede inscribirse.
-            mostrarMensaje(mensaje, resultado.mensaje, !resultado.sesion)
+            // Sin sesión, no entró: no lo reconoció o no puede inscribirse. Con la captura del
+            // pago no válida, le falta subir otra.
+            const esAlerta = !resultado.sesion || Boolean(resultado.capturaNoValida)
+            mostrarMensaje(mensaje, resultado.mensaje, esAlerta)
             boton.disabled = false
             if (resultado.sesion) {
               sesion = resultado.sesion
