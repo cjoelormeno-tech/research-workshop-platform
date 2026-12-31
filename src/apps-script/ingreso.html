@@ -419,6 +419,7 @@
       const mensajeDeFirma = document.getElementById('mensaje-de-firma')
       const botonContinuar = document.getElementById('continuar-al-recibo')
       const mensajeDeDocumentos = document.getElementById('mensaje-de-documentos')
+      const seccionDelRecibo = document.getElementById('pedir-recibo')
       const formularioDeDescarga = document.getElementById('formulario-de-descarga')
       const mensajeDeDescarga = document.getElementById('mensaje-de-descarga')
       // Como en src/subir-documentos/revisar-archivo.ts: 10 MB son 10 × 1024 × 1024 bytes.
@@ -730,7 +731,7 @@
       })
 
       // H22: elegir un archivo no es subirlo. Sin los dos subidos, dice cuáles faltan, como
-      // el servidor al pedir el recibo.
+      // el servidor al pedir el recibo; con los dos, sigue a la pantalla del recibo.
       botonContinuar.addEventListener('click', () => {
         const faltan = Object.keys(NOMBRES_DE_LOS_DOCUMENTOS).filter(
           (cual) => !subidosEnEstaVisita.has(cual),
@@ -738,7 +739,10 @@
         if (faltan.length > 0) {
           const nombres = faltan.map((cual) => NOMBRES_DE_LOS_DOCUMENTOS[cual])
           mensajeDeDocumentos.textContent = `Antes de pedir tu recibo, sube ${nombres.join(' y ')}.`
+          return
         }
+        seccionDeDocumentos.hidden = true
+        seccionDelRecibo.hidden = false
       })
 
       // H10: la captura del pago, para que Pagos la valide. Mientras está en revisión no se

@@ -118,3 +118,35 @@ test('un archivo que el servidor no aceptó no cuenta como subido', async () => 
   )
   dom.window.close()
 })
+
+// Como en la página: llega a los documentos, sube los dos y pulsa "Continuar".
+async function llegarAlRecibo(dom: JSDOM, servidor: ReturnType<typeof servidorQueAceptaLosArchivos>) {
+  llegarALosDocumentos(dom)
+  await subir(dom, 'identidad', servidor.llamadas)
+  await subir(dom, 'firma', servidor.llamadas)
+  continuar(dom)
+}
+
+test('con los dos subidos, "Continuar" muestra "Pide tu recibo de pago" con la descarga de la DJ y el recibo, y oculta los documentos', async () => {
+  const servidor = servidorQueAceptaLosArchivos()
+  const dom = abrirPaginaConServidor(servidor.run)
+
+  await llegarAlRecibo(dom, servidor)
+
+  const { document } = dom.window
+  const recibo = document.querySelector<HTMLElement>('#pedir-recibo')
+  assert.equal(seVe(dom, 'subir-documentos'), false)
+  assert.equal(recibo?.hidden, false)
+  assert.equal(recibo?.querySelector('h2')?.textContent, 'Pide tu recibo de pago')
+  assert.equal(
+    recibo?.querySelector('#formulario-de-descarga button')?.textContent,
+    'Descargar mi declaración jurada',
+  )
+  // La única acción que resalta en esta pantalla.
+  assert.deepEqual(
+    [...(recibo?.querySelectorAll('button.principal') ?? [])].map((boton) => boton.textContent),
+    ['Documentación lista, emitir recibo'],
+  )
+  assert.equal(textoDe(dom, 'mensaje-de-documentos'), '')
+  dom.window.close()
+})
