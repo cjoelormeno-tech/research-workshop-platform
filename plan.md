@@ -2751,9 +2751,9 @@ Criterios de aceptación:
   sabe que debe abrirlo en incógnito solo con su cuenta de Pagos.
 
 ### Pruebas (en orden; "go" implementa la primera sin marcar)
-- [ ] la página de inscripción muestra la app en un marco que se abre sin las cuentas de
+- [x] la página de inscripción muestra la app en un marco que se abre sin las cuentas de
       Google del navegador
-- [ ] mientras abre la app, la página dice "Abriendo la inscripción…" con una ruedita
+- [x] mientras abre la app, la página dice "Abriendo la inscripción…" con una ruedita
 - [ ] la página de ingreso avisa a la página que la muestra que ya abrió
 - [ ] cuando la app avisa que abrió, "Abriendo la inscripción…" se quita
 - [ ] si en 15 segundos la app no abrió, la página sugiere la ventana de incógnito y ofrece

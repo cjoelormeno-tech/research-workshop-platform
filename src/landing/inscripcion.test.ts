@@ -11,8 +11,23 @@ const PAGINA = readFileSync(new URL('./inscripcion/index.html', import.meta.url)
 // Ficticia: la dirección real se conoce al publicar la app.
 const DIRECCION_DE_APP_DE_PRUEBA = 'https://script.google.com/macros/s/IdDeImplementacionDePrueba/exec'
 
+function abrirInscripcion(): Document {
+  return new JSDOM(prepararLanding(PAGINA, DIRECCION_DE_APP_DE_PRUEBA)).window.document
+}
+
+test('mientras abre la app, dice "Abriendo la inscripción…" con una ruedita', () => {
+  const documento = abrirInscripcion()
+
+  const abriendo = documento.querySelector<HTMLElement>('[role="status"]')
+
+  // Apps Script puede tardar unos segundos: así no parece que no pasó nada (Nielsen 1).
+  assert.equal(abriendo?.textContent?.trim(), 'Abriendo la inscripción…')
+  assert.equal(abriendo?.hidden, false)
+  assert.ok(abriendo?.querySelector('.ruedita'), 'falta la ruedita')
+})
+
 test('muestra la app en un marco que se abre sin las cuentas de Google del navegador', () => {
-  const { document } = new JSDOM(prepararLanding(PAGINA, DIRECCION_DE_APP_DE_PRUEBA)).window
+  const document = abrirInscripcion()
 
   const marcos = [...document.querySelectorAll('iframe')]
 

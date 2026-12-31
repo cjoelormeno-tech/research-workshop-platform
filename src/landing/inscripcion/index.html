@@ -5,22 +5,81 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Inscripción | Taller Trabajo de Investigación</title>
     <style>
+      /* La misma letra, colores y ruedita de la landing y de la app. */
+      @font-face {
+        font-family: Poppins;
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('../fuentes/poppins-latin-400-normal.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: Poppins;
+        font-style: normal;
+        font-weight: 700;
+        font-display: swap;
+        src: url('../fuentes/poppins-latin-700-normal.woff2') format('woff2');
+      }
       body {
+        position: relative;
         display: flex;
         flex-direction: column;
         height: 100vh;
         /* En el celular, sin lo que ocupa la barra del navegador. */
         height: 100dvh;
         margin: 0;
+        font-family: Poppins, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        line-height: 1.5;
+        color: #1f1f1f;
+        background: #f6f3f2;
+      }
+      /* Lo oculto se oculta aunque su clase le dé otra forma de mostrarse (flex). */
+      [hidden] {
+        display: none !important;
       }
       iframe {
         flex: 1;
         width: 100%;
         border: 0;
       }
+      /* Tapa el marco, en blanco mientras carga. */
+      .abriendo {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        background: #f6f3f2;
+      }
+      .ruedita {
+        width: 3rem;
+        height: 3rem;
+        border: 0.3rem solid #ffffff;
+        border-top-color: #bc1714;
+        border-radius: 50%;
+        animation: girar 0.8s linear infinite;
+      }
+      @keyframes girar {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      /* Quien pidió menos movimiento en su equipo ve la ruedita quieta y el texto. */
+      @media (prefers-reduced-motion: reduce) {
+        .ruedita {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body>
+    <div id="abriendo" class="abriendo" role="status">
+      <div class="ruedita" aria-hidden="true"></div>
+      Abriendo la inscripción…
+    </div>
     <!-- La app de Apps Script (H20). credentialless: Google no la abre en un navegador con
          varias cuentas de Google abiertas, y así el marco no las lleva (Chrome, Edge y Samsung
          Internet; Safari y Firefox ya las bloquean o las separan). Sin sandbox: el egresado
