@@ -102,3 +102,21 @@ test('los dos correos coinciden aunque difieran en mayúsculas o espacios al ini
   )
   dom.window.close()
 })
+
+test('la siguiente persona que entra no ve el campo repetido ni lo que escribió la anterior', () => {
+  const dom = abrirPaginaConServidor(
+    servidorEnMemoria({
+      ingresarALaApp: () => BIENVENIDA,
+      confirmarDatos: () => ({ confirmado: false, sesionVencida: true, mensaje: 'Tu sesión venció.' }),
+    }),
+  )
+  ingresar(dom, '00000000', '15/03/1990')
+  escribir(dom, 'correo-personal', 'nuevo@example.com')
+  confirmar(dom, { 'correo-personal-repetido': 'nuevo@example.com' })
+
+  ingresar(dom, '00000001', '16/03/1990')
+
+  assert.equal(seVe(campoRepetido(dom)), false)
+  assert.equal(campoRepetido(dom)?.value, '')
+  dom.window.close()
+})

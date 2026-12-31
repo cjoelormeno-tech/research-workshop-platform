@@ -496,6 +496,7 @@
           : 'Confirma tus datos'
         // Sin restos de quien usó la página antes: su correo, su celular o su mensaje.
         formularioDeDatos.reset()
+        bloqueDelCorreoRepetido.hidden = true
         mostrarMensaje(mensajeDeDatos, '')
         formularioDeDatos.elements.nombres.value = datos.nombres
         formularioDeDatos.elements.apellidoPaterno.value = datos.apellidoPaterno

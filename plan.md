@@ -3054,7 +3054,7 @@ manipula la página solo se equivoca a sí mismo. Mayúsculas y espacios no cuen
 - [x] si los dos correos no coinciden, la página no envía los datos y avisa, con el icono de
       alerta, que no coinciden
 - [x] los dos coinciden aunque difieran en mayúsculas o espacios al inicio o al final
-- [ ] la siguiente persona que entra no ve el campo repetido ni lo que escribió la anterior
+- [x] la siguiente persona que entra no ve el campo repetido ni lo que escribió la anterior
 - (seguridad, bajo; para la universidad) MailApp guarda en "Enviados" de la cuenta dueña una
   copia de cada T1 con la DJ adjunta: va en la pregunta de conservación de H6.
 - (código, bajo) Un commit de H22 (f99a96c) mezcló un retorno temprano con la conducta nueva:
