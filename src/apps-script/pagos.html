@@ -986,6 +986,9 @@
         // Las listas se rehacen: la miniatura que abrió la ventana dejará de existir.
         ventanaDeLaCaptura.hidden = true
         miniaturaAbierta = null
+        // Y la fila que pidió confirmar: su aviso no se vería, y el foco no tendría adónde volver.
+        botonQueAbrio = null
+        cerrarLaConfirmacion()
         llamarAlServidor(
           'abrirPanelDePagos',
           undefined,

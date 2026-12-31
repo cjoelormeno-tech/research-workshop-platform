@@ -127,3 +127,26 @@ test('al abrirse, el foco va a "Cancelar"; al cerrarse, vuelve a "Marcar válido
   assert.deepEqual({ alAbrir, alCerrar }, { alAbrir: 'cancelar-validacion', alCerrar: 'marcar-valido-00000005' })
   dom.window.close()
 })
+
+test('al recargar las listas, la ventana de confirmación se cierra y "Sí, validar el pago" ya no marca', () => {
+  // Revisiones de H23 (31/12): con el teclado, "Actualizar" se alcanza con la ventana abierta.
+  // Si no se cerrara, el aviso del servidor iría a una fila que ya no está en la página.
+  const recibidos: unknown[] = []
+  const dom = abrirPanelConServidor(
+    servidorEnMemoria({
+      abrirPanelDePagos: () => PANEL_CON_UNA_CAPTURA_EN_REVISION,
+      marcarComprobanteValido: (datos) => {
+        recibidos.push(datos)
+        return { marcado: true, mensaje: VALIDADO }
+      },
+    }),
+  )
+  pulsar(dom, '#marcar-valido-00000005')
+
+  pulsar(dom, '#actualizar')
+  pulsar(dom, '#confirmar-validacion')
+
+  assert.equal(dom.window.document.querySelector<HTMLElement>('#ventana-de-confirmacion')?.hidden, true)
+  assert.deepEqual(recibidos, [])
+  dom.window.close()
+})

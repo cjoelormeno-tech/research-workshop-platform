@@ -3097,7 +3097,19 @@ Criterios de aceptación:
 - [x] Escape también cancela
 - [x] al abrirse, el foco va a "Cancelar"; al cerrarse, vuelve a "Marcar válido"
 
+Salieron de las revisiones (31/12: sin hallazgos críticos ni altos):
+- [x] (código, medio; seguridad, bajo) al recargar las listas, la ventana de confirmación se
+      cierra y "Sí, validar el pago" ya no marca: si no, el aviso del servidor se escribía en
+      una fila que ya no está y el asistente no veía nada
+- [ ] (estructural) el comentario del doble clic y un ayudante para el servidor de las pruebas
+- (accesibilidad, bajo) las dos ventanas del panel dicen ser modales, pero Tab sale de ellas:
+  dejar `inert` la página de atrás. Ya pasaba con la captura; va en "Ordenamientos pendientes".
+
 ## Ordenamientos pendientes (Tidy First, "más tarde")
+
+- (H23, accesibilidad) Las ventanas del panel (captura en grande y confirmación) dicen ser
+  modales (`aria-modal`), pero Tab sale de ellas a la página de atrás: dejar `inert` el
+  `<main>` mientras haya una abierta, y probarlo si jsdom lo permite.
 - (Hecho en H4) `hoja.ts`, que ya usaban `src/ingreso/`, `src/calendario/` y
   `src/confirmar-datos/`, pasó a `src/hojas/`.
 - (H3, revisión) Las cuatro fechas de una convocatoria se nombran a mano varias veces en
