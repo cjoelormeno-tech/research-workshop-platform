@@ -30,8 +30,8 @@ test('avisa cuántas filas de BD_Calendario tienen fechas a medias, sin contar l
   leerCalendario(hoja, (aviso) => avisos.push(aviso))
 
   assert.deepEqual(avisos, [
-    'Filas de BD_Calendario con fechas incompletas o escritas como texto: 2. La landing no ' +
-      'las muestra; revisa que sus cuatro fechas sean fechas.',
+    'Filas de BD_Calendario con fechas incompletas o escritas como texto: 2. No cuentan para ' +
+      'la app, la landing ni los correos; revisa que sus cuatro fechas sean fechas.',
   ])
 })
 

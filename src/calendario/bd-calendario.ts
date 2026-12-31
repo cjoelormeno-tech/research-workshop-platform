@@ -57,6 +57,6 @@ function tieneFechasAMedias(fila: FilaDelCalendario): boolean {
 function avisoDeFechasAMedias(cantidad: number): string {
   return (
     `Filas de BD_Calendario con fechas incompletas o escritas como texto: ${cantidad}. ` +
-    'La landing no las muestra; revisa que sus cuatro fechas sean fechas.'
+    'No cuentan para la app, la landing ni los correos; revisa que sus cuatro fechas sean fechas.'
   )
 }

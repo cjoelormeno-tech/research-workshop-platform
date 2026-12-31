@@ -2463,7 +2463,7 @@ Pruebas:
 - [x] el aviso de ABRIR_ANTES_PARA_PRUEBAS en el registro ya no lleva una fecha fija
 - [ ] (respaldo) si falta ID_BD_CALENDARIO, no deja entrar, muestra el mensaje amable y lo
       registra
-- [ ] el aviso de filas con fechas a medias dice que tampoco cuentan para la app
+- [x] el aviso de filas con fechas a medias dice que tampoco cuentan para la app
 
 #### H15 Cerrar la convocatoria: sin comprobante, validado o anulado (lista antes del 04/02/2027)
 
