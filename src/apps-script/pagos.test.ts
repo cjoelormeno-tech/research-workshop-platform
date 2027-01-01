@@ -7,22 +7,8 @@ import type { JSDOM } from 'jsdom'
 
 import { elegirArchivo, enBase64, esperarHasta } from '../test/archivos-en-la-pagina.ts'
 import { servidorEnMemoria, servidorQueTarda, textoDe } from '../test/pagina-de-ingreso.ts'
-import { abrirPanelConServidor } from '../test/pagina-del-panel.ts'
-
-// Lo que responde abrirPanelDePagos a una cuenta de Pagos: las listas dadas, y vacías las
-// demás.
-function panelCon<Listas extends Record<string, unknown[]>>(listas: Listas) {
-  const vacia: unknown[] = []
-  return {
-    autorizado: true,
-    pendientes: vacia,
-    conRecibo: vacia,
-    enRevision: vacia,
-    conDeuda: vacia,
-    inscritos: vacia,
-    ...listas,
-  }
-}
+import { abrirPanelConServidor, marcarValido } from '../test/pagina-del-panel.ts'
+import { PANEL_CON_UNA_CAPTURA_EN_REVISION, panelCon, VALIDADO } from '../test/panel-de-pagos.ts'
 
 // Dos preinscritos ficticios que esperan su recibo.
 const PANEL_CON_DOS_PENDIENTES = panelCon({
@@ -48,21 +34,6 @@ const PANEL_CON_DOS_PENDIENTES = panelCon({
 })
 
 // H11: un egresado ficticio con la captura de su pago en revisión.
-const PANEL_CON_UNA_CAPTURA_EN_REVISION = panelCon({
-  enRevision: [
-    {
-      documento: '00000005',
-      nombre: 'Egresada Cinco Ficticia',
-      preinscritoEl: '21 de diciembre de 2026',
-      comprobante: { tipo: 'boleta' },
-      numeroDeRecibo: 'B001-0000005',
-      subidoEl: '22 de diciembre de 2026',
-      idDelArchivo: 'id-de-la-captura-ficticia',
-    },
-  ],
-})
-
-const VALIDADO = 'El pago quedó validado: el egresado ya está inscrito.'
 const AVISADO_PARA_OTRA_CAPTURA = 'Le avisamos al egresado para que suba otra captura.'
 
 const PDF_DEL_RECIBO = [...Buffer.from('%PDF-1.7\nrecibo ficticio')]
@@ -269,7 +240,7 @@ test('el panel usa la paleta del proyecto (texto #1f1f1f, fondo #f6f3f2), sin lo
     }),
   )
   const { document, getComputedStyle } = dom.window
-  document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!.click()
+  marcarValido(dom, '00000005')
 
   const cuerpo = getComputedStyle(document.body)
   const mensaje = getComputedStyle(document.querySelector('#mensaje-del-panel')!)
@@ -692,7 +663,7 @@ test('la página del panel deja marcar válida la captura que vio el asistente',
   const boton = dom.window.document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!
   assert.equal(boton.textContent, 'Marcar válido')
 
-  boton.click()
+  marcarValido(dom, '00000005')
   await esperarHasta(() => recibidos.length === 1)
 
   assert.deepEqual(JSON.parse(JSON.stringify(recibidos)), [
@@ -710,8 +681,8 @@ test('mientras marca válido, el botón queda desactivado, y si el servidor fall
   const dom = abrirPanelConServidor(servidor.run)
   const boton = dom.window.document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!
 
-  boton.click()
-  boton.click()
+  marcarValido(dom, '00000005')
+  marcarValido(dom, '00000005')
 
   assert.equal(boton.disabled, true)
   assert.equal(servidor.llamadas.length, 1)
@@ -733,7 +704,7 @@ test('si no pudo marcarla (por ejemplo, el correo no salió), el botón vuelve a
   const boton = dom.window.document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!
   const sinCorreo = 'No pudimos enviar el correo al egresado. Inténtalo de nuevo en unos minutos.'
 
-  boton.click()
+  marcarValido(dom, '00000005')
   servidor.llamadas[0]?.responder({ marcado: false, mensaje: sinCorreo })
 
   assert.equal(textoDe(dom, 'mensaje-de-la-revision-00000005'), sinCorreo)
@@ -882,7 +853,7 @@ test('en "Inscritos", la columna "Validado el" muestra la fecha, y el mensaje de
   )
   const { document } = dom.window
 
-  document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!.click()
+  marcarValido(dom, '00000005')
 
   const titulos = [...document.querySelectorAll('#inscritos th')].map((titulo) => titulo.textContent)
   assert.equal(titulos.at(-1), 'Validado el')
@@ -909,13 +880,13 @@ test('cada botón del panel muestra el aviso de "procesando" hasta que responde 
   const boton = document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!
   const antes = seVeProcesando(dom)
 
-  boton.click()
+  marcarValido(dom, '00000005')
   const alMarcar = seVeProcesando(dom)
   const texto = document.querySelector('#procesando')?.textContent?.trim()
   const rol = document.querySelector('#procesando')?.getAttribute('role')
   marcar.llamadas[0]?.responder({ marcado: false, mensaje: 'Otro asistente ya revisó esta captura.' })
   const alResponder = seVeProcesando(dom)
-  boton.click()
+  marcarValido(dom, '00000005')
   marcar.llamadas[1]?.fallar(new Error('Sin conexión'))
   const alFallar = seVeProcesando(dom)
 
@@ -1107,7 +1078,7 @@ test('con un filtro puesto, el mensaje de cada acción se ve en la barra de arri
   const { document } = dom.window
   filtro(dom, 'Comprobante en revisión').click()
 
-  document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!.click()
+  marcarValido(dom, '00000005')
 
   const barra = document.querySelector('#mensaje-del-panel')?.closest<HTMLElement>('.barra-del-panel')
   assert.ok(barra, 'el mensaje no está en la barra de arriba')
@@ -1147,7 +1118,7 @@ test('tras marcar válido o no válido, el egresado cambia de lista con el mensa
   })
   const alValidar = abrirPanelConServidor(servidor)
 
-  alValidar.window.document.querySelector<HTMLButtonElement>('#marcar-valido-00000005')!.click()
+  marcarValido(alValidar, '00000005')
 
   assert.deepEqual(filasDe(alValidar, 'en-revision'), [])
   assert.equal(filasDe(alValidar, 'inscritos').length, 1)

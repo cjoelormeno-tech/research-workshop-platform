@@ -112,6 +112,31 @@
         border-radius: 0.75rem;
         box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.2);
       }
+      /* H23: la confirmación de "Marcar válido", encima de todo, como la captura en grande. */
+      #ventana-de-confirmacion:not([hidden]) {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background: rgba(31, 31, 31, 0.6);
+      }
+      .tarjeta-de-confirmacion {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 26rem;
+        padding: 1.5rem;
+        background: #ffffff;
+        border-radius: 0.75rem;
+        box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.2);
+      }
+      .tarjeta-de-confirmacion h2 {
+        margin: 0;
+        font-size: 1.25rem;
+      }
       .tarjeta-de-procesando p {
         margin: 1rem 0 0;
         font-weight: 600;
@@ -359,6 +384,23 @@
     <div id="ventana-de-la-captura" role="dialog" aria-modal="true" aria-label="Captura del pago" hidden>
       <img alt="" />
       <button id="cerrar-la-captura" type="button">Cerrar</button>
+    </div>
+    <!-- H23 (Joel, 31/12): "Marcar válido" inscribe al egresado y le envía sus accesos a
+         Canvas, y no se puede deshacer: se confirma antes. -->
+    <div
+      id="ventana-de-confirmacion"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="titulo-de-la-confirmacion"
+      aria-describedby="aviso-de-la-confirmacion"
+      hidden
+    >
+      <div class="tarjeta-de-confirmacion">
+        <h2 id="titulo-de-la-confirmacion"></h2>
+        <p id="aviso-de-la-confirmacion">Quedará inscrito y recibirá por correo sus accesos a Canvas. Esto no se puede deshacer.</p>
+        <button id="confirmar-validacion" class="principal" type="button">Sí, validar el pago</button>
+        <button id="cancelar-validacion" type="button">Cancelar</button>
+      </div>
     </div>
     <!-- H18 (Joel, 24/12, punto 3): el aviso de "procesando", como en la app del egresado.
          role="status" lo lee el lector de pantalla. -->
@@ -706,6 +748,44 @@
       const CAPTURA_SIN_CONEXION =
         'No pudimos marcar la captura. Revisa tu conexión e inténtalo de nuevo.'
 
+      // H23: "Marcar válido" no se puede deshacer, así que la ventana pregunta antes.
+      const ventanaDeConfirmacion = document.querySelector('#ventana-de-confirmacion')
+      // Lo que hará "Sí, validar el pago"; null con la ventana cerrada, para que un segundo
+      // clic no envíe otro T3.
+      let alConfirmar = null
+      // El "Marcar válido" que abrió la ventana: el foco vuelve a él al cerrarla.
+      let botonQueAbrio = null
+      const botonCancelarLaValidacion = document.querySelector('#cancelar-validacion')
+
+      // Nielsen 5: el foco va a "Cancelar", así un Enter apurado no valida.
+      function pedirConfirmacion(boton, nombre, accion) {
+        document.querySelector('#titulo-de-la-confirmacion').textContent =
+          '¿Validar el pago de ' + nombre + '?'
+        alConfirmar = accion
+        botonQueAbrio = boton
+        ventanaDeConfirmacion.hidden = false
+        botonCancelarLaValidacion.focus()
+      }
+
+      function cerrarLaConfirmacion() {
+        alConfirmar = null
+        ventanaDeConfirmacion.hidden = true
+        botonQueAbrio?.focus()
+        botonQueAbrio = null
+      }
+
+      botonCancelarLaValidacion.addEventListener('click', cerrarLaConfirmacion)
+      document.addEventListener('keydown', (evento) => {
+        if (evento.key === 'Escape') cerrarLaConfirmacion()
+      })
+
+      document.querySelector('#confirmar-validacion').addEventListener('click', () => {
+        const accion = alConfirmar
+        if (!accion) return
+        cerrarLaConfirmacion()
+        accion()
+      })
+
       // H11: el asistente marca la captura que vio (idDelArchivo): si otro asistente ya la
       // revisó o el egresado subió otra, el servidor no la marca.
       function celdaDeLaRevision(enRevision) {
@@ -716,17 +796,19 @@
         boton.textContent = 'Marcar válido'
         const mensaje = mensajeDeEstado('mensaje-de-la-revision-' + enRevision.documento)
         boton.addEventListener('click', () => {
-          // Un doble clic enviaría dos correos T3 al egresado.
-          boton.disabled = true
-          // Validado, el egresado pasa a "Inscritos".
-          enviarLaAccion({
-            boton,
-            mensaje,
-            nombre: enRevision.nombre,
-            funcion: 'marcarComprobanteValido',
-            datos: { documento: enRevision.documento, idDelArchivo: enRevision.idDelArchivo },
-            exito: 'marcado',
-            sinConexion: CAPTURA_SIN_CONEXION,
+          pedirConfirmacion(boton, enRevision.nombre, () => {
+            // Mientras responde el servidor, no se vuelve a pedir la confirmación.
+            boton.disabled = true
+            // Validado, el egresado pasa a "Inscritos".
+            enviarLaAccion({
+              boton,
+              mensaje,
+              nombre: enRevision.nombre,
+              funcion: 'marcarComprobanteValido',
+              datos: { documento: enRevision.documento, idDelArchivo: enRevision.idDelArchivo },
+              exito: 'marcado',
+              sinConexion: CAPTURA_SIN_CONEXION,
+            })
           })
         })
         const td = document.createElement('td')
@@ -904,6 +986,9 @@
         // Las listas se rehacen: la miniatura que abrió la ventana dejará de existir.
         ventanaDeLaCaptura.hidden = true
         miniaturaAbierta = null
+        // Y la fila que pidió confirmar: su aviso no se vería, y el foco no tendría adónde volver.
+        botonQueAbrio = null
+        cerrarLaConfirmacion()
         llamarAlServidor(
           'abrirPanelDePagos',
           undefined,

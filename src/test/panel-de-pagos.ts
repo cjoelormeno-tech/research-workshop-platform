@@ -59,3 +59,34 @@ export function prepararElCorreoDelRecibo(google: ReturnType<typeof googleEnMemo
   google.propiedades.setProperty('ID_GUIA_DE_PAGOS', 'id-de-prueba-de-la-guia')
   google.propiedades.setProperty('URL_DE_LA_APP', 'https://example.com/inscripcion')
 }
+
+// Lo que responde abrirPanelDePagos a una cuenta de Pagos: las listas dadas, y vacías las
+// demás.
+export function panelCon<Listas extends Record<string, unknown[]>>(listas: Listas) {
+  const vacia: unknown[] = []
+  return {
+    autorizado: true,
+    pendientes: vacia,
+    conRecibo: vacia,
+    enRevision: vacia,
+    conDeuda: vacia,
+    inscritos: vacia,
+    ...listas,
+  }
+}
+
+export const PANEL_CON_UNA_CAPTURA_EN_REVISION = panelCon({
+  enRevision: [
+    {
+      documento: '00000005',
+      nombre: 'Egresada Cinco Ficticia',
+      preinscritoEl: '21 de diciembre de 2026',
+      comprobante: { tipo: 'boleta' },
+      numeroDeRecibo: 'B001-0000005',
+      subidoEl: '22 de diciembre de 2026',
+      idDelArchivo: 'id-de-la-captura-ficticia',
+    },
+  ],
+})
+
+export const VALIDADO = 'El pago quedó validado: el egresado ya está inscrito.'
